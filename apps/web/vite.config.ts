@@ -1,13 +1,27 @@
 import { defineConfig } from "vitest/config";
+import type { Plugin } from "vite";
 import react from "@vitejs/plugin-react-swc";
+import { execSync } from "node:child_process";
 import path from "node:path";
 
 /** Link previews (WhatsApp, Telegram, X) need ABSOLUTE og:image and og:url: __KX_SITE_URL__ in index.html becomes VITE_SITE_URL (generated from the URL registry per environment), else the production host. */
 const shareOrigin = (): string => (process.env.VITE_SITE_URL?.trim() || "https://kiorex.com").replace(/\/+$/, "");
 const shareTags = { name: "kx-share-origin", transformIndexHtml: (html: string) => html.replaceAll("__KX_SITE_URL__", shareOrigin()) };
 
+/** Build id of this bundle: CI commit sha, else VITE_BUILD_ID, else the git short sha, else a dev stamp (dev stamps never show the "new version" banner). */
+function resolveBuildId(): string {
+  const fromEnv = (process.env.GITHUB_SHA || process.env.VITE_BUILD_ID || "").trim();
+  if (fromEnv) return fromEnv.slice(0, 40);
+  try { return execSync("git rev-parse --short=12 HEAD", { encoding: "utf8", cwd: import.meta.dirname, stdio: ["ignore", "pipe", "ignore"] }).trim(); } catch { return `dev-${Date.now()}`; }
+}
+const buildId = resolveBuildId();
+const builtAt = new Date().toISOString();
+/** Emits /build-id.json beside index.html: served no-cache (see scripts/sync-static-site.sh and the CDN behaviour), polled by the "new version" banner. */
+const buildIdMarker: Plugin = { name: "kx-build-id-marker", apply: "build", generateBundle() { this.emitFile({ type: "asset", fileName: "build-id.json", source: `${JSON.stringify({ buildId, builtAt })}\n` }); } };
+
 export default defineConfig({
-  plugins: [react(), shareTags],
+  define: { "import.meta.env.VITE_BUILD_ID": JSON.stringify(buildId) },
+  plugins: [react(), shareTags, buildIdMarker],
   resolve: { alias: { "@": path.resolve(__dirname, "src") } },
   // maplibre-gl 6 spawns its ESM worker via import.meta.url: pre-bundling moves the module and breaks that URL ("Worker failed to load", blank map in dev)
   optimizeDeps: { exclude: ["maplibre-gl"] },

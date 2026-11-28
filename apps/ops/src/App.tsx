@@ -1,5 +1,6 @@
 import { lazy, Suspense, type ReactNode } from "react";
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { DeployVersionBanner } from "@/components/DeployVersionBanner";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -211,7 +212,7 @@ export default function App() {
   return (
     <ErrorBoundary>
       <QueryClientProvider client={client}>
-        <AuthProvider><TooltipProvider><EditionHead /><BrowserRouter><AppRoutes /></BrowserRouter><Toaster position="top-center" /></TooltipProvider></AuthProvider>
+        <AuthProvider><TooltipProvider><EditionHead /><BrowserRouter><AppRoutes /><DeployVersionBanner /></BrowserRouter><Toaster position="top-center" /></TooltipProvider></AuthProvider>
       </QueryClientProvider>
     </ErrorBoundary>
   );

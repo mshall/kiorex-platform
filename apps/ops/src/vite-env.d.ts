@@ -1,5 +1,7 @@
 /// <reference types="vite/client" />
 interface ImportMetaEnv {
+  /** Build id baked in by vite.config.ts (commit sha in CI); compared with /build-id.json by the new-version banner. */
+  readonly VITE_BUILD_ID?: string;
   readonly VITE_SITE_CANONICAL_HOST?: string;
   readonly VITE_OIDC_AUTHORITY?: string;
   readonly VITE_OIDC_CLIENT_ID?: string;

@@ -21,6 +21,7 @@ import WelcomePage from "@/pages/WelcomePage";
 import VisitStatusPage from "@/pages/VisitStatusPage";
 import { ConsentBanner, LandingTouch } from "@/components/consent";
 import { GrowthPageViews } from "@/components/growth/GrowthPageViews";
+import { DeployVersionBanner } from "@/components/DeployVersionBanner";
 
 const CheckoutPage = lazy(() => import("@/pages/CheckoutPage"));
 const AppointmentsPage = lazy(() => import("@/pages/AppointmentsPage"));
@@ -129,6 +130,7 @@ export default function App() {
             <TooltipProvider>
               <BrowserRouter>
                 <AppRoutes />
+                <DeployVersionBanner />
                 <ConsentBanner />
                 <LandingTouch />
                 <GrowthPageViews />
