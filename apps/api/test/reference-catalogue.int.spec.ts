@@ -209,23 +209,38 @@ describe('reference catalogues: import, maker-checker, versions, feed', () => {
     process.env.REFERENCE_FEED_DISABLED = 'true'; try { await get('kiorly-pharmacy').expect(404); } finally { delete process.env.REFERENCE_FEED_DISABLED; }
   });
 
-  it('feed with the platform credential pair already shared with the products (plan prices): signed, both catalogues, replay and wrong secret refused, nothing served when unset', async () => {
+  it('feed with the DEDICATED per-product clients (KIORLY_REFERENCE_FEED_CLIENTS): scoped by kind (403), rotation with two secrets, revoke one product, no fallback to the plan-price pair', async () => {
     await publish('DRUG_EG', 'TEST-drugs-v1.csv');
-    const KEY = 'kx-shared-key-1', SECRET = 'shared-secret-shared-secret-0123456789';
-    const signed = (path: string, secret = SECRET, key = KEY) => { const h = { ...signKiorlyRequest({ clientKey: key, clientSecret: secret, method: 'GET', path }).headers }; delete (h as Record<string, string>)[KIORLY_HEADERS.clientSecret]; return h; };
-    const path = `${FEED}/DRUG_EG/snapshot`;
-    delete process.env.KIORLY_PLANS_ADMIN_CLIENT_KEY; delete process.env.KIORLY_PLANS_ADMIN_CLIENT_SECRET;
-    await c.http().get(path).set(signed(path)).expect(401); // unset: nothing is served
-    process.env.KIORLY_PLANS_ADMIN_CLIENT_KEY = KEY; process.env.KIORLY_PLANS_ADMIN_CLIENT_SECRET = SECRET;
+    const PH = { product: 'kiorly-pharmacy', keyId: 'rf-pharmacy-key-1', secret: 'pharmacy-secret-pharmacy-secret-0123456789' };
+    const PH2 = { product: 'kiorly-pharmacy', keyId: 'rf-pharmacy-key-2', secret: 'pharmacy-NEXT-secret-pharmacy-0123456789' };
+    const LAB = { product: 'kiorly-lab', keyId: 'rf-lab-key-00001', secret: 'lab-secret-lab-secret-lab-secret-0123456789' };
+    const PLANS = { key: 'kx-plans-key-1', secret: 'plans-secret-plans-secret-0123456789' };
+    const signed = (path: string, k: { keyId: string; secret: string }) => { const h = { ...signKiorlyRequest({ clientKey: k.keyId, clientSecret: k.secret, method: 'GET', path }).headers }; delete (h as Record<string, string>)[KIORLY_HEADERS.clientSecret]; return h; };
+    const path = `${FEED}/DRUG_EG/snapshot`, lab = `${FEED}/LAB_LOINC/snapshot`;
+    delete process.env.KIORLY_REFERENCE_FEED_CLIENTS;
+    process.env.KIORLY_PLANS_ADMIN_CLIENT_KEY = PLANS.key; process.env.KIORLY_PLANS_ADMIN_CLIENT_SECRET = PLANS.secret;
     try {
-      const page = (await c.http().get(`${path}?since=0`).set(signed(path)).expect(200)).body;
-      expect(validateReferenceFeedPage(page)).toEqual([]); expect(verifyReferenceFeedPage(SECRET, page)).toBe(true); expect(page.items).toHaveLength(3);
-      const lab = `${FEED}/LAB_LOINC/snapshot`; const empty = (await c.http().get(lab).set(signed(lab)).expect(200)).body; expect(empty.items).toEqual([]); expect(verifyReferenceFeedPage(SECRET, empty)).toBe(true);
-      await c.http().get(path).set(signed(path, 'wrong-secret-wrong-secret-0123456')).expect(401);
-      await c.http().get(path).set(signed(path, SECRET, 'unknown-key-12')).expect(401);
-      const replay = signed(path); await c.http().get(path).set(replay).expect(200); await c.http().get(path).set(replay).expect(401);
-      await c.http().get(`${FEED}/catalogues`).set(signed(`${FEED}/catalogues`)).expect(200);
-    } finally { delete process.env.KIORLY_PLANS_ADMIN_CLIENT_KEY; delete process.env.KIORLY_PLANS_ADMIN_CLIENT_SECRET; }
+      await c.http().get(path).set(signed(path, PH)).expect(401); // unset: nothing is served
+      await c.http().get(path).set(signed(path, { keyId: PLANS.key, secret: PLANS.secret })).expect(401); // the plan-price pair is NOT accepted on the feed
+      process.env.KIORLY_REFERENCE_FEED_CLIENTS = JSON.stringify([PH, LAB]);
+      const page = (await c.http().get(`${path}?since=0`).set(signed(path, PH)).expect(200)).body;
+      expect(validateReferenceFeedPage(page)).toEqual([]); expect(verifyReferenceFeedPage(PH.secret, page)).toBe(true); expect(verifyReferenceFeedPage(LAB.secret, page)).toBe(false); expect(page.items).toHaveLength(3);
+      await c.http().get(lab).set(signed(lab, PH)).expect(403); // the Pharmacy key may not read the lab tests
+      await c.http().get(path).set(signed(path, LAB)).expect(403); // and the Lab key may not read the medicines
+      const empty = (await c.http().get(lab).set(signed(lab, LAB)).expect(200)).body; expect(empty.items).toEqual([]); expect(verifyReferenceFeedPage(LAB.secret, empty)).toBe(true);
+      const cats = (await c.http().get(`${FEED}/catalogues`).set(signed(`${FEED}/catalogues`, LAB)).expect(200)).body; expect(cats.items.map((x: any) => x.kind)).toEqual(['LAB_LOINC']);
+      await c.http().get(path).set(signed(path, { ...PH, secret: 'wrong-secret-wrong-secret-0123456789ab' })).expect(401);
+      await c.http().get(path).set(signed(path, { keyId: 'unknown-key-12', secret: PH.secret })).expect(401);
+      const replay = signed(path, PH); await c.http().get(path).set(replay).expect(200); await c.http().get(path).set(replay).expect(401);
+      // rotation: two active secrets for one product, both work; removing the old one revokes it while the Lab is untouched
+      process.env.KIORLY_REFERENCE_FEED_CLIENTS = JSON.stringify([PH, PH2, LAB]);
+      await c.http().get(path).set(signed(path, PH)).expect(200); await c.http().get(path).set(signed(path, PH2)).expect(200);
+      process.env.KIORLY_REFERENCE_FEED_CLIENTS = JSON.stringify([PH2, LAB]);
+      await c.http().get(path).set(signed(path, PH)).expect(401); await c.http().get(path).set(signed(path, PH2)).expect(200);
+      process.env.KIORLY_REFERENCE_FEED_CLIENTS = JSON.stringify([PH2]); // revoke the Lab only
+      await c.http().get(lab).set(signed(lab, LAB)).expect(401); await c.http().get(path).set(signed(path, PH2)).expect(200);
+      process.env.KIORLY_REFERENCE_FEED_CLIENTS = 'not json'; await c.http().get(path).set(signed(path, PH2)).expect(401); // malformed: fail closed
+    } finally { delete process.env.KIORLY_REFERENCE_FEED_CLIENTS; delete process.env.KIORLY_PLANS_ADMIN_CLIENT_KEY; delete process.env.KIORLY_PLANS_ADMIN_CLIENT_SECRET; }
   });
 
   it('feed of an empty catalogue is a signed empty page at snapshot 0 (the product shows "being licensed")', async () => {

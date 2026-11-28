@@ -95,6 +95,8 @@ export const cfg = () => ({
   /** Kiorly plan prices (Pharmacy and Lab): one platform-level signed credential, NOT tenant bound (the products' KIOREX_PLANS_ADMIN_CLIENT_KEY/SECRET). Unset = the product price screens say unavailable and the landing page shows no Pharmacy or Lab price. */
   plansAdminClientKey: env('KIORLY_PLANS_ADMIN_CLIENT_KEY', ''),
   plansAdminClientSecret: env('KIORLY_PLANS_ADMIN_CLIENT_SECRET', ''),
+  /** Reference catalogue feed (ADR-063 addendum): JSON array of {product, keyId, secret}, one per consuming product, at most two active per product (rotation). DEDICATED, never the plan-price pair above. Unset = only control-plane product keys can pull. */
+  referenceFeedClients: env('KIORLY_REFERENCE_FEED_CLIENTS', ''),
   /** Hosts of the product plan price routes (from the URL registry); unset falls back to the partner host above (local development). */
   plansAdminPharmacyUrl: env('KIORLY_PLANS_ADMIN_PHARMACY_URL', ''),
   plansAdminLabUrl: env('KIORLY_PLANS_ADMIN_LAB_URL', ''),
