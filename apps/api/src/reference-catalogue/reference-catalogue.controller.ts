@@ -6,6 +6,7 @@ import { ReferenceCatalogueService, type ItemFilters } from './reference-catalog
 import { ReferenceImportService, type ImportCreateInput } from './reference-import.service';
 
 const OBJ = { schema: { type: 'object', additionalProperties: true } } as const;
+const CSV = { content: { 'text/csv': { schema: { type: 'string' } } } } as const;
 
 /**
  * Kiorly admin and Kiorex console: Reference catalogues (ADR-063). Everyone with an ops role reads. IMPORTING (create, upload, submit, cancel, rollback request) is for `super_admin` and the Kiorly-only
@@ -26,7 +27,7 @@ export class ReferenceCatalogueAdminController {
   @OpsOnly() @Get('imports/:id/issues') @ApiOkResponse(OBJ) @ApiOperation({ summary: 'Validation issues of an import (keyset), optional ?severity=ERROR|WARNING' })
   issues(@Param('id') id: string, @Query('severity') severity?: string, @Query('cursor') cursor?: string) { return this.imports.issues(id, { severity, cursor }); }
 
-  @OpsOnly() @Get('imports/:id/diff.csv') @Header('Content-Type', 'text/csv; charset=utf-8') @ApiOperation({ summary: 'Every added, changed and withdrawn row of the diff as CSV' })
+  @OpsOnly() @Get('imports/:id/diff.csv') @Header('Content-Type', 'text/csv; charset=utf-8') @ApiOkResponse(CSV) @ApiOperation({ summary: 'Every added, changed and withdrawn row of the diff as CSV' })
   diffCsv(@Param('id') id: string) { return this.imports.diffCsv(id); }
 
   @SuperAdminOnly() @Put('imports/:id/file') @HttpCode(200) @ApiOkResponse(OBJ)
@@ -61,7 +62,7 @@ export class ReferenceCatalogueAdminController {
   @OpsOnly() @Get(':kind/items/:itemKey') @ApiOkResponse(OBJ) @ApiOperation({ summary: 'One item with its full version history and provenance' })
   item(@Param('kind') kind: string, @Param('itemKey') itemKey: string) { return this.svc.item(kind, itemKey); }
 
-  @OpsOnly() @Get(':kind/export.csv') @ApiOperation({ summary: 'CSV of the current filter with the licence and attribution block; audited, rate limited, refused while the licence record does not allow export' })
+  @OpsOnly() @Get(':kind/export.csv') @ApiOkResponse(CSV) @ApiOperation({ summary: 'CSV of the current filter with the licence and attribution block; audited, rate limited, refused while the licence record does not allow export' })
   async exportCsv(@CurrentUser() u: AuthUser, @Param('kind') kind: string, @Query() q: ItemFilters, @Res({ passthrough: true }) res: Response) {
     const out = await this.svc.exportCsv(u, kind, q);
     res.setHeader('Content-Type', 'text/csv; charset=utf-8'); res.setHeader('Content-Disposition', `attachment; filename="${out.name}"`);
