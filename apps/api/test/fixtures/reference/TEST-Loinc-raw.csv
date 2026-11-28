@@ -1,0 +1,7 @@
+"LOINC_NUM","COMPONENT","PROPERTY","TIME_ASPCT","SYSTEM","SCALE_TYP","METHOD_TYP","CLASS","VersionLastChanged","CHNG_TYPE","STATUS","CLASSTYPE","LONG_COMMON_NAME","SHORTNAME","EXTERNAL_COPYRIGHT_NOTICE","EXAMPLE_UCUM_UNITS","VersionFirstReleased"
+"990011-9","TEST COMPONENT A","MCnc","Pt","Ser/Plas","Qn","","CHEM","2.01","MIN","ACTIVE","1","TEST analyte A [Mass/volume] in Serum or Plasma, with ""quoted"" text","TEST A SerPl","","mg/dL","1.0"
+"990021-8","TEST COMPONENT B","NCnc","Pt","Bld","Qn","","HEM/BC","2.02","MIN","ACTIVE","1","TEST analyte B","TEST B Bld","","10*3/uL","1.0"
+"990031-7","TEST COMPONENT C","Prid","Pt","Urine","Nom","","UA","2.03","DEL","DEPRECATED","1","TEST analyte C","TEST C Ur","","","1.0"
+"990041-6","TEST COMPONENT D","Score","Pt","Ser","Ord","","SURVEY.TEST","2.04","MIN","ACTIVE","4","TEST survey item D","TEST D","TEST third-party copyright notice","","1.0"
+"990051-5","TEST COMPONENT E","MCnc","Pt","Ser","Qn","","CHEM","2.05","MIN","ACTIVE","1","TEST analyte E, comma inside","TEST E","","mg/dL","1.0"
+"990051-4","TEST BAD CHECK DIGIT","MCnc","Pt","Ser","Qn","","CHEM","2.05","MIN","ACTIVE","1","TEST bad row","TEST BAD","","mg/dL","1.0"

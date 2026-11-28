@@ -29,3 +29,4 @@ Start with the [README](../README.md), then pick a document.
 Per-folder READMEs: [apps/api](../apps/api/README.md) · [apps/web](../apps/web/README.md) · [apps/ops](../apps/ops/README.md) · [apps/mobile](../apps/mobile/README.md) · [infra](../infra/README.md) · [infra/tofu](../infra/tofu/README.md).
 
 Images used by the README live in [assets/](assets/).
+- `REFERENCE_CATALOGUES.md`: national medicine list and lab tests (LOINC): master tables, import and maker-checker, signed feed (ADR-063, 28 Nov 2026).
