@@ -4,6 +4,7 @@ import type { AuthUser } from '../common/auth';
 import { ApiError, badRequest, forbidden, notFound } from '../common/errors';
 import { PrismaService } from '../prisma/prisma.service';
 import { CATALOGUE_DEFAULTS } from './reference-defaults';
+import { SHARED_FEED_PRODUCT } from './reference-feed.guard';
 
 type Row = Record<string, any>;
 const isKind = (k: string): k is ReferenceCatalogueKind => (REFERENCE_CATALOGUE_KINDS as readonly string[]).includes(k);
@@ -11,7 +12,7 @@ const MAX_PAGE = 100;
 const EXPORT_MAX_ROWS = 100_000;
 const EXPORT_PER_HOUR = 5;
 /** Which product may pull which catalogue (control-plane product key). Tenant data never travels either way. */
-export const FEED_PRODUCTS: Record<ReferenceCatalogueKind, string[]> = { DRUG_EG: ['kiorly-pharmacy'], LAB_LOINC: ['kiorly-lab'] };
+export const FEED_PRODUCTS: Record<ReferenceCatalogueKind, string[]> = { DRUG_EG: ['kiorly-pharmacy', SHARED_FEED_PRODUCT], LAB_LOINC: ['kiorly-lab', SHARED_FEED_PRODUCT] };
 
 export interface ItemFilters { q?: string; form?: string; group?: string; lifecycle?: string; status?: string; hasArabic?: string; hasGtin?: string; cursor?: string; limit?: string }
 

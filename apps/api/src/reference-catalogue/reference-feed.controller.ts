@@ -4,16 +4,16 @@ import type { Response } from 'express';
 import { createHash } from 'node:crypto';
 import { Public } from '../common/auth';
 import { notFound } from '../common/errors';
-import { ProductKeyGuard } from '../control-plane/control-plane-public';
+import { ReferenceFeedGuard } from './reference-feed.guard';
 import { ReferenceCatalogueService } from './reference-catalogue.service';
 
 /**
- * Signed reference-catalogue feed for the products (contracts 1.14.0). Authentication is the control-plane product key every product already uses for the flag snapshot (the secret is never sent), and the
- * page itself is signed with the same secret. Read only, no tenant data. `REFERENCE_FEED_DISABLED=true` makes both routes answer 404 (absent).
+ * Signed reference-catalogue feed for the products (contracts 1.14.0). Authentication (see ReferenceFeedGuard): the control-plane product key, or the platform credential pair already shared with the products for
+ * plan prices; the secret is never sent, and the page itself is signed with the same secret. Read only, no tenant data. `REFERENCE_FEED_DISABLED=true` makes both routes answer 404 (absent).
  */
 @ApiExcludeController()
 @Public()
-@UseGuards(ProductKeyGuard)
+@UseGuards(ReferenceFeedGuard)
 @Controller('reference/v1')
 export class ReferenceFeedController {
   constructor(private readonly svc: ReferenceCatalogueService) {}
