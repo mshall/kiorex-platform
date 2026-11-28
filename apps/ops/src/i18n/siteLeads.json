@@ -403,7 +403,9 @@
         "REASON_REQUIRED": "A reason is required.",
         "ENROLMENT_USED": "The code was already used. Recover a lost key in Partner onboarding.",
         "ENROLMENT_CHANGED": "Another person issued a code at the same moment. Reload the page.",
-        "NO_ENROLMENT_FOR_THIS_REQUEST": "Only an approved connected request has an enrolment code."
+        "NO_ENROLMENT_FOR_THIS_REQUEST": "Only an approved connected request has an enrolment code.",
+        "LEAD_PHONE_MISSING": "The join request has no phone number to confirm.",
+        "LINK_LIMIT": "At most 5 secure links per request in 24 hours."
       },
       "leadLost": "The join request {{ref}} is Lost. This draft stays open until a reviewer cancels it.",
       "cancelHint": "A reason is required. Cancelling is the only way a draft is closed: a lost join request does not close it.",
@@ -425,6 +427,33 @@
         "issued": "A new code was issued",
         "replaces": "Issuing a new code replaces the unused one.",
         "standalone": "A standalone provider has no enrolment code: the organisation is created inside the Kiorly product."
+      },
+      "secureLink": {
+        "title": "Send the code securely",
+        "how": "Sends the join request contact a single-use link that works for 24 hours. They confirm the phone number with a one-time code and see the enrolment code once. The code is never in the message, a list or the audit log.",
+        "send": "Send the code securely",
+        "resend": "Send a new secure link",
+        "replaces": "A new link issues a new code and closes the earlier link and its unused code.",
+        "sentOk": "The secure link was sent",
+        "notDelivered": "No channel accepted the message. Nothing was sent: try again or use the show-once code.",
+        "sentVia": "Sent by {{channel}} on {{when}}.",
+        "expires": "Valid until {{when}}.",
+        "revealedAt": "The code was shown to the provider on {{when}}.",
+        "superOnly": "A super admin sends the secure link.",
+        "state": {
+          "NOT_SENT": "Not sent",
+          "SENT": "Link sent, not opened yet",
+          "REVEALED": "Code shown to the provider",
+          "EXPIRED": "Link expired",
+          "REVOKED": "Link replaced or withdrawn",
+          "LOCKED": "Link closed after wrong codes"
+        },
+        "channel": {
+          "EMAIL": "e-mail",
+          "WHATSAPP": "WhatsApp",
+          "SMS": "SMS",
+          "NONE": "-"
+        }
       }
     }
   },
@@ -832,7 +861,9 @@
         "REASON_REQUIRED": "السبب مطلوب.",
         "ENROLMENT_USED": "استُخدم الرمز بالفعل. استرجع المفتاح المفقود من شاشة انضمام الشركاء.",
         "ENROLMENT_CHANGED": "أصدر شخص آخر رمزا في اللحظة نفسها. أعد تحميل الصفحة.",
-        "NO_ENROLMENT_FOR_THIS_REQUEST": "لا رمز تسجيل إلا للطلب المتصل بكيوريكس الذي تمت الموافقة عليه."
+        "NO_ENROLMENT_FOR_THIS_REQUEST": "لا رمز تسجيل إلا للطلب المتصل بكيوريكس الذي تمت الموافقة عليه.",
+        "LEAD_PHONE_MISSING": "طلب الانضمام لا يحتوي على رقم هاتف للتأكيد.",
+        "LINK_LIMIT": "الحد الأقصى 5 روابط آمنة لكل طلب خلال 24 ساعة."
       },
       "leadLost": "طلب الانضمام {{ref}} خاسر. تبقى هذه المسودة مفتوحة حتى يلغيها مراجع.",
       "cancelHint": "السبب مطلوب. الإلغاء هو الطريقة الوحيدة لإغلاق المسودة: خسارة طلب الانضمام لا تغلقها.",
@@ -854,6 +885,33 @@
         "issued": "تم إصدار رمز جديد",
         "replaces": "إصدار رمز جديد يستبدل الرمز غير المستخدم.",
         "standalone": "مقدم الخدمة المستقل لا رمز تسجيل له: تُنشأ المنشأة داخل منتج كيورلي."
+      },
+      "secureLink": {
+        "title": "إرسال الرمز بأمان",
+        "how": "يرسل إلى جهة اتصال طلب الانضمام رابطا يعمل مرة واحدة لمدة 24 ساعة. يؤكد المستلم رقم هاتفه برمز لمرة واحدة ثم يرى رمز التسجيل مرة واحدة. لا يظهر الرمز في الرسالة ولا في أي قائمة أو سجل تدقيق.",
+        "send": "أرسل الرمز بأمان",
+        "resend": "أرسل رابطا آمنا جديدا",
+        "replaces": "الرابط الجديد يصدر رمزا جديدا ويغلق الرابط السابق ورمزه غير المستخدم.",
+        "sentOk": "تم إرسال الرابط الآمن",
+        "notDelivered": "لم تقبل أي قناة الرسالة. لم يُرسل شيء: حاول مرة أخرى أو استخدم الرمز المعروض مرة واحدة.",
+        "sentVia": "أُرسل عبر {{channel}} في {{when}}.",
+        "expires": "صالح حتى {{when}}.",
+        "revealedAt": "عُرض الرمز لمقدم الخدمة في {{when}}.",
+        "superOnly": "المدير العام هو من يرسل الرابط الآمن.",
+        "state": {
+          "NOT_SENT": "لم يُرسل",
+          "SENT": "أُرسل الرابط ولم يُفتح بعد",
+          "REVEALED": "عُرض الرمز لمقدم الخدمة",
+          "EXPIRED": "انتهى الرابط",
+          "REVOKED": "استُبدل الرابط أو سُحب",
+          "LOCKED": "أُغلق الرابط بعد رموز خاطئة"
+        },
+        "channel": {
+          "EMAIL": "البريد الإلكتروني",
+          "WHATSAPP": "واتساب",
+          "SMS": "رسالة نصية",
+          "NONE": "-"
+        }
       }
     }
   }

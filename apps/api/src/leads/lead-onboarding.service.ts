@@ -6,6 +6,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { LeadConfigService } from './lead-config.service';
 import { PartnerEnrolmentService } from '../partner-onboarding/partner-onboarding-public';
 import { LeadNotifier } from './lead-notifier';
+import { LeadRevealService } from './lead-reveal.service';
 import { ONBOARDING_KINDS, ONBOARDING_STATUSES, canMove, draftFromLead, draftStatuses, submitBlockers, type OnboardingKind } from './lead-onboarding';
 
 type Req = NonNullable<Awaited<ReturnType<PrismaService['leadOnboardingRequest']['findUnique']>>>;
@@ -19,7 +20,7 @@ const PAGE_MAX = 100;
 @Injectable()
 export class LeadOnboardingService {
   private readonly log = new Logger('lead-onboarding');
-  constructor(private readonly prisma: PrismaService, private readonly notifier: LeadNotifier, private readonly config: LeadConfigService, private readonly enrolments: PartnerEnrolmentService) {}
+  constructor(private readonly prisma: PrismaService, private readonly notifier: LeadNotifier, private readonly config: LeadConfigService, private readonly enrolments: PartnerEnrolmentService, private readonly reveal: LeadRevealService) {}
 
   private audit(actor: string, action: string, id: string, metadata?: object) {
     return this.prisma.auditLog.create({ data: { actor, action: `lead_onboarding.${action}`, resource: 'LeadOnboardingRequest', resourceId: id, metadata: metadata as never } });
@@ -34,6 +35,7 @@ export class LeadOnboardingService {
       assigneeSub: r.assigneeSub, assigneeName: r.assigneeName, note: r.note, isTest: r.isTest, createdBy: r.createdBy, submittedBy: r.submittedBy, submittedAt: r.submittedAt,
       decidedBy: r.decidedBy, decidedAt: r.decidedAt, decisionNote: r.decisionNote, createdAt: r.createdAt, updatedAt: r.updatedAt,
       enrolmentId: r.enrolmentId, enrolmentIssuedAt: r.enrolmentIssuedAt, enrolmentIssuedBy: r.enrolmentIssuedBy, enrolment: null as null | { id: string; status: string; expiresAt: Date; kind: string },
+      secureLink: null as null | Awaited<ReturnType<LeadRevealService['summary']>>,
       leadStatus: lead?.status ?? null, blockers: lead ? submitBlockers(r, lead.status) : [], kinds: ONBOARDING_KINDS,
     };
   }
@@ -46,6 +48,7 @@ export class LeadOnboardingService {
       const e = await this.prisma.partnerEnrolment.findUnique({ where: { id: r.enrolmentId } });
       if (e) v.enrolment = { id: e.id, status: e.status === 'ACTIVE' && e.expiresAt <= new Date() ? 'EXPIRED' : e.status, expiresAt: e.expiresAt, kind: e.kind };
     }
+    if (r.status === 'APPROVED' && r.mode === 'CONNECTED') v.secureLink = await this.reveal.summary(r.id); // the state of the latest link only: never a token, a code or a phone number
     return v;
   }
 
@@ -206,6 +209,15 @@ export class LeadOnboardingService {
     await this.audit(u.sub, 'enrolment_issued', id, { enrolmentId: e.id, kind: e.kind, via: 'reissue', revoked: prior?.status === 'ACTIVE' ? prior.id : null });
     await this.trail(r.leadId, u.sub, u.name ?? null, { action: 'ENROLMENT_ISSUED', requestId: id, enrolmentId: e.id });
     return { ...(await this.withLead(await this.row(id))), enrolmentCode: e.code, shownOnce: true };
+  }
+
+  /**
+   * super_admin only (controller): "Send the code securely". Issues a NEW one-time code (the unused one is revoked), seals it behind a single-use 24 h link and sends the link to the lead's contact
+   * through the messaging hub. The response says whether a channel accepted it; it never carries the code or the link. The existing show-once paths (approval, reissue) are unchanged.
+   */
+  async sendSecureLink(u: AuthUser, id: string) {
+    const out = await this.reveal.sendSecure(u, id);
+    return { ...(await this.withLead(await this.row(id))), secureLinkSent: out.sent, secureLinkChannel: out.channel, ...(out.sent ? {} : { secureLinkError: out.reason }) };
   }
 
   async reject(u: AuthUser, id: string, reason: string) {

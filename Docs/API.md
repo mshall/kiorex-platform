@@ -579,6 +579,15 @@
 | GET | `/api/v1/admin/lab/bookings` | OP: lab bookings (status filter) |
 | POST | `/api/v1/admin/lab/bookings/{id}/resubmit` | OP: re-send a PAID booking to Kiorly Lab (idempotent) |
 
+## lead-enrolment-reveal
+
+| Method | Path | Summary |
+|---|---|---|
+| GET | `/api/v1/public/lead-enrolment` | Public: the self-contained page behind the secure enrolment link (HTML, no-store, noindex, nonce CSP). The token stays in the URL fragment |
+| POST | `/api/v1/public/lead-enrolment/status` | Public: { token } -> is the link usable and which masked phone gets the code (no other data) |
+| POST | `/api/v1/public/lead-enrolment/code` | Public: { token } -> sends a 6-digit code to the join request phone (at most 3 per link, 60 s apart; 429 OTP_TOO_SOON, OTP_LIMIT, RATE_LIMITED) |
+| POST | `/api/v1/public/lead-enrolment/reveal` | Public: { token, otp } -> the enrolment code, ONCE; the sealed copy is erased by the same update (400 OTP_INVALID with attemptsLeft, 409 OTP_REQUIRED, 423 LINK_LOCKED, 404 LINK_UNAVAILABLE) |
+
 ## leads
 
 | Method | Path | Summary |
@@ -760,6 +769,7 @@
 | POST | `/api/v1/admin/lead-onboarding/{id}/reject` | SA: reject a submitted draft with a reason (never the submitter) |
 | POST | `/api/v1/admin/lead-onboarding/{id}/cancel` | OP: cancel a draft or submitted request. The ONLY way a draft is cancelled (a lost join request never cancels it): a reason of 1 to 300 characters is required, the cancellation is audited and shown on the join request trail |
 | POST | `/api/v1/admin/lead-onboarding/{id}/enrolment` | OP: issue a NEW one-time enrolment code for an APPROVED CONNECTED draft (revokes the unused one; the code is in this response only, never listed, logged or e-mailed). Creates no organisation and no money, price or commission record |
+| POST | `/api/v1/admin/lead-onboarding/{id}/send-secure` | SA: "Send the code securely": issues a NEW one-time enrolment code for an APPROVED CONNECTED draft (revokes the unused one), seals it behind a single-use link that expires in 24 hours (only the hash of its token is stored) and sends the link to the join request contact through the messaging hub. The lead opens it, confirms the phone with a one-time code and sees the code once. The response never carries the code or the link; secureLinkSent=false means no channel accepted the message. At most 5 links per request in 24 hours |
 | POST | `/api/v1/admin/lead-onboarding/{id}/reopen` | OP: back to DRAFT after a rejection or cancellation (the same single row) |
 
 ## ops-onboarding

@@ -10222,6 +10222,97 @@
         ]
       }
     },
+    "/api/v1/public/lead-enrolment": {
+      "get": {
+        "operationId": "LeadRevealPublicController_page",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "One self-contained HTML document",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Public: the self-contained page behind the secure enrolment link (HTML, no-store, noindex, nonce CSP). The token stays in the URL fragment",
+        "tags": [
+          "lead-enrolment-reveal"
+        ]
+      }
+    },
+    "/api/v1/public/lead-enrolment/status": {
+      "post": {
+        "operationId": "LeadRevealPublicController_status",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Public: { token } -> is the link usable and which masked phone gets the code (no other data)",
+        "tags": [
+          "lead-enrolment-reveal"
+        ]
+      }
+    },
+    "/api/v1/public/lead-enrolment/code": {
+      "post": {
+        "operationId": "LeadRevealPublicController_code",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Public: { token } -> sends a 6-digit code to the join request phone (at most 3 per link, 60 s apart; 429 OTP_TOO_SOON, OTP_LIMIT, RATE_LIMITED)",
+        "tags": [
+          "lead-enrolment-reveal"
+        ]
+      }
+    },
+    "/api/v1/public/lead-enrolment/reveal": {
+      "post": {
+        "operationId": "LeadRevealPublicController_reveal",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Public: { token, otp } -> the enrolment code, ONCE; the sealed copy is erased by the same update (400 OTP_INVALID with attemptsLeft, 409 OTP_REQUIRED, 423 LINK_LOCKED, 404 LINK_UNAVAILABLE)",
+        "tags": [
+          "lead-enrolment-reveal"
+        ]
+      }
+    },
     "/api/v1/admin/leads": {
       "get": {
         "operationId": "LeadsAdminController_list",
@@ -10790,6 +10881,38 @@
           }
         },
         "summary": "OP: issue a NEW one-time enrolment code for an APPROVED CONNECTED draft (revokes the unused one; the code is in this response only, never listed, logged or e-mailed). Creates no organisation and no money, price or commission record",
+        "tags": [
+          "ops-leads"
+        ]
+      }
+    },
+    "/api/v1/admin/lead-onboarding/{id}/send-secure": {
+      "post": {
+        "operationId": "LeadOnboardingController_sendSecure",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "SA: \"Send the code securely\": issues a NEW one-time enrolment code for an APPROVED CONNECTED draft (revokes the unused one), seals it behind a single-use link that expires in 24 hours (only the hash of its token is stored) and sends the link to the join request contact through the messaging hub. The lead opens it, confirms the phone with a one-time code and sees the code once. The response never carries the code or the link; secureLinkSent=false means no channel accepted the message. At most 5 links per request in 24 hours",
         "tags": [
           "ops-leads"
         ]

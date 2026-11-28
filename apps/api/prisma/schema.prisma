@@ -3794,9 +3794,38 @@ model LeadOnboardingRequest {
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
   lead         Lead      @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  reveals      LeadEnrolmentReveal[]
 
   @@index([status, createdAt])
   @@index([assigneeSub])
+}
+
+/// Secure delivery of the one-time enrolment code of an approved CONNECTED draft (founder decision 28 Nov 2026): a single-use link (random token, ONLY its hash is stored) that the lead opens,
+/// then proves the phone with a one-time code, then sees the enrolment code ONCE. The code is kept AES-256-GCM sealed (`codeEnc`) until it is revealed or the link expires (24 h), then the column is set to NULL.
+model LeadEnrolmentReveal {
+  id           String    @id // ler_<id>
+  requestId    String
+  leadId       String
+  enrolmentId  String // the PartnerEnrolment sealed in this link (id only)
+  tokenHash    String    @unique // sha256 of the link token: the token itself is never stored, logged or audited
+  codeEnc      String? // sealed enrolment code; NULL once revealed, expired, revoked or locked
+  status       String    @default("ACTIVE") // ACTIVE | REVEALED | EXPIRED | REVOKED | LOCKED
+  expiresAt    DateTime
+  linkChannel  String? // EMAIL | WHATSAPP | SMS (the channel that accepted the link message)
+  linkSentAt   DateTime?
+  otpHash      String? // sha256(tokenHash:otp) of the phone code; never the code
+  otpExpiresAt DateTime?
+  otpSentAt    DateTime?
+  otpSends     Int       @default(0)
+  otpFails     Int       @default(0) // wrong attempts on the current phone code
+  failsTotal   Int       @default(0)
+  revealedAt   DateTime?
+  createdBy    String
+  createdAt    DateTime  @default(now())
+  request      LeadOnboardingRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+
+  @@index([requestId, status])
+  @@index([expiresAt])
 }
 
 /// Persistent pointer of the round-robin owner assignment of new join requests (one row, key "roundrobin"). Updated under a row lock, so two simultaneous requests never get the same turn.

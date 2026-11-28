@@ -71,7 +71,7 @@ describe("Join requests: owner rotation and reminders in the console", () => {
 
   it("the request page explains the clock, who assigned the owner, a missing owner, and a lost request whose draft is still open", async () => {
     common();
-    const detail = (o: object = {}) => ({ ...row(o), phone: null, email: null, contactRole: null, country: "EG", branches: null, staffCount: null, specialties: [], services: null, currentSoftware: null, licences: {}, goLive: null, contactChannel: null, contactTime: null, note: null, answers: {}, consentTextVersion: "draft-2", consentAt: "2026-11-28T06:00:00Z", sourceEnv: null, lostReason: null, duplicates: [],
+    const detail = (o: Record<string, unknown> = {}) => ({ ...row(o), phone: null, email: null, contactRole: null, country: "EG", branches: null, staffCount: null, specialties: [], services: null, currentSoftware: null, licences: {}, goLive: null, contactChannel: null, contactTime: null, note: null, answers: {}, consentTextVersion: "draft-2", consentAt: "2026-11-28T06:00:00Z", sourceEnv: null, lostReason: null, duplicates: [],
       events: [{ id: "e1", kind: "ASSIGN", actor: "system:round-robin", actorName: null, data: { to: "u2", toName: "Mona", via: "ROUND_ROBIN" }, createdAt: "2026-11-28T06:00:00Z" }, { id: "e2", kind: "REMINDER", actor: "system", actorName: null, data: { level: "REMIND", target: "owner", recipients: 1, sent: 1 }, createdAt: "2026-11-28T10:00:00Z" }, { id: "e3", kind: "ROUTING", actor: "system:round-robin", actorName: null, data: { action: "NO_ELIGIBLE_OWNER" }, createdAt: "2026-11-28T06:00:00Z" }],
       allowedTransitions: ["CONTACTED"], onboardingRequest: null, onboardingDraftOn: ["ONBOARDING", "WON"], ...o });
     server.use(http.get(`${L}/ld_1`, () => HttpResponse.json(detail())), http.get(`${L}/ld_2`, () => HttpResponse.json(detail({ id: "ld_2", ownerSub: null, ownerName: null, assignedVia: null, routingFlag: "NO_ELIGIBLE_OWNER" }))),
@@ -94,6 +94,7 @@ describe("Owner and reminder settings page", () => {
     state: { lastSub: "u2", assignedCount: 5, updatedAt: null }, ...o });
 
   it("a super admin changes the list and thresholds and saves with the loaded version; the page says why someone is skipped", async () => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     let sent: any = null;
     server.use(http.get(`${L}/routing`, () => HttpResponse.json(view())), http.put(`${L}/routing`, async ({ request }) => { sent = await request.json(); return HttpResponse.json(view({ version: 3 })); }));
     asRoles(["super_admin"], "sup", "/leads/routing"); const user = userEvent.setup();
@@ -168,5 +169,27 @@ describe("Onboarding draft: cancel needs a reason; the enrolment code is shown o
     common(); server.use(http.get(`${O}/lor_1`, () => HttpResponse.json(req({ leadStatus: "LOST" }))));
     asRoles(["ops_admin"], "u-ops", "/leads/onboarding/lor_1", "ar");
     expect(await screen.findByTestId("lob-lead-lost")).toHaveTextContent("تبقى هذه المسودة مفتوحة حتى يلغيها مراجع"); await userEvent.setup().click(screen.getByTestId("lob-cancel")); expect(screen.getByTestId("lob-cancel-hint")).toHaveTextContent("السبب مطلوب");
+  });
+  const link = (state: string, o: Record<string, unknown> = {}) => ({ state, sentAt: state === "NOT_SENT" ? null : "2026-11-28T09:00:00Z", channel: state === "NOT_SENT" ? null : "EMAIL", expiresAt: state === "NOT_SENT" ? null : "2026-11-29T09:00:00Z", revealedAt: state === "REVEALED" ? "2026-11-28T10:00:00Z" : null, otpSends: 0, linksLast24h: state === "NOT_SENT" ? 0 : 1, maxLinksPerDay: 5, ...o });
+  const approvedWith = (secureLink: unknown, o: Record<string, unknown> = {}) => req({ status: "APPROVED", submittedBy: "maker", decidedBy: "checker", enrolmentId: "kxe_1", enrolment: enrol(), secureLink, ...o });
+
+  it("Send the code securely: a super admin sends it, the answer and the page carry the state only (never a code or a link), and a failed delivery is said plainly", async () => {
+    common(); let sent = 0; let mode: "ok" | "fail" = "ok";
+    server.use(http.get(`${O}/lor_1`, () => HttpResponse.json(approvedWith(sent && mode === "ok" ? link("SENT") : link("NOT_SENT")))),
+      http.post(`${O}/lor_1/send-secure`, () => { sent++; return HttpResponse.json(mode === "ok" ? { ...approvedWith(link("SENT")), secureLinkSent: true, secureLinkChannel: "EMAIL" } : { ...approvedWith(link("REVOKED")), secureLinkSent: false, secureLinkError: "NOT_DELIVERED" }); }));
+    asRoles(["super_admin"], "checker", "/leads/onboarding/lor_1"); const user = userEvent.setup();
+    expect(await screen.findByTestId("lob-secure-state")).toHaveTextContent("Not sent"); expect(screen.getByTestId("lob-secure-link")).toHaveTextContent("never in the message, a list or the audit log");
+    await user.click(screen.getByTestId("lob-send-secure")); expect(screen.getByTestId("lob-send-secure")).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByTestId("lob-secure-state")).toHaveTextContent("Link sent, not opened yet")); expect(screen.getByTestId("lob-secure-state")).toHaveTextContent("e-mail"); expect(screen.getByTestId("lob-send-secure")).toHaveTextContent("Send a new secure link");
+    expect(screen.queryByTestId("lob-code")).toBeNull(); expect(document.body.textContent).not.toMatch(/kxe_|#[A-Za-z0-9_-]{43}/);
+    mode = "fail"; await user.click(screen.getByTestId("lob-send-secure")); expect(await screen.findByText(/No channel accepted the message/)).toBeInTheDocument();
+  });
+
+  it("only a super admin gets the button; the state is visible to every reviewer; the daily limit disables it; a used code has none; Arabic reads right to left", async () => {
+    common(); server.use(http.get(`${O}/lor_1`, () => HttpResponse.json(approvedWith(link("REVEALED")))), http.get(`${O}/lor_2`, () => HttpResponse.json(approvedWith(link("SENT", { linksLast24h: 5 }), { id: "lor_2" }))), http.get(`${O}/lor_3`, () => HttpResponse.json(approvedWith(link("SENT"), { id: "lor_3", enrolment: enrol("USED") }))));
+    const a = asRoles(["ops_admin"], "u-ops", "/leads/onboarding/lor_1"); expect(await screen.findByTestId("lob-secure-state")).toHaveTextContent("Code shown to the provider"); expect(screen.queryByTestId("lob-send-secure")).toBeNull(); expect(screen.getByTestId("lob-secure-link")).toHaveTextContent("A super admin sends the secure link"); a.unmount();
+    const b = asRoles(["super_admin"], "checker", "/leads/onboarding/lor_2"); expect(await screen.findByTestId("lob-send-secure")).toBeDisabled(); b.unmount();
+    const c = asRoles(["super_admin"], "checker", "/leads/onboarding/lor_3"); expect(await screen.findByTestId("lob-secure-link")).toBeInTheDocument(); expect(screen.queryByTestId("lob-send-secure")).toBeNull(); c.unmount();
+    asRoles(["super_admin"], "checker", "/leads/onboarding/lor_2", "ar"); expect(await screen.findByTestId("lob-secure-link")).toHaveTextContent("إرسال الرمز بأمان"); expect(screen.getByTestId("lob-secure-state")).toHaveTextContent("أُرسل الرابط ولم يُفتح بعد");
   });
 });

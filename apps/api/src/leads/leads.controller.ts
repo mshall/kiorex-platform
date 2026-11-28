@@ -5,6 +5,9 @@ import { ApiError } from '../common/errors';
 import { LeadsService } from './leads.service';
 import { LeadOnboardingService } from './lead-onboarding.service';
 import { LeadRoutingService } from './lead-routing.service';
+import { LeadRevealService } from './lead-reveal.service';
+import { revealPageHtml } from './lead-reveal';
+import { randomBytes } from 'node:crypto';
 
 const OBJ = { schema: { type: 'object', additionalProperties: true } } as const;
 export const LEADS_PUBLIC_MAX_BODY = 16 * 1024;
@@ -111,6 +114,41 @@ export class LeadOnboardingController {
   @Post(':id/enrolment') @HttpCode(200) @ApiOkResponse(OBJ) @ApiOperation({ summary: 'OP: issue a NEW one-time enrolment code for an APPROVED CONNECTED draft (revokes the unused one; the code is in this response only, never listed, logged or e-mailed). Creates no organisation and no money, price or commission record' })
   reissue(@CurrentUser() u: AuthUser, @Param('id') id: string) { return this.svc.reissueEnrolment(u, id); }
 
+  @Post(':id/send-secure') @HttpCode(200) @ApiOkResponse(OBJ) @ApiOperation({ summary: 'SA: "Send the code securely": issues a NEW one-time enrolment code for an APPROVED CONNECTED draft (revokes the unused one), seals it behind a single-use link that expires in 24 hours (only the hash of its token is stored) and sends the link to the join request contact through the messaging hub. The lead opens it, confirms the phone with a one-time code and sees the code once. The response never carries the code or the link; secureLinkSent=false means no channel accepted the message. At most 5 links per request in 24 hours' })
+  sendSecure(@CurrentUser() u: AuthUser, @Param('id') id: string) { superOnly(u); return this.svc.sendSecureLink(u, id); }
+
   @Post(':id/reopen') @HttpCode(200) @ApiOkResponse(OBJ) @ApiOperation({ summary: 'OP: back to DRAFT after a rejection or cancellation (the same single row)' })
   reopen(@CurrentUser() u: AuthUser, @Param('id') id: string) { return this.svc.reopen(u, id); }
+}
+
+/**
+ * The page behind the secure enrolment link and its three calls (no credentials). The token is only ever in a request BODY (the link carries it in the URL fragment, which no server or log sees);
+ * every call is rate limited per address, a wrong token and wrong phone codes are counted, five wrong codes need a new one, eight close the link. Nothing here is cached or indexed.
+ */
+@ApiTags('lead-enrolment-reveal')
+@Controller('public/lead-enrolment')
+export class LeadRevealPublicController {
+  constructor(private readonly svc: LeadRevealService) {}
+
+  @Public() @Get() @ApiOkResponse({ description: 'One self-contained HTML document', content: { 'text/html': { schema: { type: 'string' } } } }) @ApiOperation({ summary: 'Public: the self-contained page behind the secure enrolment link (HTML, no-store, noindex, nonce CSP). The token stays in the URL fragment' })
+  page(@Res() res: { setHeader(k: string, v: string): void; status(n: number): { send(b: string): void } }) {
+    const nonce = randomBytes(16).toString('base64');
+    res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    res.setHeader('Cache-Control', 'no-store, max-age=0');
+    res.setHeader('Pragma', 'no-cache');
+    res.setHeader('X-Robots-Tag', 'noindex, nofollow, noarchive');
+    res.setHeader('Referrer-Policy', 'no-referrer');
+    res.setHeader('X-Frame-Options', 'DENY');
+    res.setHeader('Content-Security-Policy', `default-src 'none'; script-src 'nonce-${nonce}'; style-src 'nonce-${nonce}'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`);
+    res.status(200).send(revealPageHtml(nonce));
+  }
+
+  @Public() @Post('status') @HttpCode(200) @Header('Cache-Control', 'no-store') @ApiOkResponse(OBJ) @ApiOperation({ summary: 'Public: { token } -> is the link usable and which masked phone gets the code (no other data)' })
+  status(@Body() b: { token?: unknown }, @Req() req: { ip?: string }) { return this.svc.status(b?.token, req.ip); }
+
+  @Public() @Post('code') @HttpCode(200) @Header('Cache-Control', 'no-store') @ApiOkResponse(OBJ) @ApiOperation({ summary: 'Public: { token } -> sends a 6-digit code to the join request phone (at most 3 per link, 60 s apart; 429 OTP_TOO_SOON, OTP_LIMIT, RATE_LIMITED)' })
+  code(@Body() b: { token?: unknown }, @Req() req: { ip?: string }) { return this.svc.sendOtp(b?.token, req.ip); }
+
+  @Public() @Post('reveal') @HttpCode(200) @Header('Cache-Control', 'no-store') @ApiOkResponse(OBJ) @ApiOperation({ summary: 'Public: { token, otp } -> the enrolment code, ONCE; the sealed copy is erased by the same update (400 OTP_INVALID with attemptsLeft, 409 OTP_REQUIRED, 423 LINK_LOCKED, 404 LINK_UNAVAILABLE)' })
+  reveal(@Body() b: { token?: unknown; otp?: unknown }, @Req() req: { ip?: string }) { return this.svc.reveal(b?.token, b?.otp, req.ip); }
 }

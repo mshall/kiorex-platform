@@ -114,12 +114,12 @@ describe('join requests: round-robin owner and the reminder clock', () => {
       expect(await svc.sweep()).toEqual({ reminded: 0, escalated: 0 });
       await c.prisma.lead.update({ where: { id: l.id }, data: { createdAt: ago(5) } });
       expect(await svc.sweep()).toEqual({ reminded: 1, escalated: 0 }); expect(await svc.sweep()).toEqual({ reminded: 0, escalated: 0 });
-      let r = await mails('TODO_NEEDS_HUMAN_site_lead_reminder', l.ref); expect(r).toHaveLength(1); expect(r[0]).toMatchObject({ mode: 'mock', channel: 'EMAIL' });
+      let r = await mails('site_lead_reminder', l.ref); expect(r).toHaveLength(1); expect(r[0]).toMatchObject({ mode: 'mock', channel: 'EMAIL' });
       expect(String(r[0]!.body)).not.toMatch(/Secret|private applicant|\+2010|secret\./i);
       await c.prisma.lead.update({ where: { id: l.id }, data: { createdAt: ago(9) } });
       expect(await svc.sweep()).toEqual({ reminded: 0, escalated: 1 }); expect(await svc.sweep()).toEqual({ reminded: 0, escalated: 0 });
-      const e = await mails('TODO_NEEDS_HUMAN_site_lead_escalation', l.ref); expect(e).toHaveLength(1);
-      expect(await mails('TODO_NEEDS_HUMAN_site_lead_reminder', l.ref)).toHaveLength(1);
+      const e = await mails('site_lead_escalation', l.ref); expect(e).toHaveLength(1);
+      expect(await mails('site_lead_reminder', l.ref)).toHaveLength(1);
       const trail = (await c.prisma.leadEvent.findMany({ where: { leadId: l.id, kind: 'REMINDER' }, orderBy: { createdAt: 'asc' } })).map((x) => (x.data as any).level); expect(trail).toEqual(['REMIND', 'ESCALATE']);
     });
 
@@ -127,7 +127,7 @@ describe('join requests: round-robin owner and the reminder clock', () => {
       const l = await owned(); await c.prisma.lead.update({ where: { id: l.id }, data: { createdAt: ago(9) } });
       const res = await Promise.all([svc.sweep(), svc.sweep(), svc.sweep()]);
       expect(res.reduce((s, x) => s + x.reminded, 0)).toBe(1); expect(res.reduce((s, x) => s + x.escalated, 0)).toBe(1);
-      expect(await mails('TODO_NEEDS_HUMAN_site_lead_reminder', l.ref)).toHaveLength(1); expect(await mails('TODO_NEEDS_HUMAN_site_lead_escalation', l.ref)).toHaveLength(1);
+      expect(await mails('site_lead_reminder', l.ref)).toHaveLength(1); expect(await mails('site_lead_escalation', l.ref)).toHaveLength(1);
     });
 
     it('a human touch stops it: status change, note and owner change each stop (and restart the clock for a request that is still NEW)', async () => {
@@ -137,8 +137,8 @@ describe('join requests: round-robin owner and the reminder clock', () => {
       const s3 = await mk(); await c.http().patch(`${ADM}/${s3.id}`).set(a).send({ ownerSub: 'rr_b' }).expect(200);
       const s4 = await mk(); // control: not touched
       const res = await svc.sweep(); expect(res).toEqual({ reminded: 1, escalated: 1 });
-      expect(await mails('TODO_NEEDS_HUMAN_site_lead_reminder', s4.ref)).toHaveLength(1);
-      for (const x of [s1, s2, s3]) { expect(await mails('TODO_NEEDS_HUMAN_site_lead_reminder', x.ref)).toHaveLength(0); expect((await lead(x.id)).lastTouchedAt).not.toBeNull(); }
+      expect(await mails('site_lead_reminder', s4.ref)).toHaveLength(1);
+      for (const x of [s1, s2, s3]) { expect(await mails('site_lead_reminder', x.ref)).toHaveLength(0); expect((await lead(x.id)).lastTouchedAt).not.toBeNull(); }
       // after the touch the clock runs again from the touch for a request that is still NEW: not due yet
       expect((await c.http().get(`${ADM}?q=${s2.ref}`).set(a).expect(200)).body.items[0].sla.state).toBe('OK');
       // a tag change is not a touch
@@ -158,7 +158,7 @@ describe('join requests: round-robin owner and the reminder clock', () => {
       const t = await create({ legalName: '[TEST] Reminder Test' }); await c.prisma.lead.update({ where: { id: t.id }, data: { createdAt: ago(20) } });
       const c2 = await owned(); await c.prisma.lead.update({ where: { id: c2.id }, data: { createdAt: ago(20), status: 'CONTACTED' } });
       expect(await svc.sweep()).toEqual({ reminded: 1, escalated: 0 });
-      const m = await mails('TODO_NEEDS_HUMAN_site_lead_reminder', u.ref); expect(m).toHaveLength(1); expect(String(m[0]!.recipient ?? (m[0] as any).to ?? '')).toBeDefined();
+      const m = await mails('site_lead_reminder', u.ref); expect(m).toHaveLength(1); expect(String(m[0]!.recipient ?? (m[0] as any).to ?? '')).toBeDefined();
       expect(await c.prisma.messageLog.count({ where: { body: { contains: t.ref } } })).toBe(0); expect(await c.prisma.messageLog.count({ where: { body: { contains: c2.ref }, templateId: { contains: 'reminder' } } })).toBe(0);
       await setCfg({ rr: { enabled: false }, rem: { enabled: false } }); await c.prisma.lead.update({ where: { id: u.id }, data: { remindedAt: null, escalatedAt: null, createdAt: ago(30) } });
       expect(await svc.sweep()).toEqual({ reminded: 0, escalated: 0 });

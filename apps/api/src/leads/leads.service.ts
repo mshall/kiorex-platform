@@ -230,7 +230,7 @@ export class LeadsService implements OnModuleInit, OnModuleDestroy {
       where: { sub: u.sub },
       create: { sub: u.sub, name: u.name ?? null, phone: u.phone ?? null, email: u.email ?? null, roles, locale: u.locale === 'ar' ? 'ar' : 'en' },
       update: { name: u.name ?? undefined, roles, lastSeenAt: new Date() },
-    }).catch(() => undefined);
+    }).catch(() => { this.staffSeen.delete(u.sub); }); // a failed write is retried by the next request, not after five minutes
   }
 
   async owners(u: AuthUser) {

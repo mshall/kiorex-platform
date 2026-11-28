@@ -2,7 +2,7 @@
  * Notification hook of a new join request, over the shared messaging hub (mock or real by MESSAGING_MODE; mock writes the dev inbox only).
  *  - applicant acknowledgement (EMAIL, only when an address was given and the notification switch is on);
  *  - team alert (EMAIL) to the Ops staff who opted in to lead alerts (their own consent and channel choice).
- * Draft wording: every template id is a TODO_NEEDS_HUMAN placeholder until copy and (for WhatsApp) Meta templates are approved. Never throws: a failed message must not fail the applicant's request.
+ * Wording: the reminder and escalation templates are confirmed (28 Nov 2026); every other template id is still a TODO_NEEDS_HUMAN placeholder until copy and (for WhatsApp) Meta templates are approved. Never throws: a failed message must not fail the applicant's request.
  * The bodies carry the reference and the provider type only: no contact details.
  */
 import { Injectable, Logger } from '@nestjs/common';
@@ -16,8 +16,9 @@ export interface NewLeadNotice { id: string; ref: string; providerType: string; 
 export const ACK_TEMPLATE_ID = 'TODO_NEEDS_HUMAN_site_lead_ack';
 export const ONBOARDING_ASSIGNED_TEMPLATE_ID = 'TODO_NEEDS_HUMAN_site_lead_onboarding_assigned';
 export const TEAM_TEMPLATE_ID = 'TODO_NEEDS_HUMAN_site_lead_team_alert';
-export const REMINDER_TEMPLATE_ID = 'TODO_NEEDS_HUMAN_site_lead_reminder';
-export const ESCALATION_TEMPLATE_ID = 'TODO_NEEDS_HUMAN_site_lead_escalation';
+/** Reminder wording and thresholds CONFIRMED by the founder on 28 Nov 2026 (so no TODO marker). */
+export const REMINDER_TEMPLATE_ID = 'site_lead_reminder';
+export const ESCALATION_TEMPLATE_ID = 'site_lead_escalation';
 
 export interface LeadReminderNotice { leadId: string; ref: string; providerType: string; mode: string; since: Date; level: 'REMIND' | 'ESCALATE'; target: 'owner' | 'super_admins' | 'super_admins_unassigned' }
 export interface ReminderRecipient { sub: string; email: string | null; locale: string }

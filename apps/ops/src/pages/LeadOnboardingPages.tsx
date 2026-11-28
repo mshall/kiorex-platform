@@ -59,7 +59,7 @@ export function LeadOnboardingDetailPage() {
   if (q.error || !q.data) return <ErrorState error={q.error} onRetry={() => void q.refetch()} />;
   const d: LeadOnboardingRequest = q.data; const isSuper = !!user?.roles.includes("super_admin"); const draft = d.status === "DRAFT";
   const err = (e: unknown) => { const c = (e as { code?: string })?.code ?? ""; toast.error(t(`leadOnboarding.err.${c}`, { defaultValue: t("leadOnboarding.failed") })); };
-  const run = (a: Parameters<typeof act.mutate>[0], ok: string) => act.mutate(a, { onSuccess: (r) => { toast.success(t(ok)); if (r.enrolmentCode) setCode(r.enrolmentCode); }, onError: err });
+  const run = (a: Parameters<typeof act.mutate>[0], ok: string) => act.mutate(a, { onSuccess: (r) => { if (r.secureLinkSent === false) toast.error(t("leadOnboarding.secureLink.notDelivered")); else toast.success(t(ok)); if (r.enrolmentCode) setCode(r.enrolmentCode); }, onError: err });
   const copy = async () => { try { await navigator.clipboard.writeText(code ?? ""); toast.success(t("leadOnboarding.enrolment.copied")); } catch { /* the code is selectable on screen */ } };
   const canDecide = isSuper && d.status === "SUBMITTED" && d.submittedBy !== user?.sub;
   return (
@@ -131,6 +131,18 @@ export function LeadOnboardingDetailPage() {
                     {d.enrolment ? (
                       <p className="mt-2 text-xs" data-testid="lob-enrolment-status"><StatusChip tone={d.enrolment.status === "ACTIVE" ? "success" : "neutral"}>{t(`leadOnboarding.enrolment.${d.enrolment.status}`, { defaultValue: d.enrolment.status })}</StatusChip>{" "}<span className="text-muted-foreground">{t("leadOnboarding.enrolment.validUntil", { when: formatDateTime(d.enrolment.expiresAt, lang) })}</span></p>
                     ) : <p className="mt-2 text-xs text-muted-foreground" data-testid="lob-enrolment-none">{t("leadOnboarding.enrolment.none")}</p>}
+                    {d.secureLink ? (
+                      <div className="mt-3 rounded-md border p-2" data-testid="lob-secure-link">
+                        <h4 className="text-xs font-bold">{t("leadOnboarding.secureLink.title")}</h4>
+                        <p className="mt-1 text-xs" data-testid="lob-secure-state"><StatusChip tone={d.secureLink.state === "SENT" ? "success" : d.secureLink.state === "REVEALED" ? "info" : "neutral"}>{t(`leadOnboarding.secureLink.state.${d.secureLink.state}`)}</StatusChip>
+                          {d.secureLink.sentAt ? <span className="text-muted-foreground"> {t("leadOnboarding.secureLink.sentVia", { channel: t(`leadOnboarding.secureLink.channel.${d.secureLink.channel ?? "NONE"}`), when: formatDateTime(d.secureLink.sentAt, lang) })}</span> : null}
+                          {d.secureLink.state === "SENT" && d.secureLink.expiresAt ? <span className="text-muted-foreground"> {t("leadOnboarding.secureLink.expires", { when: formatDateTime(d.secureLink.expiresAt, lang) })}</span> : null}
+                          {d.secureLink.state === "REVEALED" && d.secureLink.revealedAt ? <span className="text-muted-foreground"> {t("leadOnboarding.secureLink.revealedAt", { when: formatDateTime(d.secureLink.revealedAt, lang) })}</span> : null}</p>
+                        <p className="mt-1 text-xs text-muted-foreground">{t("leadOnboarding.secureLink.how")}</p>
+                        {isSuper && d.enrolment?.status !== "USED" ? <div className="mt-2"><Button size="sm" disabled={act.isPending || d.secureLink.linksLast24h >= d.secureLink.maxLinksPerDay} onClick={() => run({ kind: "send-secure" }, "leadOnboarding.secureLink.sentOk")} data-testid="lob-send-secure">{t(d.secureLink.state === "NOT_SENT" ? "leadOnboarding.secureLink.send" : "leadOnboarding.secureLink.resend")}</Button><p className="mt-1 text-xs text-muted-foreground">{t("leadOnboarding.secureLink.replaces")}</p></div> : null}
+                        {!isSuper ? <p className="mt-1 text-xs text-muted-foreground">{t("leadOnboarding.secureLink.superOnly")}</p> : null}
+                      </div>
+                    ) : null}
                     {d.enrolment?.status !== "USED" ? <div className="mt-2"><Button size="sm" variant="outline" disabled={act.isPending} onClick={() => run({ kind: "enrolment" }, "leadOnboarding.enrolment.issued")} data-testid="lob-issue-code">{t(d.enrolment ? "leadOnboarding.enrolment.issue" : "leadOnboarding.enrolment.issueFirst")}</Button>{d.enrolment?.status === "ACTIVE" ? <p className="mt-1 text-xs text-muted-foreground">{t("leadOnboarding.enrolment.replaces")}</p> : null}</div> : null}
                   </div>
                 ) : <p className="mt-2 text-xs text-muted-foreground">{t("leadOnboarding.enrolment.standalone")}</p>}
