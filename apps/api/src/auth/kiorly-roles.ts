@@ -66,6 +66,12 @@ export const KIORLY_ALLOW: readonly KiorlyRoute[] = [
   g('admin/kiorly-markets'), g('admin/kiorly-markets/country-defaults'), g('admin/kiorly-markets/:id'), g('admin/kiorly-markets/:id/audit'), g('admin/kiorly-markets/:id/change-requests'),
   // plans on the Kiorly landing page: READ, and PROPOSE a price (preview, propose, list, withdraw your own). Approving or rejecting a price stays super_admin (a different one than the proposer)
   g('admin/kiorly-plans'), p('admin/kiorly-plans/prices/preview'), g('admin/kiorly-plans/proposals'), p('admin/kiorly-plans/proposals'), p('admin/kiorly-plans/proposals/:id/withdraw'),
+  // reference catalogues (ADR-063): national medicine list and lab tests are reference data without patient identifiers. READ for ops; MAKING an import (create, file, rediff, submit, cancel, rollback request) for kiorly_admin;
+  // approve, reject and the export switch stay super_admin (not listed). Export of a catalogue is audited and licence-gated in the service.
+  g('admin/reference-catalogues'), g('admin/reference-catalogues/imports/:id'), g('admin/reference-catalogues/imports/:id/issues'), g('admin/reference-catalogues/imports/:id/diff.csv'),
+  g('admin/reference-catalogues/:kind/items'), g('admin/reference-catalogues/:kind/facets'), g('admin/reference-catalogues/:kind/items/:itemKey'), g('admin/reference-catalogues/:kind/imports'), g('admin/reference-catalogues/:kind/export.csv', 'admin'),
+  { m: 'PUT', path: 'admin/reference-catalogues/imports/:id/file', level: 'admin', note: 'maker: upload the file of an import' }, p('admin/reference-catalogues/imports/:id/rediff', 'admin'), p('admin/reference-catalogues/imports/:id/submit', 'admin'), p('admin/reference-catalogues/imports/:id/cancel', 'admin'),
+  p('admin/reference-catalogues/:kind/imports', 'admin'), p('admin/reference-catalogues/:kind/restore', 'admin'),
 ];
 
 const norm = (s: string): string => s.split('/').filter(Boolean).join('/');

@@ -1,0 +1,460 @@
+{
+ "en": {
+  "nav": {
+   "referenceCatalogues": "Reference catalogues"
+  },
+  "refCat": {
+   "title": "Reference catalogues",
+   "hint": "The national medicine list and the laboratory test list that Kiorly Pharmacy and Kiorly Lab show to every pharmacy and lab, read-only. Data comes only from files you import with a licence, checked by a second super admin.",
+   "readOnlyForProducts": "Read-only for pharmacies and labs",
+   "source": {
+    "DRUG_EG": "EDA",
+    "LAB_LOINC": "LOINC"
+   },
+   "licence": {
+    "PENDING": "Permission pending",
+    "EDA_WRITTEN_PERMISSION": "EDA written permission",
+    "EDA_PERMISSION_PENDING": "Permission pending",
+    "LOINC_LICENCE": "LOINC licence",
+    "WHO_EDL_PERMISSION": "WHO permission",
+    "SUPPLIER_OWN_DATA": "Own data",
+    "TEST_FIXTURE": "TEST fixture (not content)"
+   },
+   "asOf": "As of",
+   "version": "Version",
+   "snapshot": "Snapshot",
+   "attribution": "Source and licence notice",
+   "none": "none",
+   "loincVersionLine": "LOINC release: {{version}}.",
+   "loincLicence": "LOINC licence",
+   "pendingApprovals": "{{count}} awaiting approval",
+   "items": "items",
+   "tabs": {
+    "label": "Catalogue sections",
+    "items": "Items",
+    "imports": "Imports"
+   },
+   "search": "Search",
+   "searchPlaceholder": {
+    "DRUG_EG": "Search by name, Arabic name, ingredient, registration number or GTIN",
+    "LAB_LOINC": "Search by test name, Arabic name, component or LOINC code"
+   },
+   "filter": {
+    "form": {
+     "DRUG_EG": "Dosage form",
+     "LAB_LOINC": "Specimen system"
+    },
+    "group": {
+     "DRUG_EG": "Product type",
+     "LAB_LOINC": "Class"
+    },
+    "lifecycle": {
+     "DRUG_EG": "Registration status",
+     "LAB_LOINC": "LOINC status"
+    },
+    "status": "State",
+    "all": "All",
+    "hasArabic": "Has Arabic name",
+    "hasGtin": "Has GTIN"
+   },
+   "status": {
+    "ACTIVE": "Active",
+    "WITHDRAWN": "Withdrawn by source"
+   },
+   "export": "Export CSV",
+   "exportOff": "Export is switched off for this catalogue until its licence record allows it.",
+   "empty": {
+    "DRUG_EG": {
+     "title": "The national medicine list is being licensed",
+     "hint": "No import has been approved yet. Pharmacies see an empty national list and can still add their own items. Import the Egyptian Drug Authority file once written permission is on record."
+    },
+    "LAB_LOINC": {
+     "title": "No LOINC import has been approved yet",
+     "hint": "Download the LOINC table from loinc.org (free account), prepare it with the import helper and import it here. Labs see an empty reference list until a second super admin approves it."
+    }
+   },
+   "noMatch": "Nothing matches these filters.",
+   "col": {
+    "DRUG_EG": {
+     "code": "Reg. no.",
+     "nameEn": "Trade name",
+     "nameAr": "Arabic name",
+     "subtitle": "Active ingredient",
+     "form": "Dosage form",
+     "status": "Status",
+     "source": "Source",
+     "version": "Version",
+     "asOf": "As of"
+    },
+    "LAB_LOINC": {
+     "code": "LOINC code",
+     "nameEn": "Long common name",
+     "nameAr": "Arabic name",
+     "subtitle": "Component",
+     "form": "System",
+     "status": "Status",
+     "source": "Source",
+     "version": "Version",
+     "asOf": "As of"
+    }
+   },
+   "loadMore": "Load more",
+   "detail": {
+    "readOnly": "National entries are read-only. Pharmacies and labs adopt a copy; their own price and stock never change this record.",
+    "history": "Version history"
+   },
+   "evidence": "Licence evidence",
+   "new": {
+    "button": "New import",
+    "title": "New import",
+    "create": "Create import",
+    "intro": {
+     "DRUG_EG": "Only a file you hold written permission for. Nothing is copied from the EDA website, and no data is ever scraped.",
+     "LAB_LOINC": "The LOINC table you downloaded from loinc.org, prepared with the import helper."
+    },
+    "sourceName": "Source of the file",
+    "sourceNameHint": "Organisation and file name, for example the sender and the file title.",
+    "asOf": "As-of date of the file",
+    "licence": "Licence",
+    "testFixture": "Synthetic test rows. Refused outside a test run.",
+    "evidence": "Licence evidence",
+    "evidenceHint": {
+     "DRUG_EG": "Reference of the written permission (letter number, e-mail reference or agreement).",
+     "LAB_LOINC": "For LOINC: the licence address http://loinc.org/license and your download date."
+    },
+    "version": "LOINC release",
+    "versionHint": "The release number printed in the download, for example 2.xx.",
+    "versionOptional": "Source version (optional)",
+    "mode": "File type",
+    "modeFull": "Full list (items missing from the file are withdrawn)",
+    "modeDelta": "Changes only (adds and changes, never withdraws)",
+    "note": "Note (optional)"
+   },
+   "cancel": "Close",
+   "working": "Working...",
+   "imp": {
+    "title": "Import",
+    "rule": "An import is checked, compared with the current list, then approved by a different super admin. It is applied in one step and can be undone by publishing an earlier snapshot.",
+    "readOnly": "You can read imports. Only a super admin or a Kiorly admin starts one; a different super admin approves.",
+    "none": "No imports yet.",
+    "status": {
+     "DRAFT": "Draft",
+     "VALIDATED": "Checked",
+     "PENDING_APPROVAL": "Awaiting approval",
+     "APPLIED": "Applied",
+     "REJECTED": "Rejected",
+     "CANCELLED": "Cancelled",
+     "SUPERSEDED": "Replaced"
+    },
+    "mode": {
+     "FULL": "Full list",
+     "DELTA": "Changes only"
+    },
+    "restoreOf": "Restores snapshot {{seq}}",
+    "maker": "Made by",
+    "file": "File",
+    "decidedBy": "Decided by",
+    "chooseFile": "CSV or XLSX file",
+    "upload": "Upload and check",
+    "fileHint": "CSV (comma, semicolon or tab) or XLSX, first sheet, up to 50 MB.",
+    "report": "Validation report",
+    "rows": "Rows: {{count}}",
+    "errors": "Errors: {{count}}",
+    "warnings": "Warnings: {{count}}",
+    "unmapped": "Columns not used",
+    "severity": "Show",
+    "errorsOnly": "Errors",
+    "warningsOnly": "Warnings",
+    "row": "Row {{n}}",
+    "diff": "Comparison with the current list",
+    "diffKind": {
+     "added": "Added",
+     "changed": "Changed",
+     "unchanged": "Unchanged",
+     "withdrawn": "Withdrawn",
+     "reinstated": "Reinstated"
+    },
+    "largeRemoval": "This full file withdraws {{n}} of {{of}} current items. Check that it is the complete list before approving.",
+    "changedSamples": "Changed items (first 25)",
+    "addedSamples": "Added items (first 25)",
+    "withdrawnSamples": "Withdrawn items (first 25)",
+    "diffCsv": "Download the full comparison (CSV)",
+    "awaitingOther": "Waiting for a different super admin to approve. You cannot approve your own import.",
+    "awaitingYou": "This import is waiting for your approval. Review the comparison and the licence evidence first.",
+    "ack": "I reviewed the {{count}} warnings and accept them.",
+    "decisionNote": "Note (required to reject)",
+    "rediff": "Compare again",
+    "cancel": "Withdraw import",
+    "submit": "Send for approval",
+    "reject": "Reject",
+    "approve": "Approve and apply",
+    "col": {
+     "status": "Status",
+     "source": "Source",
+     "asOf": "As of",
+     "rows": "Rows",
+     "maker": "Made by",
+     "snapshot": "Snapshot",
+     "actions": "Actions"
+    },
+    "open": "Open",
+    "restore": "Restore snapshot {{seq}}"
+   },
+   "errors": {
+    "generic": "Something went wrong. Nothing was changed.",
+    "TWO_PERSON_RULE": "A different super admin must decide this import.",
+    "LICENCE_EVIDENCE_REQUIRED": "A reference to the licence or written permission is required.",
+    "SOURCE_NAME_REQUIRED": "Name the source of the file.",
+    "AS_OF_REQUIRED": "The as-of date is required.",
+    "AS_OF_FUTURE": "The as-of date cannot be in the future.",
+    "SOURCE_VERSION_REQUIRED": "The LOINC release is required.",
+    "LICENCE_NOT_ALLOWED": "That licence is not allowed for this catalogue.",
+    "TEST_FIXTURE_REFUSED": "Test fixtures are only accepted in a test run.",
+    "NOT_VALIDATED": "Only a checked file without errors can be sent for approval.",
+    "WARNINGS_NOT_ACKNOWLEDGED": "Review the warnings and confirm.",
+    "BASE_CHANGED": "The list changed after this file was checked. Compare again.",
+    "NOT_PENDING": "This import is not waiting for approval.",
+    "NOT_THE_MAKER": "Only the person who made the import can do this.",
+    "IMPORT_LOCKED": "This import is already decided.",
+    "EXPORT_NOT_ALLOWED": "Export is switched off for this catalogue.",
+    "EXPORT_RATE_LIMITED": "Too many exports. Try again later.",
+    "CATALOGUE_EMPTY": "Nothing has been imported yet.",
+    "MISSING_COLUMN": "A required column is missing.",
+    "EMPTY_FILE": "The file is empty.",
+    "TOO_MANY_ROWS": "The file has too many rows.",
+    "BAD_XLSX": "The workbook could not be read.",
+    "NOTE_REQUIRED": "Give a reason.",
+    "PAYLOAD_TOO_LARGE": "The file is too large."
+   }
+  }
+ },
+ "ar": {
+  "nav": {
+   "referenceCatalogues": "الكتالوجات المرجعية"
+  },
+  "refCat": {
+   "title": "الكتالوجات المرجعية",
+   "hint": "قائمة الأدوية الوطنية وقائمة الفحوص المعملية التي يعرضها كيورلي للصيدليات وكيورلي للمعامل لكل صيدلية ومعمل للقراءة فقط. تأتي البيانات فقط من ملفات تستوردها برخصة وتراجعها مدير عام ثانٍ.",
+   "readOnlyForProducts": "للقراءة فقط للصيدليات والمعامل",
+   "source": {
+    "DRUG_EG": "هيئة الدواء",
+    "LAB_LOINC": "LOINC"
+   },
+   "licence": {
+    "PENDING": "الإذن قيد الانتظار",
+    "EDA_WRITTEN_PERMISSION": "إذن كتابي من هيئة الدواء",
+    "EDA_PERMISSION_PENDING": "الإذن قيد الانتظار",
+    "LOINC_LICENCE": "ترخيص LOINC",
+    "WHO_EDL_PERMISSION": "إذن منظمة الصحة العالمية",
+    "SUPPLIER_OWN_DATA": "بيانات خاصة",
+    "TEST_FIXTURE": "بيانات اختبار (ليست محتوى)"
+   },
+   "asOf": "بتاريخ",
+   "version": "الإصدار",
+   "snapshot": "اللقطة",
+   "attribution": "إشعار المصدر والترخيص",
+   "none": "لا يوجد",
+   "loincVersionLine": "إصدار LOINC: {{version}}.",
+   "loincLicence": "ترخيص LOINC",
+   "pendingApprovals": "{{count}} بانتظار الاعتماد",
+   "items": "عنصر",
+   "tabs": {
+    "label": "أقسام الكتالوج",
+    "items": "العناصر",
+    "imports": "عمليات الاستيراد"
+   },
+   "search": "بحث",
+   "searchPlaceholder": {
+    "DRUG_EG": "ابحث بالاسم أو الاسم العربي أو المادة الفعالة أو رقم التسجيل أو GTIN",
+    "LAB_LOINC": "ابحث باسم الفحص أو الاسم العربي أو المكوّن أو رمز LOINC"
+   },
+   "filter": {
+    "form": {
+     "DRUG_EG": "الشكل الدوائي",
+     "LAB_LOINC": "نوع العينة"
+    },
+    "group": {
+     "DRUG_EG": "نوع المنتج",
+     "LAB_LOINC": "الفئة"
+    },
+    "lifecycle": {
+     "DRUG_EG": "حالة التسجيل",
+     "LAB_LOINC": "حالة LOINC"
+    },
+    "status": "الحالة",
+    "all": "الكل",
+    "hasArabic": "له اسم عربي",
+    "hasGtin": "له GTIN"
+   },
+   "status": {
+    "ACTIVE": "ساري",
+    "WITHDRAWN": "مسحوب من المصدر"
+   },
+   "export": "تصدير CSV",
+   "exportOff": "التصدير متوقف لهذا الكتالوج إلى أن يسمح به سجل الترخيص.",
+   "empty": {
+    "DRUG_EG": {
+     "title": "قائمة الأدوية الوطنية قيد الترخيص",
+     "hint": "لم يُعتمد أي استيراد بعد. ترى الصيدليات قائمة وطنية فارغة ويمكنها إضافة أصنافها الخاصة. استورد ملف هيئة الدواء المصرية بعد تسجيل إذن كتابي."
+    },
+    "LAB_LOINC": {
+     "title": "لم يُعتمد أي استيراد لـ LOINC بعد",
+     "hint": "نزّل جدول LOINC من loinc.org (حساب مجاني)، وجهّزه بأداة الاستيراد ثم استورده هنا. ترى المعامل قائمة مرجعية فارغة إلى أن يعتمدها مدير عام ثانٍ."
+    }
+   },
+   "noMatch": "لا يوجد ما يطابق هذه الفلاتر.",
+   "col": {
+    "DRUG_EG": {
+     "code": "رقم التسجيل",
+     "nameEn": "الاسم التجاري",
+     "nameAr": "الاسم العربي",
+     "subtitle": "المادة الفعالة",
+     "form": "الشكل الدوائي",
+     "status": "الحالة",
+     "source": "المصدر",
+     "version": "الإصدار",
+     "asOf": "بتاريخ"
+    },
+    "LAB_LOINC": {
+     "code": "رمز LOINC",
+     "nameEn": "الاسم الشائع الطويل",
+     "nameAr": "الاسم العربي",
+     "subtitle": "المكوّن",
+     "form": "العينة",
+     "status": "الحالة",
+     "source": "المصدر",
+     "version": "الإصدار",
+     "asOf": "بتاريخ"
+    }
+   },
+   "loadMore": "عرض المزيد",
+   "detail": {
+    "readOnly": "العناصر الوطنية للقراءة فقط. تتبنى الصيدليات والمعامل نسخة منها، ولا يغيّر سعرها أو مخزونها هذا السجل.",
+    "history": "سجل الإصدارات"
+   },
+   "evidence": "دليل الترخيص",
+   "new": {
+    "button": "استيراد جديد",
+    "title": "استيراد جديد",
+    "create": "إنشاء الاستيراد",
+    "intro": {
+     "DRUG_EG": "فقط ملف لديك إذن كتابي به. لا يُنسخ شيء من موقع هيئة الدواء ولا تُجمع أي بيانات آليًا.",
+     "LAB_LOINC": "جدول LOINC الذي نزّلته من loinc.org بعد تجهيزه بأداة الاستيراد."
+    },
+    "sourceName": "مصدر الملف",
+    "sourceNameHint": "الجهة واسم الملف، مثل المُرسِل وعنوان الملف.",
+    "asOf": "تاريخ بيانات الملف",
+    "licence": "الترخيص",
+    "testFixture": "صفوف اختبار مصطنعة. تُرفض خارج تشغيل الاختبارات.",
+    "evidence": "دليل الترخيص",
+    "evidenceHint": {
+     "DRUG_EG": "مرجع الإذن الكتابي (رقم الخطاب أو مرجع البريد أو الاتفاقية).",
+     "LAB_LOINC": "لـ LOINC: عنوان الترخيص http://loinc.org/license وتاريخ التنزيل."
+    },
+    "version": "إصدار LOINC",
+    "versionHint": "رقم الإصدار المطبوع في التنزيل، مثل 2.xx.",
+    "versionOptional": "إصدار المصدر (اختياري)",
+    "mode": "نوع الملف",
+    "modeFull": "قائمة كاملة (العناصر الغائبة عن الملف تُسحب)",
+    "modeDelta": "تغييرات فقط (إضافة وتعديل دون سحب)",
+    "note": "ملاحظة (اختياري)"
+   },
+   "cancel": "إغلاق",
+   "working": "جارٍ التنفيذ...",
+   "imp": {
+    "title": "استيراد",
+    "rule": "يُفحص الاستيراد ويُقارن بالقائمة الحالية ثم يعتمده مدير عام مختلف. يُطبَّق دفعة واحدة ويمكن التراجع عنه بنشر لقطة سابقة.",
+    "readOnly": "يمكنك قراءة عمليات الاستيراد. لا يبدأها إلا مدير عام أو مدير كيورلي، ويعتمدها مدير عام مختلف.",
+    "none": "لا توجد عمليات استيراد بعد.",
+    "status": {
+     "DRAFT": "مسودة",
+     "VALIDATED": "تم الفحص",
+     "PENDING_APPROVAL": "بانتظار الاعتماد",
+     "APPLIED": "مطبّق",
+     "REJECTED": "مرفوض",
+     "CANCELLED": "ملغى",
+     "SUPERSEDED": "تم استبداله"
+    },
+    "mode": {
+     "FULL": "قائمة كاملة",
+     "DELTA": "تغييرات فقط"
+    },
+    "restoreOf": "يستعيد اللقطة {{seq}}",
+    "maker": "أنشأه",
+    "file": "الملف",
+    "decidedBy": "قرار",
+    "chooseFile": "ملف CSV أو XLSX",
+    "upload": "رفع وفحص",
+    "fileHint": "CSV (فاصلة أو فاصلة منقوطة أو تبويب) أو XLSX، الورقة الأولى، حتى 50 ميجابايت.",
+    "report": "تقرير الفحص",
+    "rows": "الصفوف: {{count}}",
+    "errors": "الأخطاء: {{count}}",
+    "warnings": "التحذيرات: {{count}}",
+    "unmapped": "أعمدة غير مستخدمة",
+    "severity": "عرض",
+    "errorsOnly": "الأخطاء",
+    "warningsOnly": "التحذيرات",
+    "row": "الصف {{n}}",
+    "diff": "المقارنة بالقائمة الحالية",
+    "diffKind": {
+     "added": "مضاف",
+     "changed": "معدّل",
+     "unchanged": "دون تغيير",
+     "withdrawn": "مسحوب",
+     "reinstated": "أُعيد"
+    },
+    "largeRemoval": "هذا الملف الكامل يسحب {{n}} من {{of}} عنصرًا حاليًا. تأكد أنه القائمة الكاملة قبل الاعتماد.",
+    "changedSamples": "العناصر المعدّلة (أول 25)",
+    "addedSamples": "العناصر المضافة (أول 25)",
+    "withdrawnSamples": "العناصر المسحوبة (أول 25)",
+    "diffCsv": "تنزيل المقارنة كاملة (CSV)",
+    "awaitingOther": "بانتظار اعتماد مدير عام مختلف. لا يمكنك اعتماد استيرادك بنفسك.",
+    "awaitingYou": "هذا الاستيراد بانتظار اعتمادك. راجع المقارنة ودليل الترخيص أولًا.",
+    "ack": "راجعت {{count}} تحذيرات وأقبلها.",
+    "decisionNote": "ملاحظة (مطلوبة عند الرفض)",
+    "rediff": "قارن مرة أخرى",
+    "cancel": "سحب الاستيراد",
+    "submit": "إرسال للاعتماد",
+    "reject": "رفض",
+    "approve": "اعتماد وتطبيق",
+    "col": {
+     "status": "الحالة",
+     "source": "المصدر",
+     "asOf": "بتاريخ",
+     "rows": "الصفوف",
+     "maker": "أنشأه",
+     "snapshot": "اللقطة",
+     "actions": "إجراءات"
+    },
+    "open": "فتح",
+    "restore": "استعادة اللقطة {{seq}}"
+   },
+   "errors": {
+    "generic": "حدث خطأ. لم يتغير شيء.",
+    "TWO_PERSON_RULE": "يجب أن يقرر مدير عام مختلف في هذا الاستيراد.",
+    "LICENCE_EVIDENCE_REQUIRED": "مطلوب مرجع للترخيص أو الإذن الكتابي.",
+    "SOURCE_NAME_REQUIRED": "اذكر مصدر الملف.",
+    "AS_OF_REQUIRED": "تاريخ البيانات مطلوب.",
+    "AS_OF_FUTURE": "لا يمكن أن يكون تاريخ البيانات في المستقبل.",
+    "SOURCE_VERSION_REQUIRED": "إصدار LOINC مطلوب.",
+    "LICENCE_NOT_ALLOWED": "هذا الترخيص غير مسموح لهذا الكتالوج.",
+    "TEST_FIXTURE_REFUSED": "بيانات الاختبار لا تُقبل إلا في تشغيل الاختبارات.",
+    "NOT_VALIDATED": "لا يُرسل للاعتماد إلا ملف مفحوص بلا أخطاء.",
+    "WARNINGS_NOT_ACKNOWLEDGED": "راجع التحذيرات وأكّد.",
+    "BASE_CHANGED": "تغيّرت القائمة بعد فحص هذا الملف. قارن مرة أخرى.",
+    "NOT_PENDING": "هذا الاستيراد ليس بانتظار الاعتماد.",
+    "NOT_THE_MAKER": "فقط من أنشأ الاستيراد يمكنه ذلك.",
+    "IMPORT_LOCKED": "تم البتّ في هذا الاستيراد بالفعل.",
+    "EXPORT_NOT_ALLOWED": "التصدير متوقف لهذا الكتالوج.",
+    "EXPORT_RATE_LIMITED": "تصديرات كثيرة. حاول لاحقًا.",
+    "CATALOGUE_EMPTY": "لم يُستورد شيء بعد.",
+    "MISSING_COLUMN": "عمود مطلوب غير موجود.",
+    "EMPTY_FILE": "الملف فارغ.",
+    "TOO_MANY_ROWS": "الملف يحتوي صفوفًا كثيرة.",
+    "BAD_XLSX": "تعذرت قراءة المصنف.",
+    "NOTE_REQUIRED": "اذكر السبب.",
+    "PAYLOAD_TOO_LARGE": "الملف كبير جدًا."
+   }
+  }
+ }
+}

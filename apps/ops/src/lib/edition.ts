@@ -27,7 +27,7 @@ if (typeof document !== "undefined") document.documentElement.dataset.edition = 
  */
 export const KIORLY_ROUTES = [
   "/home", "/providers", "/orders", "/fees", "/commissions", "/commission-policy", "/finance", "/reconciliation", "/pay-ops", "/payments-connection",
-  "/messaging", "/integrations", "/onboarding", "/partner-onboarding", "/partner-leads", "/leads", "/kiorly-markets", "/kiorly-plans", "/flags", "/operations", "/outbox",
+  "/messaging", "/integrations", "/onboarding", "/partner-onboarding", "/partner-leads", "/leads", "/kiorly-markets", "/kiorly-plans", "/reference-catalogues", "/flags", "/operations", "/outbox",
 ] as const;
 export const KIORLY_HOME_ROUTE = "/home";
 

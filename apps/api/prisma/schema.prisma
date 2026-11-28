@@ -3890,3 +3890,124 @@ model LeadSetting {
   updatedBy String?
   updatedAt DateTime @updatedAt
 }
+
+// ───────────── Reference catalogues (ADR-063): national medicines (EDA) and lab tests (LOINC). Master copy, read-only for products. ─────────────
+
+/** One row per catalogue kind (DRUG_EG, LAB_LOINC), created by the migration. Holds the current snapshot sequence and the licence/attribution that must be shown with the data. */
+model ReferenceCatalogue {
+  id                 String    @id // rc_drug_eg | rc_lab_loinc
+  kind               String    @unique // DRUG_EG | LAB_LOINC
+  name               String
+  nameAr             String?
+  licenceCode        String? // licence of the latest applied import; null while no import was applied (the console shows "permission pending")
+  attributionText    String
+  exportAllowed      Boolean   @default(false) // a human decision (counsel), never defaulted ON for the EDA list
+  currentSnapshotSeq Int       @default(0)
+  asOf               DateTime? @db.Date
+  sourceName         String?
+  sourceVersion      String?
+  itemCount          Int       @default(0)
+  updatedAt          DateTime  @updatedAt
+}
+
+/** A file import with its provenance. History is kept (trigger blocks delete once submitted); maker-checker: the approver is never the maker (CHECK). */
+model ReferenceImport {
+  id                   String    @id // rim_<id>
+  catalogueId          String
+  kind                 String
+  status               String    @default("DRAFT") // DRAFT VALIDATED PENDING_APPROVAL APPLIED REJECTED CANCELLED SUPERSEDED
+  mode                 String    @default("FULL") // FULL (absent items are withdrawn) | DELTA (only adds and changes)
+  restoreOfSeq         Int? // set when this import republishes a previous snapshot (rollback)
+  fileName             String?
+  fileSha256           String?
+  fileBytes            Int?
+  rowCount             Int       @default(0)
+  sourceName           String
+  licenceCode          String
+  licenceEvidenceRef   String // letter reference, e-mail reference or licence URL: required
+  sourceAsOf           DateTime  @db.Date
+  sourceVersion        String?
+  note                 String?
+  mapping              Json? // header mapping used (file header -> canonical field)
+  errorCount           Int       @default(0)
+  warningCount         Int       @default(0)
+  warningsAcknowledged Boolean   @default(false)
+  distinctValues       Json? // distinct dosage forms, product types and statuses with counts, for review
+  diffSummary          Json?
+  createdBy            String
+  createdByEmail       String?
+  createdAt            DateTime  @default(now())
+  submittedAt          DateTime?
+  decidedBy            String?
+  decidedAt            DateTime?
+  decisionNote         String?
+  appliedSnapshotSeq   Int?
+
+  @@index([catalogueId, status])
+  @@index([createdAt])
+}
+
+/** Parsed, validated rows of an import, kept only until it is applied, rejected or cancelled (staging, not history). */
+model ReferenceImportRow {
+  importId String
+  rowNo    Int
+  itemKey  String
+  code     String
+  nameEn   String
+  nameAr     String?
+  subtitle   String?
+  form       String?
+  groupKey   String?
+  lifecycle  String?
+  sortKey    String
+  searchText String
+  payload    Json
+  rowHash    String
+
+  @@id([importId, rowNo])
+  @@unique([importId, itemKey])
+}
+
+model ReferenceImportIssue {
+  id       Int     @id @default(autoincrement())
+  importId String
+  rowNo    Int? // null = whole file
+  severity String // ERROR | WARNING
+  code     String
+  message  String
+
+  @@index([importId, severity])
+}
+
+/** One row per item per version. Append-only (trigger): a change inserts a new version and closes the previous one (effectiveTo, isCurrent). */
+model ReferenceItem {
+  id            String    @id // ri_<id>
+  catalogueId   String
+  itemKey       String
+  version       Int
+  status        String // ACTIVE | WITHDRAWN
+  code          String
+  nameEn        String
+  nameAr        String?
+  subtitle      String? // active ingredient (medicine) or component (lab test)
+  form          String? // dosage form or specimen system
+  groupKey      String? // product type or LOINC class
+  lifecycle     String? // registration status or LOINC status
+  sortKey       String
+  searchText    String
+  payload       Json
+  rowHash       String
+  importId      String
+  snapshotSeq   Int
+  effectiveFrom DateTime  @default(now())
+  effectiveTo   DateTime?
+  isCurrent     Boolean   @default(true)
+  sourceName    String
+  sourceAsOf    DateTime  @db.Date
+  sourceVersion String?
+  licenceCode   String
+
+  @@unique([catalogueId, itemKey, version])
+  @@index([catalogueId, snapshotSeq])
+  @@index([importId])
+}

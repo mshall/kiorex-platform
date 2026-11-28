@@ -24,6 +24,7 @@ export class ProductKeyGuard implements CanActivate {
     if (nonces.has(nk)) throw new ApiError(401, 'NONCE_REUSED', 'Nonce already used');
     nonces.set(nk, now);
     req.product = reg.product;
+    req.productSecret = reg.secret; // read by signed feeds that must sign their response with the product secret (reference catalogues); never serialised
     return true;
   }
 }
