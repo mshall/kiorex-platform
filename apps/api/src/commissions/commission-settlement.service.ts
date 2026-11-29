@@ -49,7 +49,7 @@ export class CommissionSettlementService {
     const unknownTender = claimRows.filter((c) => c.tender === null && LIVE.includes(c.chargeStatus));
     const commissionMinor = claimRows.filter((c) => !['REVERSED', 'WAIVED'].includes(c.chargeStatus)).reduce((s, c) => s + c.amountMinor, 0);
     const collectedMinor = claimRows.reduce((s, c) => s + c.collectedMinor, 0);
-    // ADR-102: Lab bookings released in the period (this organisation is the lab's registration): per-booking lines (tests, home-collection fee, marketplace fee, reference-lab pass-through, refunds). Additive key; empty for every other organisation.
+    // ADR-078: Lab bookings released in the period (this organisation is the lab's registration): per-booking lines (tests, home-collection fee, marketplace fee, reference-lab pass-through, refunds). Additive key; empty for every other organisation.
     const labRows = await this.prisma.labBooking.findMany({ where: { registrationId: orgRef, status: 'RESULT_RELEASED', updatedAt: { gte: from, lt: to } }, orderBy: { updatedAt: 'asc' }, take: 2000 });
     const labBookings = labRows.map((b) => ({ bookingId: b.id, origin: b.origin, releasedAt: b.updatedAt.toISOString(), totalMinor: b.totalMinor, lines: labSettlementLines(b) }));
     const statuses = payouts.map((p) => reconStatus(p, openDisputes));

@@ -21,7 +21,7 @@ const REASONS = ['WRONG_PATIENT', 'WRONG_DOCUMENT', 'CLERICAL_ERROR', 'OTHER'];
 const sha = (v: string) => createHash('sha256').update(v).digest('hex');
 
 /**
- * Diagnostic Wallet (ADR-100, L-80/L-81, contracts 1.17.0). Consumes LabStructuredResultsShared (the only event that carries values) and LabReportRevoked.
+ * Diagnostic Wallet (ADR-076, L-80/L-81, contracts 1.17.0). Consumes LabStructuredResultsShared (the only event that carries values) and LabReportRevoked.
  * Values are stored encrypted in the patient's vault record (kind LAB_STRUCTURED), only under consent, and are never written to logs, notifications or receipts.
  * Originals are kept verbatim; the normalised copy is derived and never replaces them. A lab revocation always applies, even with the wallet flag OFF.
  */

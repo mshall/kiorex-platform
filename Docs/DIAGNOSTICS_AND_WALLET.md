@@ -1,0 +1,34 @@
+# Diagnostics and Diagnostic Wallet (Kiorex stream of the Laboratory programme)
+
+Status 30 Nov 2026: built and tested locally, NOT deployed, not clinically, legally or regulatorily validated. Every capability is behind a launch-locked flag that is OFF until a human records gate evidence. `kiorex.lab_bookings` stays locked (counsel memo NH-LB-014). ADRs: `_docs/adr/ADR-076` (wallet), `077` (comparison), `078` (fees by origin), `079` (lab orders).
+
+## Flags (all LAUNCH_LOCKED, default off)
+| Flag | Guards |
+|---|---|
+| `kiorex.diagnostic_wallet` | storing and reading structured results, shares, caregivers, external uploads (withdrawals always apply) |
+| `kiorex.lab_compare` | `GET /lab/compare` (also needs `kiorex.lab_bookings`) |
+| `kiorex.lab_orders` | issuing from telemedicine, patient order list and claim code |
+| `kiorex.lab_order_intake` | external doctor intake |
+| `kiorex.wallet_ocr` | OCR of uploads (AI gateway; answers 503 OCR_NOT_CONFIGURED; output is never proof) |
+
+## Endpoints
+Patient: `GET /lab/compare`, `GET /me/wallet/reports[/:id[/pdf]]`, `GET /me/wallet/trends`, `POST /me/wallet/records/:id/assign`, `POST /me/wallet/external-reports`, caregivers (`/me/wallet/caregivers`, `/me/wallet/shared-with-me`), shares (`/me/wallet/shares`), public `GET /wallet/shared/:token`, `GET /me/lab-orders[/:id]`, `POST /me/lab-orders/claim-code`. Partner and product HMAC: `POST /telemedicine/clinician/bookings/:id/lab-orders` (Kiorly Clinic), `POST /lab-orders/intake` (external doctor, keys in `LAB_INTAKE_PARTNERS=keyId:secret,...`, same canonical HMAC as the control plane, single-use nonce), `POST /lab/facility-records` (Kiorly Lab). Ops read-only: `GET /admin/lab/facility-review`. Webhook types handled: `LabStructuredResultsShared`, `LabReportRevoked`.
+
+## Wallet data model
+Per analyte per report version: original value, unit, UCUM unit, interval, method, performing lab and branch, collected/released time, `verifyRef`, status VERIFIED / UNVERIFIED / WITHDRAWN. A derived `normalised` copy exists only inside one unit family (MASS_CONC, SUBSTANCE_CONC, CATALYTIC_CONC, COUNT_CONC, FRACTION, RATIO, TIME). Trend rule: same method AND same unit family; reasons for separate display: METHOD_UNKNOWN, METHOD_DIFFERS, UNIT_UNKNOWN, UNIT_FAMILY_DIFFERS, NOT_NUMERIC, WITHDRAWN.
+
+## Comparison and matching
+Order: complete coverage, clinical suitability, patient choice, lowest total cost, fastest TAT, fewest visits, sample integrity, lab id. Commission is not an input (property test + API test). Accreditation only from a VERIFIED unexpired facility record with a stated expiry. Optional lab-declared fields not yet in the Lab contract: `turnaroundHours`, `coordinatedWith` on the test listing (absent = unknown).
+
+## Pay
+Commission only for `origin = MARKETPLACE`; settlement statement key `labBookings[].lines` (TESTS, HOME_COLLECTION_FEE, MARKETPLACE_FEE, REFERENCE_LAB with no amount). The refund and duplicate-callback paths are the existing Pay paths, now covered by tests for lab bookings.
+
+## FHIR R4 mapping (mapping only, not conformance tested)
+`ServiceRequest.identifier` = labOrderId; `.status` ISSUED=active, CANCELLED=revoked, SUPERSEDED=revoked + `replaces`; `.intent`=order; `.priority`=priority (routine/urgent/stat); `.code` = test code (+ LOINC coding); `.subject` = patient claim; `.requester` = prescriber (licence as identifier); `.authoredOn`=issuedAt; `.occurrenceDateTime`<=validUntil; `.note`=clinicalInfo; `.specimen.type`=specimenType; fasting -> `.patientInstruction`. Observations from the wallet map to `Observation` (value[x], referenceRange, method, performer); no validator was run.
+
+## Contract gaps and honesty notes
+1. Lab `InboundLabOrder` has `additionalProperties:false` and no order id/digest field: Kiorex does not send the order link; the Lab cannot verify the order yet.
+2. No verified-review model for labs (Review is clinic-appointment bound): rating is an honest `NOT_AVAILABLE` stub.
+3. No storefront route sets a non-marketplace origin yet.
+4. OCR is not implemented; UCUM table and display wording need pathologist and counsel review.
+5. Tests not run: Playwright against a private stack (see LAB_CONTINUATION), accessibility audit, FHIR validator, real PSP.

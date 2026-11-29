@@ -99,7 +99,7 @@ export class RecordsService implements OnModuleInit {
   present(r: SharedRecord) {
     return {
       id: r.id, kind: r.kind, title: r.title, source: r.kind === 'UPLOAD' ? 'PATIENT' : r.kind === 'LAB_RESULT' || r.kind === 'LAB_STRUCTURED' ? 'LAB' : 'CLINIC',
-      // Diagnostic Wallet (ADR-100): a patient upload is always UNVERIFIED (OCR output, when it exists, is never proof); a lab-released record is VERIFIED until the lab withdraws it.
+      // Diagnostic Wallet (ADR-076): a patient upload is always UNVERIFIED (OCR output, when it exists, is never proof); a lab-released record is VERIFIED until the lab withdraws it.
       verifyStatus: r.verifyStatus ?? (r.kind === 'UPLOAD' ? 'UNVERIFIED' : null), withdrawnAt: r.withdrawnAt?.toISOString() ?? null, reportVersion: r.reportVersion ?? null, clinicId: r.clinicId, dependantId: r.dependantId, signedAt: r.signedAt?.toISOString() ?? null,
       hasFile: !!r.storageKey, fileName: r.fileName, mimeType: r.mimeType, sizeBytes: r.sizeBytes, createdAt: r.createdAt.toISOString(),
       ...(r.kind === 'PRESCRIPTION' && r.rxState ? { rxState: r.rxState } : {}), // eRx P2-4: only present when the issuing Clinic cancelled or replaced it

@@ -1,7 +1,7 @@
 import { toCanonical, unitInfo, type UnitFamily } from './ucum';
 
 /**
- * Diagnostic Wallet data model (ADR-100). One WalletResult per analyte per report version, built from the contract event
+ * Diagnostic Wallet data model (ADR-076). One WalletResult per analyte per report version, built from the contract event
  * LabStructuredResultsShared (or from a patient upload, which carries no structured values at all). Originals are kept verbatim.
  */
 export type VerifyStatus = 'VERIFIED' | 'UNVERIFIED' | 'WITHDRAWN';

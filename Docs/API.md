@@ -133,6 +133,36 @@
 | GET | `/api/v1/dev/payments` | DEV: latest payment intents with refund state |
 | POST | `/api/v1/dev/payments/{id}/simulate` | DEV: simulate a signed PSP webhook (captured | failed | refund_settled) for a payment |
 
+## diagnostics
+
+| Method | Path | Summary |
+|---|---|---|
+| GET | `/api/v1/lab/compare` | Compare labs for a set of tests: complete coverage first, total transparent cost, TAT, distance, declared hours; accreditation ONLY from verified facility records. Never ranked by commission |
+| GET | `/api/v1/me/wallet/reports` | Diagnostic Wallet: reports (lab-released structured results, lab links, unverified uploads) for yourself, a dependant (dependantId) or a wallet you are a caregiver of (ownerSub) |
+| GET | `/api/v1/me/wallet/reports/{id}` |  |
+| GET | `/api/v1/me/wallet/reports/{id}/pdf` | Download structured results as a PDF (EN or AR). A withdrawn report cannot be exported |
+| GET | `/api/v1/me/wallet/trends` | Trends per analyte. A trend joins results only when method and unit family match; the rest is listed separately with a reason |
+| POST | `/api/v1/me/wallet/records/{id}/assign` | Move a record to a dependant profile (guardian) or back to yourself |
+| POST | `/api/v1/me/wallet/external-reports` | Upload an outside report (PDF/JPEG/PNG). Always labelled UNVERIFIED |
+| POST | `/api/v1/me/wallet/external-reports/{id}/ocr` | OCR of an uploaded report (AI gateway, flag OFF). Output is a convenience, explicitly NOT proof |
+| GET | `/api/v1/me/wallet/caregivers` |  |
+| POST | `/api/v1/me/wallet/caregivers` | Give another Kiorex account read-only access to your wallet for N days (revocable) |
+| DELETE | `/api/v1/me/wallet/caregivers/{id}` |  |
+| GET | `/api/v1/me/wallet/shared-with-me` |  |
+| POST | `/api/v1/me/wallet/shares` | Create an expiring share link for chosen records (1-168 hours). The token is returned once |
+| GET | `/api/v1/me/wallet/shares` |  |
+| DELETE | `/api/v1/me/wallet/shares/{id}` |  |
+| GET | `/api/v1/wallet/shared/{token}` | Open a share link (no login). Uniform 404 for unknown, expired, revoked or disabled; throttled |
+| GET | `/api/v1/me/lab-orders` |  |
+| GET | `/api/v1/me/lab-orders/{id}` |  |
+| POST | `/api/v1/me/lab-orders/claim-code` | A 24-hour code to show an external doctor so they can send you a lab order |
+| POST | `/api/v1/telemedicine/clinician/bookings/{bookingId}/lab-orders` | Kiorly Clinic (product-key HMAC): the video-visit doctor issues an electronic lab order (verified-licence gate, fail closed; flag kiorex.lab_orders) |
+| POST | `/api/v1/telemedicine/clinician/lab-orders/{labOrderId}/cancel` |  |
+| POST | `/api/v1/lab-orders/intake` | External doctor intake (partner HMAC). Body maps to a FHIR R4 ServiceRequest (mapping only, not conformance tested; see Docs/DIAGNOSTICS_AND_WALLET.md) |
+| POST | `/api/v1/lab-orders/intake/{labOrderId}/cancel` |  |
+| POST | `/api/v1/lab/facility-records` | Kiorly Lab (product-key HMAC): facility verification state (maker-checker happens in the Lab). Accreditation is shown to patients only from a VERIFIED, unexpired record |
+| GET | `/api/v1/admin/lab/facility-review` | OP: read-only review queue of lab facilities that are not VERIFIED or whose accreditation is about to end |
+
 ## engagement
 
 | Method | Path | Summary |

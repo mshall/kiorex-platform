@@ -954,7 +954,7 @@ model SharedRecord {
   rxTokensRevokedAt DateTime? // eRx P0-4: every Rx verification token issued at or before this instant is dead (patient revoke, amended prescription)
   rxState         String? // eRx P2-4: null = valid | CANCELLED (PrescriptionCancelled) | SUPERSEDED (PrescriptionSuperseded). Set by the issuing Clinic, never by the patient; cleared only by a NEWER signed copy of the same prescription
   rxStateAt       DateTime? // issuer time of that change (cancelledAt / supersededAt): a copy signed at or before it can never undo the state
-  /// Diagnostic Wallet (ADR-100): VERIFIED (released by a lab, integrity-checkable via verifyRef) | UNVERIFIED (patient upload; OCR is never proof) | WITHDRAWN (the lab revoked that report version: values are dropped, provenance stays).
+  /// Diagnostic Wallet (ADR-076): VERIFIED (released by a lab, integrity-checkable via verifyRef) | UNVERIFIED (patient upload; OCR is never proof) | WITHDRAWN (the lab revoked that report version: values are dropped, provenance stays).
   verifyStatus    String?
   verifyRef       String? // opaque Lab verification reference (never a secret)
   reportVersion   Int?
@@ -1067,7 +1067,7 @@ model LabBooking {
   platformFeeMinor   Int      @default(0)
   rejectionReason    String?
   resultRecordId     String?
-  /// Diagnostics (ADR-101): MARKETPLACE (found and booked on Kiorex: commission applies) | STOREFRONT | STANDALONE (the lab's own channels: never commissioned). Default keeps every existing row exactly as it was.
+  /// Diagnostics (ADR-077): MARKETPLACE (found and booked on Kiorex: commission applies) | STOREFRONT | STANDALONE (the lab's own channels: never commissioned). Default keeps every existing row exactly as it was.
   origin             String   @default("MARKETPLACE")
   /// The electronic lab order this booking fulfils (LabOrder.id); null for patient self-booking.
   labOrderId         String?
@@ -4029,7 +4029,7 @@ model ReferenceItem {
 }
 
 
-// ───────────────────────── diagnostics and wallet (ADR-100..104; all behind default-off flags) ─────────────────────────
+// ───────────────────────── diagnostics and wallet (ADR-076..079; all behind default-off flags) ─────────────────────────
 
 /// What Kiorex knows about a lab facility. Self-declared fields (hours, location, home collection) are labelled unverified in the UI; accreditation is shown ONLY when `verification = VERIFIED` and `accreditationValidUntil` is in the future. Fed by the Lab verification state (maker-checker happens in the Lab), never edited by commission or by the lab owner directly.
 model LabFacilityRecord {

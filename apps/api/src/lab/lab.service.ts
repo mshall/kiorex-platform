@@ -18,7 +18,7 @@ import { isLabOrigin, labFeeMinor, type LabOrigin } from './lab-fee';
 
 /** Per-partner (ORG scope) capability flag (see pharmacy.service): the global launch-locked kiorex.lab_bookings stays the route guard. */
 const FLAG = 'lab.kiorex_bookings';
-export interface LabBookInput { labId: string; partnerId?: string; testCodes: string[]; collectionType: 'HOME' | 'WALK_IN'; /** Electronic lab order this booking fulfils (diagnostics, ADR-103). The tests must be exactly the ordered ones. */ labOrderId?: string; slot: { startsAt: string; endsAt: string }; address?: { line1: string; area?: string; governorate?: string; notes?: string; phone?: string } }
+export interface LabBookInput { labId: string; partnerId?: string; testCodes: string[]; collectionType: 'HOME' | 'WALK_IN'; /** Electronic lab order this booking fulfils (diagnostics, ADR-079). The tests must be exactly the ordered ones. */ labOrderId?: string; slot: { startsAt: string; endsAt: string }; address?: { line1: string; area?: string; governorate?: string; notes?: string; phone?: string } }
 const FINAL = new Set(['RESULT_RELEASED', 'REJECTED', 'CANCELLED']);
 
 /**
@@ -244,7 +244,7 @@ export class LabService implements OnModuleInit {
     if (!b || FINAL.has(b.status)) return outcome;
     const rec = outcome === 'APPLIED' ? await this.prisma.sharedRecord.findFirst({ where: { sub: b.sub, kind: 'LAB_RESULT', sourceRef: d.reportId } }) : null;
     if (await this.move(b, ['PAID', 'SUBMITTED', 'COLLECTED'], 'RESULT_RELEASED', { resultRecordId: rec?.id ?? null })) {
-      const fee = labFeeMinor(b); // only MARKETPLACE-origin bookings carry the commission (ADR-102); take on booking (tests) value, rate snapshotted at booking time (COM-2: default or the partner's own rate)
+      const fee = labFeeMinor(b); // only MARKETPLACE-origin bookings carry the commission (ADR-078); take on booking (tests) value, rate snapshotted at booking time (COM-2: default or the partner's own rate)
       await this.prisma.labBooking.update({ where: { id: b.id }, data: { platformFeeMinor: fee } });
       if (b.paymentId) await this.pay.releaseOrder(b.paymentId, { feeMinor: fee });
       await this.settleOrder(b, 'FULFILLED');

@@ -12,7 +12,7 @@ const MAX_QUOTES = 8;
 export const RATING_STUB = { status: 'NOT_AVAILABLE' as const, average: null, count: 0, reason: 'VERIFIED_LAB_REVIEWS_NOT_LIVE' };
 
 /**
- * Multi-lab search and comparison (L-32..L-35, ADR-101). Facts come from the lab (prices, quote) and from verified facility records (accreditation).
+ * Multi-lab search and comparison (L-32..L-35, ADR-077). Facts come from the lab (prices, quote) and from verified facility records (accreditation).
  * The ranking function never sees a commission rate (see ranking.ts and its invariance test).
  */
 @Injectable()

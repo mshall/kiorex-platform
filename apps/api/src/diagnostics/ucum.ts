@@ -1,5 +1,5 @@
 /**
- * Unit-family table for the Diagnostic Wallet (ADR-100). A small, explicit subset of UCUM: only units with a fixed factor inside one
+ * Unit-family table for the Diagnostic Wallet (ADR-076). A small, explicit subset of UCUM: only units with a fixed factor inside one
  * dimension are convertible. Conversion NEVER overwrites the original value or unit: callers keep `original` and add `normalised`.
  * Mass concentration and substance concentration are different families on purpose: converting mg/dL to mmol/L needs an analyte-specific
  * molar mass, so a value in one is NOT trended against a value in the other (it is shown separately with a reason). Unknown units have no family.

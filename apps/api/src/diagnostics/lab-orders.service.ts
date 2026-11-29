@@ -43,7 +43,7 @@ export function subFromClaimCode(code: string, now = Date.now()): string | null 
 }
 
 /**
- * Electronic laboratory orders on Kiorex (L-04, L-26..L-30, ADR-103). Issuers: a doctor in Kiorex telemedicine (through the Clinic, product-key HMAC) and an external
+ * Electronic laboratory orders on Kiorex (L-04, L-26..L-30, ADR-079). Issuers: a doctor in Kiorex telemedicine (through the Clinic, product-key HMAC) and an external
  * doctor (partner HMAC intake). Both pass the same fail-closed gate: a prescriber whose licence is VERIFIED, a LIVE provider (telemedicine), a real patient, nothing chargeable
  * started automatically. The order is an immutable hashed snapshot per version; the patient chooses the lab and books exactly the ordered tests. FHIR R4 ServiceRequest is a
  * documented mapping only (Docs/DIAGNOSTICS_AND_WALLET.md), not conformance tested.

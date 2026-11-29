@@ -1,5 +1,5 @@
 /**
- * Multi-lab matching and comparison (ADR-101). The ranking is a pure function of clinical and patient facts. The commission rate is NOT an
+ * Multi-lab matching and comparison (ADR-077). The ranking is a pure function of clinical and patient facts. The commission rate is NOT an
  * input: `LabCandidate` has no such field, and `rankLabs` additionally strips any foreign property it was handed, so the order cannot depend
  * on it (proved by a test that varies the rate). Rule order, each rule only breaks ties of the one above it:
  *   1 complete coverage of the requested tests   2 clinical suitability   3 patient choice   4 lowest total cost   5 fastest turnaround

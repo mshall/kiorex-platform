@@ -13,7 +13,7 @@ const OBJ = { schema: { type: 'object', additionalProperties: true } } as const;
 const num = (v?: string) => (v === undefined || v === '' || !Number.isFinite(Number(v)) ? undefined : Number(v));
 
 /**
- * Diagnostics and Diagnostic Wallet (ADR-100..104). Every route is behind a launch-locked flag (default OFF): compare behind kiorex.lab_bookings + kiorex.lab_compare,
+ * Diagnostics and Diagnostic Wallet (ADR-076..079). Every route is behind a launch-locked flag (default OFF): compare behind kiorex.lab_bookings + kiorex.lab_compare,
  * wallet behind kiorex.diagnostic_wallet, orders behind kiorex.lab_orders, external intake behind kiorex.lab_order_intake, OCR behind kiorex.wallet_ocr.
  */
 @ApiTags('diagnostics')
