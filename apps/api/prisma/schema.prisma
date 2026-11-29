@@ -952,6 +952,12 @@ model SharedRecord {
   revokedAt       DateTime?
   revokedReason   String?
   rxTokensRevokedAt DateTime? // eRx P0-4: every Rx verification token issued at or before this instant is dead (patient revoke, amended prescription)
+  /// Diagnostic Wallet (ADR-100): VERIFIED (released by a lab, integrity-checkable via verifyRef) | UNVERIFIED (patient upload; OCR is never proof) | WITHDRAWN (the lab revoked that report version: values are dropped, provenance stays).
+  verifyStatus    String?
+  verifyRef       String? // opaque Lab verification reference (never a secret)
+  reportVersion   Int?
+  withdrawnAt     DateTime?
+  withdrawnReason String? // closed code only (LabReportRevoked.reasonCode)
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
 
@@ -1059,12 +1065,17 @@ model LabBooking {
   platformFeeMinor   Int      @default(0)
   rejectionReason    String?
   resultRecordId     String?
+  /// Diagnostics (ADR-101): MARKETPLACE (found and booked on Kiorex: commission applies) | STOREFRONT | STANDALONE (the lab's own channels: never commissioned). Default keeps every existing row exactly as it was.
+  origin             String   @default("MARKETPLACE")
+  /// The electronic lab order this booking fulfils (LabOrder.id); null for patient self-booking.
+  labOrderId         String?
   createdAt          DateTime @default(now())
   updatedAt          DateTime @updatedAt
 
   @@index([sub, status])
   @@index([partnerOrderId])
   @@index([registrationId])
+  @@index([labOrderId])
 }
 
 model TeleSession {
@@ -4011,4 +4022,97 @@ model ReferenceItem {
   @@unique([catalogueId, itemKey, version])
   @@index([catalogueId, snapshotSeq])
   @@index([importId])
+}
+
+
+// ───────────────────────── diagnostics and wallet (ADR-100..104; all behind default-off flags) ─────────────────────────
+
+/// What Kiorex knows about a lab facility. Self-declared fields (hours, location, home collection) are labelled unverified in the UI; accreditation is shown ONLY when `verification = VERIFIED` and `accreditationValidUntil` is in the future. Fed by the Lab verification state (maker-checker happens in the Lab), never edited by commission or by the lab owner directly.
+model LabFacilityRecord {
+  id                      String    @id // kx_lf_<id>
+  labId                   String    @unique
+  registrationId          String?
+  name                    String?
+  branches                Json? // [{ branchId, name, lat?, lng?, hours?, homeCollection? }]
+  lat                     Float?
+  lng                     Float?
+  hours                   Json? // { mon: ["08:00-20:00"], ... } as declared
+  homeCollection          Boolean   @default(false)
+  verification            String    @default("NOT_VERIFIED") // NOT_VERIFIED | VERIFIED | EXPIRED | REVOKED
+  licenceNo               String?
+  accreditationBody       String?
+  accreditationScope      Json? // test codes inside the accreditation scope; null = whole scope not stated
+  accreditationValidUntil DateTime?
+  verifiedAt              DateTime?
+  source                  String    @default("LAB_VERIFICATION_FEED") // LAB_VERIFICATION_FEED | OPS_REVIEW
+  sourceEventId           String?
+  createdAt               DateTime  @default(now())
+  updatedAt               DateTime  @updatedAt
+
+  @@index([verification])
+}
+
+/// Electronic laboratory order (contracts 1.17.0 LabOrderIssued): one immutable row per (labOrderId, version). The Kiorex registry holds the snapshot the issuer signed and the status only.
+model LabOrder {
+  id               String    @id // kx_lo_<id>
+  labOrderId       String
+  version          Int
+  sub              String
+  dependantId      String?
+  issuerKind       String // KIOREX_TELEMEDICINE | EXTERNAL_DOCTOR | KIORLY_CLINIC
+  clinicId         String
+  bookingId        String? // Kiorex telemedicine booking this order came out of
+  providerId       String? // Kiorex provider (doctor) for the follow-up consult link
+  priority         String    @default("ROUTINE")
+  collectionType   String    @default("EITHER")
+  tests            Json // [{ code, loincNum?, nameEn, nameAr?, specimenType?, fasting? }]
+  clinicalInfoEnc  String? // encrypted free text (never in logs or notifications)
+  prescriber       Json?
+  digestSha256     String
+  trustLevel       String    @default("PLATFORM_ATTESTED")
+  status           String    @default("ISSUED") // ISSUED | CANCELLED | SUPERSEDED | FULFILLED | EXPIRED
+  supersededBy     String?
+  cancelReason     String?
+  validUntil       DateTime?
+  issuedAt         DateTime
+  labBookingId     String?
+  externalSource   String? // partner key id for EXTERNAL_DOCTOR intake
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  @@unique([labOrderId, version])
+  @@index([sub, status])
+  @@index([bookingId])
+}
+
+/// Caregiver access to another adult's wallet: explicit, scoped, expiring, revocable by the owner at any time. Dependants (minors) use Dependant.guardianSub instead.
+model WalletCaregiver {
+  id           String    @id // kx_wc_<id>
+  ownerSub     String
+  caregiverSub String
+  scope        String    @default("READ") // READ only; sharing outward needs the owner
+  expiresAt    DateTime
+  status       String    @default("ACTIVE") // ACTIVE | REVOKED
+  revokedAt    DateTime?
+  createdAt    DateTime  @default(now())
+
+  @@index([ownerSub, status])
+  @@index([caregiverSub, status])
+}
+
+/// Secure share of wallet records: a random token (stored hashed), expiry, revoke, access log counters only. The link carries no PHI.
+model WalletShare {
+  id          String    @id // kx_ws_<id>
+  ownerSub    String
+  dependantId String?
+  recordIds   Json // string[] of SharedRecord ids the owner chose
+  tokenHash   String    @unique
+  label       String?
+  expiresAt   DateTime
+  revokedAt   DateTime?
+  accessCount Int       @default(0)
+  lastAccessAt DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@index([ownerSub, revokedAt])
 }
