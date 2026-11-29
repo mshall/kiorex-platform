@@ -1,0 +1,26 @@
+{
+ "en": {
+  "nav": { "labFacilities": "Lab facilities" },
+  "labFac": {
+   "title": "Lab facilities and accreditation",
+   "hint": "How each lab appears to patients when they compare labs. Accreditation is shown only from a verified, unexpired record.",
+   "readOnly": "Read only. Verification is decided in the Lab's own maker-checker queue and arrives here as a signed feed. Nothing on this page approves, edits or ranks a lab, and commission plays no part.",
+   "none": "No labs need review.",
+   "col": { "lab": "Lab", "state": "Verification state", "body": "Accrediting body", "until": "Valid until", "shown": "Shown to patients as" },
+   "state": { "NOT_VERIFIED": "Not verified", "VERIFIED": "Verified", "EXPIRED": "Expired", "REVOKED": "Revoked" },
+   "shown": { "VERIFIED": "Accreditation verified", "NOT_VERIFIED": "Not verified" }
+  }
+ },
+ "ar": {
+  "nav": { "labFacilities": "منشآت المعامل" },
+  "labFac": {
+   "title": "منشآت المعامل والاعتماد",
+   "hint": "كيف يظهر كل معمل للمرضى عند المقارنة بين المعامل. لا يظهر الاعتماد إلا من سجل تم التحقق منه وساري.",
+   "readOnly": "للقراءة فقط. يتم قرار التحقق في قائمة المراجعة المزدوجة داخل المعمل ويصل إلى هنا كتغذية موقعة. لا شيء في هذه الصفحة يعتمد أو يعدّل أو يرتب معملًا، ولا دور للعمولة.",
+   "none": "لا توجد معامل تحتاج مراجعة.",
+   "col": { "lab": "المعمل", "state": "حالة التحقق", "body": "جهة الاعتماد", "until": "ساري حتى", "shown": "يظهر للمرضى على أنه" },
+   "state": { "NOT_VERIFIED": "لم يتم التحقق", "VERIFIED": "تم التحقق", "EXPIRED": "منتهي", "REVOKED": "مسحوب" },
+   "shown": { "VERIFIED": "الاعتماد تم التحقق منه", "NOT_VERIFIED": "لم يتم التحقق" }
+  }
+ }
+}

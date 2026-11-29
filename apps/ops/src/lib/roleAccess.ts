@@ -30,7 +30,7 @@ const RULES: ReadonlyArray<readonly [string, readonly string[]]> = [
   ["/home", ALL],
   // Kiorly-side work: Kiorex ops and super admin and the two Kiorly roles
   ["/providers", [...OPS, ...KIORLY]], ["/leads", [...OPS, ...KIORLY]], ["/partner-leads", [...OPS, ...KIORLY]], ["/onboarding", [...OPS, ...KIORLY]], ["/partner-onboarding", [...OPS, ...KIORLY]],
-  ["/fees", [...OPS, ...KIORLY]], ["/kiorly-markets", [...OPS, ...KIORLY]], ["/kiorly-plans", [...OPS, ...KIORLY]], ["/reference-catalogues", [...OPS, ...KIORLY]],
+  ["/fees", [...OPS, ...KIORLY]], ["/kiorly-markets", [...OPS, ...KIORLY]], ["/kiorly-plans", [...OPS, ...KIORLY]], ["/reference-catalogues", [...OPS, ...KIORLY]], ["/lab-facilities", [...OPS, ...KIORLY]],
   ["/commission-policy", [...MONEY, ...KIORLY]], // the Kiorly roles read the policy and the rates only; maker and checker stay super_admin
   // money
   ["/commissions", MONEY], ["/pay-ops", MONEY],
