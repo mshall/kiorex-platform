@@ -54,6 +54,58 @@ model AuditLog {
   @@index([createdAt])
 }
 
+/// eRx relay (30 Nov 2026): the pharmacy a Clinic prescription was explicitly sent to (patient choice or an ops action). Keyed by (clinicId, encounterId), never by patient.
+/// A pharmacy that only holds the prescription through a Kiorex ORDER needs no row: the order's registrationId is the binding (resolved when the event arrives).
+model RxPharmacyBinding {
+  id             String   @id @default(cuid())
+  clinicId       String
+  encounterId    String
+  registrationId String
+  source         String // CHOSEN | OPS
+  createdBy      String?
+  createdAt      DateTime @default(now())
+
+  @@unique([clinicId, encounterId, registrationId])
+  @@index([clinicId, encounterId])
+}
+
+/// eRx relay outbox + inbox: one row per (Clinic event, target pharmacy). The unique (eventId, targetKey) is the idempotency key (a Clinic re-send or a webhook retry writes nothing new).
+/// The forwarded envelope is the contract payload exactly as the Clinic sent it, encrypted at rest and dropped once the pharmacy acknowledged it; columns hold opaque ids only.
+/// PARKED = no pharmacy bound: recorded, never broadcast. PENDING|SENDING|FAILED = in flight (backoff), SENT = acknowledged, DEAD = gave up (ops replays), SKIPPED = not applicable.
+model RxRelayDelivery {
+  id             String    @id @default(cuid())
+  seq            Int       @default(autoincrement())
+  eventId        String
+  targetKey      String // registrationId, or UNBOUND while parked
+  registrationId String?
+  type           String // PrescriptionIssued | PrescriptionCancelled | PrescriptionSuperseded
+  clinicId       String
+  encounterId    String
+  prescriptionId String
+  version        Int       @default(1)
+  status         String // PARKED | PENDING | SENDING | FAILED | SENT | DEAD | SKIPPED
+  reason         String? // why it is parked / skipped / dead (closed code)
+  attempts       Int       @default(0)
+  nextAttemptAt  DateTime  @default(now())
+  claimedUntil   DateTime?
+  lastError      String? // closed code or HTTP status only, never a response body
+  lastHttpStatus Int?
+  outcome        String? // acknowledged | duplicate | ignored (what the pharmacy answered)
+  envelopeEnc    String?
+  envelopeSha256 String
+  occurredAt     DateTime
+  receivedAt     DateTime  @default(now())
+  sentAt         DateTime?
+  deadAt         DateTime?
+  updatedAt      DateTime  @updatedAt
+
+  @@unique([eventId, targetKey])
+  @@index([status, nextAttemptAt])
+  @@index([clinicId, encounterId])
+  @@index([registrationId, status])
+  @@index([seq])
+}
+
 model KvState {
   key       String   @id
   value     Json
