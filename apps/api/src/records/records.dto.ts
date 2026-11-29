@@ -13,6 +13,7 @@ export class VaultItemDto {
   @ApiProperty({ nullable: true, type: String }) mimeType!: string | null;
   @ApiProperty({ nullable: true, type: Number }) sizeBytes!: number | null;
   @ApiProperty({ format: 'date-time' }) createdAt!: string;
+  @ApiPropertyOptional({ enum: ['CANCELLED', 'SUPERSEDED'], description: 'Prescriptions only: set when the issuing clinic cancelled or replaced it (eRx P2-4). Absent = still valid.' }) rxState?: string;
 }
 export class VaultListDto {
   @ApiProperty({ type: [VaultItemDto] }) items!: VaultItemDto[];

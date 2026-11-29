@@ -3,7 +3,7 @@ import { SharedRecord } from '../prisma/generated/client';
 import { createHash, createHmac } from 'node:crypto';
 import { cfg } from '../common/config';
 import { decryptField, encryptField, safeEqual, sha256Hex } from '../common/crypto';
-import { badRequest, notFound } from '../common/errors';
+import { badRequest, conflict, notFound } from '../common/errors';
 import { newId } from '../common/ids';
 import { FlagsService } from '../control-plane/control-plane-public';
 import { EngagementService } from '../engagement/engagement-public';
@@ -102,6 +102,7 @@ export class RecordsService implements OnModuleInit {
       // Diagnostic Wallet (ADR-100): a patient upload is always UNVERIFIED (OCR output, when it exists, is never proof); a lab-released record is VERIFIED until the lab withdraws it.
       verifyStatus: r.verifyStatus ?? (r.kind === 'UPLOAD' ? 'UNVERIFIED' : null), withdrawnAt: r.withdrawnAt?.toISOString() ?? null, reportVersion: r.reportVersion ?? null, clinicId: r.clinicId, dependantId: r.dependantId, signedAt: r.signedAt?.toISOString() ?? null,
       hasFile: !!r.storageKey, fileName: r.fileName, mimeType: r.mimeType, sizeBytes: r.sizeBytes, createdAt: r.createdAt.toISOString(),
+      ...(r.kind === 'PRESCRIPTION' && r.rxState ? { rxState: r.rxState } : {}), // eRx P2-4: only present when the issuing Clinic cancelled or replaced it
     };
   }
 
@@ -146,10 +147,16 @@ export class RecordsService implements OnModuleInit {
     return { token, qrPayload: rxQrPayload(token), verifyUrl: rxVerifyUrl(token), expiresAt: new Date(claims.expiresAtMs).toISOString(), purpose: 'PATIENT_QR' };
   }
 
+  /** A prescription the issuing Clinic cancelled or replaced is never handed out again (a token for it would only ever answer REVOKED). */
+  private assertRxUsable(r: SharedRecord) {
+    if (r.rxState) throw conflict(r.rxState === 'CANCELLED' ? 'RX_CANCELLED' : 'RX_SUPERSEDED', r.rxState === 'CANCELLED' ? 'The prescriber cancelled this prescription' : 'The prescriber replaced this prescription with a newer one');
+  }
+
   /** Patient asks for a token for ONE pharmacy (or a custom lifetime): the verifier must then present that pharmacy id. */
   async issueRxToken(sub: string, recordId: string, i: { pharmacyId?: string; ttlMinutes?: number }) {
     const r = await this.owned(sub, recordId);
     if (r.kind !== 'PRESCRIPTION') throw badRequest('NOT_A_PRESCRIPTION', 'Record is not a prescription');
+    this.assertRxUsable(r);
     if (i.pharmacyId !== undefined && (!/^[A-Za-z0-9_-]{1,64}$/.test(i.pharmacyId) || i.pharmacyId === RX_AUDIENCE_ANY)) throw badRequest('INVALID_PHARMACY', 'pharmacyId is not valid');
     const ttlMs = Math.min(Math.max(Math.floor(i.ttlMinutes ?? 0), 0), cfg().rxTokenTtlHours * 60) * 60_000 || undefined;
     const { token, claims } = this.issue(r, this.rxContent(r), { audience: i.pharmacyId, ttlMs });
@@ -174,6 +181,7 @@ export class RecordsService implements OnModuleInit {
   async prescriptionForOrder(sub: string, recordId: string, pharmacyId?: string) {
     const r = await this.owned(sub, recordId);
     if (r.kind !== 'PRESCRIPTION') throw badRequest('NOT_A_PRESCRIPTION', 'Record is not a prescription');
+    this.assertRxUsable(r);
     const c = this.rxContent(r);
     const audience = cfg().rxOrderTokenBindPharmacy && pharmacyId && /^[A-Za-z0-9_-]{1,64}$/.test(pharmacyId) ? pharmacyId : undefined;
     const { token } = this.issue(r, c, { purpose: 'O', audience });
@@ -214,7 +222,7 @@ export class RecordsService implements OnModuleInit {
       }
       if (authentic) {
         const c = this.rxContent(r); const vu = this.validUntilMs(r, c);
-        if (r.status !== 'ACTIVE' || (p.v === 2 && p.claims.issuedAtMs <= (r.rxTokensRevokedAt?.getTime() ?? 0)) || (p.v === 1 && !!r.rxTokensRevokedAt)) out = { valid: false, status: 'REVOKED' };
+        if (r.status !== 'ACTIVE' || !!r.rxState || (p.v === 2 && p.claims.issuedAtMs <= (r.rxTokensRevokedAt?.getTime() ?? 0)) || (p.v === 1 && !!r.rxTokensRevokedAt)) out = { valid: false, status: 'REVOKED' };
         else if ((p.v === 2 && now >= p.claims.expiresAtMs) || (vu !== null && now >= vu)) out = { valid: false, status: 'EXPIRED' };
         else out = { valid: true, status: 'ACTIVE', clinicId: r.clinicId ?? undefined, signedAt: signedAt.toISOString() };
       }
@@ -369,8 +377,10 @@ export class RecordsService implements OnModuleInit {
 
   private async upsertRecord(l: { sub: string; clinicId: string; kiorlyPatientId: string; dependantId: string | null }, kind: string, sourceRef: string, data: { title: string; payload: unknown; signedAt: Date | null; eventId?: string; verifyStatus?: string; reportVersion?: number }) {
     const where = { sub_kind_sourceRef: { sub: l.sub, kind, sourceRef } };
-    const fields = { clinicId: l.clinicId, kiorlyPatientId: l.kiorlyPatientId, dependantId: l.dependantId, title: data.title, payloadEnc: encryptField(JSON.stringify(data.payload)), signedAt: data.signedAt, sourceEventId: data.eventId, status: 'ACTIVE', revokedAt: null, revokedReason: null, ...(data.verifyStatus ? { verifyStatus: data.verifyStatus, reportVersion: data.reportVersion ?? null, withdrawnAt: null, withdrawnReason: null } : {}) };
+    const fields = { clinicId: l.clinicId, kiorlyPatientId: l.kiorlyPatientId, dependantId: l.dependantId, title: data.title, payloadEnc: encryptField(JSON.stringify(data.payload)), signedAt: data.signedAt, sourceEventId: data.eventId, status: 'ACTIVE', revokedAt: null, revokedReason: null, ...(kind === 'PRESCRIPTION' ? { rxState: null, rxStateAt: null } : {}), ...(data.verifyStatus ? { verifyStatus: data.verifyStatus, reportVersion: data.reportVersion ?? null, withdrawnAt: null, withdrawnReason: null } : {}) };
     const existing = await this.prisma.sharedRecord.findUnique({ where });
+    // eRx P2-4: a copy signed at or before the instant the issuing Clinic cancelled or replaced the prescription is that same (dead) content arriving late: it cannot revive it. Only a newer signed copy can.
+    if (kind === 'PRESCRIPTION' && existing?.rxState && existing.rxStateAt && data.signedAt && data.signedAt.getTime() <= existing.rxStateAt.getTime()) return { rec: existing, isNew: false };
     // an amended prescription (a different event for the same encounter) kills every token issued for the old content; an idempotent re-delivery does not
     const amended = kind === 'PRESCRIPTION' && !!existing && existing.sourceEventId !== (data.eventId ?? null);
     const rec = existing
@@ -389,6 +399,39 @@ export class RecordsService implements OnModuleInit {
   private async storePrescription(l: any, d: any, eventId?: string) {
     const { rec, isNew } = await this.upsertRecord(l, 'PRESCRIPTION', String(d.encounterId), { title: 'Prescription', payload: { encounterId: d.encounterId, clinicId: d.clinicId, items: Array.isArray(d.items) ? d.items.map(normaliseRxItem) : undefined, ...rxValidity(d), prescriber: normalisePrescriber(d.prescriber) }, signedAt: d.signedAt ? new Date(d.signedAt) : null, eventId });
     if (isNew) await this.engagement.notify(l.sub, { kind: 'RECORD_SHARED', dedupeKey: `RECORD_SHARED:${rec.id}:${rec.updatedAt.getTime()}` });
+  }
+
+  /**
+   * eRx P2-4 (contracts 1.16.0): the issuing Clinic cancelled or replaced a prescription. Always applies (it only ever takes access away, so the vault flags and the
+   * patient's sharing consent do not gate it). The vault copy is kept (the patient's own record of what happened) but marked, every token minted so far is dead,
+   * no new token is handed out, and the public verify answers REVOKED. Idempotent (same state twice changes nothing; CANCELLED is never downgraded to SUPERSEDED),
+   * ordered by the issuer's clock (a copy signed after the event is newer content and is left alone), row-locked against a concurrent re-share, never carries PHI.
+   */
+  async onRxLifecycle(type: 'PrescriptionCancelled' | 'PrescriptionSuperseded', d: Record<string, any>): Promise<Outcome> {
+    const encounterId = typeof d.encounterId === 'string' && d.encounterId ? d.encounterId : typeof d.prescriptionId === 'string' ? String(d.prescriptionId).split(':v')[0]! : '';
+    const patientRef = typeof d.patientRef === 'string' ? d.patientRef : '';
+    if (!encounterId || !patientRef) return 'IGNORED';
+    const state = type === 'PrescriptionCancelled' ? 'CANCELLED' : 'SUPERSEDED';
+    const atMs = Date.parse(String(type === 'PrescriptionCancelled' ? d.cancelledAt : d.supersededAt));
+    const at = new Date(Number.isFinite(atMs) ? atMs : Date.now());
+    const links = await this.subsFor(patientRef);
+    if (!links.length) return 'UNMAPPED_PATIENT';
+    let applied = false;
+    for (const l of links) {
+      const out = await this.prisma.$transaction(async (tx) => {
+        const rows = await tx.$queryRaw<{ id: string }[]>`SELECT id FROM "SharedRecord" WHERE sub = ${l.sub} AND kind = 'PRESCRIPTION' AND "sourceRef" = ${encounterId} FOR UPDATE`;
+        if (!rows.length) return 'NONE' as const;
+        const rec = await tx.sharedRecord.findUniqueOrThrow({ where: { id: rows[0]!.id } });
+        if (rec.clinicId && typeof d.clinicId === 'string' && d.clinicId && rec.clinicId !== d.clinicId) return 'OTHER_CLINIC' as const;
+        if (rec.signedAt && rec.signedAt.getTime() > at.getTime()) return 'NEWER_COPY' as const; // content signed after this event: not the version it talks about
+        if (rec.rxState === 'CANCELLED' || rec.rxState === state) return 'ALREADY' as const;
+        await tx.sharedRecord.update({ where: { id: rec.id }, data: { rxState: state, rxStateAt: at, rxTokensRevokedAt: new Date() } });
+        await tx.auditLog.create({ data: { actor: 'kiorly', action: `rx.${state.toLowerCase()}`, resource: 'SharedRecord', resourceId: rec.id, metadata: { type, version: typeof d.version === 'number' ? d.version : undefined } } });
+        return 'APPLIED' as const;
+      });
+      if (out === 'APPLIED' || out === 'ALREADY') applied = true;
+    }
+    return applied ? 'APPLIED' : 'IGNORED';
   }
 
   private async onRevoked(d: any): Promise<Outcome> {

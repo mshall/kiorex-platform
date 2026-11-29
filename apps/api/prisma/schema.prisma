@@ -952,6 +952,8 @@ model SharedRecord {
   revokedAt       DateTime?
   revokedReason   String?
   rxTokensRevokedAt DateTime? // eRx P0-4: every Rx verification token issued at or before this instant is dead (patient revoke, amended prescription)
+  rxState         String? // eRx P2-4: null = valid | CANCELLED (PrescriptionCancelled) | SUPERSEDED (PrescriptionSuperseded). Set by the issuing Clinic, never by the patient; cleared only by a NEWER signed copy of the same prescription
+  rxStateAt       DateTime? // issuer time of that change (cancelledAt / supersededAt): a copy signed at or before it can never undo the state
   /// Diagnostic Wallet (ADR-100): VERIFIED (released by a lab, integrity-checkable via verifyRef) | UNVERIFIED (patient upload; OCR is never proof) | WITHDRAWN (the lab revoked that report version: values are dropped, provenance stays).
   verifyStatus    String?
   verifyRef       String? // opaque Lab verification reference (never a secret)

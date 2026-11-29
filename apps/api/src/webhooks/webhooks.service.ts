@@ -96,6 +96,11 @@ export class WebhooksService {
         const o = await this.records.onKiorlyEvent({ type, aggregateId: env.aggregateId, eventId: (env as any).eventId, data });
         return o === 'APPLIED' ? 'APPLIED' : o === 'UNMAPPED_PATIENT' ? 'UNKNOWN_BOOKING' : 'IGNORED';
       }
+      case 'PrescriptionCancelled': // contracts 1.16.0 (eRx P2-4): the issuing Clinic withdrew the prescription; the vault copy is marked and every token dies. Always applies.
+      case 'PrescriptionSuperseded': {
+        const o = await this.records.onRxLifecycle(type, data);
+        return o === 'APPLIED' ? 'APPLIED' : o === 'UNMAPPED_PATIENT' ? 'UNKNOWN_BOOKING' : 'IGNORED';
+      }
       case 'LabOrderPlaced': { // KNLAB01: Kiorly Nurse (edition of Kiorly Clinic) hands a collected sample to a lab; Kiorex relays it (Clinic-edition hand-offs are acknowledged and ignored)
         const o = await this.nurseLab.onOrderPlaced({ ...(data as any), orderId: data.orderId ?? (env as any).aggregateId });
         return o === 'APPLIED' || o === 'REFUSED' ? 'APPLIED' : 'IGNORED';
