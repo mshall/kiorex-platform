@@ -3,6 +3,7 @@ import { Inject, Injectable, OnModuleInit, Optional } from '@nestjs/common';
 import { PRODUCT_GROWTH, type ProductGrowthPort } from '../growth/growth-ports-public';
 import { Prisma, PharmacyOrder } from '../prisma/generated/client';
 import { createHash } from 'node:crypto';
+import { controlledBlockers, isControlled } from '@kiorex/erx-core';
 import { cfg } from '../common/config';
 import { badRequest, conflict, forbidden, notFound, unavailable, unprocessable } from '../common/errors';
 import { newId } from '../common/ids';
@@ -84,7 +85,7 @@ export class PharmacyService implements OnModuleInit {
     const regs = q.partnerId ? [await this.routing.byPartnerId('PHARMACY', FLAG, q.partnerId)]
       : q.pharmacyId ? [await this.routing.resolve('PHARMACY', FLAG, q.pharmacyId, undefined, this.lister)] : await this.liveRegs();
     const items = await this.fan(regs, (id) => this.client.catalogue({ q: q.q, pharmacyId: q.pharmacyId }, id));
-    return { items: items.filter((i) => !i.controlled).map(({ controlled: _c, ...i }) => i) }; // defence in depth: controlled items never reach the app (KPRX05)
+    return { items: items.filter((i) => !isControlled(i)).map(({ controlled: _c, ...i }) => i) }; // defence in depth: controlled items never reach the app (KPRX05)
   }
 
   // ───────────── cart ─────────────
@@ -92,7 +93,7 @@ export class PharmacyService implements OnModuleInit {
   /** Snapshot of the quoted lines; Arabic name/form are kept when the pharmacy sent them (absent => the apps show the English one). */
   private lines(quote: QuoteDto): Line[] { return quote.items.map((i) => ({ sku: i.sku, name: i.name, ...(i.nameAr && { nameAr: i.nameAr }), ...(i.strength && { strength: i.strength }), ...(i.form && { form: i.form }), ...(i.formAr && { formAr: i.formAr }), qty: i.qty, unitPriceMinor: i.unitPriceMinor, rxRequired: i.rxRequired, available: i.available })); }
   private assertNoControlled(quote: QuoteDto) {
-    if (quote.items.some((i) => i.controlled)) throw unprocessable('CONTROLLED_NOT_ORDERABLE', 'Controlled medicines cannot be ordered online');
+    if (controlledBlockers(quote.items).length > 0) throw unprocessable('CONTROLLED_NOT_ORDERABLE', 'Controlled medicines cannot be ordered online');
   }
   private totals(items: Line[], method: string | null, deliveryFee: number) {
     const subtotal = items.reduce((s, i) => s + i.qty * i.unitPriceMinor, 0);
