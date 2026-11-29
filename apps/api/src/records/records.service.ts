@@ -335,6 +335,8 @@ export class RecordsService implements OnModuleInit {
     // contracts 1.17.0: the one lab event with values. Values, consent token and the verify reference never reach the receipt store.
     if (env.type === 'LabStructuredResultsShared') return { ...env, data: { reportId: d.reportId, orderId: d.orderId, reportVersion: d.reportVersion, performingLab: d.performingLab ? { labId: d.performingLab.labId } : undefined, consentToken: d.consentToken ? '[REDACTED]' : undefined, verifyRef: d.verifyRef ? '[REDACTED]' : undefined, patientRef: '[REDACTED]', items: Array.isArray(d.items) ? d.items.length : 0 } };
     if (env.type === 'VISIT_SUMMARY_SHARED') return { ...env, data: { ...d, summary: d.summary ? { encounterId: d.summary.encounterId, clinicId: d.summary.clinicId, signedAt: d.summary.signedAt, soap: '[REDACTED]' } : undefined } };
+    // eRx relay: the hand-off carries drug lines, the prescriber and the patient's consent token: the receipt keeps ids and a line count only (the relay holds the payload encrypted, and only until the pharmacy acknowledged it)
+    if (env.type === 'PrescriptionIssued') return { ...env, data: { prescriptionId: d.prescriptionId, encounterId: d.encounterId, clinicId: d.clinicId, version: d.version, issuedAt: d.issuedAt, items: Array.isArray(d.items) ? d.items.length : 0, consentToken: d.consentToken ? '[REDACTED]' : undefined, patientRef: '[REDACTED]', prescriber: d.prescriber ? '[REDACTED]' : undefined, prescriberId: d.prescriberId ? '[REDACTED]' : undefined } };
     if (env.type === 'PRESCRIPTION_SHARED') return { ...env, data: { ...d, items: d.items ? '[REDACTED]' : undefined } };
     return env;
   }

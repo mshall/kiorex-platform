@@ -59,6 +59,17 @@ export class PartnerRegistry {
     return cfg().isProd || !this.envConn(kind).webhookSecret ? null : { secret: this.envConn(kind).webhookSecret, registrationId: null };
   }
 
+  /**
+   * Where and how Kiorex signs a webhook TO a partner (eRx relay): the registration's host, client key (X-Kiorly-Client-Key: the partner selects its tenant and secret from it) and
+   * per-partner webhook secret, which is the same secret the partner uses to sign its events to Kiorex. Never returns env defaults for a registration that does not exist: a relay
+   * only ever talks to a registration it was bound to. `active` is reported (a paused partner still receives lifecycle events about prescriptions it already holds).
+   */
+  async webhookTarget(kind: PartnerKind, registrationId: string): Promise<{ baseUrl: string; clientKey: string; webhookSecret: string; active: boolean } | null> {
+    const reg = await this.prisma.partnerRegistration.findUnique({ where: { id: registrationId } });
+    if (!reg || reg.kind !== kind) return null;
+    return { baseUrl: reg.baseUrl.replace(/\/+$/, ''), clientKey: reg.clientKey, webhookSecret: decryptField(reg.webhookSecretEnc), active: reg.active };
+  }
+
   /** Active registrations of a kind, oldest first (the order the legacy "first active" rule used). */
   async activeRegistrations(kind: PartnerKind) { return this.prisma.partnerRegistration.findMany({ where: { kind, active: true }, orderBy: { createdAt: 'asc' }, select: { id: true, kind: true, name: true, clientKey: true, labRegistrationId: true } }); }
   async registration(id: string | null | undefined) { return id ? this.prisma.partnerRegistration.findUnique({ where: { id }, select: { id: true, kind: true, name: true, clientKey: true, active: true } }) : null; }
