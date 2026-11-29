@@ -29,7 +29,7 @@ export class DiagnosticsController {
   @Get('me/wallet/reports') @ApiOperation({ summary: 'Diagnostic Wallet: reports (lab-released structured results, lab links, unverified uploads) for yourself, a dependant (dependantId) or a wallet you are a caregiver of (ownerSub)' }) @ApiOkResponse(OBJ)
   reports(@CurrentUser() u: AuthUser, @Query('dependantId') dependantId?: string, @Query('ownerSub') ownerSub?: string) { return this.wallet.reports(u.sub, { dependantId, ownerSub }); }
   @Get('me/wallet/reports/:id') @ApiOkResponse(OBJ) report(@CurrentUser() u: AuthUser, @Param('id') id: string, @Query('dependantId') dependantId?: string, @Query('ownerSub') ownerSub?: string) { return this.wallet.report(u.sub, id, { dependantId, ownerSub }); }
-  @Get('me/wallet/reports/:id/pdf') @ApiOperation({ summary: 'Download structured results as a PDF (EN or AR). A withdrawn report cannot be exported' })
+  @Get('me/wallet/reports/:id/pdf') @ApiOkResponse({ description: 'application/pdf', schema: { type: 'string', format: 'binary' } }) @ApiOperation({ summary: 'Download structured results as a PDF (EN or AR). A withdrawn report cannot be exported' })
   async pdf(@CurrentUser() u: AuthUser, @Param('id') id: string, @Query('lang') lang = 'en', @Query('dependantId') dependantId?: string, @Query('ownerSub') ownerSub?: string) {
     const bytes = await this.wallet.pdf(u.sub, id, lang === 'ar' ? 'ar' : 'en', { dependantId, ownerSub });
     return new StreamableFile(bytes, { type: 'application/pdf', disposition: `attachment; filename="kiorex-lab-results-${id.slice(-8)}.pdf"` });

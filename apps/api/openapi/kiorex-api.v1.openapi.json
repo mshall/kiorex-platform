@@ -13462,7 +13462,15 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "application/pdf",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
           }
         },
         "summary": "Download structured results as a PDF (EN or AR). A withdrawn report cannot be exported",
