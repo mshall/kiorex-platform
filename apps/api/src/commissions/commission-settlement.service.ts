@@ -4,6 +4,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { major, toCsv } from './commission-collect';
 import { isCashTransfer } from './commission-tender';
 import { reconStatus, settlementTotals, type PayoutFacts } from './commission-settlement';
+import { labSettlementLines } from './lab-settlement-lines';
 
 /**
  * COM-3 settlement statement per organisation and period (default: the calendar month, UTC). Read only; the same figures serve Kiorex finance / super admin (console) and the provider.
@@ -48,6 +49,9 @@ export class CommissionSettlementService {
     const unknownTender = claimRows.filter((c) => c.tender === null && LIVE.includes(c.chargeStatus));
     const commissionMinor = claimRows.filter((c) => !['REVERSED', 'WAIVED'].includes(c.chargeStatus)).reduce((s, c) => s + c.amountMinor, 0);
     const collectedMinor = claimRows.reduce((s, c) => s + c.collectedMinor, 0);
+    // ADR-102: Lab bookings released in the period (this organisation is the lab's registration): per-booking lines (tests, home-collection fee, marketplace fee, reference-lab pass-through, refunds). Additive key; empty for every other organisation.
+    const labRows = await this.prisma.labBooking.findMany({ where: { registrationId: orgRef, status: 'RESULT_RELEASED', updatedAt: { gte: from, lt: to } }, orderBy: { updatedAt: 'asc' }, take: 2000 });
+    const labBookings = labRows.map((b) => ({ bookingId: b.id, origin: b.origin, releasedAt: b.updatedAt.toISOString(), totalMinor: b.totalMinor, lines: labSettlementLines(b) }));
     const statuses = payouts.map((p) => reconStatus(p, openDisputes));
     const status = openDisputes > 0 ? 'DISPUTED' : statuses.length === 0 ? 'NO_PAYOUT' : statuses.every((s) => s === 'MATCHED') ? 'MATCHED' : 'UNMATCHED';
     return {
@@ -60,6 +64,7 @@ export class CommissionSettlementService {
       deductions: { commissionMinor: totals.commissionDeductedMinor, feesMinor: null as number | null, refundsMinor: totals.refundsMinor, chargebacksMinor: totals.chargebacksMinor },
       commission: { totalMinor: commissionMinor, collectedMinor, openMinor: Math.max(0, commissionMinor - collectedMinor), disputedOpen: openDisputes },
       netPayableMinor: totals.netPayableMinor, paidByBankTransferMinor: totals.paidMinor,
+      labBookings,
       payouts: payouts.map((p, i) => ({ payoutRef: p.payoutRef, paidAt: p.paidAt, cashMinor: p.cashMinor, commissionDeductedMinor: p.commissionDeductedMinor, bankReference: p.bankReference, reconciliation: statuses[i] })),
       reconciliation: status,
       notes: { cash: 'Kiorex never holds or pays out cash: a commission on a cash visit is accrued and netted in the next bank-transfer settlement, or invoiced when no payout is due.', fees: 'Marketplace fees apply to Pharmacy and Lab orders and are netted at release; not applicable to Clinic payouts (null).' },

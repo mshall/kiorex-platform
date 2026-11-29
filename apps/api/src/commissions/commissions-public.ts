@@ -10,3 +10,4 @@ export { CommissionPolicyService } from './commission-policy.service';
 export * from './commission-policy';
 export { installCommissionDefaults, SEEDED_DEFAULT, RECOMMENDED_RATES, RECOMMENDED_MARKET_SETTINGS, RECOMMENDED_DISCLOSURE, DEFAULTS_VERSION, defaultsSeedEnabled } from './commission-defaults';
 export { buildBilingualPdf, type PdfSection, type PdfRow } from './bilingual-pdf';
+export { labSettlementLines, type LabSettlementLine } from './lab-settlement-lines';

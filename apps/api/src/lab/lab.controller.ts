@@ -23,6 +23,8 @@ export class LabBookBody {
   @IsArray() @ArrayMinSize(1) @ArrayMaxSize(20) @IsString({ each: true }) testCodes!: string[];
   @IsIn(['HOME', 'WALK_IN']) collectionType!: 'HOME' | 'WALK_IN';
   @ValidateNested() @Type(() => LabSlotBody) slot!: LabSlotBody;
+  /** Electronic lab order (kiorex.lab_orders) this booking fulfils: the tests must be exactly the ordered ones. */
+  @IsOptional() @IsString() @MaxLength(80) labOrderId?: string;
   @IsOptional() @ValidateNested() @Type(() => LabAddressBody) address?: LabAddressBody;
 }
 
