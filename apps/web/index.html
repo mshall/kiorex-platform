@@ -17,7 +17,10 @@
     <meta property="og:site_name" content="Kiorex" />
     <meta property="og:title" content="Kiorex — كيوريكس" />
     <meta property="og:description" content="Find verified doctors, see real slots and know the fee before you book. اعثر على طبيب موثّق، شاهد المواعيد المتاحة وتعرّف على السعر قبل الحجز." />
-    <meta property="og:url" content="__KX_SITE_URL__/" />
+    <meta property="og:url" content="__KX_SITE_URL__/ar" />
+    <meta property="og:locale" content="ar_AR" />
+    <meta property="og:locale:alternate" content="en_US" data-kx-alt="en_US" />
+    <link rel="canonical" href="__KX_SITE_URL__/ar" />
     <meta property="og:image" content="__KX_SITE_URL__/og-image.png" />
     <meta property="og:image:type" content="image/png" />
     <meta property="og:image:width" content="1200" />
@@ -29,12 +32,14 @@
     <meta name="twitter:image" content="__KX_SITE_URL__/og-image.png" />
     <link rel="preload" href="/fonts/plus-jakarta-sans-600.woff2" as="font" type="font/woff2" crossorigin />
     <script>
+      /* Language is the first URL segment (/ar, /en); with no prefix the stored choice (kx-lang) wins, else Arabic. Never Accept-Language. Each read is guarded on its own. */
+      var l = "ar";
+      try { var m = /^\/(ar|en)(\/|$)/i.exec(location.pathname); var s = m ? m[1].toLowerCase() : localStorage.getItem("kx-lang"); if (s === "ar" || s === "en") l = s; } catch (e) {}
+      document.documentElement.lang = l; document.documentElement.dir = l === "ar" ? "rtl" : "ltr";
       try {
         var t = localStorage.getItem("kx-theme");
         /* LIGHT is the default theme: only an explicit Dark choice (kx-theme) is restored, never the OS setting. */
         if (t === "dark") document.documentElement.classList.add("dark");
-        var l = localStorage.getItem("kx-lang") || "ar";
-        document.documentElement.lang = l; document.documentElement.dir = l === "ar" ? "rtl" : "ltr";
       } catch (e) {}
     </script>
   </head>

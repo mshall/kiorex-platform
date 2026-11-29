@@ -21,6 +21,7 @@ exports[`AR and EN structure snapshots for every public page type > ar care-dist
     "#main",
     "/ar/eg",
     "/ar/eg/doctor/sara-hassan",
+    "/ar/search",
     "/en/eg",
     "/en/eg/doctors/cardiology",
     "/en/eg/doctors/cardiology/cairo/maadi",
@@ -29,7 +30,6 @@ exports[`AR and EN structure snapshots for every public page type > ar care-dist
     "/en/eg/doctors/dermatology/cairo",
     "/en/eg/home-nursing/cairo/maadi",
     "/en/eg/same-day/cardiology",
-    "/search",
   ],
   "jsonLd": [
     "CollectionPage",
@@ -61,6 +61,7 @@ exports[`AR and EN structure snapshots for every public page type > ar city 1`] 
     "#main",
     "/ar/eg",
     "/ar/eg/doctor/sara-hassan",
+    "/ar/search",
     "/en/eg",
     "/en/eg/doctors/cardiology",
     "/en/eg/doctors/cardiology/cairo",
@@ -69,7 +70,6 @@ exports[`AR and EN structure snapshots for every public page type > ar city 1`] 
     "/en/eg/doctors/cardiology/giza",
     "/en/eg/doctors/dermatology/cairo",
     "/en/eg/same-day/cardiology",
-    "/search",
   ],
   "jsonLd": [
     "CollectionPage",
@@ -102,6 +102,7 @@ exports[`AR and EN structure snapshots for every public page type > ar city-hub 
     "#main",
     "/ar/eg",
     "/ar/eg/doctor/sara-hassan",
+    "/ar/search",
     "/en/eg",
     "/en/eg/doctors/cardiology",
     "/en/eg/doctors/cardiology/cairo",
@@ -111,7 +112,6 @@ exports[`AR and EN structure snapshots for every public page type > ar city-hub 
     "/en/eg/doctors/dermatology/cairo",
     "/en/eg/locations/cairo",
     "/en/eg/same-day/cardiology",
-    "/search",
   ],
   "jsonLd": [
     "CollectionPage",
@@ -138,10 +138,10 @@ exports[`AR and EN structure snapshots for every public page type > ar clinic 1`
     "#main",
     "/ar/eg",
     "/ar/eg/doctor/sara-hassan",
+    "/ar/search",
     "/en/eg",
     "/en/eg/clinic/nile-clinic",
     "/en/eg/doctors/cardiology",
-    "/search",
   ],
   "jsonLd": [
     "MedicalClinic",
@@ -172,6 +172,7 @@ exports[`AR and EN structure snapshots for every public page type > ar district 
     "#main",
     "/ar/eg",
     "/ar/eg/doctor/sara-hassan",
+    "/ar/search",
     "/en/eg",
     "/en/eg/doctors/cardiology",
     "/en/eg/doctors/cardiology/cairo/maadi",
@@ -179,7 +180,6 @@ exports[`AR and EN structure snapshots for every public page type > ar district 
     "/en/eg/doctors/cardiology/giza",
     "/en/eg/doctors/dermatology/cairo",
     "/en/eg/same-day/cardiology",
-    "/search",
   ],
   "jsonLd": [
     "CollectionPage",
@@ -211,6 +211,7 @@ exports[`AR and EN structure snapshots for every public page type > ar district-
     "#main",
     "/ar/eg",
     "/ar/eg/doctor/sara-hassan",
+    "/ar/search",
     "/en/eg",
     "/en/eg/doctors/cardiology",
     "/en/eg/doctors/cardiology/cairo/maadi",
@@ -219,7 +220,6 @@ exports[`AR and EN structure snapshots for every public page type > ar district-
     "/en/eg/doctors/dermatology/cairo",
     "/en/eg/locations/cairo/maadi",
     "/en/eg/same-day/cardiology",
-    "/search",
   ],
   "jsonLd": [
     "CollectionPage",
@@ -247,11 +247,11 @@ exports[`AR and EN structure snapshots for every public page type > ar doctor 1`
     "#main",
     "/ar/eg",
     "/ar/eg/doctor/omar-nabil",
+    "/ar/search",
     "/doctors/lst_a?book=1",
     "/en/eg",
     "/en/eg/doctor/sara-hassan",
     "/en/eg/doctors/cardiology",
-    "/search",
   ],
   "jsonLd": [
     "Physician",
@@ -278,12 +278,12 @@ exports[`AR and EN structure snapshots for every public page type > ar home 1`] 
   "hrefs": [
     "#main",
     "/ar/eg",
+    "/ar/search",
     "/en/eg",
     "/en/eg/doctors/cardiology",
     "/en/eg/home-nursing/cairo/maadi",
     "/en/eg/locations/cairo",
     "/en/eg/same-day/cardiology",
-    "/search",
   ],
   "jsonLd": [
     "Organization",
@@ -314,6 +314,7 @@ exports[`AR and EN structure snapshots for every public page type > ar hub 1`] =
     "#main",
     "/ar/eg",
     "/ar/eg/doctor/sara-hassan",
+    "/ar/search",
     "/en/eg",
     "/en/eg/doctors/cardiology",
     "/en/eg/doctors/cardiology/cairo/maadi",
@@ -321,7 +322,6 @@ exports[`AR and EN structure snapshots for every public page type > ar hub 1`] =
     "/en/eg/doctors/cardiology/giza",
     "/en/eg/doctors/dermatology/cairo",
     "/en/eg/same-day/cardiology",
-    "/search",
   ],
   "jsonLd": [
     "CollectionPage",
@@ -347,11 +347,11 @@ exports[`AR and EN structure snapshots for every public page type > ar lab 1`] =
   "hrefs": [
     "#main",
     "/ar/eg",
+    "/ar/search",
     "/en/eg",
     "/en/eg/lab/nile-lab",
     "/en/eg/pharmacy/delta-pharmacy",
     "/lab",
-    "/search",
   ],
   "jsonLd": [
     "MedicalBusiness",
@@ -372,8 +372,8 @@ exports[`AR and EN structure snapshots for every public page type > ar not-found
   "hrefs": [
     "#main",
     "/ar/eg",
+    "/ar/search",
     "/en/eg/account",
-    "/search",
   ],
   "jsonLd": [],
   "title": "الصفحة غير موجودة | كيوريكس",
@@ -397,11 +397,11 @@ exports[`AR and EN structure snapshots for every public page type > ar nurse 1`]
     "#main",
     "/ar/eg",
     "/ar/eg/doctor/omar-nabil",
+    "/ar/search",
     "/doctors/lst_a?book=1",
     "/en/eg",
     "/en/eg/doctors/cardiology",
     "/en/eg/nurse/mona-adel",
-    "/search",
   ],
   "jsonLd": [
     "MedicalBusiness",
@@ -426,11 +426,11 @@ exports[`AR and EN structure snapshots for every public page type > ar pharmacy 
   "hrefs": [
     "#main",
     "/ar/eg",
+    "/ar/search",
     "/en/eg",
     "/en/eg/pharmacy/delta-pharmacy",
     "/en/eg/pharmacy/nile-pharmacy",
     "/pharmacy",
-    "/search",
   ],
   "jsonLd": [
     "Pharmacy",
@@ -461,6 +461,7 @@ exports[`AR and EN structure snapshots for every public page type > ar same-day 
     "#main",
     "/ar/eg",
     "/ar/eg/doctor/sara-hassan",
+    "/ar/search",
     "/en/eg",
     "/en/eg/doctors/cardiology",
     "/en/eg/doctors/cardiology/cairo/maadi",
@@ -468,7 +469,6 @@ exports[`AR and EN structure snapshots for every public page type > ar same-day 
     "/en/eg/doctors/cardiology/giza",
     "/en/eg/doctors/dermatology/cairo",
     "/en/eg/same-day/cardiology",
-    "/search",
   ],
   "jsonLd": [
     "CollectionPage",
@@ -500,6 +500,7 @@ exports[`AR and EN structure snapshots for every public page type > ar telemedic
     "#main",
     "/ar/eg",
     "/ar/eg/doctor/sara-hassan",
+    "/ar/search",
     "/en/eg",
     "/en/eg/doctors/cardiology",
     "/en/eg/doctors/cardiology/cairo/maadi",
@@ -508,7 +509,6 @@ exports[`AR and EN structure snapshots for every public page type > ar telemedic
     "/en/eg/doctors/dermatology/cairo",
     "/en/eg/same-day/cardiology",
     "/en/eg/telemedicine/cardiology",
-    "/search",
   ],
   "jsonLd": [
     "CollectionPage",
@@ -547,7 +547,7 @@ exports[`AR and EN structure snapshots for every public page type > en care-dist
     "/en/eg/doctors/cardiology/giza",
     "/en/eg/doctors/dermatology/cairo",
     "/en/eg/same-day/cardiology",
-    "/search",
+    "/en/search",
   ],
   "jsonLd": [
     "CollectionPage",
@@ -586,7 +586,7 @@ exports[`AR and EN structure snapshots for every public page type > en city 1`] 
     "/en/eg/doctors/cardiology/giza",
     "/en/eg/doctors/dermatology/cairo",
     "/en/eg/same-day/cardiology",
-    "/search",
+    "/en/search",
   ],
   "jsonLd": [
     "CollectionPage",
@@ -627,7 +627,7 @@ exports[`AR and EN structure snapshots for every public page type > en city-hub 
     "/en/eg/doctors/cardiology/giza",
     "/en/eg/doctors/dermatology/cairo",
     "/en/eg/same-day/cardiology",
-    "/search",
+    "/en/search",
   ],
   "jsonLd": [
     "CollectionPage",
@@ -656,7 +656,7 @@ exports[`AR and EN structure snapshots for every public page type > en clinic 1`
     "/en/eg",
     "/en/eg/doctor/sara-hassan",
     "/en/eg/doctors/cardiology",
-    "/search",
+    "/en/search",
   ],
   "jsonLd": [
     "MedicalClinic",
@@ -694,7 +694,7 @@ exports[`AR and EN structure snapshots for every public page type > en district 
     "/en/eg/doctors/cardiology/giza",
     "/en/eg/doctors/dermatology/cairo",
     "/en/eg/same-day/cardiology",
-    "/search",
+    "/en/search",
   ],
   "jsonLd": [
     "CollectionPage",
@@ -733,7 +733,7 @@ exports[`AR and EN structure snapshots for every public page type > en district-
     "/en/eg/doctors/cardiology/giza",
     "/en/eg/doctors/dermatology/cairo",
     "/en/eg/same-day/cardiology",
-    "/search",
+    "/en/search",
   ],
   "jsonLd": [
     "CollectionPage",
@@ -764,7 +764,7 @@ exports[`AR and EN structure snapshots for every public page type > en doctor 1`
     "/en/eg",
     "/en/eg/doctor/omar-nabil",
     "/en/eg/doctors/cardiology",
-    "/search",
+    "/en/search",
   ],
   "jsonLd": [
     "Physician",
@@ -796,7 +796,7 @@ exports[`AR and EN structure snapshots for every public page type > en home 1`] 
     "/en/eg/home-nursing/cairo/maadi",
     "/en/eg/locations/cairo",
     "/en/eg/same-day/cardiology",
-    "/search",
+    "/en/search",
   ],
   "jsonLd": [
     "Organization",
@@ -834,7 +834,7 @@ exports[`AR and EN structure snapshots for every public page type > en hub 1`] =
     "/en/eg/doctors/cardiology/giza",
     "/en/eg/doctors/dermatology/cairo",
     "/en/eg/same-day/cardiology",
-    "/search",
+    "/en/search",
   ],
   "jsonLd": [
     "CollectionPage",
@@ -862,8 +862,8 @@ exports[`AR and EN structure snapshots for every public page type > en lab 1`] =
     "/ar/eg/lab/nile-lab",
     "/en/eg",
     "/en/eg/pharmacy/delta-pharmacy",
+    "/en/search",
     "/lab",
-    "/search",
   ],
   "jsonLd": [
     "MedicalBusiness",
@@ -885,7 +885,7 @@ exports[`AR and EN structure snapshots for every public page type > en not-found
     "#main",
     "/ar/eg/account",
     "/en/eg",
-    "/search",
+    "/en/search",
   ],
   "jsonLd": [],
   "title": "Page not found | Kiorex",
@@ -912,7 +912,7 @@ exports[`AR and EN structure snapshots for every public page type > en nurse 1`]
     "/en/eg",
     "/en/eg/doctor/omar-nabil",
     "/en/eg/doctors/cardiology",
-    "/search",
+    "/en/search",
   ],
   "jsonLd": [
     "MedicalBusiness",
@@ -939,8 +939,8 @@ exports[`AR and EN structure snapshots for every public page type > en pharmacy 
     "/ar/eg/pharmacy/nile-pharmacy",
     "/en/eg",
     "/en/eg/pharmacy/delta-pharmacy",
+    "/en/search",
     "/pharmacy",
-    "/search",
   ],
   "jsonLd": [
     "Pharmacy",
@@ -978,7 +978,7 @@ exports[`AR and EN structure snapshots for every public page type > en same-day 
     "/en/eg/doctors/cardiology/giza",
     "/en/eg/doctors/dermatology/cairo",
     "/en/eg/same-day/cardiology",
-    "/search",
+    "/en/search",
   ],
   "jsonLd": [
     "CollectionPage",
@@ -1017,7 +1017,7 @@ exports[`AR and EN structure snapshots for every public page type > en telemedic
     "/en/eg/doctors/cardiology/giza",
     "/en/eg/doctors/dermatology/cairo",
     "/en/eg/same-day/cardiology",
-    "/search",
+    "/en/search",
   ],
   "jsonLd": [
     "CollectionPage",

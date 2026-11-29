@@ -46,7 +46,7 @@ describe("route snapshot: every App.tsx route is public-table or noindex", () =>
     expect([...SPA_PASSTHROUGH_PAGES]).toEqual([...API_PASSTHROUGH]);
     for (const r of routes) {
       expect(r).not.toMatch(/^\/(ar|en)(\/|$)/);
-      const m = /^\/:locale\/:cc\/(.+)$/.exec(r);
+      const m = /^\/:cc\/(.+)$/.exec(r);
       if (m) expect(SPA_PASSTHROUGH_PAGES as readonly string[]).toContain(m[1]);
     }
     for (const p of SPA_PASSTHROUGH_PAGES) { expect(matchPublicPath(`/en/eg/${p}`)).toBeNull(); const r = parsePublicPath(`/en/eg/${p}`); expect(r.kind).toBe("spa"); }

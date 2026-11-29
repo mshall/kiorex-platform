@@ -1,8 +1,10 @@
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import i18n from "@/i18n";
+import { stripLangPrefix } from "@/i18n/langRoute";
 import { configureApi } from "@/api/client";
 import { getManager, toAuthUser, type AuthUser } from "./oidc";
+import { appPathNow } from "@/i18n/LangRouter";
 import { INTENT_KEY, REASON_KEY, sset, type AuthIntent } from "@/lib/onboarding";
 
 type Status = "loading" | "signedOut" | "signedIn";
@@ -43,7 +45,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       m.events.addUserUnloaded(() => { setUser(null); if (!signingOut.current) setStatus("signedOut"); });
       // The refresh token stopped working (revoked from another device, or expired): say so before the next request fails, and offer a one-click sign-in that returns here.
       m.events.addSilentRenewError(() => {
-        toast.warning(i18n.t("session.renewFailed"), { id: "session-renew", duration: Infinity, action: { label: i18n.t("nav.signIn"), onClick: () => { sessionStorage.setItem(RETURN_KEY, window.location.pathname + window.location.search); void m.signinRedirect({ ui_locales: i18n.language.startsWith("ar") ? "ar" : "en" }); } } });
+        toast.warning(i18n.t("session.renewFailed"), { id: "session-renew", duration: Infinity, action: { label: i18n.t("nav.signIn"), onClick: () => { sessionStorage.setItem(RETURN_KEY, appPathNow()); void m.signinRedirect({ ui_locales: i18n.language.startsWith("ar") ? "ar" : "en" }); } } });
       });
     })().catch(() => alive && setStatus("signedOut"));
     return () => { alive = false; };
@@ -53,7 +55,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // Passport may ignore `intent` (the phone code creates the account on first verification either way); Kiorex never relies on it: it decides "new or existing" from its own profile after the return.
   const login = useCallback(async (returnTo?: string, opts?: { intent?: AuthIntent }) => {
     const intent: AuthIntent = opts?.intent ?? "signin";
-    sessionStorage.setItem(RETURN_KEY, returnTo ?? window.location.pathname + window.location.search);
+    sessionStorage.setItem(RETURN_KEY, returnTo ?? appPathNow());
     sset(INTENT_KEY, intent); sset(REASON_KEY, null);
     await getManager().signinRedirect({ ui_locales: i18n.language.startsWith("ar") ? "ar" : "en", extraQueryParams: { intent } });
   }, []);
@@ -76,7 +78,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const completeLogin = useCallback(async () => {
     const u = await getManager().signinRedirectCallback();
     setUser(toAuthUser(u)); setStatus("signedIn");
-    const back = sessionStorage.getItem(RETURN_KEY) ?? "/";
+    const back = stripLangPrefix(sessionStorage.getItem(RETURN_KEY) ?? "/");
     sessionStorage.removeItem(RETURN_KEY);
     return back;
   }, []);

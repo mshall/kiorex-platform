@@ -17,7 +17,7 @@ export function PublicLayout({ ctx, children }: { ctx: TemplateCtx; children: Re
         <div className="kxp-wrap kxp-header-row">
           <a href={homePath(ctx)} className="kxp-logo" aria-label={ctx.t("brand")}><KiorexLogo variant="full" theme="light" height={64} title="" /></a>
           <nav className="kxp-nav" aria-label="Primary">
-            <a href="/search">{ctx.t("nav.search")}</a>
+            <a href={`/${ctx.locale}/search`}>{ctx.t("nav.search")}</a>
             <a href={switched} hrefLang={other} lang={other} className="kxp-lang">{ctx.t("lang.other")}</a>
           </nav>
         </div>
@@ -51,7 +51,7 @@ export function Breadcrumbs({ crumbs, ctx }: { crumbs: Crumb[]; ctx: TemplateCtx
 export function SearchBox({ ctx }: { ctx: TemplateCtx }) {
   const [q, setQ] = useState("");
   return (
-    <form action="/search" method="get" role="search" className="kxp-search">
+    <form action={`/${ctx.locale}/search`} method="get" role="search" className="kxp-search">
       <label htmlFor="kxp-q" className="kxp-sr">{ctx.t("search.label")}</label>
       <input id="kxp-q" name="q" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={ctx.t("search.placeholder")} autoComplete="off" enterKeyHint="search" />
       <button type="submit" className="kxp-btn">{ctx.t("search.submit")}</button>

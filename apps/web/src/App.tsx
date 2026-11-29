@@ -1,5 +1,6 @@
 import { lazy, Suspense } from "react";
-import { BrowserRouter, Route, Routes } from "react-router-dom";
+import { Route, Routes } from "react-router-dom";
+import { LangBrowserRouter } from "@/i18n/LangRouter";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -103,13 +104,13 @@ export function AppRoutes() {
           <Route path="account" element={guard(<AccountPage />)} />
           <Route path="notifications" element={guard(<NotificationsPage />)} />
           <Route path="preferences" element={<PreferencesPage />} />
-          <Route path=":locale/:cc/preferences" element={<PreferencesPage />} />
+          <Route path=":cc/preferences" element={<PreferencesPage />} />
           <Route path="referral" element={guard(<ReferralPage />)} />
           <Route path="referral/rewards" element={guard(<MyRewards />)} />
           <Route path="corporate" element={guard(<CorporateRedeem />)} /> {/* GRW-P4-C */}
           <Route path="loyalty" element={guard(<LoyaltyHome />)} /> {/* GRW-P4-D */}
           <Route path="invite/:code" element={<InviteLanding />} />
-          <Route path=":locale/:cc/invite/:code" element={<InviteLanding />} />
+          <Route path=":cc/invite/:code" element={<InviteLanding />} />
           <Route path="account/addresses" element={guard(<AddressesPage />)} />
           <Route path="care-plans" element={guard(<CarePlansPage />)} />
           <Route path="*" element={<NotFoundPage />} />
@@ -128,13 +129,13 @@ export default function App() {
         <AuthProvider>
           <PatientProvider>
             <TooltipProvider>
-              <BrowserRouter>
+              <LangBrowserRouter>
                 <AppRoutes />
                 <DeployVersionBanner />
                 <ConsentBanner />
                 <LandingTouch />
                 <GrowthPageViews />
-              </BrowserRouter>
+              </LangBrowserRouter>
               <Toaster position="top-center" offset={76} dir="auto" />
             </TooltipProvider>
           </PatientProvider>

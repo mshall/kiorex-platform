@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { useNavigate } from "react-router-dom";
+import { enterLangApp } from "@/i18n/LangRouter";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "@/auth/AuthProvider";
 import { getManager } from "@/auth/oidc";
@@ -11,7 +11,6 @@ const CANCELLED = new Set(["access_denied", "login_required", "interaction_requi
 /** Back from Passport. A cancelled or refused sign-in goes to the entry page with a calm message; success goes through /welcome, which sends existing members straight on and new members into first-run onboarding. */
 export default function AuthCallbackPage() {
   const { completeLogin } = useAuth();
-  const nav = useNavigate();
   const { t } = useTranslation();
   const ran = useRef(false);
   useEffect(() => {
@@ -20,12 +19,12 @@ export default function AuthCallbackPage() {
     const err = new URLSearchParams(window.location.search).get("error");
     if (err) {
       void getManager().clearStaleState().catch(() => undefined);
-      nav(`/signin?reason=${CANCELLED.has(err) ? "cancelled" : "error"}`, { replace: true });
+      enterLangApp(`/signin?reason=${CANCELLED.has(err) ? "cancelled" : "error"}`);
       return;
     }
     completeLogin()
-      .then((to) => { const next = safeNext(to); nav(`/welcome?next=${encodeURIComponent(next)}`, { replace: true }); })
-      .catch(() => nav("/signin?reason=error", { replace: true }));
-  }, [completeLogin, nav]);
+      .then((to) => { const next = safeNext(to); enterLangApp(`/welcome?next=${encodeURIComponent(next)}`); })
+      .catch(() => enterLangApp("/signin?reason=error"));
+  }, [completeLogin]);
   return <LoadingState label={t("auth.signingIn")} />;
 }

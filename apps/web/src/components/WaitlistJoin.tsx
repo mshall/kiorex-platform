@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import { appPathNow } from "@/i18n/LangRouter";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { BellRing, CheckCircle2 } from "lucide-react";
@@ -46,7 +47,7 @@ export function WaitlistJoin({ providerId, typeId }: { providerId: string; typeI
     );
   }
   const submit = () => {
-    if (status !== "signedIn") { void login(window.location.pathname); return; }
+    if (status !== "signedIn") { void login(appPathNow()); return; }
     const days = WINDOWS.find((w) => w.id === win)!.days;
     join.mutate({ providerId, typeId, ...(dependantId ? { dependantId } : {}), ...(days ? { preferredFrom: new Date().toISOString(), preferredTo: new Date(Date.now() + days * 86_400_000).toISOString() } : {}) }, {
       onSuccess: () => { track("waitlist_joined", { providerId }); toast.success(t("waitlist.joined")); },

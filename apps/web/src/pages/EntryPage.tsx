@@ -7,7 +7,7 @@ import { useAuth } from "@/auth/AuthProvider";
 import { useMarkets } from "@/api/services";
 import { regionName, useMarket } from "@/components/MarketSelector";
 import { LoadingState } from "@/components/states";
-import { KIORLY_JOIN_URL } from "@/lib/hosts";
+import { kiorlyJoinUrl } from "@/lib/hosts";
 import { safeNext } from "@/lib/onboarding";
 import { cn } from "@/lib/utils";
 
@@ -87,7 +87,7 @@ export default function EntryPage({ initial }: { initial: Mode }) {
         </section>
         <section className="kx-card flex items-center justify-between gap-3 p-5">
           <div className="min-w-0"><p className="flex items-center gap-2 text-sm font-semibold"><Building2 className="h-4 w-4 text-ocean" aria-hidden="true" />{t("entry.providersQ")}</p></div>
-          <a href={KIORLY_JOIN_URL} target="_blank" rel="noopener noreferrer" data-testid="entry-providers" className="inline-flex min-h-11 shrink-0 items-center rounded-xl border px-4 text-sm font-semibold text-ocean hover:bg-accent">{t("entry.providers")}<span className="sr-only"> ({t("lp.kiorly.external")})</span></a>
+          <a href={kiorlyJoinUrl(i18n.language)} target="_blank" rel="noopener noreferrer" data-testid="entry-providers" className="inline-flex min-h-11 shrink-0 items-center rounded-xl border px-4 text-sm font-semibold text-ocean hover:bg-accent">{t("entry.providers")}<span className="sr-only"> ({t("lp.kiorly.external")})</span></a>
         </section>
       </aside>
     </div>

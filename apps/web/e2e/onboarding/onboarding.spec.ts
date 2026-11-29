@@ -38,7 +38,7 @@ test("register end to end: Join us -> Passport (intent=register, return-to) -> o
   expect(s.prefsPuts[1]).toMatchObject({ reminders: true }); // no marketing channel was ticked, none is sent
   await expect(page.getByTestId("welcome-done")).toBeVisible();
   await page.getByTestId("welcome-go").click();
-  await expect(page).toHaveURL(/\/$/);
+  await expect(page).toHaveURL(/\/(en|ar)$/);
   await expect(page.getByTestId("for-you")).toContainText("Lab tests");
   await expect(page.getByTestId("finish-setup")).toHaveCount(0);
   expect(JSON.stringify(s.prefsPuts)).not.toMatch(/marketing/);
@@ -100,13 +100,13 @@ test("Skip setup records explicit refusals (no consent is assumed) and is not sh
   await expect(page.getByTestId("welcome-done")).toContainText("Setup skipped");
   await page.getByTestId("welcome-go").click();
   await page.goto("/welcome");
-  await expect(page).toHaveURL(/\/$/);
+  await expect(page).toHaveURL(/\/(en|ar)$/);
 });
 
 test("the return target is same-origin only", async ({ page }) => {
   const s = newState({ profile: { ...newState().profile, createdAt: new Date(Date.now() - 40 * 86_400_000).toISOString() } }); await prep(page, s);
   await page.goto("/signin?returnTo=https%3A%2F%2Fevil.example%2Fx"); await page.getByTestId("entry-continue").click();
-  await expect(page).toHaveURL(/localhost:5193\/$/);
+  await expect(page).toHaveURL(/localhost:5193\/(en|ar)$/);
 });
 
 for (const lang of ["en", "ar"] as const) {

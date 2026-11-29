@@ -1,6 +1,7 @@
 import { ChannelBadge } from "@/components/ChannelBadge";
 import { useMemo, useState } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
+import { appUrl } from "@/i18n/LangRouter";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { CalendarPlus, Hourglass, Navigation, Phone, Star, XCircle } from "lucide-react";
@@ -64,7 +65,7 @@ export default function AppointmentPage() {
     onSuccess: () => { setReschedOpen(false); toast.success(t("appointment.rescheduled")); },
     onError: (e) => { if (e instanceof ApiError && e.code !== "SLOT_TAKEN") setReschedOpen(false); toast.error(policyMsg(e)); },
   });
-  const onPayLink = () => intent.mutate(b.id, { onSuccess: (r) => window.location.assign(withSandboxReturn(b.deposit.payUrl ?? r.checkoutUrl ?? "/", window.location.origin + `/appointments/${b.id}`)), onError: () => toast.error(t("checkout.depositFailed")) });
+  const onPayLink = () => intent.mutate(b.id, { onSuccess: (r) => window.location.assign(withSandboxReturn(b.deposit.payUrl ?? r.checkoutUrl ?? "/", appUrl(`/appointments/${b.id}`))), onError: () => toast.error(t("checkout.depositFailed")) });
 
   const clinicCancelled = b.status === "CANCELLED" && b.cancellation.byClinic && !b.home?.aborted;
   const active = ["PENDING_CLINIC", "CONFIRMED"].includes(b.status);

@@ -30,7 +30,7 @@ describe("theme: light by default, explicit choice persisted", () => {
   it("the inline boot script in index.html applies dark only for a stored dark choice, never from the OS setting", () => {
     const html = fs.readFileSync(path.resolve(__dirname, "../../index.html"), "utf8");
     expect(html).not.toMatch(/prefers-color-scheme/);
-    const script = html.match(/<script>\s*(try \{[\s\S]*?)<\/script>/)![1]!;
+    const script = html.match(/<script>\s*([\s\S]*?)<\/script>/)![1]!;
     const run = (stored: string | null) => {
       document.documentElement.classList.remove("dark");
       new Function("localStorage", "matchMedia", "document", script)({ getItem: (k: string) => (k === "kx-theme" ? stored : null) }, () => ({ matches: true }), document);

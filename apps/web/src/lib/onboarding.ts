@@ -4,6 +4,7 @@
 //   2. an account that is not new (created more than NEW_ACCOUNT_MINUTES before now): existing users never see the flow.
 // The device keeps only convenience: the step to resume at, the draft interests, and a per-account "done" marker.
 import type { PreferencesView } from "@/api/consent";
+import { stripLangPrefix } from "@/i18n/langRoute";
 
 export const NEW_ACCOUNT_MINUTES = 120;
 export const INTERESTS = ["doctors", "labs", "pharmacy", "tele", "physio", "homeNursing"] as const;
@@ -26,7 +27,8 @@ export function isOnboarded(f: OnboardingFacts): boolean {
 }
 
 /** Only same-origin relative paths may be used as a return target (open-redirect guard); anything else becomes "/". */
-export function safeNext(next: string | null | undefined): string {
+export function safeNext(rawNext: string | null | undefined): string {
+  const next = rawNext ? stripLangPrefix(rawNext) : rawNext; // the language prefix is the router basename, never part of a return target
   if (!next || !next.startsWith("/") || next.startsWith("//") || next.startsWith("/\\") || /^\/(auth|welcome|signin|join)(\/|\?|$)/.test(next)) return "/";
   return next;
 }

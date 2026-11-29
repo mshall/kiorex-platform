@@ -2,6 +2,7 @@ import { trackGrowth } from "@/lib/growth";
 import { districtLabel } from "@/lib/districts";
 import { useEffect, useMemo, useState } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
+import { appUrl } from "@/i18n/LangRouter";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { BadgeCheck, CalendarClock, Clock, Home, Hospital, Languages, Link2, Lock, MapPin, Phone, ShieldCheck, Wallet } from "lucide-react";
@@ -103,7 +104,7 @@ export default function DoctorProfilePage() {
   const nextSlot = days[0]?.[1][0];
   const bio = pick(p, "bio", lang);
   const share = async () => {
-    try { await navigator.clipboard.writeText(window.location.origin + `/doctors/${d.id}`); toast.success(t("doctor.linkCopied")); } catch { toast.error(t("doctor.linkCopyFailed")); }
+    try { await navigator.clipboard.writeText(appUrl(`/doctors/${d.id}`)); toast.success(t("doctor.linkCopied")); } catch { toast.error(t("doctor.linkCopyFailed")); }
   };
 
   const subs = (lang.startsWith("ar") ? p.subSpecialtiesAr : p.subSpecialtiesEn) ?? [];

@@ -7,7 +7,7 @@ import { useMarkets } from "@/api/services";
 import { useMarket } from "@/components/MarketSelector";
 import { useReveal } from "@/hooks/useReveal";
 import { cn } from "@/lib/utils";
-import { KIORLY_JOIN_URL } from "@/lib/hosts";
+import { kiorlyJoinUrl } from "@/lib/hosts";
 
 const CLAIMS: { icon: LucideIcon; k: "verified" | "slots" | "fees" }[] = [{ icon: BadgeCheck, k: "verified" }, { icon: CalendarClock, k: "slots" }, { icon: Wallet, k: "fees" }];
 const CARE: { icon: LucideIcon; k: "doctors" | "labs" | "pharmacies" | "tele"; to: string }[] = [
@@ -26,7 +26,7 @@ const btnLg = (v: "default" | "outline" | "pulse" = "default") => cn(buttonVaria
 
 /** The Kiorex landing page for signed-out visitors (redesign 28 Nov 2026). Proof points only: no testimonials, prices, doctor names or invented numbers (the product is in pilot). */
 export default function LandingPage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const market = useMarket();
   const markets = useMarkets();
   const row = markets.data?.find((m) => m.code === market);
@@ -117,7 +117,7 @@ export default function LandingPage() {
         <Reveal i={1} className="kx-card space-y-4 p-6">
           <p className="flex items-center gap-2 text-sm font-semibold"><span className="h-2.5 w-2.5 rounded-full bg-primary" aria-hidden="true" />Kiorex <span className="font-normal text-muted-foreground">{t("lp.kiorly.patient")}</span></p>
           <p className="flex items-center gap-2 text-sm font-semibold"><span className="h-2.5 w-2.5 rounded-full bg-ocean" aria-hidden="true" />Kiorly <span className="font-normal text-muted-foreground">{t("lp.kiorly.provider")}</span></p>
-          <a href={KIORLY_JOIN_URL} target="_blank" rel="noopener noreferrer" className={cn(buttonVariants({ variant: "outline", size: "lg" }), "w-full")} data-testid="landing-providers">{t("lp.kiorly.cta")}<ExternalLink aria-hidden="true" /><span className="sr-only"> ({t("lp.kiorly.external")})</span></a>
+          <a href={kiorlyJoinUrl(i18n.language)} target="_blank" rel="noopener noreferrer" className={cn(buttonVariants({ variant: "outline", size: "lg" }), "w-full")} data-testid="landing-providers">{t("lp.kiorly.cta")}<ExternalLink aria-hidden="true" /><span className="sr-only"> ({t("lp.kiorly.external")})</span></a>
         </Reveal>
       </section>
 

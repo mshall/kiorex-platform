@@ -2,6 +2,18 @@
 
 React 19 + Vite 8 + TypeScript 6 + Tailwind 4 + shadcn/ui + TanStack Query + i18next (AR default, EN) + react-router. Auth: OIDC code + PKCE against Kiorex Passport (`oidc-client-ts`, client `kiorex-web`, redirect `/auth/callback`).
 
+## Language in the URL (founder decision, 29 Nov 2026)
+
+Every SPA route lives under `/ar/...` or `/en/...`; Arabic is the default. Rules (pure, tested in `src/i18n/langRoute.test.ts` and `LangRouter.test.tsx`; browser checks in `e2e/lang-url.spec.ts`):
+- An explicit prefix always wins and updates the stored choice (`kx-lang` in localStorage plus a cookie, both guarded). No prefix: stored choice, else Arabic. `Accept-Language` is never consulted.
+- Bare `/` and unprefixed legacy URLs are replaced (history `replace`, no loop) by the same URL under the language, query and hash kept. `index.html` sets `lang`/`dir` from the URL before any module loads.
+- The router is a `BrowserRouter` with `basename="/ar"` or `"/en"` (`src/i18n/LangRouter.tsx`), so every `<Link>`/`navigate()` keeps the prefix. Changing language (toggle, Welcome, Account) rewrites the URL to the same page in the other language and remounts the router; Back across languages follows the URL.
+- `canonical`, `og:url`, `og:locale`, `hreflang` and `lang/dir` follow the language at runtime (`langHead.ts`); the static shell carries the Arabic values, the `og:locale:alternate` and the OG image for WhatsApp.
+- **OIDC is untouched:** `redirect_uri` stays `/auth/callback` and `post_logout_redirect_uri` stays `/` (both registered in Passport, never prefixed). After the callback, `enterLangApp()` replaces the URL by its prefixed twin. The post-login return target is stored WITHOUT the prefix (`appPathNow()`), and `safeNext` strips a prefix defensively.
+- `/:cc/preferences` and `/:cc/invite/:code` (inside the basename) keep the existing `/{ar|en}/{cc}/preferences` and `/invite/:code` email links working.
+- Edge: no change needed (the CloudFront SPA function serves `/index.html` for every extensionless path, so `/ar/*` and `/en/*` already work). A path with a dot in its last segment is treated as a file.
+
+
 ```bash
 npm run dev -w apps/web          # http://localhost:5180, proxies /api -> http://localhost:4000
 VITE_MOCK=1 npm run dev -w apps/web   # MSW mock API + fake sign-in (no backend)
