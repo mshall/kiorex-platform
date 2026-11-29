@@ -57,7 +57,7 @@ function Body() {
         <Row style={{ justifyContent: "space-between" }}><T weight="bold">{t("lab.total")}</T><T testID="lab-total" weight="bold">{formatMoney(total / 100, lang)}</T></Row>
         <Button testID="book-lab" icon="card" disabled={!ready} loading={book.isPending || busy} title={t("lab.payAndBook")} onPress={() => void submit()} />
       </View>) : undefined}>
-      <Row style={{ flexWrap: "wrap" }}><Button small variant="secondary" testID="lab-bookings" icon="list" title={t("lab.myBookings")} onPress={() => router.push("/lab/bookings")} /></Row>
+      <Row style={{ flexWrap: "wrap" }}><Button small variant="secondary" testID="lab-bookings" icon="list" title={t("lab.myBookings")} onPress={() => router.push("/lab/bookings")} /><Button small variant="secondary" testID="lab-compare" title={t("dx.compare.title")} onPress={() => router.push("/lab/compare")} /><Button small variant="secondary" testID="lab-orders" title={t("dx.orders.title")} onPress={() => router.push("/lab/orders")} /><Button small variant="secondary" testID="lab-wallet" title={t("dx.wallet.title")} onPress={() => router.push("/wallet")} /></Row>
       <Field testID="lab-search" label={t("lab.search")} placeholder={t("lab.searchPlaceholder")} value={q} onChangeText={setQ} />
       {labId ? <Banner tone="ink" body={t("lab.oneLab", { lab: byLab[labId] })} /> : null}
       {msg ? <Banner tone="danger" body={msg} testID="lab-message" /> : null}

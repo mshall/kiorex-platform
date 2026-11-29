@@ -49,6 +49,12 @@ describe('flag-OFF contract per Kiorex flag', () => {
     'kiorex.lab_bookings': () => c.http().post('/api/v1/lab/bookings').set(auth),
     'kiorex.telemedicine': () => c.http().post('/api/v1/telemedicine/sessions').set(auth),
     'kiorex.ai_navigation': () => c.http().post('/api/v1/navigation/symptoms').set(auth).send({ text: 'skin rash' }),
+    // Diagnostics programme (ADR-100..104): all launch-locked; the ones that depend on other locked flags record those fixture gates first
+    'kiorex.diagnostic_wallet': () => c.http().post('/api/v1/me/wallet/external-reports').set(auth).send({}),
+    'kiorex.lab_compare': async () => { await recordGate('kiorex.lab_bookings'); return c.http().get('/api/v1/lab/compare?tests=CBC').set(auth); },
+    'kiorex.lab_orders': async () => { await recordGate('kiorex.lab_bookings'); await recordGate('kiorex.telemedicine'); return c.http().post('/api/v1/me/lab-orders/claim-code').set(auth); },
+    'kiorex.lab_order_intake': async () => { for (const k of ['kiorex.lab_bookings', 'kiorex.telemedicine', 'kiorex.lab_orders']) await recordGate(k); return c.http().post('/api/v1/lab-orders/intake').send({}); },
+    'kiorex.wallet_ocr': async () => { await recordGate('kiorex.diagnostic_wallet'); return c.http().post('/api/v1/me/wallet/external-reports/x/ocr').set(auth); },
   };
 
   it('every Kiorex flag of the catalogue has a contract action (none forgotten)', () => {

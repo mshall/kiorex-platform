@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { Building2, Check, FlaskConical, Home, Search, ShieldCheck, TestTube2 } from "lucide-react";
@@ -29,7 +29,15 @@ export default function LabPage() {
   const [term, setTerm] = useState("");
   const tests = useLabTests(term);
   const book = useBookLab();
-  const [picked, setPicked] = useState<LabTest[]>([]);
+  // "Book here" from the lab comparison page: exactly the compared tests at that lab are preselected (derived, the patient's own picks override).
+  const [sp] = useSearchParams();
+  const [pickedOwn, setPickedOwn] = useState<LabTest[] | null>(null);
+  const preset = useMemo(() => {
+    const lab = sp.get("labId"); const codes = (sp.get("tests") ?? "").split(",").filter(Boolean);
+    return lab && codes.length && tests.data ? tests.data.items.filter((x) => x.labId === lab && codes.includes(x.code)) : [];
+  }, [sp, tests.data]);
+  const picked = pickedOwn ?? preset;
+  const setPicked = (f: (cur: LabTest[]) => LabTest[]) => setPickedOwn((c) => f(c ?? preset));
   const [collection, setCollection] = useState<"HOME" | "WALK_IN">("HOME");
   const [slot, setSlot] = useState<LabSlot | null>(null);
   const [day, setDay] = useState<string | null>(null);
@@ -106,7 +114,7 @@ export default function LabPage() {
   return (
     <div className={cn("space-y-6", !desktop && picked.length > 0 && "pb-24")}>
       <div>
-        <PageHeader className="mb-0" icon={<FlaskConical />} title={t("lab.title")} hint={t("lab.intro")} actions={<Link to="/lab/bookings" className={cn(buttonVariants({ variant: "outline" }))} data-testid="my-lab-link">{t("lab.myBookings")}</Link>} />
+        <PageHeader className="mb-0" icon={<FlaskConical />} title={t("lab.title")} hint={t("lab.intro")} actions={<><Link to="/lab/compare" className={cn(buttonVariants({ variant: "outline" }))} data-testid="compare-link">{t("dx.compare.title")}</Link><Link to="/lab/orders" className={cn(buttonVariants({ variant: "outline" }))} data-testid="orders-link">{t("dx.orders.title")}</Link><Link to="/wallet" className={cn(buttonVariants({ variant: "outline" }))} data-testid="wallet-link">{t("dx.wallet.title")}</Link><Link to="/lab/bookings" className={cn(buttonVariants({ variant: "outline" }))} data-testid="my-lab-link">{t("lab.myBookings")}</Link></>} />
       </div>
       <MockNotice kind="lab" />
       {!feat.enabled ? <UnavailableState featureKey="kiorex.lab_bookings" awaiting={feat.awaiting} /> : (

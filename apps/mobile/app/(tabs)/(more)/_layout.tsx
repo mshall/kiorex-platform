@@ -39,6 +39,10 @@ export default function MoreLayout() {
       <Stack.Screen name="waitlist" options={{ headerLargeTitle: true, headerLargeStyle: { backgroundColor: colors.ground }, title: t("waitlist.title") }} />
       <Stack.Screen name="referral/index" options={{ headerLargeTitle: true, headerLargeStyle: { backgroundColor: colors.ground }, title: t("referral.title") }} />
       <Stack.Screen name="corporate/index" options={{ headerLargeTitle: true, headerLargeStyle: { backgroundColor: colors.ground }, title: t("corporate.title") }} />
+      <Stack.Screen name="wallet/index" options={{ headerLargeTitle: true, headerLargeStyle: { backgroundColor: colors.ground }, title: t("dx.wallet.title") }} />
+      <Stack.Screen name="wallet/[id]" options={{ title: t("dx.wallet.title") }} />
+      <Stack.Screen name="lab/compare" options={{ title: t("dx.compare.title") }} />
+      <Stack.Screen name="lab/orders" options={{ title: t("dx.orders.title") }} />
       <Stack.Screen name="loyalty/index" options={{ headerLargeTitle: true, headerLargeStyle: { backgroundColor: colors.ground }, title: t("loyalty.title") }} />
       <Stack.Screen name="referral/rewards" options={{ title: t("referral.rewardsTitle") }} />
       <Stack.Screen name="records/[id]" options={{ title: t("records.title") }} />

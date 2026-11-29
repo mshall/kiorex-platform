@@ -38,6 +38,11 @@ const PharmacyOrderPage = lazy(() => import("@/pages/PharmacyOrdersPage"));
 const LabPage = lazy(() => import("@/pages/LabPage"));
 const LabBookingsPage = lazy(() => import("@/pages/LabBookingsPage").then((m) => ({ default: m.LabBookingsPage })));
 const LabBookingPage = lazy(() => import("@/pages/LabBookingsPage"));
+const LabComparePage = lazy(() => import("@/pages/diagnostics/LabComparePage"));
+const LabOrdersPage = lazy(() => import("@/pages/diagnostics/LabOrdersPage"));
+const WalletPage = lazy(() => import("@/pages/diagnostics/WalletPage"));
+const WalletReportPage = lazy(() => import("@/pages/diagnostics/WalletReportPage"));
+const SharedWalletPage = lazy(() => import("@/pages/diagnostics/SharedWalletPage"));
 const TelemedicinePage = lazy(() => import("@/pages/TelemedicinePage"));
 const TeleSessionPage = lazy(() => import("@/pages/TeleSessionPage"));
 const TeleRoomPage = lazy(() => import("@/pages/TeleSessionPage").then((m) => ({ default: m.TeleRoomPage })));
@@ -96,6 +101,11 @@ export function AppRoutes() {
           <Route path="pharmacy/orders" element={guard(<PharmacyOrdersPage />)} />
           <Route path="pharmacy/orders/:id" element={guard(<PharmacyOrderPage />)} />
           <Route path="lab" element={guard(<LabPage />)} />
+          <Route path="lab/compare" element={guard(<LabComparePage />)} />
+          <Route path="lab/orders" element={guard(<LabOrdersPage />)} />
+          <Route path="wallet" element={guard(<WalletPage />)} />
+          <Route path="wallet/shared/:token" element={<SharedWalletPage />} />
+          <Route path="wallet/:id" element={guard(<WalletReportPage />)} />
           <Route path="lab/bookings" element={guard(<LabBookingsPage />)} />
           <Route path="lab/bookings/:id" element={guard(<LabBookingPage />)} />
           <Route path="telemedicine" element={guard(<TelemedicinePage />)} />
