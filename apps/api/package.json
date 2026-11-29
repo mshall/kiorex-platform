@@ -34,7 +34,7 @@
     "db:sync:providers:dist": "node dist-seed/prisma/demo/provider-sync.js"
   },
   "dependencies": {
-    "@kiorex/contracts": "file:../../vendor/kiorex-contracts-1.16.0.tgz",
+    "@kiorex/contracts": "file:../../vendor/kiorex-contracts-1.17.0.tgz",
     "@kiorex/erx-core": "file:../../vendor/kiorex-erx-core-0.1.0.tgz",
     "@nestjs/common": "^12.5.1",
     "@nestjs/core": "^12.5.1",

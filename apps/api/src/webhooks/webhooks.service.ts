@@ -8,6 +8,7 @@ import { CarePlanService, SafetyService } from '../homecare/homecare-public';
 import { CatalogService } from '../catalog/catalog-public';
 import { EngagementService } from '../engagement/engagement-public';
 import { LabService, NurseLabRelayService } from '../lab/lab-public';
+import { WalletService } from '../diagnostics/diagnostics-public';
 import { PharmacyService } from '../pharmacy/pharmacy-public';
 import { PartnerRegistry } from '../partners/partners-public';
 import { WaitlistService } from '../waitlist/waitlist-public';
@@ -28,7 +29,7 @@ const BOOKING_EVENTS = new Set(['APPOINTMENT_CONFIRMED', 'RESCHEDULED', 'APPOINT
 @Injectable()
 export class WebhooksService {
   private readonly log = new Logger('webhooks');
-  constructor(private readonly prisma: PrismaService, private readonly commissionClaims: CommissionClaimsService, private readonly booking: BookingService, private readonly catalog: CatalogService, private readonly engagement: EngagementService, private readonly trust: TrustService, private readonly records: RecordsService, private readonly waitlist: WaitlistService, private readonly pharmacy: PharmacyService, private readonly lab: LabService, private readonly partners: PartnerRegistry, private readonly safety: SafetyService, private readonly carePlans: CarePlanService, private readonly nurseLab: NurseLabRelayService, private readonly publicSite: PublicSiteCache, private readonly widgets: WidgetRegistrationService, @Inject(GROWTH_REVENUE) private readonly revenue: GrowthRevenuePort, @Inject(LINK_REGISTRY) private readonly linkRegistry: LinkRegistryPort, private readonly verificationUpdates: VerificationUpdateService, private readonly promotionProjection: PromotionProjectionService, private readonly promotionReviews: PromotionReviewService, private readonly sponsoredDiscounts: SponsoredDiscountService, private readonly corporateLeads: B2bReferralService, @Optional() @Inject(CROSS_PRODUCT_EVENTS) private readonly crossProduct?: CrossProductEventPort, @Optional() @Inject(SEO_TRIGGER) private readonly seoTrigger?: SeoTriggerPort) {}
+  constructor(private readonly prisma: PrismaService, private readonly commissionClaims: CommissionClaimsService, private readonly booking: BookingService, private readonly catalog: CatalogService, private readonly engagement: EngagementService, private readonly trust: TrustService, private readonly records: RecordsService, private readonly waitlist: WaitlistService, private readonly pharmacy: PharmacyService, private readonly lab: LabService, private readonly wallet: WalletService, private readonly partners: PartnerRegistry, private readonly safety: SafetyService, private readonly carePlans: CarePlanService, private readonly nurseLab: NurseLabRelayService, private readonly publicSite: PublicSiteCache, private readonly widgets: WidgetRegistrationService, @Inject(GROWTH_REVENUE) private readonly revenue: GrowthRevenuePort, @Inject(LINK_REGISTRY) private readonly linkRegistry: LinkRegistryPort, private readonly verificationUpdates: VerificationUpdateService, private readonly promotionProjection: PromotionProjectionService, private readonly promotionReviews: PromotionReviewService, private readonly sponsoredDiscounts: SponsoredDiscountService, private readonly corporateLeads: B2bReferralService, @Optional() @Inject(CROSS_PRODUCT_EVENTS) private readonly crossProduct?: CrossProductEventPort, @Optional() @Inject(SEO_TRIGGER) private readonly seoTrigger?: SeoTriggerPort) {}
 
   /** `source` selects the shared secret: kiorly (Clinic) | pharmacy | lab. Same signature scheme (`sha256=HMAC(ts.rawBody)`) and eventId de-duplication for all. */
   async receive(raw: string, h: { signature?: string; timestamp?: string; eventIdHeader?: string; clientKey?: string }, source: 'kiorly' | 'pharmacy' | 'lab' = 'kiorly') {
@@ -103,6 +104,15 @@ export class WebhooksService {
         const nurse = await this.nurseLab.onResultReleased({ orderId: data.orderId, reportId: data.reportId, reportVersion: data.reportVersion, signedAt: data.signedAt, secureLink: data.secureLink }, ctx);
         const o = await this.lab.onResultReleased({ patientRef: data.patientRef, reportId: data.reportId, orderId: data.orderId, labId: data.labId, reportVersion: data.reportVersion, signedAt: data.signedAt, secureLink: data.secureLink, channels: data.channels }, ctx); // vault link for a linked Kiorex patient (consented channel only)
         if (nurse === 'APPLIED') return 'APPLIED';
+        return o === 'APPLIED' ? 'APPLIED' : o === 'UNMAPPED_PATIENT' ? 'UNKNOWN_BOOKING' : 'IGNORED';
+      }
+      case 'LabStructuredResultsShared': { // contracts 1.17.0: the only lab event with values; stored encrypted in the vault under consent and the wallet flag (ADR-100)
+        const o = await this.wallet.onStructuredResults({ ...data, orderId: data.orderId ?? (env as any).aggregateId });
+        if (o === 'APPLIED' && data.performingLab?.labId && data.orderId) await this.lab.notePerformingLab(String(data.orderId), String(data.performingLab.labId));
+        return o === 'APPLIED' ? 'APPLIED' : o === 'UNMAPPED_PATIENT' ? 'UNKNOWN_BOOKING' : 'IGNORED';
+      }
+      case 'LabReportRevoked': { // contracts 1.17.0: withdraw every vault copy of that report version (always applies; no values or free text travel)
+        const o = await this.wallet.onReportRevoked(data);
         return o === 'APPLIED' ? 'APPLIED' : o === 'UNMAPPED_PATIENT' ? 'UNKNOWN_BOOKING' : 'IGNORED';
       }
       case 'LabOrderStatusChanged': {

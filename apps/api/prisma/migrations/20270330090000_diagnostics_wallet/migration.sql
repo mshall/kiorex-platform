@@ -1,6 +1,6 @@
 -- Diagnostics and Diagnostic Wallet (ADR-100..104). Additive only: nullable columns / defaulted columns / new tables.
 ALTER TABLE "SharedRecord" ADD COLUMN "verifyStatus" TEXT, ADD COLUMN "verifyRef" TEXT, ADD COLUMN "reportVersion" INTEGER, ADD COLUMN "withdrawnAt" TIMESTAMP(3), ADD COLUMN "withdrawnReason" TEXT;
-ALTER TABLE "LabBooking" ADD COLUMN "origin" TEXT NOT NULL DEFAULT 'MARKETPLACE', ADD COLUMN "labOrderId" TEXT;
+ALTER TABLE "LabBooking" ADD COLUMN "origin" TEXT NOT NULL DEFAULT 'MARKETPLACE', ADD COLUMN "labOrderId" TEXT, ADD COLUMN "performingLabId" TEXT;
 CREATE INDEX "LabBooking_labOrderId_idx" ON "LabBooking"("labOrderId");
 
 CREATE TABLE "LabFacilityRecord" (

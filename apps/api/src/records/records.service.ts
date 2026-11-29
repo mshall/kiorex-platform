@@ -18,7 +18,7 @@ import { STORAGE, StorageAdapter } from './storage';
 
 export const SHARE_SCOPES = ['VISIT_SUMMARY', 'PRESCRIPTIONS', 'LAB_RESULTS', 'SHARE_WITH_OTHER_CLINICS'] as const;
 export type ShareScope = (typeof SHARE_SCOPES)[number];
-const KIND_OF_SCOPE: Partial<Record<ShareScope, string>> = { VISIT_SUMMARY: 'VISIT_SUMMARY', PRESCRIPTIONS: 'PRESCRIPTION', LAB_RESULTS: 'LAB_RESULT' };
+const KIND_OF_SCOPE: Partial<Record<ShareScope, string[]>> = { VISIT_SUMMARY: ['VISIT_SUMMARY'], PRESCRIPTIONS: ['PRESCRIPTION'], LAB_RESULTS: ['LAB_RESULT', 'LAB_STRUCTURED'] };
 const UPLOAD_MIME: Record<string, (b: Buffer) => boolean> = {
   'application/pdf': (b) => b.subarray(0, 4).toString('latin1') === '%PDF',
   'image/jpeg': (b) => b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff,
@@ -98,7 +98,9 @@ export class RecordsService implements OnModuleInit {
 
   present(r: SharedRecord) {
     return {
-      id: r.id, kind: r.kind, title: r.title, source: r.kind === 'UPLOAD' ? 'PATIENT' : r.kind === 'LAB_RESULT' ? 'LAB' : 'CLINIC', clinicId: r.clinicId, dependantId: r.dependantId, signedAt: r.signedAt?.toISOString() ?? null,
+      id: r.id, kind: r.kind, title: r.title, source: r.kind === 'UPLOAD' ? 'PATIENT' : r.kind === 'LAB_RESULT' || r.kind === 'LAB_STRUCTURED' ? 'LAB' : 'CLINIC',
+      // Diagnostic Wallet (ADR-100): a patient upload is always UNVERIFIED (OCR output, when it exists, is never proof); a lab-released record is VERIFIED until the lab withdraws it.
+      verifyStatus: r.verifyStatus ?? (r.kind === 'UPLOAD' ? 'UNVERIFIED' : null), withdrawnAt: r.withdrawnAt?.toISOString() ?? null, reportVersion: r.reportVersion ?? null, clinicId: r.clinicId, dependantId: r.dependantId, signedAt: r.signedAt?.toISOString() ?? null,
       hasFile: !!r.storageKey, fileName: r.fileName, mimeType: r.mimeType, sizeBytes: r.sizeBytes, createdAt: r.createdAt.toISOString(),
     };
   }
@@ -119,7 +121,8 @@ export class RecordsService implements OnModuleInit {
     const base = this.present(r);
     const content = r.payloadEnc ? (JSON.parse(decryptField(r.payloadEnc)) as Record<string, any>) : undefined;
     if (r.kind === 'VISIT_SUMMARY') return { ...base, content };
-    if (r.kind === 'LAB_RESULT') return { ...base, report: content };
+    if (r.kind === 'LAB_RESULT') return { ...base, report: r.verifyStatus === 'WITHDRAWN' ? { withdrawn: true, reportId: content?.reportId, reportVersion: content?.reportVersion } : content };
+    if (r.kind === 'LAB_STRUCTURED') return { ...base, structured: content };
     if (r.kind === 'PRESCRIPTION') return { ...base, prescription: { encounterId: content?.encounterId ?? r.sourceRef, clinicId: r.clinicId, items: content?.items ?? null, itemsAvailable: Array.isArray(content?.items), validUntil: content?.validUntil ?? null, prescriber: content?.prescriber ?? null }, verification: this.verification(r, content) };
     return base;
   }
@@ -236,7 +239,7 @@ export class RecordsService implements OnModuleInit {
     const key = `${createHash('sha1').update(sub).digest('hex').slice(0, 12)}/${id}`;
     await this.storage.put(key, buf);
     const name = i.fileName.replace(/[\\/\0]/g, '_').slice(0, 120);
-    const r = await this.prisma.sharedRecord.create({ data: { id, sub, kind: 'UPLOAD', title: (i.title ?? name).slice(0, 120), storageKey: key, fileName: name, mimeType: i.mimeType, sizeBytes: buf.length, sha256: sha256Hex(buf), signedAt: null } });
+    const r = await this.prisma.sharedRecord.create({ data: { id, sub, kind: 'UPLOAD', title: (i.title ?? name).slice(0, 120), storageKey: key, fileName: name, mimeType: i.mimeType, sizeBytes: buf.length, sha256: sha256Hex(buf), signedAt: null, verifyStatus: 'UNVERIFIED' } });
     return this.present(r);
   }
 
@@ -299,9 +302,9 @@ export class RecordsService implements OnModuleInit {
   }
 
   private async deleteScopeCopies(sub: string, scope: ShareScope, reason: string) {
-    const kind = KIND_OF_SCOPE[scope];
-    if (!kind) return 0;
-    const rows = await this.prisma.sharedRecord.findMany({ where: { sub, kind, status: 'ACTIVE' } });
+    const kinds = KIND_OF_SCOPE[scope];
+    if (!kinds) return 0;
+    const rows = await this.prisma.sharedRecord.findMany({ where: { sub, kind: { in: kinds }, status: 'ACTIVE' } });
     for (const r of rows) await this.purge(r, reason);
     return rows.length;
   }
@@ -321,6 +324,8 @@ export class RecordsService implements OnModuleInit {
     if (/^(HOME_VISIT_|SAFETY_ALERT_|CARE_PLAN_)/.test(env.type)) return { ...env, data: Object.fromEntries(Object.entries(d).filter(([k]) => !/^(visitAddress|address|line1|lat|lng|latitude|longitude|geostamp|phone|mobile|email)$/i.test(k))) };
     // KNLAB01: demographics, identifiers and tube labels are relayed to the lab and never stored in the receipt
     if (env.type === 'LabOrderPlaced') return { ...env, data: { ...d, consentToken: d.consentToken ? '[REDACTED]' : undefined, patient: d.patient ? '[REDACTED]' : undefined, identifiersChecked: d.identifiersChecked ? '[REDACTED]' : undefined, nurseCollection: d.nurseCollection ? { collectedAt: d.nurseCollection.collectedAt, samples: d.nurseCollection.samples ? d.nurseCollection.samples.length : 0 } : undefined } };
+    // contracts 1.17.0: the one lab event with values. Values, consent token and the verify reference never reach the receipt store.
+    if (env.type === 'LabStructuredResultsShared') return { ...env, data: { reportId: d.reportId, orderId: d.orderId, reportVersion: d.reportVersion, performingLab: d.performingLab ? { labId: d.performingLab.labId } : undefined, consentToken: d.consentToken ? '[REDACTED]' : undefined, verifyRef: d.verifyRef ? '[REDACTED]' : undefined, patientRef: '[REDACTED]', items: Array.isArray(d.items) ? d.items.length : 0 } };
     if (env.type === 'VISIT_SUMMARY_SHARED') return { ...env, data: { ...d, summary: d.summary ? { encounterId: d.summary.encounterId, clinicId: d.summary.clinicId, signedAt: d.summary.signedAt, soap: '[REDACTED]' } : undefined } };
     if (env.type === 'PRESCRIPTION_SHARED') return { ...env, data: { ...d, items: d.items ? '[REDACTED]' : undefined } };
     return env;
@@ -362,9 +367,9 @@ export class RecordsService implements OnModuleInit {
     return applied ? 'APPLIED' : 'IGNORED';
   }
 
-  private async upsertRecord(l: { sub: string; clinicId: string; kiorlyPatientId: string; dependantId: string | null }, kind: string, sourceRef: string, data: { title: string; payload: unknown; signedAt: Date | null; eventId?: string }) {
+  private async upsertRecord(l: { sub: string; clinicId: string; kiorlyPatientId: string; dependantId: string | null }, kind: string, sourceRef: string, data: { title: string; payload: unknown; signedAt: Date | null; eventId?: string; verifyStatus?: string; reportVersion?: number }) {
     const where = { sub_kind_sourceRef: { sub: l.sub, kind, sourceRef } };
-    const fields = { clinicId: l.clinicId, kiorlyPatientId: l.kiorlyPatientId, dependantId: l.dependantId, title: data.title, payloadEnc: encryptField(JSON.stringify(data.payload)), signedAt: data.signedAt, sourceEventId: data.eventId, status: 'ACTIVE', revokedAt: null, revokedReason: null };
+    const fields = { clinicId: l.clinicId, kiorlyPatientId: l.kiorlyPatientId, dependantId: l.dependantId, title: data.title, payloadEnc: encryptField(JSON.stringify(data.payload)), signedAt: data.signedAt, sourceEventId: data.eventId, status: 'ACTIVE', revokedAt: null, revokedReason: null, ...(data.verifyStatus ? { verifyStatus: data.verifyStatus, reportVersion: data.reportVersion ?? null, withdrawnAt: null, withdrawnReason: null } : {}) };
     const existing = await this.prisma.sharedRecord.findUnique({ where });
     // an amended prescription (a different event for the same encounter) kills every token issued for the old content; an idempotent re-delivery does not
     const amended = kind === 'PRESCRIPTION' && !!existing && existing.sourceEventId !== (data.eventId ?? null);
@@ -408,7 +413,10 @@ export class RecordsService implements OnModuleInit {
     if (i.channels && !i.channels.includes('KIOREX_VAULT')) return 'IGNORED'; // released through other consented channels only
     if (!(await this.vaultWritable(target.sub))) return 'IGNORED';
     if (await this.patientRevokedLocally(target.sub, 'LAB_RESULTS')) return 'IGNORED';
-    const { rec, isNew } = await this.upsertRecord({ ...target, clinicId: i.labId }, 'LAB_RESULT', i.reportId, { title: 'Lab report', payload: { reportId: i.reportId, orderId: i.orderId, labId: i.labId, reportVersion: i.reportVersion, secureLink: i.secureLink }, signedAt: new Date(i.signedAt) });
+    // a late or replayed release of a version the lab already revoked must not bring it back; only a NEWER version (a correction) does
+    const was = await this.prisma.sharedRecord.findUnique({ where: { sub_kind_sourceRef: { sub: target.sub, kind: 'LAB_RESULT', sourceRef: i.reportId } } });
+    if (was?.verifyStatus === 'WITHDRAWN' && (was.reportVersion ?? 0) >= i.reportVersion) return 'IGNORED';
+    const { rec, isNew } = await this.upsertRecord({ ...target, clinicId: i.labId }, 'LAB_RESULT', i.reportId, { title: 'Lab report', payload: { reportId: i.reportId, orderId: i.orderId, labId: i.labId, reportVersion: i.reportVersion, secureLink: i.secureLink }, signedAt: new Date(i.signedAt), verifyStatus: 'VERIFIED', reportVersion: i.reportVersion });
     await this.engagement.notify(target.sub, { kind: 'LAB_RESULT_RELEASED', dedupeKey: `LAB_RESULT_RELEASED:${rec.id}:${i.reportVersion}` });
     void isNew;
     return 'APPLIED';

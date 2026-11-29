@@ -1069,6 +1069,8 @@ model LabBooking {
   origin             String   @default("MARKETPLACE")
   /// The electronic lab order this booking fulfils (LabOrder.id); null for patient self-booking.
   labOrderId         String?
+  /// The lab that actually performed the tests when it is not the booked lab (reference-lab referral); read from LabStructuredResultsShared.performingLab. Drives a settlement line, never a price.
+  performingLabId    String?
   createdAt          DateTime @default(now())
   updatedAt          DateTime @updatedAt
 

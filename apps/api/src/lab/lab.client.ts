@@ -39,4 +39,4 @@ export interface LabOrderIntent {
   acquisition?: ProductAcquisitionBlockOut;
 }
 /** Arabic fields are optional (contracts 1.8.0): when the lab holds none the patient apps show the English `name` / `preparation` / `sampleType`. */
-export interface LabTestDto { labId: string; labName: string; code: string; name: string; nameAr?: string; priceMinor: number; sampleType?: string; sampleTypeAr?: string; homeCollection: boolean; preparation?: string; preparationAr?: string }
+export interface LabTestDto { labId: string; labName: string; code: string; name: string; nameAr?: string; priceMinor: number; sampleType?: string; sampleTypeAr?: string; homeCollection: boolean; preparation?: string; preparationAr?: string; /** Optional, lab-declared (not in contract 1.8 yet): typical turnaround in hours. Absent = unknown, ranked after known values. */ turnaroundHours?: number; /** Optional: tests that must be processed together (coordinated specimen) */ coordinatedWith?: string[] }

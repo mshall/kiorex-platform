@@ -7,7 +7,7 @@ import type { MessageClass } from './message-class';
 
 export type BaseNotifyKind = 'BOOKING_CONFIRMED' | 'BOOKING_PENDING_CLINIC' | 'BOOKING_CHANGED' | 'BOOKING_CANCELLED' | 'BOOKING_CANCELLED_BY_CLINIC' | 'REMINDER_24H' | 'REMINDER_2H' | 'REVIEW_INVITATION' | 'DEPOSIT_REFUNDED' | 'BOOKING_EXPIRED'
   | 'HOME_VISIT_ASSIGNED' | 'HOME_VISIT_EN_ROUTE' | 'HOME_VISIT_ABORTED' | 'HOME_VISIT_FAMILY_INVITE' | 'HOME_VISIT_FAMILY_UPDATE' | 'CARE_PLAN_CONFIRMED'
-  | 'WAITLIST_OFFER' | 'FOLLOW_UP_DUE' | 'RECORD_SHARED' | 'PHARMACY_ORDER_READY' | 'PHARMACY_ORDER_OUT_FOR_DELIVERY' | 'PHARMACY_ORDER_PARTIAL_REFUND' | 'PHARMACY_ORDER_DISPENSED' | 'PHARMACY_ORDER_REJECTED' | 'LAB_BOOKING_CONFIRMED' | 'LAB_RESULT_RELEASED' | 'TELE_SESSION_READY' | 'OPS_LEAD_ALERT';
+  | 'WAITLIST_OFFER' | 'FOLLOW_UP_DUE' | 'RECORD_SHARED' | 'PHARMACY_ORDER_READY' | 'PHARMACY_ORDER_OUT_FOR_DELIVERY' | 'PHARMACY_ORDER_PARTIAL_REFUND' | 'PHARMACY_ORDER_DISPENSED' | 'PHARMACY_ORDER_REJECTED' | 'LAB_BOOKING_CONFIRMED' | 'LAB_RESULT_RELEASED' | 'LAB_REPORT_WITHDRAWN' | 'LAB_ORDER_ISSUED' | 'TELE_SESSION_READY' | 'OPS_LEAD_ALERT';
 /** Base kinds plus the lifecycle kinds of templates.growth.ts (GRW-P2-E, merged by the engagement owner). */
 export type NotifyKind = BaseNotifyKind | GrowthKind;
 
@@ -34,6 +34,9 @@ const BASE_TEMPLATES: Record<BaseNotifyKind, Template> = {
   PHARMACY_ORDER_REJECTED: { templateId: 'TODO_NEEDS_HUMAN_pharmacy_order_rejected', reminder: false, bypassQuiet: true, en: 'The pharmacy could not fulfil your order. You are refunded automatically.', ar: 'تعذر على الصيدلية تنفيذ طلبك. يُرد المبلغ تلقائيًا.' },
   LAB_BOOKING_CONFIRMED: { templateId: 'TODO_NEEDS_HUMAN_lab_booking_confirmed', reminder: false, en: 'Your lab booking is confirmed for {time}.', ar: 'تم تأكيد حجز التحاليل في {time}.' },
   LAB_RESULT_RELEASED: { templateId: 'TODO_NEEDS_HUMAN_lab_result_released', reminder: false, en: 'Your lab report is ready in your Kiorex vault.', ar: 'تقرير التحاليل جاهز في خزنتك في كيوريكس.' },
+  // Diagnostics (ADR-100/103): no test names, no values, no lab name in the message. Copy is a draft for AR/EN review; Meta template ids are placeholders (NEEDS_HUMAN).
+  LAB_REPORT_WITHDRAWN: { templateId: 'TODO_NEEDS_HUMAN_lab_report_withdrawn', reminder: false, bypassQuiet: true, en: 'A lab report in your Kiorex vault was withdrawn by the lab. Do not rely on it. Open Kiorex for details.', ar: 'قام المعمل بسحب تقرير من خزنتك في كيوريكس. لا تعتمد عليه. افتح كيوريكس للتفاصيل.' },
+  LAB_ORDER_ISSUED: { templateId: 'TODO_NEEDS_HUMAN_lab_order_issued', reminder: false, en: 'Your doctor sent you a lab order. Open Kiorex to choose a lab.', ar: 'أرسل لك طبيبك طلب تحاليل. افتح كيوريكس لاختيار المعمل.' },
   TELE_SESSION_READY: { templateId: 'TODO_NEEDS_HUMAN_tele_session_ready', reminder: false, en: 'Your video visit with {doctor} is ready to join.', ar: 'زيارتك بالفيديو مع {doctor} جاهزة للانضمام.' },
   // Rev 2.3 home visits (KXMNT01 "on the way", KXMHV05/07). Copy is a draft for AR/EN review; Meta template ids are placeholders (NEEDS_HUMAN, Docs/NEEDS_HUMAN.md "Provider go-live").
   HOME_VISIT_ASSIGNED: { templateId: 'TODO_NEEDS_HUMAN_home_visit_assigned', reminder: false, en: '{assignee} will visit you for your booking with {doctor}. Open Kiorex to see their photo and badge before they arrive.', ar: 'سيزورك {assignee} في حجزك مع {doctor}. افتح كيوريكس لترى صورته وشارته قبل وصوله.' },
@@ -48,7 +51,7 @@ const BASE_TEMPLATES: Record<BaseNotifyKind, Template> = {
 };
 
 /** The class of a template (AD-6): explicit when declared; otherwise marketing -> MARKETING, everything else shipped before the lifecycle package is a TRANSACTIONAL service message except the clinical ones named here. */
-const CLINICAL_KINDS: ReadonlySet<string> = new Set(['LAB_RESULT_RELEASED', 'HOME_VISIT_ABORTED', 'RECORD_SHARED', 'FOLLOW_UP_DUE']);
+const CLINICAL_KINDS: ReadonlySet<string> = new Set(['LAB_RESULT_RELEASED', 'LAB_REPORT_WITHDRAWN', 'LAB_ORDER_ISSUED', 'HOME_VISIT_ABORTED', 'RECORD_SHARED', 'FOLLOW_UP_DUE']);
 export const TEMPLATES: Record<NotifyKind, Template> = { ...BASE_TEMPLATES, ...GROWTH_TEMPLATES };
 export function messageClassOf(kind: string): MessageClass {
   const t = (TEMPLATES as Record<string, Template | undefined>)[kind];

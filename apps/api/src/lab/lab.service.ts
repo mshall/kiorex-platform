@@ -1,4 +1,4 @@
-import { CommissionRateService, orderFeeMinor } from '../commissions/commissions-public';
+import { CommissionRateService } from '../commissions/commissions-public';
 import { Inject, Injectable, OnModuleInit, Optional } from '@nestjs/common';
 import { PRODUCT_GROWTH, type ProductGrowthPort } from '../growth/growth-ports-public';
 import { LabBooking, Prisma } from '../prisma/generated/client';
@@ -14,10 +14,11 @@ import { PayService } from '../pay/pay-public';
 import { PrismaService, Tx } from '../prisma/prisma.service';
 import { RecordsService } from '../records/records-public';
 import { LabClient, LabOrderIntent } from './lab.client';
+import { isLabOrigin, labFeeMinor, type LabOrigin } from './lab-fee';
 
 /** Per-partner (ORG scope) capability flag (see pharmacy.service): the global launch-locked kiorex.lab_bookings stays the route guard. */
 const FLAG = 'lab.kiorex_bookings';
-export interface LabBookInput { labId: string; partnerId?: string; testCodes: string[]; collectionType: 'HOME' | 'WALK_IN'; slot: { startsAt: string; endsAt: string }; address?: { line1: string; area?: string; governorate?: string; notes?: string; phone?: string } }
+export interface LabBookInput { labId: string; partnerId?: string; testCodes: string[]; collectionType: 'HOME' | 'WALK_IN'; /** Electronic lab order this booking fulfils (diagnostics, ADR-103). The tests must be exactly the ordered ones. */ labOrderId?: string; slot: { startsAt: string; endsAt: string }; address?: { line1: string; area?: string; governorate?: string; notes?: string; phone?: string } }
 const FINAL = new Set(['RESULT_RELEASED', 'REJECTED', 'CANCELLED']);
 
 /**
@@ -39,6 +40,11 @@ export class LabService implements OnModuleInit {
     this.patients.registerAnonymizer('labBookings', async (sub) => {
       await this.prisma.labBooking.updateMany({ where: { sub }, data: { address: Prisma.DbNull, sub: `deleted:${createHash('sha256').update(sub).digest('hex').slice(0, 10)}` } });
     });
+  }
+
+  /** Structured results name the lab that actually performed the tests; when it is not the booked lab a REFERENCE_LAB settlement line is produced (no price is invented). */
+  async notePerformingLab(orderId: string, performingLabId: string) {
+    await this.prisma.labBooking.updateMany({ where: { OR: [{ partnerOrderId: orderId }, { id: orderId }], performingLabId: null }, data: { performingLabId } });
   }
 
   private async partner<T>(fn: () => Promise<{ data: T }>): Promise<T> {
@@ -71,7 +77,15 @@ export class LabService implements OnModuleInit {
     return { labId, partnerId: reg?.id ?? null, collectionType, slots: d.slots };
   }
 
-  async book(sub: string, i: LabBookInput, via: { continuityId?: string | null } = {}) {
+  /** Public wrapper for the comparison service: the lab's authoritative quote (prices + collection fee). */
+  async quoteFor(labId: string, testCodes: string[], collectionType: 'HOME' | 'WALK_IN', partnerId?: string | null) {
+    const reg = await this.routing.resolve('LAB', FLAG, labId, partnerId ?? undefined, this.lister);
+    return this.partner(() => this.client.quote({ labId, testCodes, collectionType }, reg?.id ?? null));
+  }
+
+  /** `via.origin` is set by trusted server code only (a partner-signed storefront route); the patient body never carries it. Default MARKETPLACE = found and booked on Kiorex. */
+  async book(sub: string, i: LabBookInput, via: { continuityId?: string | null; origin?: LabOrigin } = {}) {
+    const origin: LabOrigin = isLabOrigin(via.origin) ? via.origin : 'MARKETPLACE';
     if (!i.testCodes?.length || new Set(i.testCodes).size !== i.testCodes.length || i.testCodes.length > 20) throw badRequest('INVALID_TESTS', '1-20 distinct test codes');
     const start = new Date(i.slot.startsAt);
     if (Number.isNaN(start.getTime()) || start <= new Date()) throw badRequest('INVALID_SLOT', 'slot must be in the future');
@@ -81,14 +95,16 @@ export class LabService implements OnModuleInit {
     // the slot must still be offered by the lab (it is the system of record for capacity)
     const offered = await this.partner(() => this.client.slots(i.labId, { collectionType: i.collectionType, from: new Date(start.getTime() - 60_000).toISOString(), to: new Date(start.getTime() + 3600_000).toISOString(), tests: i.testCodes.join(',') }, registrationId));
     if (!offered.slots.some((s) => new Date(s.startsAt).getTime() === start.getTime())) throw conflict('SLOT_TAKEN', 'That collection slot is no longer available', { alternatives: offered.slots.slice(0, 3) });
+    if (i.labOrderId) await this.assertOrderBookable(sub, i.labOrderId, i.testCodes);
     const quote = await this.partner(() => this.client.quote({ labId: i.labId, testCodes: i.testCodes, collectionType: i.collectionType }, registrationId)); // price authority: the lab that owns this booking
     if (quote.tests.length !== i.testCodes.length) throw unprocessable('TEST_NOT_AVAILABLE', 'A selected test is not offered by this lab');
     const subtotal = quote.tests.reduce((s, t) => s + t.priceMinor, 0);
     const fee = i.collectionType === 'HOME' ? quote.collectionFeeMinor ?? 0 : 0;
     const id = newId('kx_lb');
     const b = await this.prisma.labBooking.create({
-      data: { id, sub, labId: i.labId, registrationId, tests: quote.tests as object[], collectionType: i.collectionType, slotStartsAt: start, slotEndsAt: new Date(i.slot.endsAt), address: i.collectionType === 'HOME' ? (i.address as object) : undefined, status: 'PENDING_PAYMENT', subtotalMinor: subtotal, collectionFeeMinor: fee, totalMinor: subtotal + fee, takeRateBps: cfg().labTakeRateBps, rateSnapshot: ((await this.rates.snapshotForOrder(registrationId, 'LAB')) ?? undefined) as object | undefined },
+      data: { id, sub, labId: i.labId, registrationId, tests: quote.tests as object[], collectionType: i.collectionType, slotStartsAt: start, slotEndsAt: new Date(i.slot.endsAt), address: i.collectionType === 'HOME' ? (i.address as object) : undefined, status: 'PENDING_PAYMENT', subtotalMinor: subtotal, collectionFeeMinor: fee, totalMinor: subtotal + fee, origin, labOrderId: i.labOrderId, takeRateBps: origin === 'MARKETPLACE' ? cfg().labTakeRateBps : 0, rateSnapshot: origin === 'MARKETPLACE' ? ((await this.rates.snapshotForOrder(registrationId, 'LAB')) ?? undefined) as object | undefined : undefined },
     });
+    if (i.labOrderId) await this.prisma.labOrder.updateMany({ where: { id: i.labOrderId }, data: { labBookingId: id } });
     const p = await this.pay.createOrderIntent({ orderRef: id, purpose: 'LAB', sub, partnerId: `lab:${i.labId}`, amountMinor: b.totalMinor, currency: b.currency });
     await this.prisma.labBooking.update({ where: { id }, data: { paymentId: p.id } });
     // GRW-P4-B2: one decision after the booking exists, never blocking it
@@ -100,7 +116,7 @@ export class LabService implements OnModuleInit {
     const p = b.paymentId ? await this.pay.getIntent(b.paymentId) : null;
     return {
       id: b.id, status: b.status, labId: b.labId, partnerId: b.registrationId, tests: b.tests as unknown as { code: string; name: string; priceMinor: number }[], collectionType: b.collectionType, slotStartsAt: b.slotStartsAt.toISOString(), slotEndsAt: b.slotEndsAt.toISOString(),
-      subtotalMinor: b.subtotalMinor, collectionFeeMinor: b.collectionFeeMinor, totalMinor: b.totalMinor, currency: b.currency, resultRecordId: b.resultRecordId, rejectionReason: b.rejectionReason,
+      subtotalMinor: b.subtotalMinor, collectionFeeMinor: b.collectionFeeMinor, totalMinor: b.totalMinor, currency: b.currency, resultRecordId: b.resultRecordId, labOrderId: b.labOrderId, origin: b.origin, rejectionReason: b.rejectionReason,
       payment: p ? { paymentId: p.id, status: p.status, checkoutUrl: p.status === 'CREATED' ? p.checkoutUrl : null } : null, createdAt: b.createdAt.toISOString(),
     };
   }
@@ -152,11 +168,32 @@ export class LabService implements OnModuleInit {
     }
   }
 
+  /** An electronic order is booked once, for exactly its tests, by its own patient, while ISSUED and unexpired. Nothing is added automatically. */
+  private async assertOrderBookable(sub: string, labOrderId: string, testCodes: string[]) {
+    const o = await this.prisma.labOrder.findUnique({ where: { id: labOrderId } });
+    if (!o || o.sub !== sub) throw notFound('LAB_ORDER_NOT_FOUND', 'Lab order not found');
+    if (o.status !== 'ISSUED') throw conflict('LAB_ORDER_NOT_ACTIVE', `Lab order is ${o.status}`);
+    if (o.validUntil && o.validUntil <= new Date()) throw conflict('LAB_ORDER_EXPIRED', 'This lab order has expired');
+    const want = (o.tests as { code?: string }[]).map((t) => t.code).filter((c): c is string => !!c).sort();
+    const got = [...testCodes].sort();
+    if (!want.length || want.length !== got.length || want.some((c, k) => c !== got[k])) throw unprocessable('ORDER_TESTS_MISMATCH', 'The booking must contain exactly the tests on the lab order', { orderTests: want });
+    if (o.labBookingId) {
+      const cur = await this.prisma.labBooking.findUnique({ where: { id: o.labBookingId }, select: { status: true } });
+      if (cur && !['REJECTED', 'CANCELLED'].includes(cur.status)) throw conflict('LAB_ORDER_ALREADY_BOOKED', 'This lab order already has an active booking');
+    }
+  }
+  /** A booking that ended without a result frees its order; a released result completes it. */
+  private async settleOrder(b: LabBooking, to: 'ISSUED' | 'FULFILLED') {
+    if (!b.labOrderId) return;
+    await this.prisma.labOrder.updateMany({ where: { id: b.labOrderId, status: { in: ['ISSUED', 'FULFILLED'] } }, data: to === 'FULFILLED' ? { status: 'FULFILLED', labBookingId: b.id } : { labBookingId: null } });
+  }
+
   /** Status change + refund in ONE transaction: a reader that sees the final status also sees the refunded payment. */
   private async moveAndRefund(b: LabBooking, from: string[], to: 'REJECTED' | 'CANCELLED', patch: Record<string, unknown> = {}): Promise<boolean> {
     return this.prisma.$transaction(async (tx) => {
       const moved = await this.move(b, from, to, patch, tx);
       if (moved && b.paymentId) await this.pay.refundOrder(b.paymentId, to, tx);
+      if (moved) await this.settleOrder(b, 'ISSUED');
       return moved;
     });
   }
@@ -207,9 +244,10 @@ export class LabService implements OnModuleInit {
     if (!b || FINAL.has(b.status)) return outcome;
     const rec = outcome === 'APPLIED' ? await this.prisma.sharedRecord.findFirst({ where: { sub: b.sub, kind: 'LAB_RESULT', sourceRef: d.reportId } }) : null;
     if (await this.move(b, ['PAID', 'SUBMITTED', 'COLLECTED'], 'RESULT_RELEASED', { resultRecordId: rec?.id ?? null })) {
-      const fee = orderFeeMinor(b.subtotalMinor, b.rateSnapshot, b.takeRateBps); // take on booking (tests) value, rate snapshotted at booking time (COM-2: default or the partner's own rate)
+      const fee = labFeeMinor(b); // only MARKETPLACE-origin bookings carry the commission (ADR-102); take on booking (tests) value, rate snapshotted at booking time (COM-2: default or the partner's own rate)
       await this.prisma.labBooking.update({ where: { id: b.id }, data: { platformFeeMinor: fee } });
       if (b.paymentId) await this.pay.releaseOrder(b.paymentId, { feeMinor: fee });
+      await this.settleOrder(b, 'FULFILLED');
     }
     return outcome === 'UNMAPPED_PATIENT' ? 'APPLIED' : outcome;
   }
