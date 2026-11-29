@@ -11,7 +11,9 @@ import { KiorlyClient, KiorlyHttpError } from '../kiorly/kiorly-public';
 import { OutboxService } from '../outbox/outbox-public';
 import { PatientService } from '../patient/patient-public';
 import { PrismaService } from '../prisma/prisma.service';
-import { parseRxToken, rxQrPayload, rxToken, rxTokenValid, rxVerifyUrl } from './rx';
+import { ipHashOf } from '../common/privacy-hash';
+import { parseRxToken, RX_AUDIENCE_ANY, rxQrPayload, rxToken, rxTokenValid, rxVerifyUrl, type RxPurpose } from './rx';
+import { RxVerifyLimiter } from './rx-verify-limiter';
 import { STORAGE, StorageAdapter } from './storage';
 
 export const SHARE_SCOPES = ['VISIT_SUMMARY', 'PRESCRIPTIONS', 'LAB_RESULTS', 'SHARE_WITH_OTHER_CLINICS'] as const;
@@ -24,6 +26,24 @@ const UPLOAD_MIME: Record<string, (b: Buffer) => boolean> = {
 };
 const FLAG_SHARING = 'clinic.record_share_patient_app';
 const FLAG_VAULT = 'kiorex.record_vault';
+
+const str = (v: unknown, max: number) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, max) : undefined);
+const num = (v: unknown, min: number, max: number) => (typeof v === 'number' && Number.isFinite(v) && v >= min && v <= max ? v : undefined);
+/** Only the contract's Rx line fields are kept (1.15.0). Nothing is defaulted: a missing quantity stays missing. */
+export function normaliseRxItem(i: any) {
+  const o: Record<string, unknown> = { name: str(i?.name, 200) ?? 'Medication', dose: str(i?.dose, 100), frequency: str(i?.frequency, 100), durationDays: num(i?.durationDays, 1, 3650), activeIngredient: str(i?.activeIngredient, 200), strength: str(i?.strength, 100), form: str(i?.form, 100), route: str(i?.route, 100), quantity: typeof i?.quantity === 'number' && i.quantity > 0 && i.quantity < 100000 ? i.quantity : undefined, quantityUnit: str(i?.quantityUnit, 40), refills: num(i?.refills, 0, 24), quantitySource: ['PRESCRIBER', 'DERIVED', 'UNSPECIFIED'].includes(i?.quantitySource) ? i.quantitySource : undefined };
+  return Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined));
+}
+export function normalisePrescriber(p: any) {
+  if (!p || typeof p !== 'object') return undefined;
+  const f = p.facility && typeof p.facility === 'object' ? Object.fromEntries(Object.entries({ id: str(p.facility.id, 80), name: str(p.facility.name, 200), nameAr: str(p.facility.nameAr, 200) }).filter(([, v]) => v)) : undefined;
+  const o = Object.fromEntries(Object.entries({ id: str(p.id, 80), name: str(p.name, 200), nameAr: str(p.nameAr, 200), licenceNo: str(p.licenceNo, 80), licenceVerified: typeof p.licenceVerified === 'boolean' ? p.licenceVerified : undefined, profession: str(p.profession, 80), specialty: str(p.specialty, 80), facility: f && Object.keys(f).length ? f : undefined }).filter(([, v]) => v !== undefined));
+  return Object.keys(o).length ? o : undefined;
+}
+function rxValidity(d: any) {
+  const vu = typeof d?.validUntil === 'string' && Number.isFinite(Date.parse(d.validUntil)) ? new Date(d.validUntil).toISOString() : undefined;
+  return { validUntil: vu, validityDays: vu ? undefined : num(d?.validityDays, 1, 3650) };
+}
 
 type Outcome = 'APPLIED' | 'IGNORED' | 'UNMAPPED_PATIENT';
 
@@ -53,6 +73,7 @@ export class RecordsService implements OnModuleInit {
   constructor(
     private readonly prisma: PrismaService, private readonly patients: PatientService, private readonly outbox: OutboxService, private readonly kiorly: KiorlyClient,
     private readonly flags: FlagsService, private readonly engagement: EngagementService, @Inject(STORAGE) private readonly storage: StorageAdapter,
+    private readonly rxLimiter: RxVerifyLimiter,
   ) {}
 
   onModuleInit() {
@@ -99,20 +120,65 @@ export class RecordsService implements OnModuleInit {
     const content = r.payloadEnc ? (JSON.parse(decryptField(r.payloadEnc)) as Record<string, any>) : undefined;
     if (r.kind === 'VISIT_SUMMARY') return { ...base, content };
     if (r.kind === 'LAB_RESULT') return { ...base, report: content };
-    if (r.kind === 'PRESCRIPTION') return { ...base, prescription: { encounterId: content?.encounterId ?? r.sourceRef, clinicId: r.clinicId, items: content?.items ?? null, itemsAvailable: Array.isArray(content?.items) }, verification: this.verification(r) };
+    if (r.kind === 'PRESCRIPTION') return { ...base, prescription: { encounterId: content?.encounterId ?? r.sourceRef, clinicId: r.clinicId, items: content?.items ?? null, itemsAvailable: Array.isArray(content?.items), validUntil: content?.validUntil ?? null, prescriber: content?.prescriber ?? null }, verification: this.verification(r, content) };
     return base;
   }
 
-  private verification(r: SharedRecord) {
-    const token = rxToken(r.id, r.signedAt ?? r.createdAt);
-    return { token, qrPayload: rxQrPayload(token), verifyUrl: rxVerifyUrl(token) };
+  private rxContent(r: SharedRecord): Record<string, any> | undefined {
+    try { return r.payloadEnc ? (JSON.parse(decryptField(r.payloadEnc)) as Record<string, any>) : undefined; } catch { return undefined; }
+  }
+  /** Prescription end of life: the issuer's validUntil (or signedAt + validityDays). Absent = the issuer stated none (the token TTL still applies). */
+  private validUntilMs(r: SharedRecord, c: Record<string, any> | undefined): number | null {
+    const v = c?.validUntil ? Date.parse(String(c.validUntil)) : NaN;
+    if (Number.isFinite(v)) return v;
+    const d = Number(c?.validityDays);
+    return Number.isFinite(d) && d > 0 ? (r.signedAt ?? r.createdAt).getTime() + d * 86_400_000 : null;
+  }
+  /** Issues a fresh expiring token for a record. Never reuses an old one: the QR is regenerated each time the card is opened. */
+  private issue(r: SharedRecord, content: Record<string, any> | undefined, o: { purpose?: RxPurpose; audience?: string; ttlMs?: number } = {}) {
+    return rxToken(r.id, r.signedAt ?? r.createdAt, { ...o, maxExpiresAtMs: this.validUntilMs(r, content), notBeforeMs: r.rxTokensRevokedAt?.getTime() });
+  }
+  private verification(r: SharedRecord, content?: Record<string, any>) {
+    const { token, claims } = this.issue(r, content ?? this.rxContent(r));
+    return { token, qrPayload: rxQrPayload(token), verifyUrl: rxVerifyUrl(token), expiresAt: new Date(claims.expiresAtMs).toISOString(), purpose: 'PATIENT_QR' };
   }
 
-  /** For pharmacy orders: the patient's own active prescription + the token Kiorly Pharmacy verifies via GET /rx/verify. */
-  async prescriptionForOrder(sub: string, recordId: string) {
+  /** Patient asks for a token for ONE pharmacy (or a custom lifetime): the verifier must then present that pharmacy id. */
+  async issueRxToken(sub: string, recordId: string, i: { pharmacyId?: string; ttlMinutes?: number }) {
     const r = await this.owned(sub, recordId);
     if (r.kind !== 'PRESCRIPTION') throw badRequest('NOT_A_PRESCRIPTION', 'Record is not a prescription');
-    return { id: r.id, clinicId: r.clinicId, verificationToken: this.verification(r).token };
+    if (i.pharmacyId !== undefined && (!/^[A-Za-z0-9_-]{1,64}$/.test(i.pharmacyId) || i.pharmacyId === RX_AUDIENCE_ANY)) throw badRequest('INVALID_PHARMACY', 'pharmacyId is not valid');
+    const ttlMs = Math.min(Math.max(Math.floor(i.ttlMinutes ?? 0), 0), cfg().rxTokenTtlHours * 60) * 60_000 || undefined;
+    const { token, claims } = this.issue(r, this.rxContent(r), { audience: i.pharmacyId, ttlMs });
+    return { token, qrPayload: rxQrPayload(token), verifyUrl: rxVerifyUrl(token), expiresAt: new Date(claims.expiresAtMs).toISOString(), purpose: 'PATIENT_QR', pharmacyId: i.pharmacyId ?? null };
+  }
+  /** Kills every token issued so far for this prescription (lost phone, shared QR) and returns a fresh one. */
+  async revokeRxTokens(sub: string, recordId: string) {
+    const r0 = await this.owned(sub, recordId);
+    if (r0.kind !== 'PRESCRIPTION') throw badRequest('NOT_A_PRESCRIPTION', 'Record is not a prescription');
+    const r = await this.prisma.sharedRecord.update({ where: { id: r0.id }, data: { rxTokensRevokedAt: new Date() } });
+    await this.prisma.auditLog.create({ data: { actor: sub, action: 'rx.tokens_revoked', resource: 'SharedRecord', resourceId: r.id } });
+    return { revoked: true, verification: this.verification(r) };
+  }
+
+  /** The prescription lines of the SIGNED copy (the patient's vault record). Quantity is only what the issuer sent: never a default. */
+  private rxLines(c: Record<string, any> | undefined): Record<string, unknown>[] | undefined {
+    if (!Array.isArray(c?.items) || !c!.items.length) return undefined;
+    return c!.items.map((i: any) => Object.fromEntries(Object.entries(i).filter(([, v]) => v !== null && v !== undefined)));
+  }
+
+  /** For pharmacy orders: the patient's own active prescription + the token Kiorly Pharmacy verifies via GET /rx/verify, plus the signed content (lines, validity, prescriber). */
+  async prescriptionForOrder(sub: string, recordId: string, pharmacyId?: string) {
+    const r = await this.owned(sub, recordId);
+    if (r.kind !== 'PRESCRIPTION') throw badRequest('NOT_A_PRESCRIPTION', 'Record is not a prescription');
+    const c = this.rxContent(r);
+    const audience = cfg().rxOrderTokenBindPharmacy && pharmacyId && /^[A-Za-z0-9_-]{1,64}$/.test(pharmacyId) ? pharmacyId : undefined;
+    const { token } = this.issue(r, c, { purpose: 'O', audience });
+    const vu = this.validUntilMs(r, c);
+    return {
+      id: r.id, clinicId: r.clinicId, verificationToken: token, signedAt: (r.signedAt ?? r.createdAt).toISOString(),
+      validUntil: vu ? new Date(vu).toISOString() : undefined, prescriber: c?.prescriber as Record<string, any> | undefined, lines: this.rxLines(c),
+    };
   }
 
   async prescriptions(sub: string) {
@@ -120,14 +186,40 @@ export class RecordsService implements OnModuleInit {
     return rows.map((r) => ({ ...this.present(r), verification: this.verification(r) }));
   }
 
-  /** Public pharmacist-facing check. Reveals validity, clinic id and signed date only. */
-  async verifyRx(token: string) {
+  /**
+   * Public pharmacist-facing check (eRx P0-4). Uniform for everything that is not a validly signed token: malformed, forged, unknown record, wrong
+   * pharmacy, legacy past its window all answer `{valid:false,status:'UNKNOWN'}` after the same work (a lookup always happens). Only the holder of a genuinely
+   * signed token learns EXPIRED / REVOKED. Throttled per IP, per token subject and per IP failures; every call writes a PHI-free access log row.
+   */
+  async verifyRx(token: string, ctx: { ip?: string; pharmacyId?: string } = {}) {
+    const ipHash = ipHashOf(ctx.ip);
     const p = parseRxToken(token);
-    if (!p) return { valid: false, status: 'UNKNOWN' };
-    const r = await this.prisma.sharedRecord.findUnique({ where: { id: p.recordId } });
-    if (!r || r.kind !== 'PRESCRIPTION' || !rxTokenValid(r.id, r.signedAt ?? r.createdAt, p.mac)) return { valid: false, status: 'UNKNOWN' };
-    if (r.status !== 'ACTIVE') return { valid: false, status: 'REVOKED' };
-    return { valid: true, status: 'ACTIVE', clinicId: r.clinicId ?? undefined, signedAt: (r.signedAt ?? r.createdAt).toISOString() };
+    await this.rxLimiter.admit(ipHash, p ? `${p.v === 2 ? p.claims.recordId : p.recordId}` : null);
+    const id = p ? (p.v === 2 ? p.claims.recordId : p.recordId) : 'kx_rec_none';
+    const r = await this.prisma.sharedRecord.findUnique({ where: { id } });
+    const unknown = { valid: false as const, status: 'UNKNOWN' as const };
+    let out: { valid: boolean; status: string; clinicId?: string; signedAt?: string } = unknown;
+    let authentic = false;
+    if (p && r && r.kind === 'PRESCRIPTION' && rxTokenValid(p, r.signedAt ?? r.createdAt)) {
+      const signedAt = r.signedAt ?? r.createdAt; const now = Date.now();
+      if (p.v === 1) {
+        const days = cfg().rxLegacyTokenDays;
+        authentic = days > 0 && now < signedAt.getTime() + days * 86_400_000;
+      } else {
+        const aud = p.claims.audience;
+        authentic = aud === RX_AUDIENCE_ANY || (!!ctx.pharmacyId && ctx.pharmacyId === aud);
+      }
+      if (authentic) {
+        const c = this.rxContent(r); const vu = this.validUntilMs(r, c);
+        if (r.status !== 'ACTIVE' || (p.v === 2 && p.claims.issuedAtMs <= (r.rxTokensRevokedAt?.getTime() ?? 0)) || (p.v === 1 && !!r.rxTokensRevokedAt)) out = { valid: false, status: 'REVOKED' };
+        else if ((p.v === 2 && now >= p.claims.expiresAtMs) || (vu !== null && now >= vu)) out = { valid: false, status: 'EXPIRED' };
+        else out = { valid: true, status: 'ACTIVE', clinicId: r.clinicId ?? undefined, signedAt: signedAt.toISOString() };
+      }
+    }
+    if (!authentic) await this.rxLimiter.failed(ipHash).catch(() => undefined);
+    // access log: outcome class, token version/purpose and a daily-rotating keyed IP hash. No token, no patient, no drug data; the record id only for an authentic token.
+    await this.prisma.auditLog.create({ data: { actor: 'public', action: 'rx.verify', resource: 'SharedRecord', resourceId: authentic ? id : null, metadata: { outcome: authentic ? out.status : 'UNKNOWN', tokenVersion: p ? p.v : 0, purpose: p?.v === 2 ? p.claims.purpose : undefined, bound: p?.v === 2 ? p.claims.audience !== RX_AUDIENCE_ANY : undefined, ipHash } } }).catch(() => undefined);
+    return out;
   }
 
   // ───────────── patient uploads (local storage adapter) ─────────────
@@ -274,8 +366,10 @@ export class RecordsService implements OnModuleInit {
     const where = { sub_kind_sourceRef: { sub: l.sub, kind, sourceRef } };
     const fields = { clinicId: l.clinicId, kiorlyPatientId: l.kiorlyPatientId, dependantId: l.dependantId, title: data.title, payloadEnc: encryptField(JSON.stringify(data.payload)), signedAt: data.signedAt, sourceEventId: data.eventId, status: 'ACTIVE', revokedAt: null, revokedReason: null };
     const existing = await this.prisma.sharedRecord.findUnique({ where });
+    // an amended prescription (a different event for the same encounter) kills every token issued for the old content; an idempotent re-delivery does not
+    const amended = kind === 'PRESCRIPTION' && !!existing && existing.sourceEventId !== (data.eventId ?? null);
     const rec = existing
-      ? await this.prisma.sharedRecord.update({ where, data: fields })
+      ? await this.prisma.sharedRecord.update({ where, data: amended ? { ...fields, rxTokensRevokedAt: new Date() } : fields })
       : await this.prisma.sharedRecord.create({ data: { id: newId('kx_rec'), sub: l.sub, kind, sourceRef, ...fields } });
     return { rec, isNew: !existing || existing.status !== 'ACTIVE' };
   }
@@ -288,7 +382,7 @@ export class RecordsService implements OnModuleInit {
     if (isNew) await this.engagement.notify(l.sub, { kind: 'RECORD_SHARED', dedupeKey: `RECORD_SHARED:${rec.id}:${rec.updatedAt.getTime()}` });
   }
   private async storePrescription(l: any, d: any, eventId?: string) {
-    const { rec, isNew } = await this.upsertRecord(l, 'PRESCRIPTION', String(d.encounterId), { title: 'Prescription', payload: { encounterId: d.encounterId, clinicId: d.clinicId, items: Array.isArray(d.items) ? d.items : undefined }, signedAt: d.signedAt ? new Date(d.signedAt) : null, eventId });
+    const { rec, isNew } = await this.upsertRecord(l, 'PRESCRIPTION', String(d.encounterId), { title: 'Prescription', payload: { encounterId: d.encounterId, clinicId: d.clinicId, items: Array.isArray(d.items) ? d.items.map(normaliseRxItem) : undefined, ...rxValidity(d), prescriber: normalisePrescriber(d.prescriber) }, signedAt: d.signedAt ? new Date(d.signedAt) : null, eventId });
     if (isNew) await this.engagement.notify(l.sub, { kind: 'RECORD_SHARED', dedupeKey: `RECORD_SHARED:${rec.id}:${rec.updatedAt.getTime()}` });
   }
 

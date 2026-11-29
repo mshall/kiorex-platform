@@ -1,9 +1,9 @@
-import { Body, Controller, Delete, Get, HttpCode, Param, Post, Put, Query, StreamableFile } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Param, Post, Put, Query, Req, StreamableFile } from '@nestjs/common';
 import { ApiCreatedResponse, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { IsBoolean, IsInt, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator';
 import { AuthUser, CurrentUser, Public } from '../common/auth';
 import { RequiresFlag } from '../control-plane/control-plane-public';
-import { FollowUpDto, OkDto, RecordSharingDto, RxVerifyResultDto, VaultDetailDto, VaultItemDto, PrescriptionItemDto, VaultListDto } from './records.dto';
+import { FollowUpDto, OkDto, RecordSharingDto, RxTokenIssuedDto, RxTokensRevokedDto, RxVerifyResultDto, VaultDetailDto, VaultItemDto, PrescriptionItemDto, VaultListDto } from './records.dto';
 import { RecordsService } from './records.service';
 
 export class UploadBody {
@@ -15,6 +15,10 @@ export class UploadBody {
   @IsOptional() @IsString() @MaxLength(120) title?: string;
 }
 export class RecordShareBody { @IsBoolean() granted!: boolean }
+export class RxTokenBody {
+  @IsOptional() @IsString() @MaxLength(64) pharmacyId?: string;
+  @IsOptional() @IsInt() @Min(1) @Max(10080) ttlMinutes?: number;
+}
 export class FollowUpBody { @IsInt() @Min(1) @Max(730) afterDays!: number }
 export class FollowUpCreateBody {
   @IsInt() @Min(1) @Max(730) afterDays!: number;
@@ -64,8 +68,16 @@ export class VaultController {
   prescriptions(@CurrentUser() u: AuthUser) { return this.svc.prescriptions(u.sub); }
 
   @Public() @Get('rx/verify') @ApiOperation({ summary: 'KXM-RC-02 pharmacist check of a prescription QR token: validity, issuing clinic id and signed date only (no patient data)' })
-  @ApiOkResponse({ type: RxVerifyResultDto })
-  verify(@Query('t') t: string) { return this.svc.verifyRx(t); }
+  @ApiOkResponse({ type: RxVerifyResultDto, description: 'Uniform UNKNOWN for anything not validly signed; 429 RATE_LIMITED + Retry-After when throttled' })
+  verify(@Query('t') t: string, @Query('p') p: string | undefined, @Req() req: { ip?: string }) { return this.svc.verifyRx(typeof t === 'string' ? t : '', { ip: req.ip, pharmacyId: typeof p === 'string' && p ? p.slice(0, 64) : undefined }); }
+
+  @Post('me/vault/:id/rx-token') @HttpCode(200) @ApiOperation({ summary: 'eRx P0-4 a fresh expiring Rx token, optionally bound to one pharmacy (the verifier then passes p=<pharmacyId>)' })
+  @ApiOkResponse({ type: RxTokenIssuedDto })
+  rxToken(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body() b: RxTokenBody) { return this.svc.issueRxToken(u.sub, id, b); }
+
+  @Post('me/vault/:id/rx-token/revoke') @HttpCode(200) @ApiOperation({ summary: 'eRx P0-4 revoke every Rx token issued so far for this prescription; returns a fresh one' })
+  @ApiOkResponse({ type: RxTokensRevokedDto })
+  revokeRxToken(@CurrentUser() u: AuthUser, @Param('id') id: string) { return this.svc.revokeRxTokens(u.sub, id); }
 
   @Get('me/follow-ups') @ApiOperation({ summary: 'KXM-RC-03 follow-up reminders (doctor-specified or patient-set)' })
   @ApiOkResponse({ type: FollowUpDto, isArray: true })

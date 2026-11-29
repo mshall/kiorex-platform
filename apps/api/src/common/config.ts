@@ -75,6 +75,16 @@ export const cfg = () => ({
   /** KX-11 record shares: HMAC secret shared with Kiorly (KIOREX_RECORD_SHARE_HMAC_SECRET there). */
   recordShareSecret: env('KIOREX_RECORD_SHARE_HMAC_SECRET', 'dev-record-share-secret'),
   rxVerifySecret: env('RX_VERIFY_HMAC_SECRET', 'rx_dev_verify_secret_change_me'),
+  /** eRx P0-4: Rx token lifetimes and limits. Patient QR tokens are re-issued every time the vault card is opened, so they can be short. */
+  rxTokenTtlHours: num('RX_TOKEN_TTL_HOURS', 72),
+  rxOrderTokenTtlHours: num('RX_ORDER_TOKEN_TTL_HOURS', 168),
+  /** Legacy `kxrx1` tokens never expired: they now verify only until signedAt + this many days (0 = stop accepting them). */
+  rxLegacyTokenDays: num('RX_LEGACY_TOKEN_DAYS', 30),
+  /** Bind the token sent with a pharmacy order to that pharmacy (the verifier must then pass p=<pharmacyId>). Off until the Pharmacy sends p. */
+  rxOrderTokenBindPharmacy: bool('RX_ORDER_TOKEN_BIND_PHARMACY', false),
+  rxVerifyIpPerMin: num('RX_VERIFY_RATE_IP_PER_MIN', 30),
+  rxVerifyTokenPerMin: num('RX_VERIFY_RATE_TOKEN_PER_MIN', 20),
+  rxVerifyFailPerIp10Min: num('RX_VERIFY_RATE_FAIL_PER_IP_10MIN', 15),
   rxVerifyBase: rxVerifyBaseUrl(),
   /**
    * Vertical partners (Kiorly Pharmacy / Lab): HMAC REST, same scheme as the marketplace client. The REAL source of truth is the

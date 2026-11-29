@@ -951,6 +951,7 @@ model SharedRecord {
   status          String    @default("ACTIVE") // ACTIVE | REVOKED
   revokedAt       DateTime?
   revokedReason   String?
+  rxTokensRevokedAt DateTime? // eRx P0-4: every Rx verification token issued at or before this instant is dead (patient revoke, amended prescription)
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
 

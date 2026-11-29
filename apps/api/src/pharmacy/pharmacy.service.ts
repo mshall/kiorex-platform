@@ -227,7 +227,8 @@ export class PharmacyService implements OnModuleInit {
     const o = await this.prisma.pharmacyOrder.findUniqueOrThrow({ where: { id: orderId } });
     if (o.status !== 'PAID') return o.status;
     let rx: Record<string, unknown> | undefined;
-    if (o.prescriptionRecordId) { const r = await this.records.prescriptionForOrder(o.sub, o.prescriptionRecordId).catch(() => null); if (!r) return this.reject(o, 'RX_NO_LONGER_SHARED'); rx = { recordRef: r.id, verificationToken: r.verificationToken }; }
+    if (o.prescriptionRecordId) { const r = await this.records.prescriptionForOrder(o.sub, o.prescriptionRecordId, o.pharmacyId).catch(() => null); if (!r) return this.reject(o, 'RX_NO_LONGER_SHARED'); const pr = r.prescriber as { name?: string; licenceNo?: string; licenceVerified?: boolean; profession?: string; facility?: { id?: string; name?: string } } | undefined;
+      rx = { recordRef: r.id, verificationToken: r.verificationToken, issuedAt: r.signedAt, source: 'KIOREX_VAULT', ...(r.validUntil && { validUntil: r.validUntil }), ...(pr?.name && { prescriberName: pr.name }), ...(pr?.licenceNo && { prescriberLicenceNo: pr.licenceNo }), ...(pr && { prescriber: { name: pr.name, licenceNo: pr.licenceNo, licenceVerified: pr.licenceVerified, profession: pr.profession, facility: pr.facility } }), ...(r.lines && { lines: r.lines }) }; }
     const prof = await this.patients.profileBySub(o.sub);
     const addr = (o.deliveryAddress ?? {}) as { line1?: string; area?: string; governorate?: string; notes?: string; phone?: string };
     const intent: PharmacyOrderIntent = {

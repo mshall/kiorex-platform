@@ -36,7 +36,12 @@ export interface PharmacyOrderIntent {
   lines: { sku: string; quantity: number; unitPrice: string }[];
   delivery: { method: string; address?: unknown };
   payment: { reference: string | null; totalMinor: number; currency: string };
-  prescription?: { recordRef: string; verificationToken: string };
+  /** `lines`, `validUntil`, `prescriber*`, `source` are additive (contracts 1.15.0): the content of the SIGNED prescription from the patient's vault, never derived from the ordered SKUs. */
+  prescription?: {
+    recordRef: string; verificationToken: string; issuedAt?: string; validUntil?: string; prescriberName?: string; prescriberLicenceNo?: string;
+    prescriber?: { name?: string; licenceNo?: string; licenceVerified?: boolean; profession?: string; facility?: { id?: string; name?: string } };
+    lines?: Record<string, unknown>[]; source?: 'KIOREX_VAULT';
+  };
   /** GRW-P4-B2 optional acquisition block (contracts 1.12.0 `ProductAcquisitionBlock`). Never patient data; can only describe, never add a fee. */
   acquisition?: ProductAcquisitionBlockOut;
 }

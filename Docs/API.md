@@ -942,6 +942,8 @@
 | PUT | `/api/v1/me/record-sharing/{scope}` | Grant (needs flags kiorex.record_vault + clinic.record_share_patient_app) or revoke (always allowed; deletes Kiorex copies and tells Kiorly) |
 | GET | `/api/v1/me/prescriptions` | KXM-RC-02 prescriptions with verification QR payloads |
 | GET | `/api/v1/rx/verify` | KXM-RC-02 pharmacist check of a prescription QR token: validity, issuing clinic id and signed date only (no patient data) |
+| POST | `/api/v1/me/vault/{id}/rx-token` | eRx P0-4 a fresh expiring Rx token, optionally bound to one pharmacy (the verifier then passes p=<pharmacyId>) |
+| POST | `/api/v1/me/vault/{id}/rx-token/revoke` | eRx P0-4 revoke every Rx token issued so far for this prescription; returns a fresh one |
 | GET | `/api/v1/me/follow-ups` | KXM-RC-03 follow-up reminders (doctor-specified or patient-set) |
 | POST | `/api/v1/me/follow-ups` | KXM-RC-03 set a follow-up reminder N days from now (optionally tied to a vault record) |
 | DELETE | `/api/v1/me/follow-ups/{id}` |  |

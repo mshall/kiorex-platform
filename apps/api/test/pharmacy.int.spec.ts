@@ -25,7 +25,7 @@ describe('pharmacy orders (launch-locked kiorex.pharmacy_orders; fake Kiorly Pha
   const event = async (type: string, data: any) => { const e = ph.event(type, data); return c.http().post(e.path).set(e.headers).send(e.body); };
   const shareRx = async () => {
     await c.prisma.kiorlyPatientLink.create({ data: { sub: 'sub_amira', clinicId: 'cl_1', kiorlyPatientId: 'pat_1', evidence: 'PHONE' } });
-    await c.webhook('PRESCRIPTION_SHARED', { patientId: 'pat_1', scope: 'PRESCRIPTIONS', encounterId: 'enc_1', clinicId: 'cl_1', signedAt: NOW() }, { aggregateType: 'Encounter', aggregateId: 'enc_1' });
+    await c.webhook('PRESCRIPTION_SHARED', { patientId: 'pat_1', scope: 'PRESCRIPTIONS', encounterId: 'enc_1', clinicId: 'cl_1', signedAt: NOW(), validUntil: '2099-01-01T00:00:00.000Z', prescriber: { name: 'Dr Hana Aziz', licenceNo: 'EG-12345', licenceVerified: true, facility: { id: 'cl_1', name: 'Nile Clinic' } }, items: [{ name: 'Amoxicillin 500 mg', activeIngredient: 'amoxicillin', strength: '500 mg', quantity: 21, quantityUnit: 'capsule', quantitySource: 'PRESCRIBER', durationDays: 7 }, { name: 'Ibuprofen', frequency: 'tid' }] }, { aggregateType: 'Encounter', aggregateId: 'enc_1' });
     return (await c.http().get('/api/v1/me/prescriptions').set(auth)).body[0];
   };
 
@@ -130,6 +130,11 @@ describe('pharmacy orders (launch-locked kiorex.pharmacy_orders; fake Kiorly Pha
       await pay(o);
       const sent = ph.callsTo('POST', '/orders')[0].body;
       expect(sent.prescription.recordRef).toBe(rx.id);
+      // eRx P0-6 (platform side): the lines, validity and prescriber come from the SIGNED vault copy, not from the ordered SKUs; no quantity is invented
+      expect(sent.prescription).toMatchObject({ source: 'KIOREX_VAULT', validUntil: '2099-01-01T00:00:00.000Z', prescriberName: 'Dr Hana Aziz', prescriberLicenceNo: 'EG-12345', prescriber: { licenceVerified: true, facility: { name: 'Nile Clinic' } } });
+      expect(sent.prescription.lines).toEqual([{ name: 'Amoxicillin 500 mg', activeIngredient: 'amoxicillin', strength: '500 mg', quantity: 21, quantityUnit: 'capsule', quantitySource: 'PRESCRIBER', durationDays: 7 }, { name: 'Ibuprofen', frequency: 'tid' }]);
+      expect(sent.lines).toEqual([expect.objectContaining({ sku: 'AMOX500', quantity: 1 })]); // what is bought stays separate from what was prescribed
+      expect(sent.prescription.verificationToken.startsWith('kxrx2.')).toBe(true);
       const verify = await c.http().get(`/api/v1/rx/verify?t=${encodeURIComponent(sent.prescription.verificationToken)}`).expect(200);
       expect(verify.body.valid).toBe(true); // the pharmacy can verify the token it was sent
       expect(ph.callsTo('POST', '/prescriptions/validate')).toHaveLength(1);

@@ -22,6 +22,15 @@ export class RxVerificationDto {
   @ApiProperty({ description: 'Opaque signed token' }) token!: string;
   @ApiProperty({ description: 'Encode this string as the QR code' }) qrPayload!: string;
   @ApiProperty() verifyUrl!: string;
+  @ApiPropertyOptional({ format: 'date-time', description: 'The token stops verifying at this instant (eRx P0-4); open the card again for a fresh one' }) expiresAt?: string;
+  @ApiPropertyOptional({ enum: ['PATIENT_QR'] }) purpose?: string;
+}
+export class RxTokenIssuedDto extends RxVerificationDto {
+  @ApiPropertyOptional({ nullable: true, type: String, description: 'Set when the token is bound to one pharmacy' }) pharmacyId?: string | null;
+}
+export class RxTokensRevokedDto {
+  @ApiProperty() revoked!: boolean;
+  @ApiProperty({ type: RxVerificationDto, description: 'A fresh token issued after the revocation' }) verification!: RxVerificationDto;
 }
 export class VaultSoapDto {
   @ApiPropertyOptional({ nullable: true, type: String }) subjective?: string | null;
@@ -75,7 +84,7 @@ export class FollowUpDto {
 }
 export class RxVerifyResultDto {
   @ApiProperty() valid!: boolean;
-  @ApiProperty({ enum: ['ACTIVE', 'REVOKED', 'UNKNOWN'] }) status!: string;
+  @ApiProperty({ enum: ['ACTIVE', 'REVOKED', 'EXPIRED', 'UNKNOWN'] }) status!: string;
   @ApiPropertyOptional() clinicId?: string;
   @ApiPropertyOptional({ format: 'date-time' }) signedAt?: string;
 }

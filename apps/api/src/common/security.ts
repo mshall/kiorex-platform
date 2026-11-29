@@ -97,3 +97,30 @@ export function assertProductionSecrets(env: Env = process.env): void {
   const bad = insecureProductionSecrets(env, KIOREX_DEV_SECRET_DEFAULTS);
   if (bad.length) throw new Error(`Refusing to start in production with missing or published dev secrets: ${bad.join(', ')} (set real values from Secrets Manager; ALLOW_INSECURE_DEFAULT_SECRETS=true is for staging bring-up only)`);
 }
+
+/**
+ * eRx P0-4 (E-24): the Rx verification secret signs the QR/order tokens a pharmacist trusts, so it has NO escape hatch.
+ * Outside local development (KX_ENV test, staging, pilot, prod or any unrecognised value, or NODE_ENV=production) the API refuses to boot AND refuses to
+ * issue or verify a token unless RX_VERIFY_HMAC_SECRET is set to a real value (at least 32 characters, not the published dev default, no placeholder pattern).
+ * ALLOW_INSECURE_DEFAULT_SECRETS does not apply to it. Returns the problem as a code, never the value.
+ */
+export const RX_SECRET_DEV_DEFAULT = 'rx_dev_verify_secret_change_me';
+export const RX_SECRET_MIN_LENGTH = 32;
+export function isLocalDevEnv(env: Env = process.env): boolean {
+  if (env.NODE_ENV === 'production') return false;
+  const kx = (env.KX_ENV ?? '').trim().toLowerCase();
+  return kx === '' || kx === 'local' || kx === 'dev';
+}
+export function rxSecretProblem(env: Env = process.env): 'MISSING' | 'DEV_DEFAULT' | 'PLACEHOLDER' | 'TOO_SHORT' | null {
+  if (isLocalDevEnv(env)) return null;
+  const v = env.RX_VERIFY_HMAC_SECRET?.trim();
+  if (!v) return 'MISSING';
+  if (v === RX_SECRET_DEV_DEFAULT) return 'DEV_DEFAULT';
+  if (/change_me|dev[-_]only|_dev_|^secretref:/i.test(v)) return 'PLACEHOLDER';
+  if (v.length < RX_SECRET_MIN_LENGTH) return 'TOO_SHORT';
+  return null;
+}
+export function assertRxSecret(env: Env = process.env): void {
+  const p = rxSecretProblem(env);
+  if (p) throw new Error(`Refusing to start: RX_VERIFY_HMAC_SECRET is ${p} outside local development (needs a real secret of at least ${RX_SECRET_MIN_LENGTH} characters; there is no override)`);
+}
