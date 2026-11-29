@@ -10,6 +10,10 @@ const PORT = Number(process.env.OPS_REFERENCE_E2E_PORT ?? 5291);
 const HOST = `http://admin.kiorly.localhost:${PORT}`;
 const AUTHORITY = `http://localhost:${PORT + 1}`;
 const AXE = [process.env.AXE_CORE_PATH, path.resolve(process.cwd(), "../../node_modules/axe-core/axe.min.js")].find((p) => p && existsSync(p));
+type FakeImport = Record<string, unknown> & { id: string; status: string; createdBy?: string };
+type FakeItem = Record<string, unknown> & { nameEn: string };
+type AxeViolation = { id: string; impact?: string | null; nodes: { target: string[] }[] };
+type AxeApi = { run: (ctx: Document, opts: unknown) => Promise<{ violations: AxeViolation[] }> };
 const b64 = (o: unknown) => Buffer.from(JSON.stringify(o)).toString("base64url");
 const LOINC = "This material contains content from LOINC (http://loinc.org). LOINC is copyright (c) Regenstrief Institute, Inc. TEST COPY";
 
@@ -22,7 +26,7 @@ async function signIn(page: Page, sub: Role, lang: "en" | "ar" = "en", theme: "l
 
 /** A stateful fake of /api/v1/admin/reference-catalogues for ONE catalogue (DRUG_EG). */
 function fakeApi(state: { sub: Role }) {
-  const imports: any[] = []; const items: any[] = []; let seq = 0;
+  const imports: FakeImport[] = []; const items: FakeItem[] = []; let seq = 0;
   const cat = () => ({ kind: "DRUG_EG", name: "Registered medicines (Egyptian Drug Authority)", nameAr: "المستحضرات الدوائية المسجلة", licenceCode: seq ? "EDA_WRITTEN_PERMISSION" : null, attributionText: "Source: EDA TEST", exportAllowed: false, snapshotSeq: seq, asOf: seq ? "2026-11-01" : null, sourceName: seq ? "TEST file" : null, sourceVersion: null, itemCount: items.length, pendingApprovals: imports.filter((i) => i.status === "PENDING_APPROVAL").length });
   const loinc = () => ({ kind: "LAB_LOINC", name: "Laboratory tests (LOINC)", nameAr: "الفحوص المعملية", licenceCode: null, attributionText: LOINC, exportAllowed: true, snapshotSeq: 0, asOf: null, sourceName: null, sourceVersion: null, itemCount: 0, pendingApprovals: 0 });
   const json = (route: Route, body: unknown, status = 200) => route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
@@ -50,7 +54,7 @@ function fakeApi(state: { sub: Role }) {
   };
 }
 
-const axeSerious = async (page: Page) => { await page.mouse.move(0, 0); await page.waitForTimeout(400); await page.addScriptTag({ path: AXE! }); return page.evaluate(async () => { const r = await (window as any).axe.run(document, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21aa"] } }); return r.violations.filter((v: any) => ["serious", "critical"].includes(v.impact)).map((v: any) => `${v.id}: ${v.nodes.slice(0, 3).map((n: any) => n.target.join(" ")).join(" | ")}`); }); };
+const axeSerious = async (page: Page) => { await page.mouse.move(0, 0); await page.waitForTimeout(400); await page.addScriptTag({ path: AXE! }); return page.evaluate(async () => { const r = await (window as unknown as { axe: AxeApi }).axe.run(document, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21aa"] } }); return r.violations.filter((v: AxeViolation) => ["serious", "critical"].includes(v.impact ?? "")).map((v: AxeViolation) => `${v.id}: ${v.nodes.slice(0, 3).map((n) => n.target.join(" ")).join(" | ")}`); }); };
 const noOverflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1);
 
 test.describe("Reference catalogues: import to approval by a second super admin", () => {
