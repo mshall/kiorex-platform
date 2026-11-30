@@ -1,0 +1,48 @@
+{
+  "title": "Send to a pharmacy",
+  "listNote": "Pharmacies are listed alphabetically. The order never depends on any payment or agreement.",
+  "none": "No connected pharmacy can receive prescriptions yet.",
+  "unavailable": "We cannot reach the pharmacies right now. Try again in a moment.",
+  "pickup": "Pickup",
+  "delivery": "Delivery",
+  "chosenTag": "your choice",
+  "withdrawnTag": "already withdrawn from this pharmacy",
+  "sameCompanyTag": "same company: ask the pharmacy to transfer it",
+  "unknownName": "your pharmacy",
+  "current": "Your prescription is with {{name}}.",
+  "handoff": { "NOT_SENT_BY_CLINIC": "Your clinic has not sent it yet. It will go to this pharmacy when it does.", "WAITING": "On its way to the pharmacy.", "DELIVERED": "Delivered to the pharmacy.", "PROBLEM": "We could not deliver it. Our team is looking into it." },
+  "choose": "Send my prescription to this pharmacy",
+  "change": "Change pharmacy",
+  "cancel": "Cancel",
+  "confirm": "Share and send",
+  "confirmTitle": "Send this prescription to {{name}}?",
+  "confirmBody": "The pharmacy will receive the following about this prescription so it can prepare it:",
+  "sharedLabel": "What is shared",
+  "shared": {
+    "MEDICINES_AND_DOSES": "The medicines, doses, quantities and directions",
+    "PRESCRIBER_AND_CLINIC": "The doctor and clinic that issued it",
+    "PATIENT_REFERENCE": "A reference number for you (not your name, phone or address)",
+    "CONSENT_PROOF": "Proof that you agreed to share it"
+  },
+  "notShared": "Nothing else is shared: no payment details and no other records.",
+  "changeNote": "{{name}} will be told this prescription is cancelled there. You can change only while nothing has been dispensed.",
+  "state": { "CANCELLED": "This prescription was cancelled, so it cannot be sent to a pharmacy.", "SUPERSEDED": "This prescription was replaced by a newer one." },
+  "blocked": {
+    "RX_ALREADY_DISPENSED": "Part of this prescription was already dispensed, so the pharmacy can no longer be changed.",
+    "PHARMACY_STATE_UNKNOWN": "We could not confirm with the pharmacy that nothing was dispensed, so the pharmacy cannot be changed right now. Try again shortly.",
+    "RX_HANDOFF_PAYLOAD_GONE": "This prescription can no longer be moved. Ask your clinic to send it again.",
+    "RX_NOT_ACTIVE": "This prescription cannot be sent to a pharmacy."
+  },
+  "err": {
+    "generic": "Something went wrong. Nothing was sent. Try again.",
+    "RX_ALREADY_DISPENSED": "Part of this prescription was already dispensed, so the pharmacy can no longer be changed.",
+    "PHARMACY_STATE_UNKNOWN": "We could not confirm with the current pharmacy that nothing was dispensed. Nothing changed. Try again shortly.",
+    "RX_PHARMACY_WITHDRAWN": "This prescription was already withdrawn from that pharmacy. Ask your clinic to issue it again to choose it.",
+    "PHARMACY_NOT_ELIGIBLE": "That pharmacy cannot receive prescriptions right now.",
+    "RX_CHANGE_WITHIN_SAME_PARTNER": "The prescription is already with that pharmacy company. Ask the pharmacy to transfer it.",
+    "RX_HANDOFF_PAYLOAD_GONE": "This prescription can no longer be moved. Ask your clinic to send it again.",
+    "RX_CANCELLED": "This prescription was cancelled.",
+    "RX_SUPERSEDED": "This prescription was replaced by a newer one.",
+    "PHARMACY_SYSTEM_BUSY": "The pharmacy system is busy. Try again in a moment."
+  }
+}

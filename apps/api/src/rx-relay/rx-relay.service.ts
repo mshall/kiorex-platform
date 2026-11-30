@@ -56,13 +56,15 @@ export class RxRelayService implements OnModuleInit, OnModuleDestroy {
 
   /** Who may receive this prescription's events (see class comment). Only registrations that exist and are pharmacies are ever returned. */
   private async bindingSet(clinicId: string, encounterId: string): Promise<BindingSet> {
-    const [chosen, issued, records] = await Promise.all([
-      this.prisma.rxPharmacyBinding.findMany({ where: { clinicId, encounterId }, select: { registrationId: true } }),
+    const [bindings, issued, records] = await Promise.all([
+      this.prisma.rxPharmacyBinding.findMany({ where: { clinicId, encounterId }, select: { registrationId: true, status: true } }),
       this.prisma.rxRelayDelivery.findMany({ where: { clinicId, encounterId, type: 'PrescriptionIssued', status: 'SENT', registrationId: { not: null } }, select: { registrationId: true }, distinct: ['registrationId'] }),
       this.prisma.sharedRecord.findMany({ where: { kind: 'PRESCRIPTION', clinicId, sourceRef: encounterId }, select: { id: true } }),
     ]);
     const orders = records.length ? await this.prisma.pharmacyOrder.findMany({ where: { prescriptionRecordId: { in: records.map((r) => r.id) }, registrationId: { not: null } }, select: { registrationId: true }, distinct: ['registrationId'] }) : [];
-    return { chosen: chosen.map((b) => b.registrationId), issuedTo: issued.map((b) => b.registrationId!), orders: orders.map((o) => o.registrationId!) };
+    // P2-5: a pharmacy the patient moved away from (WITHDRAWN) has been told the hand-off is cancelled and receives nothing more for this prescription.
+    const withdrawn = new Set(bindings.filter((b) => b.status === 'WITHDRAWN').map((b) => b.registrationId));
+    return { chosen: bindings.filter((b) => b.status !== 'WITHDRAWN').map((b) => b.registrationId), issuedTo: issued.map((b) => b.registrationId!).filter((r) => !withdrawn.has(r)), orders: orders.map((o) => o.registrationId!).filter((r) => !withdrawn.has(r)) };
   }
 
   private async resolveTargets(ev: Pick<ParsedRxEvent, 'type' | 'clinicId' | 'encounterId'>): Promise<string[]> {
@@ -95,13 +97,15 @@ export class RxRelayService implements OnModuleInit, OnModuleDestroy {
   // ───────────────────────────── binding (patient choice or ops) ─────────────────────────────
 
   /** Sends this prescription to a pharmacy: PrescriptionIssued and every later event for it follow. Parked events are released in order. */
-  async bind(i: { clinicId: string; encounterId: string; registrationId: string; source: 'CHOSEN' | 'OPS'; actor?: string }): Promise<{ bound: true; released: number }> {
+  async bind(i: { clinicId: string; encounterId: string; registrationId: string; source: 'CHOSEN' | 'OPS'; actor?: string; pharmacyId?: string; sub?: string; note?: string }): Promise<{ bound: true; released: number }> {
     if (!i.clinicId || !i.encounterId || !i.registrationId) throw new ApiError(400, 'RX_BINDING_INCOMPLETE', 'clinicId, encounterId and registrationId are required');
     const reg = await this.prisma.partnerRegistration.findUnique({ where: { id: i.registrationId }, select: { kind: true, active: true } });
     if (!reg || reg.kind !== 'PHARMACY') throw new ApiError(404, 'PHARMACY_NOT_FOUND', 'No such pharmacy registration');
     if (!reg.active) throw new ApiError(409, 'PHARMACY_INACTIVE', 'That pharmacy registration is paused');
-    await this.prisma.rxPharmacyBinding.upsert({ where: { clinicId_encounterId_registrationId: { clinicId: i.clinicId, encounterId: i.encounterId, registrationId: i.registrationId } }, create: { clinicId: i.clinicId, encounterId: i.encounterId, registrationId: i.registrationId, source: i.source, createdBy: i.actor }, update: {} });
-    await this.prisma.auditLog.create({ data: { actor: i.actor ?? 'system', action: 'rx_relay.bind', resource: 'RxPharmacyBinding', resourceId: `${i.clinicId}:${i.encounterId}`, metadata: { registrationId: i.registrationId, source: i.source } } });
+    const existing = await this.prisma.rxPharmacyBinding.findUnique({ where: { clinicId_encounterId_registrationId: { clinicId: i.clinicId, encounterId: i.encounterId, registrationId: i.registrationId } }, select: { status: true } });
+    if (existing?.status === 'WITHDRAWN') throw new ApiError(409, 'RX_PHARMACY_WITHDRAWN', 'That pharmacy was told this hand-off is cancelled; the prescription cannot be sent to it again');
+    await this.prisma.rxPharmacyBinding.upsert({ where: { clinicId_encounterId_registrationId: { clinicId: i.clinicId, encounterId: i.encounterId, registrationId: i.registrationId } }, create: { clinicId: i.clinicId, encounterId: i.encounterId, registrationId: i.registrationId, source: i.source, createdBy: i.actor, pharmacyId: i.pharmacyId, sub: i.sub }, update: {} });
+    await this.prisma.auditLog.create({ data: { actor: i.actor ?? 'system', action: 'rx_relay.bind', resource: 'RxPharmacyBinding', resourceId: `${i.clinicId}:${i.encounterId}`, metadata: { registrationId: i.registrationId, source: i.source, ...(i.note ? { note: i.note } : {}) } } });
     return { bound: true, released: await this.releaseParked(i.clinicId, i.encounterId) };
   }
 
@@ -130,11 +134,13 @@ export class RxRelayService implements OnModuleInit, OnModuleDestroy {
     const row = await this.prisma.rxRelayDelivery.findUniqueOrThrow({ where: { id } });
     const verdict = await this.send(row);
     const r = afterAttempt(verdict, row.attempts, new Date(), undefined, Math.random());
+    // P2-5: the Issued payload of a patient-CHOSEN hand-off stays (encrypted) so the patient can still move it to another pharmacy; the retention job drops it after RX_RELAY_CHOICE_KEEP_DAYS.
+    const keep = r.status === 'SENT' && row.type === 'PrescriptionIssued' && !!row.registrationId && (await this.prisma.rxPharmacyBinding.count({ where: { clinicId: row.clinicId, encounterId: row.encounterId, registrationId: row.registrationId, source: 'CHOSEN', status: 'ACTIVE' } })) > 0;
     await this.prisma.rxRelayDelivery.update({
       where: { id },
       data: {
         status: r.status, attempts: r.attempts, claimedUntil: null, lastError: r.status === 'SENT' ? null : r.lastError ?? null, outcome: r.outcome ?? null,
-        ...(r.status === 'SENT' ? { sentAt: new Date(), envelopeEnc: null, reason: null } : {}),
+        ...(r.status === 'SENT' ? { sentAt: new Date(), ...(keep ? {} : { envelopeEnc: null }), reason: null } : {}),
         ...(r.status === 'DEAD' ? { deadAt: new Date(), reason: 'ATTEMPTS_EXHAUSTED_OR_REFUSED' } : {}),
         ...(r.nextAttemptAt ? { nextAttemptAt: r.nextAttemptAt } : {}),
         lastHttpStatus: verdict.kind === 'SENT' ? 200 : /^HTTP_(\d{3})/.exec(r.lastError ?? '')?.[1] ? Number(/^HTTP_(\d{3})/.exec(r.lastError ?? '')![1]) : null,
@@ -144,7 +150,7 @@ export class RxRelayService implements OnModuleInit, OnModuleDestroy {
     return r.status;
   }
 
-  private async send(row: { id: string; type: string; registrationId: string | null; envelopeEnc: string | null; eventId: string }): Promise<SendVerdict> {
+  private async send(row: { id: string; type: string; registrationId: string | null; envelopeEnc: string | null; eventId: string; clinicId: string; encounterId: string }): Promise<SendVerdict> {
     if (!row.registrationId) return { kind: 'DEAD', error: 'NO_REGISTRATION' };
     if (!row.envelopeEnc) return { kind: 'DEAD', error: 'ENVELOPE_MISSING' };
     const target = await this.registry.webhookTarget('PHARMACY', row.registrationId);
@@ -153,9 +159,10 @@ export class RxRelayService implements OnModuleInit, OnModuleDestroy {
     let envelope: RelayEnvelope;
     try { envelope = JSON.parse(decryptField(row.envelopeEnc)) as RelayEnvelope; } catch { return { kind: 'DEAD', error: 'ENVELOPE_UNREADABLE' }; }
     const body = JSON.stringify(envelope);
+    const chosen = row.type === 'PrescriptionIssued' ? await this.prisma.rxPharmacyBinding.findUnique({ where: { clinicId_encounterId_registrationId: { clinicId: row.clinicId, encounterId: row.encounterId, registrationId: row.registrationId } }, select: { pharmacyId: true } }) : null;
     const signed = signWebhook({ secret: target.webhookSecret, body, eventType: envelope.type, eventId: envelope.eventId, clientKey: target.clientKey });
     try {
-      const res = await outboundFetch(`${target.baseUrl}${PHARMACY_INBOUND_WEBHOOK_PATH}`, { method: 'POST', headers: { ...signed.headers, accept: 'application/json', 'idempotency-key': `${row.eventId}:${row.registrationId}` }, body, signal: AbortSignal.timeout(cfg().partnerTimeoutMs) });
+      const res = await outboundFetch(`${target.baseUrl}${PHARMACY_INBOUND_WEBHOOK_PATH}`, { method: 'POST', headers: { ...signed.headers, accept: 'application/json', 'idempotency-key': `${row.eventId}:${row.registrationId}`, ...(chosen?.pharmacyId ? { 'x-kiorex-branch-id': chosen.pharmacyId } : {}) }, body, signal: AbortSignal.timeout(cfg().partnerTimeoutMs) });
       const text = await res.text();
       let parsed: unknown; try { parsed = text ? JSON.parse(text) : undefined; } catch { parsed = undefined; }
       return classifyResponse(res.status, parsed);

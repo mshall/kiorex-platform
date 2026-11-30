@@ -81,6 +81,8 @@ export class PharmacyService implements OnModuleInit {
     const items = await this.fan(regs, (id) => this.client.pharmacies(id));
     return items.map((p) => ({ id: p.id, name: p.name, partnerId: p.partnerId, pickup: p.pickup, deliveryEnabled: p.delivery.enabled, deliveryFeeMinor: p.delivery.feeMinor, prepMinutes: p.prepMinutes }));
   }
+  /** eRx P2-5: hand-off state (found / dispensed / in progress) of prescriptions held by ONE registration's pharmacy. Read only; throws when the pharmacy cannot answer (callers fail closed). */
+  async erxHandoffState(registrationId: string, prescriptionIds: string[]) { return (await this.client.erxHandoffState(prescriptionIds, registrationId)).data.items; }
   async search(q: { q?: string; pharmacyId?: string; partnerId?: string }) {
     const regs = q.partnerId ? [await this.routing.byPartnerId('PHARMACY', FLAG, q.partnerId)]
       : q.pharmacyId ? [await this.routing.resolve('PHARMACY', FLAG, q.pharmacyId, undefined, this.lister)] : await this.liveRegs();

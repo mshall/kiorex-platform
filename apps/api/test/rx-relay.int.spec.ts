@@ -52,7 +52,7 @@ describe('eRx relay: Clinic prescription events to the bound pharmacy', () => {
   }, { aggregateType: 'Prescription', aggregateId: enc, eventId: o.eventId });
   const cancelled = (enc = 'enc_1', o: { eventId?: string; clinicId?: string; version?: number } = {}) => c.webhook('PrescriptionCancelled', { prescriptionId: (o.version ?? 1) === 1 ? enc : `${enc}:v${o.version}`, encounterId: enc, clinicId: o.clinicId ?? 'cl_1', patientRef: 'pat_1', version: o.version ?? 1, reasonCode: 'ISSUED_IN_ERROR', cancelledAt: '2026-11-30T10:00:00.000Z', cancelledBy: { id: 'u1' } }, { aggregateType: 'Prescription', aggregateId: enc, eventId: o.eventId });
   const superseded = (enc = 'enc_1', o: { eventId?: string; clinicId?: string } = {}) => c.webhook('PrescriptionSuperseded', { prescriptionId: enc, supersededBy: `${enc}:v2`, encounterId: enc, clinicId: o.clinicId ?? 'cl_1', patientRef: 'pat_1', version: 1, supersededByVersion: 2, reasonCode: 'AMENDED', supersededAt: '2026-11-30T10:00:00.000Z' }, { aggregateType: 'Prescription', aggregateId: enc, eventId: o.eventId });
-  const bind = (enc = 'enc_1', registrationId = reg1, clinicId = 'cl_1') => c.http().post('/api/v1/admin/rx-relay/bind').set(ops).send({ clinicId, encounterId: enc, registrationId });
+  const bind = (enc = 'enc_1', registrationId = reg1, clinicId = 'cl_1') => c.http().post('/api/v1/admin/rx-relay/bind').set(ops).send({ clinicId, encounterId: enc, registrationId, note: 'ops test bind' });
   const rows = (where: object = {}) => c.prisma.rxRelayDelivery.findMany({ where, orderBy: { seq: 'asc' } });
 
   it('no pharmacy bound: the event is recorded and PARKED, never broadcast, and ops can see it', async () => {
@@ -212,7 +212,7 @@ describe('eRx relay: Clinic prescription events to the bound pharmacy', () => {
     const id = (await rows())[0]!.id;
     await c.http().get('/api/v1/admin/rx-relay').set(await c.as('sub_amira')).expect(403);
     await c.http().post(`/api/v1/admin/rx-relay/${id}/dismiss`).set(await c.as('sub_amira')).expect(403);
-    expect((await c.http().post(`/api/v1/admin/rx-relay/${id}/dismiss`).set(ops).expect(200)).body).toEqual({ ok: true });
+    expect((await c.http().post(`/api/v1/admin/rx-relay/${id}/dismiss`).set(ops).send({ note: 'not wanted' }).expect(200)).body).toEqual({ ok: true });
     expect((await rows())[0]).toMatchObject({ status: 'SKIPPED', reason: 'DISMISSED_BY_OPS', envelopeEnc: null });
   });
 
@@ -222,5 +222,65 @@ describe('eRx relay: Clinic prescription events to the bound pharmacy', () => {
     expect((await bind('enc_1', lab.id)).status).toBe(404);
     await c.get(PartnerRegistry).upsert('pharmacy', reg2, { active: false });
     expect((await bind('enc_1', reg2)).status).toBe(409);
+  });
+
+  it('ops decisions need a note (bind, dismiss), the note is audited, replay takes an optional one, and the list names the pharmacy', async () => {
+    await issued('enc_1', { eventId: 'ev_n1' });
+    expect((await c.http().post('/api/v1/admin/rx-relay/bind').set(ops).send({ clinicId: 'cl_1', encounterId: 'enc_1', registrationId: reg1 })).status).toBe(400);
+    expect((await c.http().post('/api/v1/admin/rx-relay/bind').set(ops).send({ clinicId: 'cl_1', encounterId: 'enc_1', registrationId: reg1, note: 'x' })).status).toBe(400);
+    expect((await bind()).status).toBe(200);
+    await relay.processBatch();
+    const list = (await c.http().get('/api/v1/admin/rx-relay').set(ops).expect(200)).body;
+    expect(list.items.find((i: any) => i.eventId === 'ev_n1' && i.status === 'SENT').registrationName).toBe('Pharmacy One');
+    expect(JSON.stringify(list)).not.toMatch(/amoxicillin|Secret|rsc_secret|pat_1/);
+    expect((await c.http().get('/api/v1/admin/rx-relay/pharmacies').set(ops).expect(200)).body.map((p: any) => p.name).sort()).toEqual(['Pharmacy One', 'Pharmacy Two']);
+    const audit = await c.prisma.auditLog.findFirstOrThrow({ where: { action: 'rx_relay.bind' } });
+    expect((audit.metadata as any).note).toBe('ops test bind');
+    await issued('enc_2', { eventId: 'ev_n2' });
+    const parked = (await rows({ eventId: 'ev_n2' }))[0]!;
+    expect((await c.http().post(`/api/v1/admin/rx-relay/${parked.id}/dismiss`).set(ops).send({})).status).toBe(400);
+    await c.http().post(`/api/v1/admin/rx-relay/${parked.id}/dismiss`).set(ops).send({ note: 'duplicate of enc_1' }).expect(200);
+    expect(((await c.prisma.auditLog.findFirstOrThrow({ where: { action: 'rx_relay.dismiss' } })).metadata as any).note).toBe('duplicate of enc_1');
+  });
+
+  describe('retention of delivered rows (10 year floor, default keep)', () => {
+    afterEach(() => { delete process.env.RX_RELAY_HARD_DELETE; delete process.env.RX_RELAY_RETENTION_YEARS; delete process.env.RX_RELAY_CHOICE_KEEP_DAYS; });
+    const seed = async () => {
+      await bind('enc_1'); await issued('enc_1', { eventId: 'ev_r_old' }); await issued('enc_9', { eventId: 'ev_r_parked' }); await relay.processBatch();
+      await c.prisma.rxPharmacyBinding.updateMany({ data: { source: 'CHOSEN' } }); // a patient-chosen hand-off keeps its payload
+      const old = await c.prisma.rxRelayDelivery.findFirstOrThrow({ where: { eventId: 'ev_r_old' } });
+      await c.prisma.rxRelayDelivery.update({ where: { id: old.id }, data: { envelopeEnc: 'v1.kept', sentAt: new Date(Date.now() - 20 * 86_400_000) } });
+      return old.id;
+    };
+    it('payload older than the keep window is dropped; the row (ids and codes) stays; a dry run changes nothing', async () => {
+      const id = await seed();
+      const dry = (await c.http().get('/api/v1/admin/rx-relay/retention').set(ops).expect(200)).body;
+      expect(dry).toMatchObject({ dryRun: true, wouldDropPayloads: 1, payloadsDropped: 0, rowsDeleted: 0, policy: { years: 10, hardDelete: false, choiceKeepDays: 14 } });
+      expect((await c.prisma.rxRelayDelivery.findUniqueOrThrow({ where: { id } })).envelopeEnc).toBe('v1.kept');
+      expect((await c.http().post('/api/v1/admin/rx-relay/retention/run').set(ops).send({}).expect(200)).body).toMatchObject({ dryRun: true, payloadsDropped: 0 });
+      const run = (await c.http().post('/api/v1/admin/rx-relay/retention/run').set(ops).send({ dryRun: false }).expect(200)).body;
+      expect(run).toMatchObject({ dryRun: false, payloadsDropped: 1, rowsDeleted: 0 });
+      const after = await c.prisma.rxRelayDelivery.findUniqueOrThrow({ where: { id } });
+      expect(after).toMatchObject({ envelopeEnc: null, status: 'SENT', eventId: 'ev_r_old', encounterId: 'enc_1' });
+      expect(await c.prisma.auditLog.count({ where: { action: 'rx_relay.retention' } })).toBe(1);
+    });
+    it('rows are NEVER deleted by default, even when very old; with the flag only after 10 years, only SENT rows, a lower configured age is raised to the floor', async () => {
+      const id = await seed();
+      const year = 365.25 * 86_400_000;
+      await c.prisma.rxRelayDelivery.update({ where: { id }, data: { sentAt: new Date(Date.now() - 12 * year) } });
+      await c.http().post('/api/v1/admin/rx-relay/retention/run').set(ops).send({ dryRun: false }).expect(200);
+      expect(await c.prisma.rxRelayDelivery.count({ where: { id } })).toBe(1); // default keep
+      process.env.RX_RELAY_HARD_DELETE = 'true'; process.env.RX_RELAY_RETENTION_YEARS = '2'; // 2 is below the floor: raised to 10
+      const status = (await c.http().get('/api/v1/admin/rx-relay/retention').set(ops).expect(200)).body;
+      expect(status.policy).toMatchObject({ years: 10, hardDelete: true, yearsRaisedToFloor: true }); expect(status.wouldDeleteRows).toBe(1);
+      await c.prisma.rxRelayDelivery.update({ where: { id }, data: { sentAt: new Date(Date.now() - 9 * year) } });
+      expect((await c.http().post('/api/v1/admin/rx-relay/retention/run').set(ops).send({ dryRun: false }).expect(200)).body.rowsDeleted).toBe(0); // 9 years: under the floor
+      await c.prisma.rxRelayDelivery.update({ where: { id }, data: { sentAt: new Date(Date.now() - 11 * year) } });
+      const parked = await rows({ eventId: 'ev_r_parked' }); expect(parked[0]!.status).toBe('PARKED');
+      await c.prisma.rxRelayDelivery.update({ where: { id: parked[0]!.id }, data: { receivedAt: new Date(Date.now() - 12 * year) } });
+      expect((await c.http().post('/api/v1/admin/rx-relay/retention/run').set(ops).send({ dryRun: false }).expect(200)).body.rowsDeleted).toBe(1);
+      expect(await c.prisma.rxRelayDelivery.count({ where: { id } })).toBe(0);
+      expect(await c.prisma.rxRelayDelivery.count({ where: { eventId: 'ev_r_parked' } })).toBe(1); // a parked row is never retention-deleted
+    });
   });
 });
