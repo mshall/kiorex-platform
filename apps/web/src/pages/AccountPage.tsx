@@ -2,7 +2,7 @@ import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { Link } from "react-router-dom";
-import { Award, Bell, ChevronRight, ClipboardList, Download, Gift, Laptop, LogOut, MapPin, Pencil, ShieldCheck, Smartphone, Trash2, UserPlus } from "lucide-react";
+import { Award, Bell, IdCard, ChevronRight, ClipboardList, Download, Gift, Laptop, LogOut, MapPin, Pencil, ShieldCheck, Smartphone, Trash2, UserPlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -233,7 +233,7 @@ export default function AccountPage() {
       <PageHeader title={t("account.title")} />
       <Profile />
       <nav aria-label={t("hv.homeCare")} className="grid gap-3 sm:grid-cols-2">
-        {([["/account/addresses", MapPin, t("hv.addressBook"), t("p3.addressesHint"), "link-addresses"], ["/care-plans", ClipboardList, t("hv.carePlans"), t("p3.plansHint"), "link-care-plans"], ["/notifications", Bell, t("notifications.title"), t("notifications.linkHint"), "link-notifications"]] as const).map(([to, Icon, title, hint, id]) => (
+        {([["/account/addresses", MapPin, t("hv.addressBook"), t("p3.addressesHint"), "link-addresses"], ["/care-plans", ClipboardList, t("hv.carePlans"), t("p3.plansHint"), "link-care-plans"], ["/notifications", Bell, t("notifications.title"), t("notifications.linkHint"), "link-notifications"], ["/passport", IdCard, t("passport.title"), t("passport.linkHint"), "link-passport"]] as const).map(([to, Icon, title, hint, id]) => (
           <Link key={to} to={to} className="kx-card kx-card-interactive flex items-center gap-3 p-4" data-testid={id}><IconTile><Icon /></IconTile><span className="min-w-0 flex-1"><span className="block font-semibold">{title}</span><span className="block text-sm text-muted-foreground">{hint}</span></span><ChevronRight className="h-4 w-4 rtl-flip text-muted-foreground" aria-hidden="true" /></Link>
         ))}
         {referral && <Link to="/referral" className="kx-card kx-card-interactive flex items-center gap-3 p-4" data-testid="link-referral"><IconTile><Gift /></IconTile><span className="min-w-0 flex-1"><span className="block font-semibold">{t("referral.nav")}</span><span className="block text-sm text-muted-foreground">{t("referral.hint")}</span></span><ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground rtl:rotate-180" aria-hidden="true" /></Link>}

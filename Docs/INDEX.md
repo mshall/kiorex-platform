@@ -8,6 +8,7 @@ Start with the [README](../README.md), then pick a document.
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Bounded contexts, money ledger, booking consistency, flags |
 | [DOCKER_AND_FRONTEND_BUILDS.md](DOCKER_AND_FRONTEND_BUILDS.md) | API image build and boot, front-end build recipe (OIDC authority), in-process scheduler |
 | [ENVIRONMENT_CONFIG.md](ENVIRONMENT_CONFIG.md) | ADR-059: host config files, registry-generated CORS/OIDC/env, kx-test env template, demo data marker and removal |
+| [HEALTH_PASSPORT.md](HEALTH_PASSPORT.md) | Kiorex Digital Health Passport: `kxhp1` QR token, patient approval, per-provider grants, signed redeem route, env vars, limits, what each Kiorly product must call |
 | [PARTNER_SIGNING_HOST_BINDING.md](PARTNER_SIGNING_HOST_BINDING.md) | G-HOST decision: signed partner requests do not bind the Host header, why, and the safe alternative (environment audience in a v2 canonical string) |
 | [RUNBOOK.md](RUNBOOK.md) | Local run, env, seeds, mock providers, home-visit operations |
 | [API.md](API.md) | Generated route reference |

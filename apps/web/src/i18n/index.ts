@@ -11,6 +11,8 @@ import dxAr from "./diagnostics.ar.json";
 import dxEn from "./diagnostics.en.json";
 import rxcAr from "./rxChoice.ar.json";
 import rxcEn from "./rxChoice.en.json";
+import passportAr from "./passport.ar.json";
+import passportEn from "./passport.en.json";
 import loyaltyEn from "./loyalty.en.json";
 import referralEn from "./referral.en.json";
 import continuityAr from "./continuity.ar.json";
@@ -38,7 +40,7 @@ export const setDocumentDirection = (language: string) => {
 void i18n
   .use(initReactI18next)
   .init({
-    resources: { ar: { translation: { ...ar, referral: referralAr, sponsored: sponsoredAr, continuity: continuityAr, corporate: corporateAr, loyalty: loyaltyAr, dx: dxAr, rxc: rxcAr, lp: lpAr, entry: obAr.entry, welcome: obAr.welcome, home: { ...ar.home, ...obAr.home } } }, en: { translation: { ...en, referral: referralEn, sponsored: sponsoredEn, continuity: continuityEn, corporate: corporateEn, loyalty: loyaltyEn, dx: dxEn, rxc: rxcEn, lp: lpEn, entry: obEn.entry, welcome: obEn.welcome, home: { ...en.home, ...obEn.home } } } }, // GRW-P2-B3: namespace referral.* in its own files
+    resources: { ar: { translation: { ...ar, referral: referralAr, sponsored: sponsoredAr, continuity: continuityAr, corporate: corporateAr, loyalty: loyaltyAr, dx: dxAr, rxc: rxcAr, passport: passportAr, lp: lpAr, entry: obAr.entry, welcome: obAr.welcome, home: { ...ar.home, ...obAr.home } } }, en: { translation: { ...en, referral: referralEn, sponsored: sponsoredEn, continuity: continuityEn, corporate: corporateEn, loyalty: loyaltyEn, dx: dxEn, rxc: rxcEn, passport: passportEn, lp: lpEn, entry: obEn.entry, welcome: obEn.welcome, home: { ...en.home, ...obEn.home } } } }, // GRW-P2-B3: namespace referral.* in its own files
     lng: initialLang(),
     fallbackLng: "ar",
     supportedLngs: SUPPORTED as unknown as string[],

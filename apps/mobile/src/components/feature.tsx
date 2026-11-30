@@ -59,7 +59,7 @@ export function MarketGateBanner() {
 }
 
 /** Real scannable QR (pure-JS matrix → SVG; no native module). The payload is the prescription verification URL/token only. */
-export function QrCode({ value, size = 200 }: { value: string; size?: number }) {
+export function QrCode({ value, size = 200, label }: { value: string; size?: number; label?: string }) {
   const { t } = useTranslation();
   const { scheme } = useTheme();
   const m = useMemo(() => { try { return QRCode.create(value, { errorCorrectionLevel: "M" }).modules; } catch { return null; } }, [value]);
@@ -69,7 +69,7 @@ export function QrCode({ value, size = 200 }: { value: string; size?: number }) 
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (m.get(y, x)) rects.push(<Rect key={`${x}-${y}`} x={(x + q) * cell} y={(y + q) * cell} width={cell + 0.4} height={cell + 0.4} fill="#000" />);
   // Always dark-on-white (scanners need contrast), also in dark mode.
   return (
-    <View testID="qr-code" accessible accessibilityRole="image" accessibilityLabel={t("records.qrLabel")} style={{ backgroundColor: "#fff", padding: 6, borderRadius: 12, alignSelf: "center", borderWidth: scheme === "dark" ? 0 : 1, borderColor: "#E2E8F0" }}>
+    <View testID="qr-code" accessible accessibilityRole="image" accessibilityLabel={label ?? t("records.qrLabel")} style={{ backgroundColor: "#fff", padding: 6, borderRadius: 12, alignSelf: "center", borderWidth: scheme === "dark" ? 0 : 1, borderColor: "#E2E8F0" }}>
       <Svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>{rects}</Svg>
     </View>
   );

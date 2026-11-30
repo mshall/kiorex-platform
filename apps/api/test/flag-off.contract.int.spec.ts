@@ -42,6 +42,7 @@ describe('flag-OFF contract per Kiorex flag', () => {
     'kiorex.pay_deposits': () => c.http().post(`/api/v1/bookings/${confirmedBooking}/deposit-checkout`).set(auth),
     'kiorex.reviews': () => c.http().post(`/api/v1/bookings/${doneBooking}/review`).set(auth).send({ rating: 5 }),
     'kiorex.family_accounts': () => c.http().post('/api/v1/me/dependants').set(auth).send({ nameEn: 'Kid', dateOfBirth: new Date(Date.now() - 3 * 365 * 86400_000).toISOString().slice(0, 10), relationship: 'CHILD' }),
+    'kiorex.health_passport': () => c.http().post('/api/v1/me/passport/tokens').set(auth).send({ purpose: 'IDENTITY_SHARE' }),
     'kiorex.record_vault': () => c.http().post('/api/v1/me/vault/uploads').set(auth),
     'kiorex.whatsapp_booking': () => c.http().post('/api/v1/channels/whatsapp/booking-intents'),
     'kiorex.sponsored_listings': () => c.http().get('/api/v1/search/sponsored'),

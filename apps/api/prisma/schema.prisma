@@ -4282,3 +4282,86 @@ model ImagingBooking {
   @@index([sub, status])
   @@index([referralId])
 }
+
+// ───────────────────────── Kiorex Digital Health Passport (kxhp1; @kiorex/patient-identity) ─────────────────────────
+// Tokens carry NO demographics. These tables hold ids, closed codes and field NAMES only: never a name, phone, date of birth or national id.
+
+/// One issued kxhp1 token (single use, short lived). The signed token itself is never stored, only its jti.
+model PassportTokenIssue {
+  id               String    @id @default(cuid()) // opaque subject reference inside the token
+  jti              String    @unique
+  subjectSub       String
+  dependantId      String?
+  purpose          String // IDENTITY_SHARE | CHECK_IN
+  providerScope    String // ANY_ON_SCAN or the one provider organisation allowed to redeem
+  sessionSid       String? // the patient session that issued it: revoking that session revokes the token
+  issuedAt         DateTime  @default(now())
+  expiresAt        DateTime
+  redeemedAt       DateTime?
+  redeemedByOrgId  String?
+  revokedAt        DateTime?
+  status           String    @default("ISSUED") // ISSUED | REDEEMED | REVOKED
+
+  @@index([subjectSub, status])
+  @@index([expiresAt])
+}
+
+/// What a patient (or guardian) lets ONE provider organisation read. Field names only; the values are read from the profile at redeem time, so a profile edit is never stale.
+model PassportShareGrant {
+  id              String    @id @default(cuid())
+  subjectSub      String
+  dependantId     String?
+  providerOrgId   String
+  providerProduct String // CLINIC | PHARMACY | LAB | RADIOLOGY
+  providerName    String? // display name the provider sent (authenticated partner, shown to the patient; never used for access)
+  fields          String[] // name | dob | sex | phone | nationalIdLast4 | nationalIdFull
+  purpose         String
+  grantedAt       DateTime  @default(now())
+  expiresAt       DateTime?
+  revokedAt       DateTime?
+
+  @@index([subjectSub, revokedAt])
+  @@index([providerOrgId, providerProduct, subjectSub])
+}
+
+/// A scan of an IDENTITY_SHARE token by a provider with no grant yet: waits for the patient's decision. The provider polls it by id.
+model PassportApproval {
+  id              String    @id @default(cuid())
+  subjectSub      String
+  dependantId     String?
+  providerOrgId   String
+  providerProduct String
+  providerName    String?
+  purpose         String
+  requestedFields String[]
+  jti             String
+  status          String    @default("PENDING") // PENDING | APPROVED | DENIED
+  grantId         String?
+  createdAt       DateTime  @default(now())
+  expiresAt       DateTime
+  decidedAt       DateTime?
+  deliveredAt     DateTime? // the data is handed to the provider exactly once
+
+  @@index([subjectSub, status])
+  @@index([providerOrgId, providerProduct])
+}
+
+/// Sharing history. Ids and codes only (no demographic values), shown to the patient and kept for audit.
+model PassportShareEvent {
+  id              String   @id @default(cuid())
+  subjectSub      String
+  dependantId     String?
+  kind            String // TOKEN_ISSUED | TOKEN_REVOKED | TOKENS_REVOKED_ALL | REDEEMED | APPROVAL_REQUESTED | APPROVED | DENIED | GRANT_REVOKED | REDEEM_REFUSED
+  grantId         String?
+  approvalId      String?
+  jti             String?
+  providerOrgId   String?
+  providerProduct String?
+  providerName    String?
+  purpose         String?
+  fields          String[]
+  reasonCode      String?
+  createdAt       DateTime @default(now())
+
+  @@index([subjectSub, createdAt])
+}
