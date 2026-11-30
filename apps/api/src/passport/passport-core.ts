@@ -28,11 +28,10 @@ export function sanitiseFields(requested: readonly string[] | undefined, allowFu
 // ── keyring ──────────────────────────────────────────────────────────────────────────────────────────────────────
 const DEV_KEYS: HmacKey[] = [{ kid: 'dev-hp-1', secret: 'kx_dev_health_passport_signing_key_not_for_production' }];
 
-/** HEALTH_PASSPORT_KEYS = JSON array [{"kid":"k2","secret":"<>=16 chars"},{"kid":"k1","secret":"..."}]. The FIRST key signs; all keys verify (rotation: keep the old key until its 120 s tokens are gone). */
+/** Absent in production: returns [] (never throws, never a dev key). HEALTH_PASSPORT_KEYS = JSON array [{"kid":"k2","secret":"<>=16 chars"},{"kid":"k1","secret":"..."}]. The FIRST key signs; all keys verify (rotation: keep the old key until its 120 s tokens are gone). */
 export function parseKeyring(raw: string | undefined, isProd: boolean): HmacKey[] {
   if (!raw || !raw.trim()) {
-    if (isProd) throw new Error('HEALTH_PASSPORT_KEYS is required in production (JSON array of {kid, secret}); refusing to boot without a Health Passport signing key');
-    return DEV_KEYS;
+    return isProd ? [] : DEV_KEYS; // production without keys: an EMPTY ring (the platform still boots; passport routes answer 503 HEALTH_PASSPORT_KEYS_NOT_CONFIGURED, see passport-keys.ts)
   }
   let parsed: unknown;
   try { parsed = JSON.parse(raw); } catch { throw new Error('HEALTH_PASSPORT_KEYS is not valid JSON'); }

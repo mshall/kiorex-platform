@@ -20,7 +20,7 @@ const lim = (name: string, def: number) => { const n = Number(process.env[name])
 /**
  * Kiorly product signed request (same credentials as the settlement-statement partner route): X-Kiorly-Client-Key/-Timestamp/-Nonce/-Signature over method, path and body hash.
  *  - Clinic: the Clinic client key with its per-organisation secret (or the shared Clinic secret where the deployment still allows it); the tenant is X-Kiorly-Org-Ref and IS the provider organisation.
- *  - Pharmacy and Lab: their registered client key; the organisation is the registration id, whatever the request says.
+ *  - Pharmacy, Lab and Radiology: their registered client key (PartnerRegistration kind PHARMACY, LAB or RADIOLOGY; Radiology has no env default); the organisation is the registration id, whatever the request says.
  * A one-time nonce makes a captured request unreplayable. The provider organisation is always the authenticated one, never a value in the body.
  */
 @Injectable()
@@ -50,7 +50,7 @@ export class PassportPartnerAuthService {
       if (own) secrets.push(own);
       if (mode !== 'per_org') secrets.push(c.kiorlyWebhookSecret);
     } else {
-      for (const kind of ['PHARMACY', 'LAB'] as const) {
+      for (const kind of ['PHARMACY', 'LAB', 'RADIOLOGY'] as const) {
         const a = await this.partners.webhookAuth(kind, clientKey);
         if (a) { secrets.push(a.secret); product = kind; registrationId = a.registrationId; break; }
       }

@@ -35,8 +35,8 @@ Flag: `kiorex.health_passport` (module, ON by default per ADR-023, GLOBAL or MAR
 Both routes use the same credentials and signature as `GET /partner/commissions/settlement-statement`: headers `X-Kiorly-Client-Key`, `-Timestamp` (within 5 min), `-Nonce` (one time), `-Signature` (Kiorly request HMAC over method, path and body hash; use `signKiorlyRequest` from `@kiorex/contracts`).
 
 - **Kiorly Clinic**: the Clinic client key, signed with the Clinic's per-organisation secret (or the shared Clinic webhook secret while `COMMISSION_STATEMENT_CLINIC_AUTH` allows it), and `X-Kiorly-Org-Ref: <tenantId>` (required). The tenant is the provider organisation.
-- **Kiorly Pharmacy and Lab**: their registered partner client key and webhook secret. The provider organisation is the registration id (the header is optional and must match).
-- The provider organisation is always the authenticated one. `providerProduct` in the body must equal the authenticated product (`CLINIC`, `PHARMACY`, `LAB`), else `403 PARTNER_PRODUCT_MISMATCH`.
+- **Kiorly Pharmacy, Lab and Radiology**: their registered partner client key and webhook secret (`PartnerRegistration` kind `PHARMACY`, `LAB` or `RADIOLOGY`; ops registers a radiology centre with `POST /admin/partners/radiology`). The provider organisation is the registration id (the header is optional and must match). Radiology has no environment default credentials: a registration is mandatory in every environment.
+- The provider organisation is always the authenticated one. `providerProduct` in the body must equal the authenticated product (`CLINIC`, `PHARMACY`, `LAB`, `RADIOLOGY`), else `403 PARTNER_PRODUCT_MISMATCH`.
 
 `POST /api/v1/partner/passport/redeem` body `{ token, providerProduct, requestedFields?, purpose?, providerName? }`:
 
@@ -71,7 +71,7 @@ Refusals: `401 PASSPORT_TOKEN_INVALID` (malformed, bad signature, unknown key), 
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `HEALTH_PASSPORT_KEYS` | dev key outside production; **required in production, boot fails without it** | JSON array `[{"kid":"k2","secret":"<16+ chars>"},{"kid":"k1","secret":"..."}]`. The first key signs; all keys verify. Rotate by prepending a new key, and drop the old one after 10 minutes (tokens live 120 s). Secrets by reference in the secret store, never committed. |
+| `HEALTH_PASSPORT_KEYS` | dev key outside production; in production **absent = the platform still boots**, one warning is logged (no values) and every passport route (patient and partner) answers `503 HEALTH_PASSPORT_KEYS_NOT_CONFIGURED` until it is set. A malformed value still fails the boot. | JSON array `[{"kid":"k2","secret":"<16+ chars>"},{"kid":"k1","secret":"..."}]`. The first key signs; all keys verify. Rotate by prepending a new key, and drop the old one after 10 minutes (tokens live 120 s). Secrets by reference in the secret store, never committed. |
 | `HEALTH_PASSPORT_ALLOW_FULL_NID` | `false` | Allow `nationalIdFull` to be requested and granted. Needs a market policy decision first (counsel: PDPL). |
 | `HEALTH_PASSPORT_GRANT_DAYS` | `365` | Lifetime of a grant created by an approval (0 = no expiry). |
 | `HEALTH_PASSPORT_APPROVAL_TTL_SECONDS` | `600` | How long a provider's pending request waits for the patient. |
@@ -87,14 +87,15 @@ Existing variables reused: `COMMISSION_STATEMENT_ORG_KEY_MASTER`, `COMMISSION_ST
 2. **Call** `POST /partner/passport/redeem` signed as above, with the product and the fields it needs for registration. Show the staff member "waiting for the patient to approve on their phone" on `202` and poll `GET /partner/passport/approvals/:id` every `pollAfterSeconds` until `200`.
 3. **Match, never merge by passport data alone**: feed the returned fields into the product's own matcher (`@kiorex/patient-identity` `matchRecords`; a name, date of birth and phone can never produce `VERIFIED_EXISTING`). Store `kiorexPatientRef` on the local patient record so a later scan finds the same person (it is stable for this provider).
 4. Treat the data as minimal demographics: do not ask for more fields than the visit needs, and show staff which fields were not granted.
-5. **Radiology** has no partner credential kind yet (see gaps); until one is added it cannot call these routes.
+5. **Radiology** authenticates with a registered `RADIOLOGY` partner client (added 30 Nov 2026) and uses the same two routes.
 
 ## Limits and known gaps
 
 - No push notification to the patient when a request arrives: the app and web poll every 4 s while open. A messaging template is a follow-up (messaging adapters are mocked).
 - The QR refresh on the client does not revoke the previous unused token (it expires within 15 s).
 - A provider display name is supplied by the (authenticated) provider and is unverified text; ids are always shown with it.
-- `RADIOLOGY` is accepted as a product value for grants, but no radiology partner credential exists in `PartnerRegistry` (kinds are PHARMACY, LAB, LAB_NURSE), so radiology cannot authenticate yet.
+- Clinic per-organisation mode (`COMMISSION_STATEMENT_CLINIC_AUTH=per_org`, key from `clinicOrgSecret`) is covered by an integration test for `redeem` and `approvals/:id`; a Radiology centre is registered once by ops (client key, secret, base URL is informational).
+- Safe boot: without `HEALTH_PASSPORT_KEYS` in production the flag may be ON but every route answers 503; set the key before turning the passport on for patients.
 - A dependant has no phone or national id of their own: the guardian's phone is returned with `contactIsGuardian: true`.
 - Flag OFF also blocks the patient's revoke routes (the flag guard is class level); stored grants stay.
 - Thresholds, grant lifetime and field lists are defaults awaiting counsel review (PDPL, Law 151/2020); no compliance is claimed.

@@ -69,7 +69,7 @@ describe('records & continuity — vault, record shares, prescriptions, follow-u
     expect(d.body.prescription).toMatchObject({ clinicId: 'cl_1', items: null, itemsAvailable: false });
     expect(d.body.verification.qrPayload).toContain(encodeURIComponent(d.body.verification.token));
     const v = await c.http().get(`/api/v1/rx/verify?t=${encodeURIComponent(d.body.verification.token)}`).expect(200);
-    expect(v.body).toEqual({ valid: true, status: 'ACTIVE', clinicId: 'cl_1', signedAt: '2026-11-18T10:00:00.000Z' }); // no patient data
+    expect(v.body).toEqual({ valid: true, status: 'ACTIVE', clinicId: 'cl_1', signedAt: '2026-11-18T10:00:00.000Z', trustLevel: 'L1' }); // no patient data (trustLevel L1 since the eRx commit a78cc0b: token only, no signature yet)
     expect((await c.http().get('/api/v1/rx/verify?t=kxrx1.kx_rec_x.AAAAAAAAAAAAAAAAAAAAAAAA')).body.valid).toBe(false);
     // tamper with a character in the MIDDLE of the signature and guarantee it really changes (replacing the LAST base64 char with 'x' was a no-op when it already was 'x',
     // and changes only unused padding bits for some lengths: the test failed about one run in 20 on a valid token)
