@@ -1,0 +1,62 @@
+{
+ "en": {
+  "nav": { "rxRelay": "Prescription relay" },
+  "rxRelay": {
+   "title": "Prescription relay",
+   "hint": "Prescriptions the clinics issued, on their way to the pharmacy the patient or ops chose. This screen shows ids and status codes only; it never shows a medicine, a patient or a prescriber.",
+   "statsLabel": "Relay totals",
+   "stat": { "parked": "Waiting for a pharmacy", "pending": "In flight", "failed": "Retrying", "dead": "Gave up", "sent": "Delivered", "lag": "Oldest waiting" },
+   "seconds": "{{n}} s",
+   "attention": "Something needs a person: a prescription waits for a pharmacy, or a delivery gave up. Bind it to a pharmacy, replay it after the pharmacy is fixed, or dismiss it with a note.",
+   "filterLabel": "Show",
+   "filter": { "ATTENTION": "Needs attention", "PARKED": "Waiting for a pharmacy", "FAILED": "Retrying", "DEAD": "Gave up", "PENDING": "In flight", "SENT": "Delivered" },
+   "none": "Nothing to show here.",
+   "noPharmacy": "None chosen",
+   "col": { "when": "Received", "type": "Event", "ids": "Clinic and visit", "pharmacy": "Pharmacy", "status": "Status", "attempts": "Tries", "error": "Last error", "actions": "Actions" },
+   "type": { "PrescriptionIssued": "Prescription sent", "PrescriptionCancelled": "Prescription cancelled", "PrescriptionSuperseded": "Prescription replaced" },
+   "status": { "PARKED": "Waiting for a pharmacy", "PENDING": "In flight", "SENDING": "Sending", "FAILED": "Retrying", "SENT": "Delivered", "DEAD": "Gave up", "SKIPPED": "Not needed" },
+   "reason": { "NO_PHARMACY_BOUND": "No pharmacy chosen yet", "ATTEMPTS_EXHAUSTED_OR_REFUSED": "Refused or out of retries", "PHARMACY_CHANGED": "Patient chose another pharmacy", "DISMISSED_BY_OPS": "Dismissed by ops", "RELEASED": "Moved on", "PHARMACY_CHANGED_BY_PATIENT": "Patient chose another pharmacy" },
+   "act": { "bind": "Send to a pharmacy", "replay": "Replay", "dismiss": "Dismiss" },
+   "done": { "bind": "Prescription sent to the pharmacy.", "replay": "Delivery tried again.", "dismiss": "Dismissed." },
+   "dlg": {
+    "note": "Note for the audit log",
+    "noteHint": "Why you are doing this. Kept in the audit log, never sent to the pharmacy or the patient.",
+    "bind": { "title": "Send this prescription to a pharmacy", "body": "The prescription content will be delivered to the pharmacy you choose, and every later event for it follows. The patient did not choose; this is an operations decision.", "pharmacy": "Pharmacy", "confirm": "I confirm this prescription is sent to {{name}}.", "go": "Send to the pharmacy" },
+    "replay": { "title": "Replay this delivery", "body": "Tries to deliver it again now. Use it after the pharmacy connection was fixed.", "go": "Replay now" },
+    "dismiss": { "title": "Dismiss this delivery", "body": "The prescription content held for it is deleted and it will not be delivered. This cannot be undone.", "go": "Dismiss for good" }
+   },
+   "ret": { "title": "Retention", "hint": "Delivered rows keep ids and codes only. Nothing is deleted before the floor, and rows are never deleted at all unless the deployment switches deletion on.", "floor": "Minimum keep time", "years": "{{n}} years", "hardDelete": "Deleting old rows", "on": "On (after the minimum)", "keep": "Off: keep", "window": "Hand-off content kept for", "days": "{{n}} days", "due": "Contents due to be dropped", "raised": "The configured keep time was below the minimum and was raised to it.", "run": "Drop due contents now", "done": "{{n}} contents dropped." },
+   "err": { "generic": "Something went wrong. Try again.", "PHARMACY_INACTIVE": "That pharmacy registration is paused.", "PHARMACY_NOT_FOUND": "No such pharmacy.", "RX_PHARMACY_WITHDRAWN": "The patient moved this prescription away from that pharmacy; it cannot be sent back.", "RX_RELAY_NOT_REPLAYABLE": "This delivery cannot be replayed now.", "RX_RELAY_ENVELOPE_GONE": "The content is no longer held; the clinic must send it again." }
+  }
+ },
+ "ar": {
+  "nav": { "rxRelay": "ترحيل الوصفات" },
+  "rxRelay": {
+   "title": "ترحيل الوصفات",
+   "hint": "الوصفات التي أصدرتها العيادات في طريقها إلى الصيدلية التي اختارها المريض أو فريق العمليات. تعرض هذه الشاشة المعرّفات ورموز الحالة فقط، ولا تعرض دواءً ولا مريضًا ولا طبيبًا.",
+   "statsLabel": "إجماليات الترحيل",
+   "stat": { "parked": "بانتظار صيدلية", "pending": "قيد الإرسال", "failed": "إعادة المحاولة", "dead": "توقفت المحاولة", "sent": "تم التسليم", "lag": "أقدم انتظار" },
+   "seconds": "{{n}} ث",
+   "attention": "يحتاج الأمر إلى شخص: وصفة تنتظر صيدلية أو عملية تسليم توقفت. اربطها بصيدلية، أو أعد المحاولة بعد إصلاح الصيدلية، أو تجاهلها مع ملاحظة.",
+   "filterLabel": "عرض",
+   "filter": { "ATTENTION": "يحتاج إلى متابعة", "PARKED": "بانتظار صيدلية", "FAILED": "إعادة المحاولة", "DEAD": "توقفت المحاولة", "PENDING": "قيد الإرسال", "SENT": "تم التسليم" },
+   "none": "لا يوجد شيء للعرض هنا.",
+   "noPharmacy": "لم تُختر صيدلية",
+   "col": { "when": "وقت الاستلام", "type": "الحدث", "ids": "العيادة والزيارة", "pharmacy": "الصيدلية", "status": "الحالة", "attempts": "المحاولات", "error": "آخر خطأ", "actions": "الإجراءات" },
+   "type": { "PrescriptionIssued": "إرسال وصفة", "PrescriptionCancelled": "إلغاء وصفة", "PrescriptionSuperseded": "استبدال وصفة" },
+   "status": { "PARKED": "بانتظار صيدلية", "PENDING": "قيد الإرسال", "SENDING": "جارٍ الإرسال", "FAILED": "إعادة المحاولة", "SENT": "تم التسليم", "DEAD": "توقفت المحاولة", "SKIPPED": "غير مطلوب" },
+   "reason": { "NO_PHARMACY_BOUND": "لم تُختر صيدلية بعد", "ATTEMPTS_EXHAUSTED_OR_REFUSED": "رُفضت أو انتهت المحاولات", "PHARMACY_CHANGED": "اختار المريض صيدلية أخرى", "DISMISSED_BY_OPS": "تجاهلها فريق العمليات", "RELEASED": "تم تحويلها", "PHARMACY_CHANGED_BY_PATIENT": "اختار المريض صيدلية أخرى" },
+   "act": { "bind": "إرسال إلى صيدلية", "replay": "إعادة المحاولة", "dismiss": "تجاهل" },
+   "done": { "bind": "تم إرسال الوصفة إلى الصيدلية.", "replay": "أُعيدت محاولة التسليم.", "dismiss": "تم التجاهل." },
+   "dlg": {
+    "note": "ملاحظة لسجل المراجعة",
+    "noteHint": "سبب هذا الإجراء. تُحفظ في سجل المراجعة ولا تُرسل إلى الصيدلية أو المريض.",
+    "bind": { "title": "إرسال هذه الوصفة إلى صيدلية", "body": "سيتم تسليم محتوى الوصفة إلى الصيدلية التي تختارها، وتتبعها كل الأحداث اللاحقة. المريض لم يختر؛ هذا قرار تشغيلي.", "pharmacy": "الصيدلية", "confirm": "أؤكد إرسال هذه الوصفة إلى {{name}}.", "go": "إرسال إلى الصيدلية" },
+    "replay": { "title": "إعادة محاولة هذا التسليم", "body": "يحاول التسليم مرة أخرى الآن. استخدمه بعد إصلاح الاتصال بالصيدلية.", "go": "أعد المحاولة الآن" },
+    "dismiss": { "title": "تجاهل هذا التسليم", "body": "سيُحذف محتوى الوصفة المحفوظ له ولن يتم تسليمه. لا يمكن التراجع.", "go": "تجاهل نهائيًا" }
+   },
+   "ret": { "title": "الاحتفاظ بالسجلات", "hint": "تحتفظ سجلات التسليم بالمعرّفات والرموز فقط. لا يُحذف شيء قبل الحد الأدنى، ولا تُحذف السجلات إطلاقًا ما لم يفعّل النشر الحذف.", "floor": "الحد الأدنى للاحتفاظ", "years": "{{n}} سنوات", "hardDelete": "حذف السجلات القديمة", "on": "مفعّل (بعد الحد الأدنى)", "keep": "متوقف: يتم الاحتفاظ", "window": "مدة حفظ محتوى التسليم", "days": "{{n}} يومًا", "due": "محتويات مستحقة للإسقاط", "raised": "كانت مدة الاحتفاظ المضبوطة أقل من الحد الأدنى فتم رفعها إليه.", "run": "أسقط المحتويات المستحقة الآن", "done": "تم إسقاط {{n}} من المحتويات." },
+   "err": { "generic": "حدث خطأ. حاول مرة أخرى.", "PHARMACY_INACTIVE": "تسجيل هذه الصيدلية متوقف مؤقتًا.", "PHARMACY_NOT_FOUND": "لا توجد صيدلية بهذا الاسم.", "RX_PHARMACY_WITHDRAWN": "نقل المريض هذه الوصفة بعيدًا عن تلك الصيدلية، ولا يمكن إعادتها إليها.", "RX_RELAY_NOT_REPLAYABLE": "لا يمكن إعادة محاولة هذا التسليم الآن.", "RX_RELAY_ENVELOPE_GONE": "لم يعد المحتوى محفوظًا؛ على العيادة إرساله مرة أخرى." }
+  }
+ }
+}

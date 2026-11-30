@@ -26,6 +26,8 @@ export class PharmacyClient {
   /** `key` = Kiorex order id: the Idempotency-Key header AND the contract's `orderId`, so a retry (timeout, outbox replay) can never double-create. */
   async createOrder(key: string, body: PharmacyOrderIntent, registrationId?: string | null) { return partnerRequest<{ orderId: string; status: PharmacyPartnerStatus; slaDueAt?: string; replayed?: boolean }>(await this.conn(registrationId), { method: 'POST', path: '/orders', body, idempotencyKey: key }); }
   async validatePrescription(body: { orderId: string; prescriptionRef: string; verificationToken: string; patientRef: string }, registrationId?: string | null) { return partnerRequest<{ status: 'VALID' | 'INVALID' | 'PENDING'; reason?: string }>(await this.conn(registrationId), { method: 'POST', path: '/prescriptions/validate', body }); }
+  /** eRx P2-5 (read only): has anything of these handed-off prescriptions been dispensed at that pharmacy? Flags and ids only. Throws when the pharmacy cannot answer: the caller fails closed. */
+  async erxHandoffState(prescriptionIds: string[], registrationId?: string | null) { return partnerRequest<{ items: { prescriptionId: string; found: boolean; status?: string; dispensed: boolean; inProgress: boolean }[] }>(await this.conn(registrationId), { method: 'POST', path: '/erx/handoff-state', body: { prescriptionIds: prescriptionIds.slice(0, 20) } }); }
   async cancelOrder(orderId: string, reason: string, registrationId?: string | null) { return partnerRequest<{ status: string }>(await this.conn(registrationId), { method: 'POST', path: `/orders/${encodeURIComponent(orderId)}/cancel`, body: { reason } }); }
 }
 

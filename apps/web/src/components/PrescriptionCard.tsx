@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Pill } from "lucide-react";
 import { useVaultItem, type VaultItem } from "@/api/services";
 import { QrImage } from "@/components/QrImage";
+import { RxPharmacyChoice } from "@/components/RxPharmacyChoice";
 import { formatDate } from "@/lib/format";
 
 type RxItem = { name?: string; drug?: string; dose?: string; dosage?: string; frequency?: string; duration?: string; strength?: string; instructions?: string };
@@ -29,6 +30,7 @@ export function PrescriptionCard({ item, standalone = false }: { item: VaultItem
             ))}
           </ul>
         ) : d.data ? <p className="text-sm text-muted-foreground" data-testid="rx-no-items">{t("records.rxNoItems")}</p> : null}
+        {d.data && <RxPharmacyChoice recordId={item.id} />}
         {d.error && <p role="alert" className="text-sm text-destructive">{t("states.errorBody")}</p>}
       </div>
     </article>

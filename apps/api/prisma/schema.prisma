@@ -64,6 +64,12 @@ model RxPharmacyBinding {
   source         String // CHOSEN | OPS
   createdBy      String?
   createdAt      DateTime @default(now())
+  /// P2-5 patient choice: the pharmacy branch the patient picked (sent to the Pharmacy as its branch header) and who chose.
+  pharmacyId     String?
+  sub            String?
+  /// ACTIVE | WITHDRAWN. WITHDRAWN = the patient chose another pharmacy: that pharmacy was told the hand-off is cancelled and gets nothing more for this prescription.
+  status         String   @default("ACTIVE")
+  withdrawnAt    DateTime?
 
   @@unique([clinicId, encounterId, registrationId])
   @@index([clinicId, encounterId])
