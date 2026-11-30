@@ -10,6 +10,8 @@ import { providerEnvFor, providerOrder, providerProblemsFor } from './provider-s
 import { BackoffGate, RateBudget, type Clock } from './throttle';
 import { MessagingAdapter, MsgChannel, OutboundMessage, SendContext, SendResult } from './messaging.types';
 import { isApnsToken } from '../common/providers/vendors/apns';
+import { testBlocked } from './test-mode.adapter';
+import { SmtpEmailAdapter } from './smtp.adapter';
 import { MetaWhatsappAdapter, type MetaAdapterDeps } from './whatsapp/meta.adapter';
 
 /**
@@ -29,8 +31,8 @@ export class MockAdapter implements MessagingAdapter {
 export function classifyTransportError(error: string | undefined): { retryable: boolean; providerLevel: boolean } {
   const e = error ?? '';
   return {
-    providerLevel: /^PROVIDER_(TIMEOUT|NETWORK|RATE_LIMITED|UNAUTHORIZED|PROVIDER_UNAVAILABLE|BAD_RESPONSE)|^THROTTLED|^RATE_BUDGET|NOT_CONFIGURED|^PROVIDER_ERROR/.test(e),
-    retryable: /^PROVIDER_(TIMEOUT|NETWORK|RATE_LIMITED|PROVIDER_UNAVAILABLE)|^THROTTLED|^RATE_BUDGET/.test(e),
+    providerLevel: /^PROVIDER_SMTP_|^PROVIDER_(TIMEOUT|NETWORK|RATE_LIMITED|UNAUTHORIZED|PROVIDER_UNAVAILABLE|BAD_RESPONSE)|^THROTTLED|^RATE_BUDGET|NOT_CONFIGURED|^PROVIDER_ERROR/.test(e),
+    retryable: /^PROVIDER_SMTP_4|^PROVIDER_(TIMEOUT|NETWORK|RATE_LIMITED|PROVIDER_UNAVAILABLE)|^THROTTLED|^RATE_BUDGET/.test(e),
   };
 }
 
@@ -192,12 +194,14 @@ export class ApprovalGatedAdapter implements MessagingAdapter {
   async send(m: OutboundMessage, ctx?: SendContext): Promise<SendResult> {
     const key = integrationKeyFor(this.channel, m.to);
     if (!realModeDecision(key).allowed) return { ok: false, providerRef: '', error: gateErrorCode(key), retryable: false };
+    if (testBlocked(this.channel, m.to)) return { ok: false, providerRef: '', error: 'TEST_MODE_RECIPIENT_BLOCKED', retryable: false, recipientRejected: true }; // sandbox: only allow-listed internal recipients
     return this.inner.send(m, ctx);
   }
 }
 
 export interface AdapterDeps {
   meta?: MetaAdapterDeps;
+  smtp?: import('./smtp.adapter').SmtpAdapterDeps;
   http?: HttpDeps;
   push?: Partial<PushConfig>;
   config?: import('./messaging-config').MessagingChannelsConfig;
@@ -217,6 +221,7 @@ function createRealAdapter(channel: MsgChannel, deps: AdapterDeps): MessagingAda
   const order = providerOrder(k, cfg);
   const build = (provider: string): MessagingAdapter | null => {
     if (providerProblemsFor(k, provider, cfg).length) return null;
+    if (k === 'EMAIL' && provider === 'smtp') return new SmtpEmailAdapter(deps.smtp);
     if (k === 'WHATSAPP' && provider === 'meta' && deps.meta) return new MetaWhatsappAdapter({ ...deps.meta, env: providerEnvFor(k, provider, cfg), http: deps.meta.http ?? deps.http });
     return new HttpMessagingAdapter(channel, deps.http ?? { fetchImpl: outboundFetch }, provider);
   };

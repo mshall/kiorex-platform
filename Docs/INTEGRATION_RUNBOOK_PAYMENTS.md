@@ -138,3 +138,27 @@ Principle: Kiorex collects the commission it is owed through the provider each o
 - *Partner statement route (LG-COM-19, 26 Nov 2026).* The Clinic, Pharmacy and Lab read their own settlement statement from `GET /api/v1/partner/commissions/settlement-statement?from&to` and `/export` (CSV), signed with the partner request HMAC (`X-Kiorly-Client-Key`, `-Timestamp` within 5 minutes, one-time `-Nonce`, `-Signature` over method, path without query and body hash). Pharmacy and Lab: client key and webhook secret of their registration (`/admin/partners`), organisation = the registration id. Clinic: the shared Clinic client key and webhook secret (`KIORLY_CLIENT_KEY`, `KIORLY_WEBHOOK_SECRET`), organisation = tenant id in `X-Kiorly-Org-Ref`. A partner can read only its own organisation: another `X-Kiorly-Org-Ref` or `orgRef` is 403 `PARTNER_ORG_MISMATCH` (audited as `commission.partner_statement_denied`); unsigned, unknown key, wrong secret, stale or replayed request is 401. Same figures and CSV as the ops route (`CommissionSettlementService`); nothing about counsel, reviewers, documents, conditions, notes or who proposed or approved a rate. Rate limit per organisation (`COMMISSION_STATEMENT_RATE_PER_MIN`, default 30) and per IP before authentication (`COMMISSION_STATEMENT_RATE_IP_PER_MIN`, default 120), 429 `PARTNER_RATE_LIMITED` with `Retry-After`. Reads and exports are audited (`commission.partner_statement_read` / `_export`, actor `partner:<client key>`). Check: Clinic API `KIOREX_STATEMENT_MODE=real` (Pharmacy, Lab `KIOREX_MODE=real`) with `KIOREX_API_BASE_URL` at the platform, then compare its statement with Ops > Commission policy > settlement statement of the same organisation; they must match.
 
 **Go-live checklist.** `LG-COM-1..15` answered; market and organisation settings approved; provider choice per organisation; saved-method enrolment through the provider's hosted flow; real mode approved per provider; sandbox run with a real provider token; first live run watched by finance; reconciliation empty.
+
+## Stripe (test mode) and Kiorex Pay: added providers (CHANNEL-CFG, 30 Nov 2026)
+
+Configuration of every provider (document, secret references, sandbox and live) is in [CHANNEL_CONFIGURATION.md](CHANNEL_CONFIGURATION.md).
+
+### Stripe {#stripe}
+A TEST-MODE provider for rehearsals (and for a non-EGP market only if the founder decides so). `PAYMENT_ENABLED_PSPS=stripe`, `PAYMENT_ENVIRONMENT=sandbox`, `STRIPE_SECRET_KEY` (`sk_test_` or `rk_test_`), `STRIPE_WEBHOOK_SECRET` (`whsec_`). A live key is refused at boot and by the key-mode guard unless `STRIPE_ALLOW_LIVE=true` is set on purpose. Register the callback `/api/v1/pay/webhooks/stripe` in the Stripe Dashboard in test mode (events `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `checkout.session.expired`, `payment_intent.amount_capturable_updated`, `payment_intent.payment_failed`, `payment_intent.canceled`, `charge.refunded`, `refund.failed`, `charge.dispute.created`, `charge.dispute.closed`). First sandbox payment: use Stripe's test card `4242 4242 4242 4242`; confirm the payment becomes CAPTURED, refund it, and check reconciliation (the event-to-payment mapping relies on the signed `client_reference_id`).
+
+```mermaid
+sequenceDiagram
+  participant K as Kiorex Pay
+  participant S as Stripe (test)
+  participant P as Patient browser
+  K->>S: POST /v1/checkout/sessions (Idempotency-Key checkout:id)
+  S-->>K: session id + hosted URL
+  K-->>P: redirect to the hosted page (card never touches Kiorex)
+  P->>S: pays
+  S->>K: webhook checkout.session.completed (Stripe-Signature t,v1)
+  K->>K: verify HMAC + 300 s window, dedupe event id, amount and currency check
+  K->>S: refund later: POST /v1/refunds (Idempotency-Key refund:id)
+```
+
+### Kiorex Pay gateway {#kiorex-pay}
+The reference implementation of the neutral gateway contract (`payment.mapping.ts`): `KIOREXPAY_API_URL`, `KIOREXPAY_API_KEY`, `KIOREXPAY_WEBHOOK_SECRET` (16+ characters), webhook `/api/v1/pay/webhooks/kiorex_pay` signed with `X-Webhook-Timestamp` + `X-Webhook-Signature`. Funds-flow and licensing questions stay with counsel.

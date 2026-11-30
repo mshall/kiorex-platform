@@ -159,3 +159,39 @@ Cross-channel failover is available to callers through `MessagingHub.sendWithFai
 - APNs opens one HTTP/2 connection per push (correct, not optimised).
 - Unsubscribe adds a suppression; it does not yet withdraw the patient's marketing consent record.
 - Authentication (OTP) WhatsApp templates and the Clinic product's own Meta number belong to their products (Clinic notes in `clinics-management`).
+
+## Channel configuration layer: SMTP, sandbox rehearsal, dead letters, WhatsApp assistant (CHANNEL-CFG, 30 Nov 2026) {#channel-config}
+
+The per-environment document, secret references (AWS Secrets Manager or Huawei CSMS), test mode and the go-live checklist per provider are described once in [CHANNEL_CONFIGURATION.md](CHANNEL_CONFIGURATION.md); this runbook's channel sections stay the vendor-side steps.
+
+### SMTP {#smtp}
+Use when a mail relay (not SES) is the sender. `EMAIL_PROVIDER=smtp`, `SMTP_HOST`, `SMTP_PORT` (587 starttls default, 465 tls), `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD` (secret), `EMAIL_SENDER_ID` (the From address). Credentials are refused in clear to a non-loopback host. SMTP reports acceptance only (SENT): no DELIVERED, no bounce webhook; bounces arrive as mail to the From address and ops add the address to the suppression list. Publish SPF, DKIM and DMARC for the relay first (ops domain check).
+
+```mermaid
+sequenceDiagram
+  participant H as MessagingHub
+  participant S as SmtpEmailAdapter
+  participant R as SMTP relay
+  H->>S: send(to, subject, body)
+  S->>R: EHLO, STARTTLS, EHLO, AUTH PLAIN or LOGIN
+  S->>R: MAIL FROM, RCPT TO, DATA (UTF-8 base64, dot-stuffed)
+  alt 250
+    R-->>S: queued as ID
+    S-->>H: SENT (Message-ID)
+  else 4xx
+    R-->>S: temporary
+    S-->>H: failed, retryable (dead-letter ledger schedules a retry)
+  else 5xx / 550
+    R-->>S: permanent / no such user
+    S-->>H: failed, recipient rejected (no failover with this address)
+  end
+```
+
+### Sandbox rehearsal (test mode)
+`mode: sandbox` in the environment document runs the real vendor with TEST credentials and sends only to `<KIND>_TEST_ALLOWLIST` (WhatsApp: the Meta test number and the numbers you add as testers; SMS: Twilio test credentials or the aggregator's test sender; e-mail: SES sandbox verified addresses). Everyone else gets `TEST_MODE_RECIPIENT_BLOCKED` without a vendor call.
+
+### Dead letters
+A failed queued message is retried with backoff (5 attempts: 1, 2, 4, 8 minutes); a permanent failure or an exhausted budget stays visible on `/channels-config` (no recipient, no body) and a super admin requeues (back through consent, quiet hours and template approval) or discards it.
+
+### WhatsApp assistant (bot) {#whatsapp-bot}
+It rides on the WhatsApp messages number, token and webhook (inbound `messages`); there is no second webhook. Launch state is the deterministic booking state machine (flag `kiorex.whatsapp_booking`); the LLM path needs `kiorex.whatsapp_ai_assistant` and `growth.assistant_real_model` (launch-locked, gate evidence, NH-LLM) plus `ASSISTANT_BASE_URL`, `ASSISTANT_MODEL`, `ASSISTANT_API_KEY`. In sandbox the bot answers only allow-listed numbers (its replies go through the same test mode).

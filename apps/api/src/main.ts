@@ -7,6 +7,7 @@ import { cfg } from './common/config';
 import { assertHostConfig } from './common/hosts';
 import { installProcessSafetyNet } from './common/outbound-http';
 import { installJobScheduler } from './common/job-scheduler';
+import { bootChannelConfig } from './channel-config/channel-config-public';
 import { logProviderStartup } from './common/providers/startup';
 import { verifyLeadSigningStartup } from './partner-leads/partner-leads-public';
 import { applyHttpHardening, assertProductionSecrets, assertRxSecret, corsOptions, swaggerEnabled } from './common/security';
@@ -14,6 +15,7 @@ import { applyHttpHardening, assertProductionSecrets, assertRxSecret, corsOption
 async function bootstrap() {
   installProcessSafetyNet();
   installJobScheduler(); // before the app is created: wraps the services' setInterval timers (run on start, tick log, late-tick warning); JOBS_ENABLED=false installs nothing
+  await bootChannelConfig(); // per-environment channel document: validate (fail closed), resolve secret references, set the provider variables; no document = unchanged
   logProviderStartup(); // fail-fast: <KIND>_MODE=real without URL/credentials aborts startup (names only, never values)
   assertHostConfig(); // fail-fast outside local: every host variable must be set (names only in the log), unless ALLOW_HOST_DEFAULTS=true
   assertRxSecret(); // eRx P0-4: no dev default and no override for the Rx token secret outside local development

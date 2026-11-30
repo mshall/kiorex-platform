@@ -5,6 +5,7 @@ import { providerRequest, type FetchLike } from '../common/providers/http';
 import { paymentMapping } from '../common/providers/payment.mapping';
 import { fawryChargeBody, fawryCheckoutUrl, fawryRefundBody, fawryStatusUrl, parseFawryCallback, parseFawryCharge, parseFawryStatus, verifyFawryCallback } from '../common/providers/vendors/fawry';
 import { paymobAuth, paymobCaptureBody, paymobInquiryBody, paymobIntentionBody, paymobRefundBody, paymobTransactionIdFromInquiry, paymobVoidBody, parsePaymobCallback, parsePaymobInquiry, parsePaymobIntention, verifyPaymobHmac } from '../common/providers/vendors/paymob';
+import { parseStripeEvent, parseStripeSession, parseStripeStatus, stripeAuth, stripeCaptureForm, stripeCheckoutForm, stripeRefundForm, verifyStripeSignature } from '../common/providers/vendors/stripe';
 import { enabledPsps as _e, PSP_VENDOR_MODE as _v, vendorPspProblems as _p } from '../common/providers/problems';
 import { readyWalletMethods, walletConfigFromEnv } from '@kiorex/pay-contract';
 import { PSP_CAPS, PSP_DEFAULTS, type PspName, type PspSettings } from './psp-config';
@@ -17,7 +18,7 @@ export const PSP_VENDOR_MODE = _v;
 export const vendorPspProblems = _p;
 
 /** Sandbox vs live hosts. Paymob serves both modes from one host (the KEYS differ); Fawry has a staging host; the neutral gateways have no default (their URL is configuration). */
-const DEFAULTS: Record<PspName, { sandbox: string; live: string }> = { paymob: { sandbox: 'https://accept.paymob.com', live: 'https://accept.paymob.com' }, fawry: { sandbox: 'https://atfawry.fawrystaging.com', live: 'https://www.atfawry.com' }, instapay: { sandbox: '', live: '' }, card: { sandbox: '', live: '' }, bank_ipn: { sandbox: '', live: '' } };
+const DEFAULTS: Record<PspName, { sandbox: string; live: string }> = { paymob: { sandbox: 'https://accept.paymob.com', live: 'https://accept.paymob.com' }, fawry: { sandbox: 'https://atfawry.fawrystaging.com', live: 'https://www.atfawry.com' }, instapay: { sandbox: '', live: '' }, card: { sandbox: '', live: '' }, bank_ipn: { sandbox: '', live: '' }, stripe: { sandbox: 'https://api.stripe.com', live: 'https://api.stripe.com' }, kiorex_pay: { sandbox: '', live: '' } };
 const num = (v: string | undefined, d: number) => { const n = Number(v); return Number.isFinite(n) && n >= 0 && v ? Math.floor(n) : d; };
 const pepperOf = (env: Env) => env.PAYMENT_FINGERPRINT_PEPPER ?? '';
 
@@ -125,4 +126,59 @@ export const cardGatewayEnv = (env: Env = process.env): ProviderEnv => ({ ...pro
 
 export class CardGatewayPspAdapter extends HttpPspAdapter {
   constructor(env: Env = process.env, fetchImpl: FetchLike = outboundFetch, s: PspSettings = PSP_DEFAULTS) { super('card', paymentMapping, fetchImpl, () => cardGatewayEnv(env), s, pepperOf(env)); }
+}
+
+/** Kiorex Pay as a provider: the reference implementation of the neutral gateway contract (payment.mapping.ts), reached with its own URL / key / webhook secret. The Clinic consumes the same contract through @kiorex/pay-contract. */
+export const kiorexPayEnv = (env: Env = process.env): ProviderEnv => ({ ...providerEnv('PAYMENT', {}), mode: 'real', provider: 'gateway', apiUrl: (env.KIOREXPAY_API_URL ?? '').trim().replace(/\/+$/, ''), apiKey: env.KIOREXPAY_API_KEY ?? '', webhookSecret: env.KIOREXPAY_WEBHOOK_SECRET ?? '' });
+export class KiorexPayPspAdapter extends HttpPspAdapter {
+  constructor(env: Env = process.env, fetchImpl: FetchLike = outboundFetch, s: PspSettings = PSP_DEFAULTS) { super('kiorex_pay', paymentMapping, fetchImpl, () => kiorexPayEnv(env), s, pepperOf(env)); }
+}
+
+/** Stripe in TEST MODE (see vendors/stripe.ts). Live keys are refused by keyModeProblem / vendorPspProblems unless STRIPE_ALLOW_LIVE=true. */
+export class StripePspAdapter implements PspAdapter {
+  readonly name = 'stripe' as const;
+  readonly capabilities: PspCapabilities = { capture: true, void: true, status: true, partialRefund: true, hostedCheckout: true, cardFacts: false };
+  constructor(private readonly env: Env = process.env, private readonly fetchImpl: FetchLike = outboundFetch, private readonly s: PspSettings = PSP_DEFAULTS) {}
+  private t(retries?: number) { return transport('stripe', this.env.STRIPE_SECRET_KEY ?? '', this.env, this.s, retries); }
+  private auth() { return stripeAuth(this.env.STRIPE_SECRET_KEY ?? ''); }
+  async createCheckout(i: PspCheckoutInput) {
+    const r = await providerRequest(this.t(), { path: '/v1/checkout/sessions', form: stripeCheckoutForm({ paymentId: i.paymentId, amountMinor: i.amountMinor, currency: i.currency, capture: (i.captureMode ?? 'AUTO') === 'AUTO', successUrl: returnUrl(i.paymentId), cancelUrl: returnUrl(i.paymentId) }), idempotencyKey: `checkout:${i.paymentId}` }, { fetchImpl: this.fetchImpl }, this.auth());
+    return parseStripeSession(r.json);
+  }
+  /** `Stripe-Signature: t=..,v1=..` over the RAW body, replay window from the PSP settings. */
+  verifyWebhook(raw: string, headers: Record<string, unknown>): PspWebhookEvent | null {
+    const h = headers['stripe-signature'] ?? headers['Stripe-Signature']; const header = Array.isArray(h) ? String(h[0] ?? '') : String(h ?? '');
+    if (!verifyStripeSignature({ secret: this.env.STRIPE_WEBHOOK_SECRET ?? '', rawBody: raw, header, toleranceSeconds: this.s.webhookToleranceSec })) return null;
+    return parseStripeEvent(raw);
+  }
+  verifiedButIgnored(raw: string, headers: Record<string, unknown>): boolean {
+    const h = headers['stripe-signature'] ?? headers['Stripe-Signature']; const header = Array.isArray(h) ? String(h[0] ?? '') : String(h ?? '');
+    return verifyStripeSignature({ secret: this.env.STRIPE_WEBHOOK_SECRET ?? '', rawBody: raw, header, toleranceSeconds: this.s.webhookToleranceSec }) && parseStripeEvent(raw) === null;
+  }
+  private async session(pspRef: string, retries?: number) {
+    return (await providerRequest(this.t(retries), { method: 'GET', path: `/v1/checkout/sessions/${encodeURIComponent(pspRef)}?expand[]=payment_intent&expand[]=payment_intent.latest_charge` }, { fetchImpl: this.fetchImpl }, this.auth())).json;
+  }
+  private piOf(j: any): string { const pi = typeof j?.payment_intent === 'object' ? j.payment_intent?.id : j?.payment_intent; if (typeof pi !== 'string' || !pi) throw new Error('Stripe session has no payment_intent (not paid yet)'); return pi; }
+  async refund(i: { pspRef: string; refundId: string; amountMinor: number; priorRefundedMinor?: number }) {
+    const j = await this.session(i.pspRef, 0); const pi = this.piOf(j);
+    const refunded = Number(j?.payment_intent?.latest_charge?.amount_refunded ?? 0);
+    if (i.priorRefundedMinor !== undefined && refunded >= i.priorRefundedMinor + i.amountMinor) return { pspRefundRef: `stripe_refund_${i.refundId}` }; // already applied at Stripe
+    const r = await providerRequest(this.t(0), { path: '/v1/refunds', form: stripeRefundForm({ paymentIntent: pi, refundId: i.refundId, amountMinor: i.amountMinor }), idempotencyKey: `refund:${i.refundId}` }, { fetchImpl: this.fetchImpl }, this.auth());
+    if (typeof r.json?.id !== 'string') throw new Error('no refund id in Stripe response');
+    return { pspRefundRef: r.json.id };
+  }
+  async capture(i: { pspRef: string; paymentId: string; amountMinor: number }) {
+    const pi = this.piOf(await this.session(i.pspRef, 0));
+    const r = await providerRequest(this.t(0), { path: `/v1/payment_intents/${encodeURIComponent(pi)}/capture`, form: stripeCaptureForm(i.amountMinor), idempotencyKey: `capture:${i.paymentId}` }, { fetchImpl: this.fetchImpl }, this.auth());
+    return { pspCaptureRef: String(r.json?.latest_charge ?? r.json?.id ?? `stripe_capture_${i.paymentId}`) };
+  }
+  async void(i: { pspRef: string; paymentId: string }) {
+    const pi = this.piOf(await this.session(i.pspRef, 0));
+    const r = await providerRequest(this.t(0), { path: `/v1/payment_intents/${encodeURIComponent(pi)}/cancel`, form: {}, idempotencyKey: `void:${i.paymentId}` }, { fetchImpl: this.fetchImpl }, this.auth());
+    return { pspVoidRef: String(r.json?.id ?? `stripe_void_${i.paymentId}`) };
+  }
+  async status(i: { pspRef: string }): Promise<PspStatus> {
+    try { return parseStripeStatus(await this.session(i.pspRef)); }
+    catch (e) { if ((e as { status?: number }).status === 404) return { state: 'PENDING' }; throw e; }
+  }
 }

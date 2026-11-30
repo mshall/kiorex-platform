@@ -1,0 +1,76 @@
+{
+  "_note": "Sandbox rehearsal: real vendors, TEST credentials, messaging only to the allow-listed internal recipients. Every secret is a REFERENCE; humans create the secret values in the secret store (AWS Secrets Manager or Huawei CSMS). Replace the example.org values.",
+  "version": 1,
+  "environment": "staging",
+  "channels": {
+    "payments": {
+      "mode": "sandbox",
+      "order": [
+        "paymob",
+        "stripe"
+      ],
+      "providers": {
+        "paymob": {
+          "secretKey": "aws-sm:/kiorex/staging/paymob-secret-key",
+          "publicKey": "aws-sm:/kiorex/staging/paymob-public-key",
+          "hmacSecret": "aws-sm:/kiorex/staging/paymob-hmac-secret",
+          "integrationIds": "1111111",
+          "publicBaseUrl": "https://api.example.org"
+        },
+        "stripe": {
+          "secretKey": "aws-sm:/kiorex/staging/stripe-secret-key",
+          "webhookSecret": "aws-sm:/kiorex/staging/stripe-webhook-secret",
+          "publicBaseUrl": "https://api.example.org"
+        }
+      }
+    },
+    "whatsapp_messages": {
+      "mode": "sandbox",
+      "order": [
+        "meta"
+      ],
+      "providers": {
+        "meta": {
+          "accessToken": "aws-sm:/kiorex/staging/whatsapp-access-token",
+          "phoneNumberId": "100000000000001",
+          "appSecret": "aws-sm:/kiorex/staging/whatsapp-app-secret",
+          "verifyToken": "aws-sm:/kiorex/staging/whatsapp-verify-token",
+          "wabaId": "100000000000002",
+          "testAllowlist": "+201000000001,+201000000002"
+        }
+      }
+    },
+    "whatsapp_bot": {
+      "mode": "sandbox"
+    },
+    "email": {
+      "mode": "sandbox",
+      "order": [
+        "ses"
+      ],
+      "providers": {
+        "ses": {
+          "apiUrl": "https://email.eu-central-1.amazonaws.com",
+          "accessKey": "aws-sm:/kiorex/staging/ses-smtp-credentials",
+          "senderId": "care@example.org",
+          "webhookSecret": "aws-sm:/kiorex/staging/ses-webhook-secret",
+          "testAllowlist": "founder@example.org"
+        }
+      }
+    },
+    "sms": {
+      "mode": "sandbox",
+      "order": [
+        "twilio"
+      ],
+      "providers": {
+        "twilio": {
+          "apiKey": "aws-sm:/kiorex/staging/sms-api-key",
+          "senderId": "+15005550006",
+          "publicWebhookUrl": "https://api.example.org/api/v1/messaging/webhooks/sms",
+          "testAllowlist": "+201000000001"
+        }
+      }
+    }
+  }
+}

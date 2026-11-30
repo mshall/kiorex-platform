@@ -1,0 +1,22 @@
+{
+  "_note": "kx-test on AWS: everything simulated until a sandbox rehearsal is wanted (use staging.sandbox.example.json as the pattern).",
+  "version": 1,
+  "environment": "test",
+  "channels": {
+    "payments": {
+      "mode": "simulated"
+    },
+    "whatsapp_messages": {
+      "mode": "simulated"
+    },
+    "whatsapp_bot": {
+      "mode": "simulated"
+    },
+    "email": {
+      "mode": "simulated"
+    },
+    "sms": {
+      "mode": "simulated"
+    }
+  }
+}

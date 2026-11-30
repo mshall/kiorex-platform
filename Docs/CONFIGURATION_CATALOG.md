@@ -273,3 +273,22 @@ Roles that see the statement: Clinic finance, owner, group admin (and administra
 | Public cache | code | platform memory 60 s (stale copy up to 24 h when the Clinic is down), `max-age=60` for browsers | not a setting |
 | Kiorly roles (`kiorly_ops`, `kiorly_admin`) | code `apps/api/src/auth/kiorly-roles.ts` `KIORLY_ALLOW` (a code rule, not a setting) | the only routes the two Kiorly-only roles may call; everything else `403 FORBIDDEN_ROLE`; a token mixing Kiorly and other roles `403 FORBIDDEN_MIXED_ROLES` (ADR-062) | deny by default |
 | Console role access | ops console `apps/ops/src/lib/roleAccess.ts` (code) | menu, route gate and dashboard per role (`/home`) | see `Docs/KIORLY_ADMIN.md` |
+
+## Channel configuration layer (CHANNEL-CFG, 30 Nov 2026)
+
+Per-environment configuration of payments, WhatsApp messages, the WhatsApp assistant, e-mail and SMS: one JSON document per environment (`env/channels/<env>.json`, loaded from `CHANNEL_CONFIG_FILE` or `CHANNEL_CONFIG_JSON`), validated at boot and fail closed, secrets only as references. Full design, diagrams, provider matrix and the founder-values tables: [CHANNEL_CONFIGURATION.md](CHANNEL_CONFIGURATION.md).
+
+| Setting | Where | Values | Notes |
+|---|---|---|---|
+| `channels.<channel>.mode` | the environment document (file in the image / mounted) | `simulated`, `sandbox`, `live` | dev, test, staging: simulated or sandbox; prod: simulated (warning) or live; Stripe has no live. Env policy refuses the rest at boot |
+| `channels.<channel>.order` | document | provider ids (payments: ordered list; others: exactly one primary) | failover providers of messaging stay in `MESSAGING_CHANNELS` (maker-checker) |
+| `channels.<channel>.providers.<id>.<field>` | document | plain settings and secret references | catalogue in `src/channel-config/provider-catalog.ts`; unknown fields, inline secrets and malformed references are refused |
+| `CHANNEL_CONFIG_FILE`, `CHANNEL_CONFIG_JSON`, `CHANNEL_ENV` | deployment | path / JSON / `dev|test|staging|prod` | `CHANNEL_ENV` defaults from `NODE_ENV`; the document must match it |
+| `AWS_REGION`, `HUAWEI_CSMS_PROJECT_ID`, `HUAWEI_REGION`, `HUAWEI_IAM_TOKEN(_FILE)` | deployment | secret-store selection | `aws-sm:` and `huawei-csms:` references need their backend |
+| `<KIND>_TEST_MODE`, `<KIND>_TEST_ALLOWLIST` | derived from `sandbox` (or set by hand) | `true`, comma list | messaging real adapters send only to the allow-list; re-read every send |
+| `DELIVERY_MAX_ATTEMPTS`, `DELIVERY_RETRY_BASE_MS`, `DELIVERY_RETRY_MAX_MS` | deployment | 5, 60000, 21600000 | retry budget before a message becomes a dead letter |
+| `EMAIL_PROVIDER=smtp` + `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_CLIENT_NAME` | deployment (secrets by reference) | starttls (587), tls (465), none (loopback only) | new provider; no delivery webhooks |
+| `PAYMENT_ENABLED_PSPS` now accepts `stripe`, `kiorex_pay` | deployment | | `STRIPE_SECRET_KEY` (sk_test_ only), `STRIPE_WEBHOOK_SECRET`, `STRIPE_ALLOW_LIVE`; `KIOREXPAY_API_URL`, `KIOREXPAY_API_KEY`, `KIOREXPAY_WEBHOOK_SECRET` |
+| `WHATSAPP_WABA_ID` | deployment | numeric | fallback for `channels.WHATSAPP.wabaId`; the maker-checker value wins |
+
+Ops screen: `/channels-config` (status, secret presence, checklist, safe test, dead letters).

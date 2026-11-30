@@ -258,6 +258,9 @@ export function effectiveMessagingConfig(payload: MessagingChannelsConfig | null
   const base = deepMerge(MESSAGING_CHANNELS_DEFAULT(), payload ? { ...payload, markets: undefined } : {});
   const m = payload?.markets?.[market];
   const { markets: _drop, ...merged } = (m ? deepMerge(base, m) : base) as MessagingChannelsConfig;
+  // the per-environment channel document (channel-config) carries the WhatsApp Business Account id as WHATSAPP_WABA_ID; a maker-checker value always wins
+  const envWaba = (process.env.WHATSAPP_WABA_ID ?? '').trim();
+  if (/^\d{5,30}$/.test(envWaba) && !merged.channels?.WHATSAPP?.wabaId) return { ...merged, channels: { ...(merged.channels ?? {}), WHATSAPP: { ...(merged.channels?.WHATSAPP ?? {}), wabaId: envWaba } } };
   return merged;
 }
 

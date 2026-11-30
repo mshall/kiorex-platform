@@ -8,6 +8,7 @@ import { FlagsService } from '../control-plane/control-plane-public';
 import { PatientService, PreferenceCentreService, SuppressionService, tzOffsetMinutes } from '../patient/patient-public';
 import { PrismaService } from '../prisma/prisma.service';
 import { newId } from '../common/ids';
+import { isRetryableError, reportDeliveryFailure, reportDeliverySuccess } from '../channel-config/channel-config-public';
 import { NotifyKind, render, TEMPLATES } from './templates';
 import { createPlatformNotifier, outcomeOf, PlatformPreferenceStore } from './notification.layer';
 
@@ -152,15 +153,16 @@ export class EngagementService implements OnModuleInit, OnModuleDestroy {
       });
       const o = outcomeOf(state, channel, purpose);
       switch (o.kind) {
-        case 'SENT': return finish('SENT');
+        case 'SENT': { if (m.reason?.startsWith('RETRY_')) await reportDeliverySuccess(m.id); return finish('SENT'); }
         case 'DEFERRED':
           await this.prisma.message.update({ where: { id }, data: { scheduledFor: o.until, reason: 'QUIET_HOURS_DEFERRED' } });
           return 'DEFERRED';
         case 'SKIPPED_CONSENT': return finish('SKIPPED_CONSENT', o.purpose);
         case 'SKIPPED_OPTOUT': return finish('SKIPPED_OPTOUT', m.channel);
-        case 'FAILED': return finish('FAILED', o.reason);
+        case 'FAILED': { await reportDeliveryFailure({ messageId: m.id, channel: m.channel, error: o.reason, retryable: isRetryableError(o.reason) }); return finish('FAILED', o.reason); }
       }
     } catch (e) {
+      await reportDeliveryFailure({ messageId: m.id, channel: m.channel, error: String(e).slice(0, 200), retryable: false });
       return finish('FAILED', String(e).slice(0, 200));
     }
   }

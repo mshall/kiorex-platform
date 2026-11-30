@@ -1,0 +1,22 @@
+{
+  "_note": "Production before go-live: simulated. When the founder has supplied the credentials and the checklist is green, use prod.live.example.json.",
+  "version": 1,
+  "environment": "prod",
+  "channels": {
+    "payments": {
+      "mode": "simulated"
+    },
+    "whatsapp_messages": {
+      "mode": "simulated"
+    },
+    "whatsapp_bot": {
+      "mode": "simulated"
+    },
+    "email": {
+      "mode": "simulated"
+    },
+    "sms": {
+      "mode": "simulated"
+    }
+  }
+}

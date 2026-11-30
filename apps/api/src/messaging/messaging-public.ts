@@ -12,3 +12,4 @@ export type { MessagingConfigSource } from './messaging.hub';
 export { signUnsubscribeToken, unsubscribeUrlFor } from './unsubscribe';
 export { MessagingOpsService } from './messaging-ops.service';
 export type { NotifySource } from './whatsapp/wa-templates';
+export { testAllowlist, testModeOn, testBlocked } from './test-mode.adapter';

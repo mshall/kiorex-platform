@@ -591,6 +591,26 @@
 | GET | `/api/v1/care-plans` |  |
 | GET | `/api/v1/care-plans/{id}` |  |
 
+## imaging
+
+| Method | Path | Summary |
+|---|---|---|
+| GET | `/api/v1/imaging/facilities` | Verified imaging centres (?modality&governorate) |
+| GET | `/api/v1/imaging/facilities/{facilityId}/services` | Services of a verified centre that currently accept marketplace bookings at every switch level |
+| GET | `/api/v1/imaging/facilities/{facilityId}/services/{serviceId}/slots` | Slots from the centre |
+| GET | `/api/v1/me/imaging/referrals` | My radiology referrals (from the issuing clinic) |
+| POST | `/api/v1/imaging/bookings` | Book an imaging service against a referral (self-booking is blocked for every modality) |
+| GET | `/api/v1/imaging/bookings` |  |
+| GET | `/api/v1/imaging/bookings/{id}` |  |
+| POST | `/api/v1/imaging/bookings/{id}/cancel` |  |
+| GET | `/api/v1/admin/imaging/bookings` | OP: imaging bookings (status filter) |
+| GET | `/api/v1/admin/imaging/facilities` | OP: imaging centres with verification state (?verification) |
+| POST | `/api/v1/admin/imaging/facilities/sync` | OP: pull the centres the radiology product reports (never verifies) |
+| GET | `/api/v1/admin/imaging/facility-review/proposals` | OP: decision proposals (?status) |
+| POST | `/api/v1/admin/imaging/facility-review/{facilityId}/proposals` | OP (maker): propose APPROVE | REJECT | SUSPEND | REINSTATE | REVOKE |
+| POST | `/api/v1/admin/imaging/facility-review/proposals/{id}/confirm` | OP (checker, a different person): apply the decision |
+| POST | `/api/v1/admin/imaging/facility-review/proposals/{id}/cancel` | OP: withdraw a pending proposal |
+
 ## integrations-center
 
 | Method | Path | Summary |
@@ -649,6 +669,13 @@
 | POST | `/api/v1/admin/messaging/channels/email/domain-check` | MSG-REAL SPF / DKIM / DMARC check of the sending domain against DNS |
 | POST | `/api/v1/admin/messaging/channels/whatsapp/templates/sync` | MSG-REAL pull template statuses and ids from Meta (read only) |
 | POST | `/api/v1/admin/messaging/channels/whatsapp/templates/submit` | MSG-REAL submit templates to Meta for approval (dry run unless confirm=true) |
+| GET | `/api/v1/admin/channels` | CHANNEL-CFG status of the five channels: configured mode and provider, test-mode state, config problems, secret presence (SET / MISSING, never values), runtime readiness, checklist, dead-letter counts |
+| GET | `/api/v1/admin/channels/catalogue` | Every candidate provider per channel with the founder-supplied values (names, purposes and what to bring; no values) |
+| GET | `/api/v1/admin/channels/{channel}/{provider}/checklist` | Go-live checklist of one provider (generic template; the overview carries the live-evaluated one) |
+| POST | `/api/v1/admin/channels/validate` | Validate a proposed per-environment document (nothing is stored or applied); returns paths and reasons only |
+| POST | `/api/v1/admin/channels/{channel}/test` | Safe test: messaging = allow-listed test send (mock mode: dev inbox); payments = local signature self-test, no vendor call and no payment |
+| GET | `/api/v1/admin/channels/dead-letters/list` | Dead-letter and retry ledger (no recipient, no body) |
+| POST | `/api/v1/admin/channels/dead-letters/{id}` | Requeue (back through consent, quiet hours and templates) or discard one dead letter |
 | GET | `/api/v1/admin/kiorly-markets` | Kiorly markets (Clinic Market table) with readiness and the read-only Kiorex state of the same country; canChange tells the console whether the caller may change anything |
 | POST | `/api/v1/admin/kiorly-markets` | Initiate a country launch (draft market) |
 | GET | `/api/v1/admin/kiorly-markets/country-defaults` | Per-country starting values for the initiate-country-launch form |

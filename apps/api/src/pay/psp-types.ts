@@ -15,6 +15,8 @@ export interface PspAdapter {
   createCheckout(i: PspCheckoutInput): Promise<{ pspRef: string; checkoutUrl: string }>;
   /** `query` carries vendor signatures that travel in the URL (Paymob `hmac`). */
   verifyWebhook(rawBody: string, headers: Record<string, unknown>, query?: Record<string, unknown>): PspWebhookEvent | null;
+  /** A webhook whose signature is VALID but whose event type needs no action (Stripe sends many): the receiver answers 200 instead of an error so the vendor does not retry or disable the endpoint. */
+  verifiedButIgnored?(rawBody: string, headers: Record<string, unknown>, query?: Record<string, unknown>): boolean;
   /** `priorRefundedMinor`: what the PSP has already refunded for this payment before this refund (lets a retry detect that the refund already happened instead of refunding twice). */
   refund(i: { pspRef: string; refundId: string; amountMinor: number; priorRefundedMinor?: number }): Promise<{ pspRefundRef: string }>;
   /** Manual capture mode: capture an authorised payment (full amount or less). */

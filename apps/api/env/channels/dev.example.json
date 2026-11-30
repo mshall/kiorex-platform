@@ -1,0 +1,22 @@
+{
+  "_note": "Local development: every channel simulated (dev inbox, fake checkout). Copy to CHANNEL_CONFIG_FILE or leave unset.",
+  "version": 1,
+  "environment": "dev",
+  "channels": {
+    "payments": {
+      "mode": "simulated"
+    },
+    "whatsapp_messages": {
+      "mode": "simulated"
+    },
+    "whatsapp_bot": {
+      "mode": "simulated"
+    },
+    "email": {
+      "mode": "simulated"
+    },
+    "sms": {
+      "mode": "simulated"
+    }
+  }
+}

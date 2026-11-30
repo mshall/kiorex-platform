@@ -27,6 +27,7 @@ import payReady from "./pay.ready.json";
 import commissions from "./commissions.json";
 import payUnified from "./pay.unified.json";
 import messagingChannels from "./messaging.channels.json";
+import channelConfig from "./channelConfig.json";
 import siteLeads from "./siteLeads.json";
 import kiorlyMarkets from "./kiorlyMarkets.json";
 import kiorlyPlans from "./kiorlyPlans.json";
@@ -64,7 +65,7 @@ void i18n
   .use(LanguageDetector)
   .use(initReactI18next)
   .init({
-    resources: { ar: { translation: merge(ar, growthStubs.ar, growthCampaigns.ar, growthIntegrations.ar, growthReferrals.ar, growthLifecycle.ar, growthWhatsapp.ar, growthAttributionModels.ar, growthSponsored.ar, growthExperiments.ar, growthFraudV2.ar, growthSeoAutomation.ar, growthAutomation.ar, growthRecommendations.ar, growthCohorts.ar, growthMarketWizard.ar, growthCrossProduct.ar, growthCorporate.ar, growthLoyalty.ar, integrationsCenter.ar, payReady.ar, payUnified.ar, commissions.ar, messagingChannels.ar, kiorlyMarkets.ar, kiorlyPlans.ar, kiorlyPrices.ar, referenceCatalogues.ar, labFacilities.ar, rxRelay.ar, roleDashboards.ar, siteLeads.ar) }, en: { translation: merge(en, growthStubs.en, growthCampaigns.en, growthIntegrations.en, growthReferrals.en, growthLifecycle.en, growthWhatsapp.en, growthAttributionModels.en, growthSponsored.en, growthExperiments.en, growthFraudV2.en, growthSeoAutomation.en, growthAutomation.en, growthRecommendations.en, growthCohorts.en, growthMarketWizard.en, growthCrossProduct.en, growthCorporate.en, growthLoyalty.en, integrationsCenter.en, payReady.en, payUnified.en, commissions.en, messagingChannels.en, kiorlyMarkets.en, kiorlyPlans.en, kiorlyPrices.en, referenceCatalogues.en, labFacilities.en, rxRelay.en, roleDashboards.en, siteLeads.en) } },
+    resources: { ar: { translation: merge(ar, growthStubs.ar, growthCampaigns.ar, growthIntegrations.ar, growthReferrals.ar, growthLifecycle.ar, growthWhatsapp.ar, growthAttributionModels.ar, growthSponsored.ar, growthExperiments.ar, growthFraudV2.ar, growthSeoAutomation.ar, growthAutomation.ar, growthRecommendations.ar, growthCohorts.ar, growthMarketWizard.ar, growthCrossProduct.ar, growthCorporate.ar, growthLoyalty.ar, integrationsCenter.ar, payReady.ar, payUnified.ar, commissions.ar, messagingChannels.ar, channelConfig.ar, kiorlyMarkets.ar, kiorlyPlans.ar, kiorlyPrices.ar, referenceCatalogues.ar, labFacilities.ar, rxRelay.ar, roleDashboards.ar, siteLeads.ar) }, en: { translation: merge(en, growthStubs.en, growthCampaigns.en, growthIntegrations.en, growthReferrals.en, growthLifecycle.en, growthWhatsapp.en, growthAttributionModels.en, growthSponsored.en, growthExperiments.en, growthFraudV2.en, growthSeoAutomation.en, growthAutomation.en, growthRecommendations.en, growthCohorts.en, growthMarketWizard.en, growthCrossProduct.en, growthCorporate.en, growthLoyalty.en, integrationsCenter.en, payReady.en, payUnified.en, commissions.en, messagingChannels.en, channelConfig.en, kiorlyMarkets.en, kiorlyPlans.en, kiorlyPrices.en, referenceCatalogues.en, labFacilities.en, rxRelay.en, roleDashboards.en, siteLeads.en) } },
     fallbackLng: "en",
     supportedLngs: SUPPORTED as unknown as string[],
     interpolation: { escapeValue: false },

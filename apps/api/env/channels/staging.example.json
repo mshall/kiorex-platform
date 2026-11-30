@@ -1,0 +1,22 @@
+{
+  "_note": "Staging default: simulated. For the sandbox rehearsal with real vendors and test credentials copy staging.sandbox.example.json instead.",
+  "version": 1,
+  "environment": "staging",
+  "channels": {
+    "payments": {
+      "mode": "simulated"
+    },
+    "whatsapp_messages": {
+      "mode": "simulated"
+    },
+    "whatsapp_bot": {
+      "mode": "simulated"
+    },
+    "email": {
+      "mode": "simulated"
+    },
+    "sms": {
+      "mode": "simulated"
+    }
+  }
+}

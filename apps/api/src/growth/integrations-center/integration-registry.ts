@@ -9,7 +9,7 @@ import { pushProblems } from '../../common/providers/vendors/push';
  * Things the Kiorex API cannot see (Clinic and Passport deployments) are marked `observable: false`: the page says "verify in that deployment" instead of guessing.
  */
 type Env = Record<string, string | undefined>;
-export const INTEGRATION_KEYS = ['PAYMOB', 'FAWRY', 'INSTAPAY', 'CARD_GATEWAY', 'BANK_IPN', 'SMS', 'EMAIL', 'WHATSAPP_CLOUD', 'PUSH_FCM', 'PUSH_APNS', 'PUSH_EXPO', 'GOOGLE_ADS', 'GA4', 'SEARCH_CONSOLE', 'META_ADS', 'TIKTOK', 'PLAY_CONSOLE', 'APP_STORE_CONNECT', 'CRUX', 'LLM_ASSISTANT', 'LLM_RECOMMENDATIONS', 'LLM_AI_GATEWAY', 'TURN_VIDEO', 'PASSPORT_IDP', 'MAPS_GEOCODING', 'OBJECT_STORAGE', 'ERROR_MONITORING'] as const;
+export const INTEGRATION_KEYS = ['PAYMOB', 'FAWRY', 'INSTAPAY', 'CARD_GATEWAY', 'BANK_IPN', 'STRIPE', 'KIOREX_PAY', 'SMTP', 'SMS', 'EMAIL', 'WHATSAPP_CLOUD', 'PUSH_FCM', 'PUSH_APNS', 'PUSH_EXPO', 'GOOGLE_ADS', 'GA4', 'SEARCH_CONSOLE', 'META_ADS', 'TIKTOK', 'PLAY_CONSOLE', 'APP_STORE_CONNECT', 'CRUX', 'LLM_ASSISTANT', 'LLM_RECOMMENDATIONS', 'LLM_AI_GATEWAY', 'TURN_VIDEO', 'PASSPORT_IDP', 'MAPS_GEOCODING', 'OBJECT_STORAGE', 'ERROR_MONITORING'] as const;
 export type IntegrationKey = (typeof INTEGRATION_KEYS)[number];
 export type IntegrationGroup = 'payments' | 'messaging' | 'push' | 'marketing' | 'ai' | 'platform';
 export type Mode = 'mock' | 'real';
@@ -71,6 +71,14 @@ export const INTEGRATIONS: readonly IntegrationDef[] = [
     requiredEnv: ['PAYMENT_MODE', 'PAYMENT_PROVIDER', 'PAYMENT_ENABLED_PSPS', 'BANK_IPN_WEBHOOK_SECRET', 'PUBLIC_BASE_URL'], optionalEnv: ['BANK_IPN_CONFIG_JSON'],
     modeOf: pspMode('bank_ipn'), problems: pspProblems('bank_ipn'), webhook: { path: '/api/v1/pay/webhooks/bank_ipn', secretEnv: 'BANK_IPN_WEBHOOK_SECRET', note: 'Signed IPN from the bank or aggregator; a daily IPN file can be uploaded in ops. The real layout is NEEDS_HUMAN (LG-INT-PAY-12)' },
     runbook: { file: 'INTEGRATION_RUNBOOK_PAYMENTS.md', anchor: 'bank-ipn' }, needsHuman: ['NH-PSP'] },
+  { key: 'STRIPE', group: 'payments', label: { en: 'Stripe (test mode)', ar: 'سترايب (وضع الاختبار)' }, owner: 'kiorex', observable: true,
+    requiredEnv: ['PAYMENT_MODE', 'PAYMENT_PROVIDER', 'PAYMENT_ENABLED_PSPS', 'STRIPE_SECRET_KEY', 'STRIPE_WEBHOOK_SECRET', 'PUBLIC_BASE_URL'], optionalEnv: ['STRIPE_API_URL', 'STRIPE_ALLOW_LIVE'],
+    modeOf: pspMode('stripe'), problems: pspProblems('stripe'), webhook: { path: '/api/v1/pay/webhooks/stripe', secretEnv: 'STRIPE_WEBHOOK_SECRET', note: 'Stripe-Signature t=,v1= (HMAC-SHA256 over "<t>.<rawBody>"); test-mode keys only unless STRIPE_ALLOW_LIVE=true' },
+    runbook: { file: 'INTEGRATION_RUNBOOK_PAYMENTS.md', anchor: 'stripe' }, needsHuman: ['NH-PSP'] },
+  { key: 'KIOREX_PAY', group: 'payments', label: { en: 'Kiorex Pay gateway (neutral contract)', ar: 'بوابة كيوريكس باي' }, owner: 'kiorex', observable: true,
+    requiredEnv: ['PAYMENT_MODE', 'PAYMENT_PROVIDER', 'PAYMENT_ENABLED_PSPS', 'KIOREXPAY_API_URL', 'KIOREXPAY_API_KEY', 'KIOREXPAY_WEBHOOK_SECRET', 'PUBLIC_BASE_URL'], optionalEnv: [],
+    modeOf: pspMode('kiorex_pay'), problems: pspProblems('kiorex_pay'), webhook: { path: '/api/v1/pay/webhooks/kiorex_pay', secretEnv: 'KIOREXPAY_WEBHOOK_SECRET', note: 'X-Webhook-Timestamp + X-Webhook-Signature (HMAC-SHA256)' },
+    runbook: { file: 'INTEGRATION_RUNBOOK_PAYMENTS.md', anchor: 'kiorex-pay' }, needsHuman: ['NH-PSP'] },
   { key: 'SMS', group: 'messaging', label: { en: 'SMS', ar: 'الرسائل النصية' }, owner: 'kiorex', observable: true, testSend: 'SMS',
     requiredEnv: ['SMS_MODE', 'SMS_API_URL', 'SMS_API_KEY', 'SMS_SENDER_ID', 'SMS_WEBHOOK_SECRET'], optionalEnv: ['SMS_PROVIDER', 'SMS_WEBHOOK_PUBLIC_URL', 'SMS_TIMEOUT_MS', 'SMS_MAX_RETRIES'],
     ...msgKind('SMS'), webhook: { path: '/api/v1/messaging/webhooks/sms', secretEnv: 'SMS_WEBHOOK_SECRET', note: 'Delivery status; HMAC (gateway) or the vendor signature (Twilio)' },
@@ -79,6 +87,11 @@ export const INTEGRATIONS: readonly IntegrationDef[] = [
     requiredEnv: ['EMAIL_MODE', 'EMAIL_API_URL', 'EMAIL_API_KEY', 'EMAIL_SENDER_ID', 'EMAIL_WEBHOOK_SECRET'], optionalEnv: ['EMAIL_PROVIDER', 'EMAIL_SES_CONFIGURATION_SET', 'EMAIL_TIMEOUT_MS', 'EMAIL_MAX_RETRIES'],
     ...msgKind('EMAIL'), webhook: { path: '/api/v1/messaging/webhooks/email', secretEnv: 'EMAIL_WEBHOOK_SECRET', note: 'Bounces and complaints' },
     runbook: { file: 'INTEGRATION_RUNBOOK_MESSAGING.md', anchor: 'email' }, needsHuman: ['NH-EMAIL'] },
+  { key: 'SMTP', group: 'messaging', label: { en: 'Email via SMTP relay', ar: 'البريد عبر خادم SMTP' }, owner: 'kiorex', observable: true, testSend: 'EMAIL',
+    requiredEnv: ['EMAIL_MODE', 'EMAIL_PROVIDER', 'SMTP_HOST', 'SMTP_USER', 'SMTP_PASSWORD', 'EMAIL_SENDER_ID'], optionalEnv: ['SMTP_PORT', 'SMTP_SECURE', 'SMTP_CLIENT_NAME', 'EMAIL_TIMEOUT_MS'],
+    modeOf: (env) => (providerEnv('EMAIL', env).mode === 'real' && providerEnv('EMAIL', env).provider === 'smtp' ? 'real' : 'mock'),
+    problems: (env) => (providerEnv('EMAIL', env).mode === 'real' && providerEnv('EMAIL', env).provider === 'smtp' ? providerProblems('EMAIL', env) : []),
+    runbook: { file: 'INTEGRATION_RUNBOOK_MESSAGING.md', anchor: 'smtp' }, needsHuman: ['NH-EMAIL'], note: 'SMTP gives SENT only (no delivery webhooks); bounces arrive as mail to the From address and are added to the suppression list by ops.' },
   { key: 'WHATSAPP_CLOUD', group: 'messaging', label: { en: 'WhatsApp Cloud API', ar: 'واتساب كلاود' }, owner: 'kiorex', observable: true, testSend: 'WHATSAPP', growthKind: 'whatsappcloud',
     requiredEnv: ['WHATSAPP_MODE', 'WHATSAPP_API_KEY', 'WHATSAPP_SENDER_ID', 'WHATSAPP_WEBHOOK_SECRET', 'WHATSAPP_VERIFY_TOKEN'], optionalEnv: ['WHATSAPP_PROVIDER', 'WHATSAPP_API_URL', 'WHATSAPP_TIMEOUT_MS', 'WHATSAPP_MAX_RETRIES'],
     ...msgKind('WHATSAPP'), webhook: { path: '/api/v1/messaging/webhooks/whatsapp', verifyTokenEnv: 'WHATSAPP_VERIFY_TOKEN', secretEnv: 'WHATSAPP_WEBHOOK_SECRET', note: 'GET answers the Meta hub.challenge with the verify token; POST carries signed statuses and inbound messages' },

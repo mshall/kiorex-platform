@@ -4365,3 +4365,22 @@ model PassportShareEvent {
 
   @@index([subjectSub, createdAt])
 }
+
+/// CHANNEL-CFG: retry and dead-letter ledger of outbound messages. Holds NO recipient and NO body: only the engagement Message id, the channel and the stored short error code.
+model ChannelDeadLetter {
+  id            String    @id @default(cuid())
+  messageId     String // engagement Message.id (re-delivery goes back through consent, quiet hours and templates)
+  channel       String
+  status        String    @default("RETRY_SCHEDULED") // RETRY_SCHEDULED | DEAD | RESOLVED | DISCARDED
+  attempts      Int       @default(1)
+  lastError     String
+  provider      String?
+  nextAttemptAt DateTime?
+  deadReason    String? // NOT_RETRYABLE | ATTEMPTS_EXHAUSTED
+  decidedBy     String? // sub of the super admin who requeued or discarded
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@unique([messageId, channel])
+  @@index([status, nextAttemptAt])
+}

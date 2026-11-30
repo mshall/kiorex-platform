@@ -26,7 +26,7 @@ if (typeof document !== "undefined") document.documentElement.dataset.edition = 
  * (bookings, moderation, liquidity, safety, held deposits, home-visit gate, market policy, growth and acquisition) stay in the Kiorex super admin.
  */
 export const KIORLY_ROUTES = [
-  "/home", "/providers", "/orders", "/fees", "/commissions", "/commission-policy", "/finance", "/reconciliation", "/pay-ops", "/payments-connection",
+  "/home", "/providers", "/orders", "/fees", "/commissions", "/commission-policy", "/finance", "/reconciliation", "/pay-ops", "/payments-connection", "/channels-config",
   "/messaging", "/integrations", "/onboarding", "/partner-onboarding", "/partner-leads", "/leads", "/kiorly-markets", "/kiorly-plans", "/reference-catalogues", "/lab-facilities", "/flags", "/operations", "/outbox",
 ] as const;
 export const KIORLY_HOME_ROUTE = "/home";

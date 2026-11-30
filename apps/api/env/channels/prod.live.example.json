@@ -1,0 +1,74 @@
+{
+  "_note": "Production LIVE. Only after the go-live checklist of every channel is green and the second super admin approved real mode in the Integrations Control Center. Huawei Egypt uses huawei-csms: references; AWS uses aws-sm:.",
+  "version": 1,
+  "environment": "prod",
+  "channels": {
+    "payments": {
+      "mode": "live",
+      "order": [
+        "paymob",
+        "fawry"
+      ],
+      "providers": {
+        "paymob": {
+          "secretKey": "huawei-csms:/kiorex/prod/paymob-secret-key",
+          "publicKey": "huawei-csms:/kiorex/prod/paymob-public-key",
+          "hmacSecret": "huawei-csms:/kiorex/prod/paymob-hmac-secret",
+          "integrationIds": "1111111",
+          "publicBaseUrl": "https://api.example.org"
+        },
+        "fawry": {
+          "merchantCode": "huawei-csms:/kiorex/prod/fawry-merchant-code",
+          "secureKey": "huawei-csms:/kiorex/prod/fawry-secure-key",
+          "publicBaseUrl": "https://api.example.org"
+        }
+      }
+    },
+    "whatsapp_messages": {
+      "mode": "live",
+      "order": [
+        "meta"
+      ],
+      "providers": {
+        "meta": {
+          "accessToken": "huawei-csms:/kiorex/prod/whatsapp-access-token",
+          "phoneNumberId": "100000000000001",
+          "appSecret": "huawei-csms:/kiorex/prod/whatsapp-app-secret",
+          "verifyToken": "huawei-csms:/kiorex/prod/whatsapp-verify-token",
+          "wabaId": "100000000000002"
+        }
+      }
+    },
+    "whatsapp_bot": {
+      "mode": "live"
+    },
+    "email": {
+      "mode": "live",
+      "order": [
+        "ses"
+      ],
+      "providers": {
+        "ses": {
+          "apiUrl": "https://email.eu-central-1.amazonaws.com",
+          "accessKey": "huawei-csms:/kiorex/prod/ses-smtp-credentials",
+          "senderId": "care@example.org",
+          "webhookSecret": "huawei-csms:/kiorex/prod/ses-webhook-secret"
+        }
+      }
+    },
+    "sms": {
+      "mode": "live",
+      "order": [
+        "aggregator"
+      ],
+      "providers": {
+        "aggregator": {
+          "apiUrl": "https://sms.example.org",
+          "apiKey": "huawei-csms:/kiorex/prod/sms-api-key",
+          "senderId": "KIOREX",
+          "webhookSecret": "huawei-csms:/kiorex/prod/sms-webhook-secret"
+        }
+      }
+    }
+  }
+}

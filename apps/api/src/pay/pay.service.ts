@@ -13,7 +13,7 @@ import { A, assertValid, LedgerTxInput, capture, chargebackFromHeld, chargebackF
 import { corporateReversedByRefund, sponsoredVoidedByRefund } from './refund-allocation';
 import { FakePspAdapter, pspAdapter, PspWebhookEvent } from './psp';
 import { PspCircuitOpenError } from './psp-breaker';
-import { feeFor, minorDigits, withinRefundWindow, type PspSettings } from './psp-config';
+import { feeFor, PSP_NAMES, minorDigits, withinRefundWindow, type PspSettings } from './psp-config';
 import { PspConfigService } from './psp-config.service';
 import { depositLines as composeLines, splitDeposit } from './deposit-allocation';
 import { postLedgerTx } from './pay-ledger';
@@ -246,7 +246,7 @@ export class PayService implements OnModuleInit, OnModuleDestroy {
     const settings = await this.settingsOf(psp);
     let ev: PspWebhookEvent | null;
     try { ev = pspAdapter(psp, settings).verifyWebhook(rawBody, headers, query); } catch { throw badRequest('INVALID_PSP_PAYLOAD', 'PSP payload could not be parsed'); }
-    if (!ev) throw badRequest('INVALID_PSP_SIGNATURE', 'PSP signature rejected');
+    if (!ev) { if (pspAdapter(psp, settings).verifiedButIgnored?.(rawBody, headers, query)) return { status: 'IGNORED' }; throw badRequest('INVALID_PSP_SIGNATURE', 'PSP signature rejected'); }
     if (!ev || typeof ev !== 'object' || typeof ev.eventId !== 'string' || !ev.eventId || !PSP_EVENT_TYPES.includes(ev.type) || !Number.isSafeInteger(ev.amountMinor) || ev.amountMinor < 0) throw badRequest('INVALID_PSP_PAYLOAD', 'PSP event is missing eventId, type or a whole-number amountMinor');
     const eventId = `psp:${ev.eventId}`;
     try {
@@ -274,7 +274,7 @@ export class PayService implements OnModuleInit, OnModuleDestroy {
   }
 
   private async settingsOf(psp: string): Promise<PspSettings> {
-    const name = (['paymob', 'fawry', 'instapay', 'card', 'bank_ipn'].includes(psp) ? psp : 'paymob') as 'paymob';
+    const name = (PSP_NAMES.includes(psp as never) ? psp : 'paymob') as 'paymob';
     return this.pspConfig ? this.pspConfig.settingsFor(name) : (await import('./psp-config')).resolveSettings(name, '*');
   }
 

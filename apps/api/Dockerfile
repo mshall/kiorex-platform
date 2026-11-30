@@ -45,6 +45,7 @@ RUN npm ci --omit=dev --workspace apps/api --include-workspace-root=false \
 COPY apps/api/prisma ./apps/api/prisma
 COPY apps/api/prisma.config.ts ./apps/api/prisma.config.ts
 COPY apps/api/docker-entrypoint.mjs ./apps/api/docker-entrypoint.mjs
+COPY apps/api/env/channels ./apps/api/env/channels
 COPY --from=build /repo/apps/api/dist ./apps/api/dist
 # the patient SPA shell (fallback and flag-OFF response) and the public site: hydration assets (/_p/*) plus the self-contained SSR bundle
 COPY --from=build /repo/apps/web/dist/index.html ./apps/web/dist/index.html

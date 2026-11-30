@@ -1,3 +1,4 @@
+import { smtpProblems } from './vendors/smtp';
 /**
  * Provider environment contract shared by the Kiorex platform and Passport (same names in every repo):
  *   <KIND>_MODE            mock | real            (default mock)
@@ -36,7 +37,7 @@ export const NATIVE_VENDORS: Partial<Record<ProviderKind, { name: string; defaul
   SMS: { name: 'twilio', defaultUrl: 'https://api.twilio.com', secretFromKey: (k) => k.slice(k.indexOf(':') + 1) },
 };
 /** Extra native vendors per kind (besides the one in NATIVE_VENDORS): an Egyptian SMS aggregator speaks a configurable wire format (vendors/sms-aggregator.ts). */
-export const EXTRA_VENDORS: Partial<Record<ProviderKind, string[]>> = { SMS: ['aggregator'] };
+export const EXTRA_VENDORS: Partial<Record<ProviderKind, string[]>> = { SMS: ['aggregator'], EMAIL: ['smtp'] };
 const knownVendors = (kind: ProviderKind): string[] => [NATIVE_VENDORS[kind]?.name, ...(EXTRA_VENDORS[kind] ?? [])].filter((x): x is string => !!x);
 const providerName = (kind: ProviderKind, env: Env): string => { const v = (env[`${kind}_PROVIDER`] ?? '').trim().toLowerCase(); return knownVendors(kind).includes(v) ? v : 'gateway'; };
 
@@ -90,6 +91,7 @@ export function providerProblems(kind: ProviderKind, env: Env = process.env): st
   const p = providerEnv(kind, env);
   if (p.mode !== 'real') return out;
   if (kind === 'PAYMENT' && (env.PAYMENT_PROVIDER ?? '').trim().toLowerCase() === 'vendor') return out; // per-PSP variables are validated by vendorPspProblems (startup.ts)
+  if (kind === 'EMAIL' && p.provider === 'smtp') return [...out, ...smtpProblems(env)]; // SMTP submission: host / credentials instead of API URL, key and webhook secret (no delivery webhooks exist)
   if (!p.apiUrl) out.push(`${kind}_API_URL is required when ${kind}_MODE=real`);
   else {
     try {

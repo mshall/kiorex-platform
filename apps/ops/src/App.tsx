@@ -25,6 +25,7 @@ const OrdersPage = lazy(() => import("@/pages/OrdersPage"));
 const OperationsPage = lazy(() => import("@/pages/OperationsPage"));
 const SafetyPage = lazy(() => import("@/pages/SafetyPage"));
 const HeldDepositsPage = lazy(() => import("@/pages/HeldDepositsPage"));
+const ChannelConfigPage = lazy(() => import("@/pages/ChannelConfigPage")); // CHANNEL-CFG
 const PaymentsConnectionPage = lazy(() => import("@/pages/PaymentsConnectionPage")); // PAY-READY
 const PayOpsPage = lazy(() => import("@/pages/PayOpsPage")); // Kiorly Pay unified layer
 const ReconciliationPage = lazy(() => import("@/pages/ReconciliationPage")); // PAY-READY
@@ -133,6 +134,7 @@ export function AppRoutes() {
           <Route path="operations" element={<OperationsPage />} />
           <Route path="safety" element={<SafetyPage />} />
           <Route path="held-deposits" element={<HeldDepositsPage />} />
+          <Route path="channels-config" element={<ChannelConfigPage />} />
           <Route path="payments-connection" element={<PaymentsConnectionPage />} />
           <Route path="reconciliation" element={<ReconciliationPage />} />
           <Route path="commissions" element={<CommissionsPage />} />

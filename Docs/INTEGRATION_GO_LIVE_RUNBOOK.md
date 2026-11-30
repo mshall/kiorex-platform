@@ -94,3 +94,6 @@ Apple Developer Program (needs a D-U-N-S number), bundle ids `com.kiorly.app` (s
 ## Before you flip any row to real
 
 1. Control Center check says CONFIG_OK for that row in staging. 2. The vendor sandbox exercise in the matching runbook is filed. 3. The founder has proposed the mode and a different super admin has approved it (drift shows APPROVED_NOT_DEPLOYED, then none). 4. The webhook URL is public https and entered at the vendor. 5. Rollback is known: set the mode back to mock in the environment and propose `mock`; payments and safety paths have their own rollback in their runbooks.
+
+## Channel configuration layer (CHANNEL-CFG)
+Steps 4, 6 and 7 above are now driven by one per-environment document and the ops page `/channels-config`: see `kiorex-platform/Docs/CHANNEL_CONFIGURATION.md` (secret references for AWS and Huawei, sandbox then live, checklist per provider, the values the founder supplies).

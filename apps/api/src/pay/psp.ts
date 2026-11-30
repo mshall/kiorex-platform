@@ -11,7 +11,7 @@ import { recordingFetch } from './psp-recorder';
 import { assertRealModeApproved, realModeDecision, RealModeNotApprovedError } from '../common/providers/mode-guard';
 import type { PspAdapter, PspCapabilities, PspCheckoutInput, PspWebhookEvent } from './psp-types';
 import { BankIpnPspAdapter } from './psp-bank-ipn';
-import { CardGatewayPspAdapter, enabledPsps, FawryPspAdapter, instapayEnv, PaymobPspAdapter, PSP_VENDOR_MODE, vendorPspProblems } from './psp.vendors';
+import { KiorexPayPspAdapter, StripePspAdapter, CardGatewayPspAdapter, enabledPsps, FawryPspAdapter, instapayEnv, PaymobPspAdapter, PSP_VENDOR_MODE, vendorPspProblems } from './psp.vendors';
 
 export { PSP_NAMES, type PspName };
 export { NO_CAPS, type PspAdapter, type PspCapabilities, type PspCheckoutInput, type PspStatus, type PspWebhookEvent } from './psp-types';
@@ -49,7 +49,7 @@ export class RealModeBlockedPspAdapter implements PspAdapter {
   async status(): Promise<never> { return this.fail(); }
 }
 /** The Integrations Control Center key of each PSP. */
-export const PSP_INTEGRATION_KEY: Record<PspName, string> = { paymob: 'PAYMOB', fawry: 'FAWRY', instapay: 'INSTAPAY', card: 'CARD_GATEWAY', bank_ipn: 'BANK_IPN' };
+export const PSP_INTEGRATION_KEY: Record<PspName, string> = { paymob: 'PAYMOB', fawry: 'FAWRY', instapay: 'INSTAPAY', card: 'CARD_GATEWAY', bank_ipn: 'BANK_IPN', stripe: 'STRIPE', kiorex_pay: 'KIOREX_PAY' };
 
 /** Real mode without usable config (startup check normally prevents this): fails closed. */
 export class UnconfiguredPspAdapter implements PspAdapter {
@@ -67,6 +67,7 @@ export class GuardedPspAdapter implements PspAdapter {
   private b() { return breakerFor(`${this.inner.name}:${this.s.mode}`, this.s.breaker); }
   createCheckout(i: PspCheckoutInput) { return this.b().exec(() => this.inner.createCheckout(i)); }
   verifyWebhook(raw: string, headers: Record<string, unknown>, query?: Record<string, unknown>) { return this.inner.verifyWebhook(raw, headers, query); }
+  verifiedButIgnored(raw: string, headers: Record<string, unknown>, query?: Record<string, unknown>) { return this.inner.verifiedButIgnored?.(raw, headers, query) ?? false; }
   refund(i: Parameters<PspAdapter['refund']>[0]) { return this.b().exec(() => this.inner.refund(i)); }
   get capture() { const f = this.inner.capture?.bind(this.inner); return f ? (i: { pspRef: string; paymentId: string; amountMinor: number }) => this.b().exec(() => f(i)) : undefined; }
   get void() { const f = this.inner.void?.bind(this.inner); return f ? (i: { pspRef: string; paymentId: string }) => this.b().exec(() => f(i)) : undefined; }
@@ -89,7 +90,7 @@ export function pspAdapter(name: string, settings?: PspSettings): PspAdapter {
     if (!realModeDecision(PSP_INTEGRATION_KEY[use]).allowed) return new RealModeBlockedPspAdapter(use, PSP_INTEGRATION_KEY[use]);
     const s2 = use === n ? s : resolveSettings(use, '*');
     const rf = recordingFetch(outboundFetch);
-    const inner: PspAdapter = use === 'bank_ipn' ? new BankIpnPspAdapter(process.env) : use === 'paymob' ? new PaymobPspAdapter(process.env, rf, s2) : use === 'fawry' ? new FawryPspAdapter(process.env, rf, s2) : use === 'card' ? new CardGatewayPspAdapter(process.env, rf, s2) : new HttpPspAdapter('instapay', paymentMapping, rf, () => instapayEnv(), s2);
+    const inner: PspAdapter = use === 'bank_ipn' ? new BankIpnPspAdapter(process.env) : use === 'paymob' ? new PaymobPspAdapter(process.env, rf, s2) : use === 'fawry' ? new FawryPspAdapter(process.env, rf, s2) : use === 'card' ? new CardGatewayPspAdapter(process.env, rf, s2) : use === 'stripe' ? new StripePspAdapter(process.env, rf, s2) : use === 'kiorex_pay' ? new KiorexPayPspAdapter(process.env, rf, s2) : new HttpPspAdapter('instapay', paymentMapping, rf, () => instapayEnv(), s2);
     return new GuardedPspAdapter(inner, s2);
   }
   if (!providerProblems('PAYMENT').length && !realModeDecision(PSP_INTEGRATION_KEY[n]).allowed) return new RealModeBlockedPspAdapter(n, PSP_INTEGRATION_KEY[n]);
