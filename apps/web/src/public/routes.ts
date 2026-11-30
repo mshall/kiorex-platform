@@ -68,7 +68,7 @@ export const PRIVATE_SPA_ROUTES = [
   "/preferences", "/:cc/preferences", "/invite/:code", "/:cc/invite/:code",
   "/auth/callback", "/signin", "/join", "/welcome", "/visit-status/:token", "/search", "/doctors/:id", "/checkout/:bookingId", "/appointments", "/appointments/:id", "/appointments/:id/review", "/services",
   "/waitlist", "/records", "/records/:id", "/pharmacy", "/pharmacy/orders", "/pharmacy/orders/:id", "/lab", "/lab/bookings", "/lab/bookings/:id", "/lab/compare", "/lab/orders", "/wallet", "/wallet/:id", "/wallet/shared/:token", "/telemedicine",
-  "/telemedicine/:id", "/telemedicine/:id/room", "/account", "/notifications", "/account/addresses", "/care-plans", "/referral", "/referral/rewards", "/corporate", "/loyalty",
+  "/telemedicine/:id", "/telemedicine/:id/room", "/account", "/notifications", "/passport", "/account/addresses", "/care-plans", "/referral", "/referral/rewards", "/corporate", "/loyalty",
 ] as const;
 
 /** Pages under /{locale}/{cc}/ that the SPA renders itself (mirrors SPA_PASSTHROUGH_PAGES in the API). */

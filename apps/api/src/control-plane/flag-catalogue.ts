@@ -70,6 +70,7 @@ export const FLAG_CATALOGUE: FlagDef[] = [
   g('kiorex.pay_deposits', 'kiorex', 'COMMERCIAL', GM, ['kiorex.marketplace'], 'Deposit-required visit types bookable without deposit or hidden (per market setting)', { moneyPath: true }),
   g('kiorex.reviews', 'kiorex', 'MODULE', GM, ['kiorex.marketplace'], 'No new reviews; aggregates still displayed'),
   g('kiorex.family_accounts', 'kiorex', 'MODULE', GM, [], 'Existing dependants kept; cannot add new'),
+  g('kiorex.health_passport', 'kiorex', 'MODULE', GM, [], 'Digital Health Passport answers 403 FEATURE_DISABLED: no new QR tokens or redeems; existing shares and history stay stored (ADR-023)'),
   g('kiorex.record_vault', 'kiorex', 'MODULE', GM, [], 'Vault read-only'),
   g('kiorex.whatsapp_booking', 'kiorex', 'INTEGRATION', GM, ['kiorex.marketplace'], 'WhatsApp replies with app link'),
   g('kiorex.sponsored_listings', 'kiorex', 'COMMERCIAL', GM, ['kiorex.marketplace'], 'Sponsored slots removed; organic ranking only', { moneyPath: true }),

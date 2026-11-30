@@ -137,6 +137,10 @@
 
 | Method | Path | Summary |
 |---|---|---|
+| GET | `/api/v1/admin/lab/facility-review/proposals` | OP: decision proposals for lab facilities (?status=PENDING|SENT|REFUSED|CANCELLED) |
+| POST | `/api/v1/admin/lab/facility-review/{labId}/proposals` | OP (maker): propose APPROVE | REJECT | SUSPEND | REINSTATE | REVOKE for a lab facility; nothing happens until a different ops user confirms |
+| POST | `/api/v1/admin/lab/facility-review/proposals/{id}/confirm` | OP (checker, a different person): send the decision to the Lab, which applies its own maker-checker rules |
+| POST | `/api/v1/admin/lab/facility-review/proposals/{id}/cancel` | OP: withdraw a pending proposal |
 | GET | `/api/v1/lab/compare` | Compare labs for a set of tests: complete coverage first, total transparent cost, TAT, distance, declared hours; accreditation ONLY from verified facility records. Never ranked by commission |
 | GET | `/api/v1/me/wallet/reports` | Diagnostic Wallet: reports (lab-released structured results, lab links, unverified uploads) for yourself, a dependant (dependantId) or a wallet you are a caregiver of (ownerSub) |
 | GET | `/api/v1/me/wallet/reports/{id}` |  |
@@ -878,6 +882,8 @@
 |---|---|---|
 | GET | `/api/v1/partner/commissions/settlement-statement` | Settlement statement of the signed partner's own organisation and period (same figures and shape as the ops route; Clinic: tenant in X-Kiorly-Org-Ref; Pharmacy and Lab: the partner registration) |
 | GET | `/api/v1/partner/commissions/settlement-statement/export` | CSV of the same statement (audited) |
+| POST | `/api/v1/partner/passport/redeem` | Redeem a scanned kxhp1 token: 200 with ONLY the granted demographics, or 202 PENDING_PATIENT_APPROVAL when this provider has no grant yet |
+| GET | `/api/v1/partner/passport/approvals/{id}` | Poll a pending request: 202 while waiting; 200 GRANTED with the data once (after approval), DENIED, EXPIRED or REVOKED |
 
 ## partner-connections
 
@@ -892,6 +898,18 @@
 |---|---|---|
 | POST | `/api/v1/partners/v1/leads` | Submit a "Talk to us" lead (HMAC-signed with ts.rawBody; idempotent per (kind, orgRef)) |
 | POST | `/api/v1/partners/v1/funnel` | Record a privacy-safe funnel marker (kind + org id + stage), signed like a lead |
+
+## passport
+
+| Method | Path | Summary |
+|---|---|---|
+| POST | `/api/v1/me/passport/tokens` | Issue a kxhp1 token (120 s, single use) for yourself or, as guardian, a dependant |
+| POST | `/api/v1/me/passport/tokens/revoke-all` | Lost device: revoke every outstanding token and deny pending approvals |
+| POST | `/api/v1/me/passport/tokens/{jti}/revoke` | Revoke one outstanding token |
+| GET | `/api/v1/me/passport/shares` | Sharing history: grants (who may read which fields) and events (ids and codes only) |
+| POST | `/api/v1/me/passport/shares/{id}/revoke` | Revoke a grant: the provider's next scan asks for approval again |
+| GET | `/api/v1/me/passport/pending-approvals` | Providers waiting for your decision after scanning an IDENTITY_SHARE QR |
+| POST | `/api/v1/me/passport/approvals/{id}` | Approve (optionally a subset of the fields) or deny a pending request |
 
 ## patient
 
@@ -950,8 +968,8 @@
 | Method | Path | Summary |
 |---|---|---|
 | GET | `/api/v1/admin/policy` | OP: business policies resolved for a market (default EG), with source and overrides |
-| PUT | `/api/v1/admin/policy/{key}` | SA: set a policy override at GLOBAL, MARKET or ORG scope (validated, audited) |
-| DELETE | `/api/v1/admin/policy/{key}` | SA: remove an override (falls back to the next level / PROPOSED_DEFAULT) |
+| PUT | `/api/v1/admin/policy/{key}` | SA, or ops for the eRx policies: set a policy override at GLOBAL, MARKET or ORG scope (validated, audited) |
+| DELETE | `/api/v1/admin/policy/{key}` | SA, or ops for the eRx policies: remove an override (falls back to the next level / PROPOSED_DEFAULT) |
 
 ## public-site
 
