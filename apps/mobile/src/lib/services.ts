@@ -1,12 +1,13 @@
 // Services screen model (parity with web ServicesPage). Pure helpers so they are unit-testable.
 import type { IconName } from "@/components/Icon";
 
-export interface ServiceCard { id: "telemedicine" | "pharmacy" | "lab" | "safety" | "reminders"; icon: IconName; flag: string; href: string; titleKey: string; bodyKey: string }
+export interface ServiceCard { id: "telemedicine" | "pharmacy" | "lab" | "imaging" | "safety" | "reminders"; icon: IconName; flag: string; href: string; titleKey: string; bodyKey: string }
 
 export const SERVICE_CARDS: ServiceCard[] = [
   { id: "telemedicine", icon: "video", flag: "kiorex.telemedicine", href: "/telemedicine", titleKey: "services.telemedicine", bodyKey: "services.teleBody" },
   { id: "pharmacy", icon: "pill", flag: "kiorex.pharmacy_orders", href: "/pharmacy", titleKey: "services.pharmacy", bodyKey: "services.pharmacyBody" },
   { id: "lab", icon: "flask", flag: "kiorex.lab_bookings", href: "/lab", titleKey: "services.lab", bodyKey: "services.labBody" },
+  { id: "imaging", icon: "scan", flag: "kiorex.radiology_bookings", href: "/imaging", titleKey: "services.imaging", bodyKey: "services.imagingBody" },
   { id: "safety", icon: "shield", flag: "kiorex.home_visits", href: "/appointments", titleKey: "services.safety", bodyKey: "services.safetyBody" },
   { id: "reminders", icon: "bell", flag: "kiorex.record_vault", href: "/records/follow-ups", titleKey: "services.reminders", bodyKey: "services.remindersBody" },
 ];

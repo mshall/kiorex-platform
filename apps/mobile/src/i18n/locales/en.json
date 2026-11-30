@@ -477,7 +477,9 @@
     "safety": "Visit safety",
     "safetyBody": "Provider name and badge before a home visit, emergency number and family updates. Open a booking to see its safety card.",
     "reminders": "Reminders",
-    "remindersBody": "Follow-up reminders for your care, by push, WhatsApp and in the app."
+    "remindersBody": "Follow-up reminders for your care, by push, WhatsApp and in the app.",
+    "imaging": "Imaging",
+    "imagingBody": "See your radiology referrals and book a scan at a verified centre."
   },
   "channel": {
     "marketplace": "Kiorex",
@@ -845,7 +847,8 @@
     "nursing": "Home nursing",
     "awaitingShort": "Awaiting launch",
     "providers_one": "{{count}} provider",
-    "providers_other": "{{count}} providers"
+    "providers_other": "{{count}} providers",
+    "dental": "Dental"
   },
   "hv": {
     "homeVisit": "Home visit",
@@ -1528,5 +1531,145 @@
       "REDEEM_REFUSED": "A scan was refused"
     },
     "nav": "Health Passport"
+  },
+  "imaging": {
+    "title": "Imaging",
+    "hint": "Your radiology referrals from your doctor, and imaging appointments at verified centres.",
+    "referralOnly": "Imaging is booked with a referral from your doctor. You cannot book a scan on your own.",
+    "referrals": "Referrals",
+    "bookings": "Appointments",
+    "noReferrals": "No referrals yet",
+    "noReferralsHint": "When your doctor refers you for an X-ray, ultrasound or scan, it appears here.",
+    "noBookings": "No imaging appointments yet.",
+    "issuedOn": "Issued {{date}}",
+    "validUntil": "Valid until {{date}}",
+    "bookCta": "Book at a centre",
+    "supersededHint": "Your doctor replaced this referral. Use the newer one.",
+    "cancelledHint": "Your doctor cancelled this referral.",
+    "state": {
+      "ISSUED": "Ready to book",
+      "BOOKED": "Booked",
+      "CANCELLED": "Cancelled",
+      "SUPERSEDED": "Replaced",
+      "EXPIRED": "Expired",
+      "FULFILLED": "Done"
+    },
+    "priority": {
+      "URGENT": "Urgent",
+      "STAT": "Immediate"
+    },
+    "modality": {
+      "XR": "X-ray",
+      "US": "Ultrasound",
+      "CT": "CT scan",
+      "MR": "MRI",
+      "MG": "Mammography",
+      "DX": "Digital X-ray",
+      "NM": "Nuclear medicine",
+      "PT": "PET scan",
+      "FL": "Fluoroscopy",
+      "BMD": "Bone density",
+      "OPG": "Dental panoramic",
+      "CBCT": "Dental 3D scan",
+      "CEPH": "Dental cephalometric",
+      "OTHER": "Other imaging"
+    },
+    "bstatus": {
+      "CONFIRMED": "Confirmed",
+      "REQUESTED": "Requested",
+      "CANCELLED": "Cancelled",
+      "COMPLETED": "Completed",
+      "NO_SHOW": "Missed"
+    },
+    "reportReady": "Report ready in your records",
+    "cancelBooking": "Cancel appointment",
+    "cancelTitle": "Cancel this appointment?",
+    "cancelBody": "The time is released and your referral can be booked again while it is valid.",
+    "cancelConfirm": "Cancel appointment",
+    "cancelFailed": "We could not cancel. Try again.",
+    "noPaymentNote": "Nothing to pay in the app. The centre tells you about any fee.",
+    "pickCentre": "Choose a centre",
+    "pickService": "Choose the scan",
+    "pickSlot": "Choose a time",
+    "noCentres": "No verified centre is available for this scan yet.",
+    "noServices": "This centre has no bookable services for your referral.",
+    "noSlots": "No free times in the next 7 days.",
+    "confirmBooking": "Confirm appointment",
+    "bookFailed": "We could not book this. Try again.",
+    "err": {
+      "REFERRAL_REQUIRED": "A referral from your doctor is needed.",
+      "REFERRAL_NOT_FOUND": "We could not find this referral.",
+      "REFERRAL_NOT_ISSUED": "This referral was cancelled or replaced.",
+      "REFERRAL_EXPIRED": "This referral has expired. Ask your doctor for a new one.",
+      "REFERRAL_MODALITY_MISMATCH": "This scan does not match your referral.",
+      "REFERRAL_ALREADY_BOOKED": "This referral already has an appointment.",
+      "SLOT_UNAVAILABLE": "That time was just taken. Choose another.",
+      "MARKETPLACE_SWITCH_OFF": "This service is not taking bookings right now."
+    }
+  },
+  "rx": {
+    "state": {
+      "CANCELLED": "Cancelled by your doctor",
+      "SUPERSEDED": "Replaced by a newer prescription",
+      "EXPIRED": "Expired"
+    },
+    "cancelledBody": "Your doctor cancelled this prescription. Do not use it at a pharmacy.",
+    "supersededBody": "Your doctor issued a newer prescription in its place. Use the newer one.",
+    "expiredBody": "This prescription is past its validity. Ask your doctor for a new one.",
+    "validUntil": "Valid until {{date}}",
+    "daysLeft_one": "{{count}} day left",
+    "daysLeft_other": "{{count}} days left",
+    "choice": {
+      "title": "Pharmacy",
+      "intro": "Choose which pharmacy receives this prescription. Nothing is sent until you confirm.",
+      "none": "No pharmacy chosen yet.",
+      "chosen": "Sent to {{name}}",
+      "chosenNoName": "Pharmacy chosen",
+      "choose": "Choose a pharmacy",
+      "change": "Change pharmacy",
+      "pickup": "Pickup",
+      "delivery": "Delivery",
+      "unavailable": "The pharmacy list is not available right now. Try again shortly.",
+      "noneEligible": "No pharmacy can receive prescriptions yet.",
+      "shareTitle": "Confirm what is shared",
+      "shareIntro": "{{name}} will receive:",
+      "shareConfirm": "Confirm and send",
+      "shareNote": "You can change the pharmacy later, only until nothing has been dispensed.",
+      "shared": {
+        "MEDICINES_AND_DOSES": "Your medicines and doses",
+        "PRESCRIBER_AND_CLINIC": "Your doctor and clinic",
+        "PATIENT_REFERENCE": "A reference to you (not your name or phone)",
+        "CONSENT_PROOF": "Proof that you agreed"
+      },
+      "handoff": {
+        "NOT_SENT_BY_CLINIC": "Waiting for your clinic to send it",
+        "WAITING": "On its way to the pharmacy",
+        "DELIVERED": "Received by the pharmacy",
+        "PROBLEM": "There was a problem sending it. Your clinic is notified."
+      },
+      "done": "Sent to your pharmacy.",
+      "same": "This pharmacy is already chosen.",
+      "notified": "The previous pharmacy was told to stop.",
+      "blocked": {
+        "RX_ALREADY_DISPENSED": "Part of this prescription was already dispensed, so the pharmacy cannot be changed.",
+        "PHARMACY_STATE_UNKNOWN": "We could not check with the current pharmacy. Try again shortly.",
+        "RX_HANDOFF_PAYLOAD_GONE": "Ask your clinic to send this prescription again to change pharmacy.",
+        "RX_NOT_ACTIVE": "This prescription can no longer be sent."
+      },
+      "err": {
+        "SHARE_ACK_REQUIRED": "Please confirm what is shared.",
+        "RX_CANCELLED": "Your doctor cancelled this prescription.",
+        "RX_SUPERSEDED": "Your doctor replaced this prescription.",
+        "PHARMACY_NOT_ELIGIBLE": "That pharmacy cannot receive prescriptions now.",
+        "RX_PHARMACY_WITHDRAWN": "This prescription was withdrawn from that pharmacy. Ask your clinic to issue it again to choose it.",
+        "RX_CHANGE_WITHIN_SAME_PARTNER": "It is already with that pharmacy company. Ask the pharmacy to transfer it.",
+        "RX_ALREADY_DISPENSED": "Part of it was already dispensed, so the pharmacy cannot be changed.",
+        "PHARMACY_SYSTEM_BUSY": "The pharmacy system is busy. Try again shortly.",
+        "PHARMACY_STATE_UNKNOWN": "We could not check with the current pharmacy. Try again shortly.",
+        "RX_HANDOFF_PAYLOAD_GONE": "Ask your clinic to send this prescription again.",
+        "RX_NOT_ROUTABLE": "This prescription cannot be sent to a pharmacy from here.",
+        "GENERIC": "We could not send it. Try again."
+      }
+    }
   }
 }

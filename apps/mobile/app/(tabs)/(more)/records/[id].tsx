@@ -13,6 +13,8 @@ import { formatDay, formatDayLong } from "@/lib/format";
 import { useTheme } from "@/theme";
 import { KIND_ICON } from "@/components/RecordCard";
 import { Icon } from "@/components/Icon";
+import { rxDisplayState, validityDaysLeft } from "@/modules/erx/api";
+import { RxChoiceCard } from "@/modules/erx/RxChoiceCard";
 
 function Body({ r }: { r: S["VaultDetailDto"] }) {
   const { t, i18n } = useTranslation();
@@ -30,6 +32,9 @@ function Body({ r }: { r: S["VaultDetailDto"] }) {
   const rxItems = (r.prescription as { items?: { name?: string; dose?: string; instructions?: string }[] | null } | undefined)?.items;
   const content = r.kind === "VISIT_SUMMARY" ? flatten(r.content) : r.kind === "LAB_RESULT" ? flatten(r.report) : [];
   const verify = r.verification;
+  const rxValidUntil = (r.prescription as { validUntil?: string | null } | undefined)?.validUntil ?? null;
+  const rxState = r.kind === "PRESCRIPTION" ? rxDisplayState({ rxState: (r as { rxState?: string }).rxState, validUntil: rxValidUntil }) : "ACTIVE";
+  const daysLeft = validityDaysLeft(rxValidUntil);
 
   return (
     <>
@@ -44,11 +49,14 @@ function Body({ r }: { r: S["VaultDetailDto"] }) {
 
         {msg ? <Banner tone={msg.ok ? "success" : "warning"} body={msg.text} testID="record-message" /> : null}
 
+        {r.kind === "PRESCRIPTION" && rxState !== "ACTIVE" ? <Banner tone={rxState === "EXPIRED" ? "warning" : "danger"} title={t(`rx.state.${rxState}`)} body={t(rxState === "CANCELLED" ? "rx.cancelledBody" : rxState === "SUPERSEDED" ? "rx.supersededBody" : "rx.expiredBody")} testID="rx-state-banner" /> : null}
+
         {r.kind === "PRESCRIPTION" ? (
           <Card testID="rx-card" style={{ gap: 12 }}>
             <T variant="h2">{t("records.rxTitle")}</T>
+            {rxValidUntil ? <Row style={{ flexWrap: "wrap" }}><Badge tone={rxState === "ACTIVE" ? "ocean" : "muted"} icon="clock" label={t("rx.validUntil", { date: formatDay(rxValidUntil, i18n.language) })} />{rxState === "ACTIVE" && daysLeft !== null && daysLeft <= 7 ? <Badge tone="warning" label={t("rx.daysLeft", { count: daysLeft })} testID="rx-days-left" /> : null}</Row> : null}
             {rxItems?.length ? rxItems.map((it, i) => <View key={i}><T weight="semibold">{it.name}</T><T variant="small" muted>{[it.dose, it.instructions].filter(Boolean).join(" · ")}</T></View>) : <T variant="small" muted testID="rx-items-pending">{t("records.rxItemsPending")}</T>}
-            {verify ? (
+            {verify && rxState === "ACTIVE" ? (
               <View style={{ gap: 8 }}>
                 <QrCode value={verify.qrPayload} />
                 <T variant="small" muted style={{ textAlign: "center" }}>{t("records.qrHint")}</T>
@@ -57,6 +65,8 @@ function Body({ r }: { r: S["VaultDetailDto"] }) {
             ) : null}
           </Card>
         ) : null}
+
+        {r.kind === "PRESCRIPTION" && rxState !== "EXPIRED" ? <RxChoiceCard recordId={r.id} /> : null}
 
         {content.length ? (
           <Card testID="record-content" style={{ gap: 8 }}>

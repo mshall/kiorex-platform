@@ -40,6 +40,8 @@ const P: Record<string, (c: string) => React.ReactNode> = {
   lock: (c) => <><Rect x="5" y="11" width="14" height="10" rx="2" stroke={c} /><Path d="M8 11V8a4 4 0 018 0v3" stroke={c} /></>,
   mic: (c) => <><Rect x="9" y="3" width="6" height="11" rx="3" stroke={c} /><Path d="M5 11a7 7 0 0014 0M12 18v3" stroke={c} /></>,
   phoneOff: (c) => <><Path d="M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2z" stroke={c} /><Line x1="3" y1="21" x2="21" y2="3" stroke={c} /></>,
+  tooth: (c) => <Path d="M7 3c-2.5 0-4 2-4 4.5 0 2 1 3 1.5 5.5.5 3 1 8 3 8 1.5 0 1.5-4 3-4h1c1.500 0 1.500 4 3 4 2 0 2.500-5 3-8 .5-2.500 1.500-3.500 1.500-5.500C20.500 5 19 3 16.500 3c-1.800 0-2.500 1-4.500 1S8.800 3 7 3z" stroke={c} />,
+  scan: (c) => <><Path d="M4 8V5a1 1 0 011-1h3M16 4h3a1 1 0 011 1v3M20 16v3a1 1 0 01-1 1h-3M8 20H5a1 1 0 01-1-1v-3" stroke={c} /><Line x1="4" y1="12" x2="20" y2="12" stroke={c} /></>,
   globe: (c) => <><Circle cx="12" cy="12" r="9" stroke={c} /><Path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18" stroke={c} /></>,
 };
 

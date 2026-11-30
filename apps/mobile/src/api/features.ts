@@ -3,6 +3,8 @@
 // Response/request types come from the generated spec (`npm run gen:api`); nothing here is hand-typed.
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, send } from "./client";
+/** The spec marks the continuity header required on these operations; the client middleware adds it when a card is in use, so the typed call carries an empty header object. */
+const NO_HEADER = {} as { "x-kx-continuity": string };
 import { qk } from "./hooks";
 import type { S } from "./types";
 
@@ -91,7 +93,7 @@ export const useSetDelivery = () => {
 };
 export const usePlaceOrder = () => {
   const qc = useQueryClient();
-  return useMutation({ mutationFn: (b: S["CreateOrderBody"]) => send(api.POST("/api/v1/pharmacy/orders", { body: b })), onSuccess: () => { void qc.invalidateQueries({ queryKey: fk.cart }); void qc.invalidateQueries({ queryKey: fk.pOrders }); } });
+  return useMutation({ mutationFn: (b: S["CreateOrderBody"]) => send(api.POST("/api/v1/pharmacy/orders", { body: b, params: { header: NO_HEADER } })), onSuccess: () => { void qc.invalidateQueries({ queryKey: fk.cart }); void qc.invalidateQueries({ queryKey: fk.pOrders }); } });
 };
 export const usePharmacyOrders = (enabled = true) => useQuery({ queryKey: fk.pOrders, enabled, queryFn: () => send(api.GET("/api/v1/pharmacy/orders")) });
 export const usePharmacyOrder = (id: string) =>
@@ -112,7 +114,7 @@ export const useLabSlots = (labId: string | undefined, collectionType: "HOME" | 
 };
 export const useBookLab = () => {
   const qc = useQueryClient();
-  return useMutation({ mutationFn: (b: S["LabBookBody"]) => send(api.POST("/api/v1/lab/bookings", { body: b })), onSuccess: () => qc.invalidateQueries({ queryKey: fk.labBookings }) });
+  return useMutation({ mutationFn: (b: S["LabBookBody"]) => send(api.POST("/api/v1/lab/bookings", { body: b, params: { header: NO_HEADER } })), onSuccess: () => qc.invalidateQueries({ queryKey: fk.labBookings }) });
 };
 export const useLabBookings = (enabled = true) => useQuery({ queryKey: fk.labBookings, enabled, queryFn: () => send(api.GET("/api/v1/lab/bookings")) });
 export const useLabBooking = (id: string) =>

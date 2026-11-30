@@ -118,7 +118,7 @@ export const useRescheduleBooking = () =>
   useBookingWrite((v: { id: string; startsAt: string; endsAt?: string }) => send(api.POST("/api/v1/bookings/{id}/reschedule", { params: { path: { id: v.id } }, body: { startsAt: v.startsAt, endsAt: v.endsAt } })));
 
 export const useDepositCheckout = () =>
-  useMutation({ mutationFn: (id: string) => send(api.POST("/api/v1/bookings/{id}/deposit-checkout", { params: { path: { id } } })) });
+  useMutation({ mutationFn: (id: string) => send(api.POST("/api/v1/bookings/{id}/deposit-checkout", { params: { path: { id } }, body: {} })) });
 
 export const useSubmitReview = () => {
   const qc = useQueryClient();

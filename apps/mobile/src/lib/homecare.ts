@@ -2,8 +2,8 @@
 import { ApiError } from "@/api/errors";
 import type { Address, AddressInput, Booking, CareType, S, ServiceLocation, VisitType } from "@/api/types";
 
-export const CARE_TYPES: readonly CareType[] = ["DOCTORS", "PHYSIOTHERAPY", "HOME_NURSING"] as const;
-export const CARE_TYPE_KEY: Record<CareType, string> = { DOCTORS: "doctors", PHYSIOTHERAPY: "physio", HOME_NURSING: "nursing" };
+export const CARE_TYPES: readonly CareType[] = ["DOCTORS", "PHYSIOTHERAPY", "HOME_NURSING", "DENTAL"] as const;
+export const CARE_TYPE_KEY: Record<CareType, string> = { DOCTORS: "doctors", PHYSIOTHERAPY: "physio", HOME_NURSING: "nursing", DENTAL: "dental" };
 export const PROBLEM_CATEGORIES = ["SAFETY", "CONDUCT", "PROVIDER_NO_SHOW", "BILLING", "OTHER"] as const;
 export type ProblemCategory = (typeof PROBLEM_CATEGORIES)[number];
 

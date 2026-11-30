@@ -11,7 +11,7 @@ import { addressDraftValid, badgeText, CARE_TYPE_KEY, classifyHomeError, current
 import { formatDay, formatNumber, formatTime } from "@/lib/format";
 import { useTheme } from "@/theme";
 
-const CARE_ICON: Record<CareType, IconName> = { DOCTORS: "user", PHYSIOTHERAPY: "users", HOME_NURSING: "home" };
+const CARE_ICON: Record<CareType, IconName> = { DOCTORS: "user", PHYSIOTHERAPY: "users", HOME_NURSING: "home", DENTAL: "tooth" };
 
 /** Care-type categories (KXMDS01). A category that is OFF / awaiting its launch gate stays visible and opens the awaiting-gate state. */
 export function CareTypeTiles({ items, selected, onSelect, testIDPrefix = "care" }: { items: CareTypeInfo[]; selected?: CareType; onSelect: (c: CareTypeInfo) => void; testIDPrefix?: string }) {

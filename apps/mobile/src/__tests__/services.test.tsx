@@ -30,7 +30,7 @@ describe("services helpers", () => {
     expect(availability({ enabled: false, awaiting: true })).toBe("awaiting");
     expect(availability({ enabled: false })).toBe("paused");
   });
-  it("covers the five web service cards", () => { expect(SERVICE_CARDS.map((c) => c.id)).toEqual(["telemedicine", "pharmacy", "lab", "safety", "reminders"]); });
+  it("covers the six service cards", () => { expect(SERVICE_CARDS.map((c) => c.id)).toEqual(["telemedicine", "pharmacy", "lab", "imaging", "safety", "reminders"]); });
 });
 
 describe("service cards (EN)", () => {

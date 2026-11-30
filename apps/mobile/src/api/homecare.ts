@@ -1,6 +1,8 @@
 // Rev 2.3 home-visit hooks (KXMDS01, KXMHV01-10) against the REAL Kiorex API. Types come from the generated spec.
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, send } from "./client";
+/** The spec marks the continuity header required on these operations; the client middleware adds it when a card is in use, so the typed call carries an empty header object. */
+const NO_HEADER = {} as { "x-kx-continuity": string };
 import { qk } from "./hooks";
 import type { Address, AddressInput, S } from "./types";
 
@@ -54,5 +56,5 @@ export const useReportProblem = (bookingId: string) =>
 export const useCarePlans = (enabled = true) => useQuery({ queryKey: hk.plans, enabled, retry: 0, queryFn: () => send(api.GET("/api/v1/care-plans")) });
 export const useRequestCarePlan = () => {
   const qc = useQueryClient();
-  return useMutation({ mutationFn: (b: S["CarePlanBody"]) => send(api.POST("/api/v1/care-plans", { body: b })), onSuccess: () => qc.invalidateQueries({ queryKey: hk.plans }) });
+  return useMutation({ mutationFn: (b: S["CarePlanBody"]) => send(api.POST("/api/v1/care-plans", { body: b, params: { header: NO_HEADER } })), onSuccess: () => qc.invalidateQueries({ queryKey: hk.plans }) });
 };
