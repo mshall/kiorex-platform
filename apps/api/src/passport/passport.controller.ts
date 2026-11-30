@@ -1,8 +1,9 @@
-import { Body, Controller, Get, HttpCode, Param, Post } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, Post, UseGuards } from '@nestjs/common';
 import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { ArrayMaxSize, IsArray, IsIn, IsInt, IsOptional, IsString, Matches, Max, MaxLength, Min } from 'class-validator';
 import { AuthUser, CurrentUser } from '../common/auth';
 import { RequiresFlag } from '../control-plane/control-plane-public';
+import { PassportKeysGuard } from './passport-keys';
 import { PassportService } from './passport.service';
 
 const OBJ = { schema: { type: 'object', additionalProperties: true } } as const;
@@ -23,6 +24,7 @@ class PassportDecideBody {
 @ApiTags('passport')
 @Controller('me/passport')
 @RequiresFlag('kiorex.health_passport')
+@UseGuards(PassportKeysGuard)
 export class PassportController {
   constructor(private readonly svc: PassportService) {}
 

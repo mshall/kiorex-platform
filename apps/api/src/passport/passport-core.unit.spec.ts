@@ -1,4 +1,6 @@
 import { issuePassportToken } from '@kiorex/patient-identity';
+import { Logger } from '@nestjs/common';
+import { PassportKeysGuard, passportKeysFactory } from './passport-keys';
 import { guardianMayShare, kiorexPatientRef, parseKeyring, projectFields, sanitiseFields, signPassport, validScope, verifyPassport } from './passport-core';
 
 const KEYS = [{ kid: 'k2', secret: 'secret-two-0123456789' }, { kid: 'k1', secret: 'secret-one-0123456789' }];
@@ -40,10 +42,31 @@ describe('Health Passport token: issue, verify, scope', () => {
 });
 
 describe('keyring (HEALTH_PASSPORT_KEYS)', () => {
-  it('has a dev default only outside production; production boot fails without it', () => {
+  it('has a dev default only outside production; an absent key in production is an EMPTY ring (safe boot), never a dev key and never a throw', () => {
     expect(parseKeyring(undefined, false)).toHaveLength(1);
-    expect(() => parseKeyring(undefined, true)).toThrow(/HEALTH_PASSPORT_KEYS is required in production/);
-    expect(() => parseKeyring('  ', true)).toThrow();
+    expect(parseKeyring(undefined, true)).toEqual([]);
+    expect(parseKeyring('  ', true)).toEqual([]);
+  });
+  it('safe boot: the factory logs ONE warning without values, and the guard answers 503 HEALTH_PASSPORT_KEYS_NOT_CONFIGURED only for an empty ring', () => {
+    const saved = { k: process.env.HEALTH_PASSPORT_KEYS, n: process.env.NODE_ENV };
+    const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+    try {
+      process.env.NODE_ENV = 'production'; delete process.env.HEALTH_PASSPORT_KEYS;
+      const keys = passportKeysFactory();
+      expect(keys).toEqual([]);
+      expect(warn).toHaveBeenCalledTimes(1);
+      expect(String(warn.mock.calls[0]![0])).toContain('HEALTH_PASSPORT_KEYS'); expect(String(warn.mock.calls[0]![0])).not.toMatch(/secret|kid/i);
+      let err: { getStatus(): number; getResponse(): { code?: string } } | undefined;
+      try { new PassportKeysGuard(keys).canActivate(); } catch (e) { err = e as never; }
+      expect(err?.getStatus()).toBe(503); expect(JSON.stringify(err?.getResponse())).toContain('HEALTH_PASSPORT_KEYS_NOT_CONFIGURED');
+      process.env.HEALTH_PASSPORT_KEYS = '[{"kid":"a","secret":"0123456789abcdef"}]'; warn.mockClear();
+      const ok = passportKeysFactory();
+      expect(ok).toHaveLength(1); expect(warn).not.toHaveBeenCalled(); expect(new PassportKeysGuard(ok).canActivate()).toBe(true);
+      process.env.HEALTH_PASSPORT_KEYS = 'nope'; expect(() => passportKeysFactory()).toThrow(/valid JSON/); // a malformed ring still fails the boot
+    } finally {
+      if (saved.k === undefined) delete process.env.HEALTH_PASSPORT_KEYS; else process.env.HEALTH_PASSPORT_KEYS = saved.k;
+      process.env.NODE_ENV = saved.n; warn.mockRestore();
+    }
   });
   it('rejects malformed, short and duplicate keys', () => {
     expect(() => parseKeyring('nope', false)).toThrow(/valid JSON/);

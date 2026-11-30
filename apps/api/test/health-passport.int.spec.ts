@@ -2,6 +2,7 @@ import { signKiorlyRequest } from '@kiorex/contracts';
 import { assertNoPii } from '@kiorex/patient-identity';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { encryptField } from '../src/common/crypto';
+import { clinicOrgSecret } from '../src/commissions/commissions-public';
 import { parseKeyring, signPassport } from '../src/passport/passport-core';
 import { createCtx, TestCtx } from './harness';
 import { FakePartner } from './fake-partner';
@@ -249,6 +250,70 @@ describe('Health Passport', () => {
         for (let i = 0; i < 5; i++) codes.push((await redeem(`kxhp1.${randomBytes(6).toString('base64url')}.${randomBytes(6).toString('base64url')}`, { org: 'org_rate' })).status);
         expect(codes.slice(0, 3)).toEqual([401, 401, 401]); expect(codes.slice(3)).toEqual([429, 429]);
       } finally { delete process.env.HEALTH_PASSPORT_REDEEM_RATE_PER_MIN; }
+    });
+  });
+
+  describe('partner credential kinds: Clinic (per-organisation auth) and Radiology', () => {
+    const RAD = { key: 'rad_client_key_1', secret: 'rad_webhook_secret_0123456789' };
+    const registerRadiology = async (key = RAD.key, secret = RAD.secret) => {
+      const sa = await c.as('sa1', { roles: ['super_admin', 'ops_admin'] });
+      return (await c.http().post('/api/v1/admin/partners/radiology').set(sa).send({ name: 'Radiology A', baseUrl: 'http://localhost:3300', clientKey: key, clientSecret: 'rad_client_secret_0123456789', webhookSecret: secret }).expect(201)).body.id as string;
+    };
+    it('Radiology: a registered RADIOLOGY client redeems and polls; the organisation is the registration id; product must be RADIOLOGY', async () => {
+      const reg = await registerRadiology();
+      const t = await issue(PATIENT);
+      const r = await redeem(t.token, { product: 'RADIOLOGY', key: RAD.key, secret: RAD.secret, org: reg, name: 'Radiology A' }).expect(202);
+      expect(r.body.status).toBe('PENDING_PATIENT_APPROVAL');
+      expect((await poll(r.body.approvalId, { key: RAD.key, secret: RAD.secret, org: reg }).expect(202)).body.status).toBe('PENDING_PATIENT_APPROVAL');
+      await approveAll(PATIENT, r.body.approvalId).then((x) => expect(x.status).toBe(200));
+      const done = (await poll(r.body.approvalId, { key: RAD.key, secret: RAD.secret, org: reg }).expect(200)).body;
+      expect(done.status).toBe('GRANTED'); expect(done.kiorexPatientRef).toMatch(/^kxpr_/);
+      expect(done.fields.name.en).toBe('Amira Samy'); expect(JSON.stringify(done)).not.toContain(NID);
+      // the ref is per provider: the Clinic gets a different one for the same person
+      const t2 = await issue(PATIENT); const cl = await redeem(t2.token, { org: 'org_alpha' }).expect(202);
+      await approveAll(PATIENT, cl.body.approvalId);
+      expect((await poll(cl.body.approvalId, { org: 'org_alpha' }).expect(200)).body.kiorexPatientRef).not.toBe(done.kiorexPatientRef);
+    });
+    it('Radiology: a radiology client claiming another product, another organisation or an unregistered key is refused', async () => {
+      const reg = await registerRadiology();
+      const t = await issue(PATIENT);
+      expect((await redeem(t.token, { product: 'LAB', key: RAD.key, secret: RAD.secret, org: reg }).expect(403)).body.code).toBe('PARTNER_PRODUCT_MISMATCH');
+      expect((await redeem(t.token, { product: 'RADIOLOGY', key: RAD.key, secret: RAD.secret, org: 'org_alpha' }).expect(403)).body.code).toBe('PARTNER_ORG_MISMATCH');
+      await redeem(t.token, { product: 'RADIOLOGY', key: 'rad_unknown_key', secret: RAD.secret, org: reg }).expect(401);
+      await redeem(t.token, { product: 'RADIOLOGY', key: RAD.key, secret: 'wrong_secret_0123456789', org: reg }).expect(401);
+      const stillGood = await redeem(t.token, { product: 'RADIOLOGY', key: RAD.key, secret: RAD.secret, org: reg }).expect(202); // the failed attempts did not consume the token
+      expect(stillGood.body.approvalId).toBeTruthy();
+    });
+    it('Radiology: a paused registration cannot call, and another radiology centre cannot read this one\'s approval', async () => {
+      const reg = await registerRadiology();
+      const reg2 = await registerRadiology('rad_client_key_2', 'rad_webhook_secret_other_0123');
+      const t = await issue(PATIENT);
+      const r = await redeem(t.token, { product: 'RADIOLOGY', key: RAD.key, secret: RAD.secret, org: reg }).expect(202);
+      await poll(r.body.approvalId, { key: 'rad_client_key_2', secret: 'rad_webhook_secret_other_0123', org: reg2 }).expect(404);
+      const sa = await c.as('sa1', { roles: ['super_admin', 'ops_admin'] });
+      await c.http().put(`/api/v1/admin/partners/radiology/${reg}`).set(sa).send({ active: false }).expect(200);
+      const t2 = await issue(PATIENT);
+      await redeem(t2.token, { product: 'RADIOLOGY', key: RAD.key, secret: RAD.secret, org: reg }).expect(401);
+    });
+    it('Clinic: per-organisation mode (COMMISSION_STATEMENT_CLINIC_AUTH=per_org) works for redeem and approvals/:id; the shared secret is then refused; shared mode refuses the org secret', async () => {
+      const prev = { m: process.env.COMMISSION_STATEMENT_ORG_KEY_MASTER, a: process.env.COMMISSION_STATEMENT_CLINIC_AUTH };
+      process.env.COMMISSION_STATEMENT_ORG_KEY_MASTER = 'test-master-key-0123456789abcdef';
+      try {
+        const own = clinicOrgSecret('org_alpha')!; const other = clinicOrgSecret('org_beta')!;
+        process.env.COMMISSION_STATEMENT_CLINIC_AUTH = 'per_org';
+        const t = await issue(PATIENT);
+        await redeem(t.token, { org: 'org_alpha', secret: CLINIC.secret }).expect(401); // the shared Clinic secret is not accepted
+        await redeem(t.token, { org: 'org_alpha', secret: other }).expect(401); // another organisation's secret does not verify for this org
+        const r = await redeem(t.token, { org: 'org_alpha', secret: own }).expect(202);
+        expect((await poll(r.body.approvalId, { org: 'org_alpha', secret: own }).expect(202)).body.status).toBe('PENDING_PATIENT_APPROVAL');
+        await poll(r.body.approvalId, { org: 'org_beta', secret: other }).expect(404); // cross-organisation isolation
+        process.env.COMMISSION_STATEMENT_CLINIC_AUTH = 'shared';
+        await poll(r.body.approvalId, { org: 'org_alpha', secret: own }).expect(401);
+        await poll(r.body.approvalId, { org: 'org_alpha' }).expect(202);
+      } finally {
+        if (prev.m === undefined) delete process.env.COMMISSION_STATEMENT_ORG_KEY_MASTER; else process.env.COMMISSION_STATEMENT_ORG_KEY_MASTER = prev.m;
+        if (prev.a === undefined) delete process.env.COMMISSION_STATEMENT_CLINIC_AUTH; else process.env.COMMISSION_STATEMENT_CLINIC_AUTH = prev.a;
+      }
     });
   });
 

@@ -1,8 +1,9 @@
-import { Body, Controller, Get, HttpCode, Param, Post, Req, Res, applyDecorators } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, Post, UseGuards, Req, Res, applyDecorators } from '@nestjs/common';
 import { ApiHeader, ApiOkResponse, ApiOperation, ApiTags, ApiTooManyRequestsResponse, ApiUnauthorizedResponse } from '@nestjs/swagger';
 import { ArrayMaxSize, IsArray, IsIn, IsOptional, IsString, MaxLength } from 'class-validator';
 import { Public } from '../common/auth';
 import { RequiresFlag } from '../control-plane/control-plane-public';
+import { PassportKeysGuard } from './passport-keys';
 import { PassportPartnerAuthService, type PassportPartnerReq } from './passport-partner-auth.service';
 import { PassportRedeemService } from './passport-redeem.service';
 
@@ -31,6 +32,7 @@ type Res = { status(n: number): unknown };
 @ApiTags('partner')
 @Controller('partner/passport')
 @RequiresFlag('kiorex.health_passport')
+@UseGuards(PassportKeysGuard)
 export class PassportPartnerController {
   constructor(private readonly auth: PassportPartnerAuthService, private readonly svc: PassportRedeemService) {}
 
