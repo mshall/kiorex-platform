@@ -6,7 +6,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { RxRelayService } from './rx-relay.service';
 import { RxRelayRetentionService } from './rx-retention.service';
 
-class NoteBody { @IsOptional() @IsString() @MinLength(3) @MaxLength(500) note?: string }
+class RxRelayNoteBody { @IsOptional() @IsString() @MinLength(3) @MaxLength(500) note?: string }
 class RequiredNoteBody { @IsString() @MinLength(3) @MaxLength(500) note!: string }
 class BindBody {
   /** Why ops sends this prescription to that pharmacy (kept in the audit log, never sent anywhere). */
@@ -37,7 +37,7 @@ export class RxRelayController {
   @Get('pharmacies') async pharmacies() { return this.prisma.partnerRegistration.findMany({ where: { kind: 'PHARMACY', active: true }, select: { id: true, name: true }, orderBy: { name: 'asc' } }); }
   @Get('stats') stats() { return this.relay.stats(); }
 
-  @Post(':id/replay') @HttpCode(200) async replay(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body() b: NoteBody) {
+  @Post(':id/replay') @HttpCode(200) async replay(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body() b: RxRelayNoteBody) {
     await this.prisma.auditLog.create({ data: { actor: u.sub, action: 'rx_relay.replay', resource: 'RxRelayDelivery', resourceId: id, metadata: { note: b?.note ?? null } } });
     return this.relay.replay(id);
   }

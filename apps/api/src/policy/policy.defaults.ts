@@ -32,6 +32,8 @@ export interface PartialFulfilmentPolicy {
 
 export interface PolicyDef<T> {
   key: string;
+  /** true: ops_admin may set or clear overrides too (default: super admin only). */
+  opsMayEdit?: boolean;
   titleEn: string; titleAr: string;
   descriptionEn: string; descriptionAr: string;
   defaults: T;
@@ -71,9 +73,39 @@ export const PARTIAL_FULFILMENT: PolicyDef<PartialFulfilmentPolicy> = {
   },
 };
 
-export const POLICY_DEFS = { [DEPOSIT_DEFAULT.key]: DEPOSIT_DEFAULT, [PARTIAL_FULFILMENT.key]: PARTIAL_FULFILMENT } as const;
+/** erx.validity_days (founder 30 Nov 2026): how many days a signed prescription stays dispensable. Default 14; bounds 1 to 90. Ops and super admin may set it per market or organisation. */
+export interface ErxValidityPolicy { days: number }
+export const ERX_VALIDITY: PolicyDef<ErxValidityPolicy> = {
+  key: 'erx.validity_days', opsMayEdit: true,
+  titleEn: 'Prescription validity', titleAr: 'مدة صلاحية الوصفة',
+  descriptionEn: 'Days a signed e-prescription can be dispensed (1 to 90, default 14). Organisations can set their own value inside the same bounds.',
+  descriptionAr: 'عدد الأيام التي يمكن خلالها صرف الوصفة الإلكترونية الموقعة (من 1 إلى 90، الافتراضي 14). يمكن للمؤسسة ضبط قيمتها ضمن الحدود نفسها.',
+  defaults: { days: 14 },
+  scopes: ['GLOBAL', 'MARKET', 'ORG'],
+  validate(v) { return { days: int((v as Record<string, unknown> | null)?.days, 'days', 1, 90) }; },
+};
+
+const TRUST = ['L1', 'L2', 'L3', 'L4'];
+/** erx.min_trust (D-1, founder 30 Nov 2026): minimum signature trust level per drug class. Recommended default L2 (server signature under a managed key). Controlled medicines are never configurable: they are always blocked. */
+export interface ErxMinTrustPolicy { STANDARD: string; CHRONIC: string }
+export const ERX_MIN_TRUST: PolicyDef<ErxMinTrustPolicy> = {
+  key: 'erx.min_trust', opsMayEdit: true,
+  titleEn: 'Minimum signature trust level', titleAr: 'الحد الأدنى لمستوى ثقة التوقيع',
+  descriptionEn: 'L1 token only, L2 server signature with a managed key (recommended), L3 prescriber signature, L4 nationally recognised signature. Controlled and narcotic medicines are always blocked and cannot be configured. Enforcement is off until signatures exist.',
+  descriptionAr: 'L1 رمز فقط، L2 توقيع الخادم بمفتاح مُدار (موصى به)، L3 توقيع الطبيب، L4 توقيع معترف به وطنيًا. الأدوية المخدرة والخاضعة للرقابة محظورة دائمًا ولا يمكن ضبطها. التطبيق متوقف حتى تتوفر التوقيعات.',
+  defaults: { STANDARD: 'L2', CHRONIC: 'L2' },
+  scopes: ['GLOBAL', 'MARKET'],
+  validate(v) {
+    const o = (v ?? {}) as Record<string, unknown>;
+    for (const k of Object.keys(o)) if (k !== 'STANDARD' && k !== 'CHRONIC') bad(`${k}: only STANDARD and CHRONIC can be configured (controlled medicines are always blocked)`);
+    const lvl = (x: unknown, n: string) => { if (typeof x !== 'string' || !TRUST.includes(x)) bad(`${n} must be one of ${TRUST.join(', ')}`); return x as string; };
+    return { STANDARD: lvl(o.STANDARD, 'STANDARD'), CHRONIC: lvl(o.CHRONIC, 'CHRONIC') };
+  },
+};
+
+export const POLICY_DEFS = { [DEPOSIT_DEFAULT.key]: DEPOSIT_DEFAULT, [PARTIAL_FULFILMENT.key]: PARTIAL_FULFILMENT, [ERX_VALIDITY.key]: ERX_VALIDITY, [ERX_MIN_TRUST.key]: ERX_MIN_TRUST } as const;
 export type PolicyKey = keyof PolicyValues;
 export const POLICY_KEYS = Object.keys(POLICY_DEFS) as PolicyKey[];
 
 /** Typed value per key (the resolver returns exactly these). */
-export interface PolicyValues { 'pay.deposit_default': DepositDefaultPolicy; 'pharmacy.partial_fulfilment': PartialFulfilmentPolicy }
+export interface PolicyValues { 'pay.deposit_default': DepositDefaultPolicy; 'pharmacy.partial_fulfilment': PartialFulfilmentPolicy; 'erx.validity_days': ErxValidityPolicy; 'erx.min_trust': ErxMinTrustPolicy }

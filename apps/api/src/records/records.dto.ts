@@ -88,5 +88,6 @@ export class RxVerifyResultDto {
   @ApiProperty({ enum: ['ACTIVE', 'REVOKED', 'EXPIRED', 'UNKNOWN'] }) status!: string;
   @ApiPropertyOptional() clinicId?: string;
   @ApiPropertyOptional({ format: 'date-time' }) signedAt?: string;
+  @ApiPropertyOptional({ enum: ['L0', 'L1', 'L2', 'L3', 'L4'], description: 'Signature trust level of the prescription (D-1). L1 = token only; a managed-key signature (L2) is not issued yet.' }) trustLevel?: string;
 }
 export { OkDto } from '../common/dto';

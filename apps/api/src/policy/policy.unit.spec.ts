@@ -1,5 +1,5 @@
 import { computePartialSettlement, depositFromPolicy, majorToMinor, minorExponent } from './policy.calc';
-import { DEPOSIT_DEFAULT, PARTIAL_FULFILMENT, PROPOSED_DEFAULT_NOTE } from './policy.defaults';
+import { DEPOSIT_DEFAULT, ERX_MIN_TRUST, ERX_VALIDITY, PARTIAL_FULFILMENT, POLICY_DEFS, PROPOSED_DEFAULT_NOTE } from './policy.defaults';
 
 describe('PROPOSED_DEFAULT policies (founder-delegated 23 Nov 2026)', () => {
   it('are marked and carry the agreed values', () => {
@@ -63,5 +63,29 @@ describe('computePartialSettlement (pro-rata refund of rejected / unavailable li
       const r = computePartialSettlement({ items, deliveryMethod: 'DELIVERY', deliveryFeeMinor: 3000, dispensed: [{ sku: 'A', quantityDispensed: a }, { sku: 'B', quantityDispensed: b }] }, pol);
       expect(r.refundTotalMinor + r.keptMinor).toBe(3 * 2500 + 8000 + 3000);
     }
+  });
+});
+
+describe('eRx policies (founder 30 Nov 2026): validity default 14, minimum signature trust level L2, ops may edit', () => {
+  it('defaults and the ops-may-edit flag', () => {
+    expect(ERX_VALIDITY.defaults).toEqual({ days: 14 });
+    expect(ERX_MIN_TRUST.defaults).toEqual({ STANDARD: 'L2', CHRONIC: 'L2' });
+    expect(ERX_VALIDITY.opsMayEdit && ERX_MIN_TRUST.opsMayEdit).toBe(true);
+    expect((DEPOSIT_DEFAULT as { opsMayEdit?: boolean }).opsMayEdit).toBeUndefined(); // money policies stay super-admin-only
+    expect(Object.keys(POLICY_DEFS)).toEqual(expect.arrayContaining(['erx.validity_days', 'erx.min_trust']));
+  });
+  it('validity is bounded 1 to 90', () => {
+    expect(ERX_VALIDITY.validate({ days: 1 })).toEqual({ days: 1 });
+    expect(ERX_VALIDITY.validate({ days: 90 })).toEqual({ days: 90 });
+    for (const bad of [0, 91, 1.5, '7x', null, undefined]) expect(() => ERX_VALIDITY.validate({ days: bad })).toThrow();
+    expect(() => ERX_VALIDITY.validate(undefined)).toThrow();
+  });
+  it('trust levels: L1 to L4 only, controlled is never configurable, no unknown keys', () => {
+    expect(ERX_MIN_TRUST.validate({ STANDARD: 'L3', CHRONIC: 'L2' })).toEqual({ STANDARD: 'L3', CHRONIC: 'L2' });
+    expect(() => ERX_MIN_TRUST.validate({ STANDARD: 'L0', CHRONIC: 'L2' })).toThrow();
+    expect(() => ERX_MIN_TRUST.validate({ STANDARD: 'L9', CHRONIC: 'L2' })).toThrow();
+    expect(() => ERX_MIN_TRUST.validate({ STANDARD: 'L2', CHRONIC: 'L2', CONTROLLED: 'L1' })).toThrow();
+    expect(() => ERX_MIN_TRUST.validate({ STANDARD: 'L2' })).toThrow();
+    expect(ERX_MIN_TRUST.scopes).not.toContain('ORG'); // trust is a market rule, not per organisation
   });
 });

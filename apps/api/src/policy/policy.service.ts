@@ -69,6 +69,8 @@ export class PolicyService implements OnModuleInit, OnModuleDestroy {
     };
   }
 
+  /** Ops may write only the keys that say so; everything else stays super-admin-only. */
+  opsMayEdit(key: string): boolean { return !!(this.def(key) as { opsMayEdit?: boolean }).opsMayEdit; }
   private def(key: string) { const d = (POLICY_DEFS as Record<string, (typeof POLICY_DEFS)[PolicyKey]>)[key]; if (!d) throw notFound('POLICY_UNKNOWN', 'Unknown policy key'); return d; }
   private ref(scope: PolicyScope, scopeId?: string) {
     if (scope === 'GLOBAL') return '';

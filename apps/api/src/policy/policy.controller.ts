@@ -1,7 +1,7 @@
-import { Body, Controller, Delete, Get, HttpCode, Param, Put, Query } from '@nestjs/common';
+import { Body, Controller, Delete, ForbiddenException, Get, HttpCode, Param, Put, Query } from '@nestjs/common';
 import { ApiOkResponse, ApiOperation, ApiProperty, ApiPropertyOptional, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { IsIn, IsObject, IsOptional, IsString, MaxLength } from 'class-validator';
-import { AuthUser, CurrentUser, OpsOnly, SuperAdminOnly } from '../common/auth';
+import { AuthUser, CurrentUser, OpsOnly } from '../common/auth';
 import { PolicyService } from './policy.service';
 
 export class PolicyOverrideDto {
@@ -52,12 +52,18 @@ export class PolicyController {
   @ApiOkResponse({ type: PolicyDescribeDto })
   describe(@Query('market') market = 'EG') { return this.svc.describe(market); }
 
-  @SuperAdminOnly() @Put(':key') @HttpCode(200) @ApiOperation({ summary: 'SA: set a policy override at GLOBAL, MARKET or ORG scope (validated, audited)' })
-  @ApiOkResponse({ type: PolicySetResultDto })
-  set(@CurrentUser() u: AuthUser, @Param('key') key: string, @Body() b: SetPolicyBody) { return this.svc.set(key, b, u.sub); }
+  /** Super admin may set any policy; ops_admin only those that say so (the eRx validity and minimum signature trust level). */
+  private assertMayEdit(u: AuthUser, key: string) {
+    if (u.roles.includes('super_admin')) return;
+    if (!this.svc.opsMayEdit(key)) throw new ForbiddenException('Only a super admin can change this policy');
+  }
 
-  @SuperAdminOnly() @Delete(':key') @ApiOperation({ summary: 'SA: remove an override (falls back to the next level / PROPOSED_DEFAULT)' })
+  @OpsOnly() @Put(':key') @HttpCode(200) @ApiOperation({ summary: 'SA, or ops for the eRx policies: set a policy override at GLOBAL, MARKET or ORG scope (validated, audited)' })
+  @ApiOkResponse({ type: PolicySetResultDto })
+  set(@CurrentUser() u: AuthUser, @Param('key') key: string, @Body() b: SetPolicyBody) { this.assertMayEdit(u, key); return this.svc.set(key, b, u.sub); }
+
+  @OpsOnly() @Delete(':key') @ApiOperation({ summary: 'SA, or ops for the eRx policies: remove an override (falls back to the next level / PROPOSED_DEFAULT)' })
   @ApiQuery({ name: 'scope', enum: ['GLOBAL', 'MARKET', 'ORG'] }) @ApiQuery({ name: 'scopeId', required: false })
   @ApiOkResponse({ type: PolicyClearResultDto })
-  clear(@CurrentUser() u: AuthUser, @Param('key') key: string, @Query('scope') scope: 'GLOBAL' | 'MARKET' | 'ORG', @Query('scopeId') scopeId?: string) { return this.svc.clear(key, { scope, scopeId }, u.sub); }
+  clear(@CurrentUser() u: AuthUser, @Param('key') key: string, @Query('scope') scope: 'GLOBAL' | 'MARKET' | 'ORG', @Query('scopeId') scopeId?: string) { this.assertMayEdit(u, key); return this.svc.clear(key, { scope, scopeId }, u.sub); }
 }

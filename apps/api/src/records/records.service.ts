@@ -209,7 +209,7 @@ export class RecordsService implements OnModuleInit {
     const id = p ? (p.v === 2 ? p.claims.recordId : p.recordId) : 'kx_rec_none';
     const r = await this.prisma.sharedRecord.findUnique({ where: { id } });
     const unknown = { valid: false as const, status: 'UNKNOWN' as const };
-    let out: { valid: boolean; status: string; clinicId?: string; signedAt?: string } = unknown;
+    let out: { valid: boolean; status: string; clinicId?: string; signedAt?: string; trustLevel?: string } = unknown;
     let authentic = false;
     if (p && r && r.kind === 'PRESCRIPTION' && rxTokenValid(p, r.signedAt ?? r.createdAt)) {
       const signedAt = r.signedAt ?? r.createdAt; const now = Date.now();
@@ -224,7 +224,7 @@ export class RecordsService implements OnModuleInit {
         const c = this.rxContent(r); const vu = this.validUntilMs(r, c);
         if (r.status !== 'ACTIVE' || !!r.rxState || (p.v === 2 && p.claims.issuedAtMs <= (r.rxTokensRevokedAt?.getTime() ?? 0)) || (p.v === 1 && !!r.rxTokensRevokedAt)) out = { valid: false, status: 'REVOKED' };
         else if ((p.v === 2 && now >= p.claims.expiresAtMs) || (vu !== null && now >= vu)) out = { valid: false, status: 'EXPIRED' };
-        else out = { valid: true, status: 'ACTIVE', clinicId: r.clinicId ?? undefined, signedAt: signedAt.toISOString() };
+        else out = { valid: true, status: 'ACTIVE', clinicId: r.clinicId ?? undefined, signedAt: signedAt.toISOString(), trustLevel: 'L1' /* D-1: a kxrx token only, no signature artefact yet (L2 needs a managed key) */ };
       }
     }
     if (!authentic) await this.rxLimiter.failed(ipHash).catch(() => undefined);
