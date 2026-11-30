@@ -17,7 +17,7 @@ describe('Diagnostics: comparison across labs, electronic lab orders, Pay (synth
   afterAll(async () => { await c.close(); await lab.stop(); });
   const gate = (key: string) => c.http().put(`/api/v1/admin/flags/${key}/gate`).set(admin).send({ gateId: 'TEST-FIXTURE-GATE', approver: 'test fixture', approvedOn: '2027-01-01', documentUrl: 'https://example.test/fixture' }).expect(200);
   beforeEach(async () => {
-    await c.reset(); lab.reset(); lab.labTests = BASE_TESTS.map((t) => ({ ...t }));
+    await c.reset(); lab.reset(); lab.labTests = BASE_TESTS.map((t) => ({ ...t })) as typeof lab.labTests;
     auth = await c.as('sub_amira'); admin = await c.as('adm1', { roles: ['super_admin', 'ops_admin'] });
     await c.http().put('/api/v1/me/profile').set(auth).send({ nameEn: 'Amira Samy' }).expect(200);
     await c.http().put('/api/v1/me/consents/MARKETPLACE_PROCESSING').set(auth).send({ granted: true });
@@ -225,7 +225,7 @@ describe('Diagnostics: comparison across labs, electronic lab orders, Pay (synth
     const flush = () => c.get(OutboxService).processBatch();
     const open = async () => { await gate('kiorex.lab_bookings'); process.env.LAB_TAKE_RATE_BPS = '800'; };
     const bookVia = async (origin?: 'STOREFRONT' | 'STANDALONE' | 'MARKETPLACE') => { const s = slot(); lab.slots = [s]; return c.get(LabService).book('sub_amira', { labId: 'lab_1', testCodes: ['CBC'], collectionType: 'HOME', slot: s, address: { line1: '1 Nile St' } }, origin ? { origin } : {}); };
-    const payIt = async (b: any) => { await c.http().post(`/api/v1/pay/fake-checkout/${b.payment.paymentId}/complete`).send({ outcome: 'pay' }).expect(200); await flush(); return (await c.prisma.labBooking.findUniqueOrThrow({ where: { id: b.id } })).partnerOrderId!; };
+    const payIt = async (b: any) => { await c.http().post(`/api/v1/pay/fake-checkout/${b.payment!.paymentId}/complete`).send({ outcome: 'pay' }).expect(200); await flush(); return (await c.prisma.labBooking.findUniqueOrThrow({ where: { id: b.id } })).partnerOrderId!; };
     const release = (orderId: string, reportId = 'rep_p1', reportVersion = 1, eventId?: string) => { const e = lab.event('LabResultReleased', { reportId, orderId, labId: 'lab_1', patientRef: 'sub_amira', reportVersion, signedAt: NOW(), secureLink: 'https://lab.example.test/r/abc', channels: ['KIOREX_VAULT'] }, { aggregateId: reportId, eventId }); return c.http().post(e.path).set(e.headers).send(e.body); };
 
     it.each([['MARKETPLACE', 1200], ['STOREFRONT', 0], ['STANDALONE', 0]] as const)('%s-origin booking carries a %i fee on the tests (never on the collection fee)', async (origin, fee) => {
@@ -244,7 +244,7 @@ describe('Diagnostics: comparison across labs, electronic lab orders, Pay (synth
       const viaApi = (await c.http().post('/api/v1/lab/bookings').set(auth).send({ labId: 'lab_1', testCodes: ['CBC'], collectionType: 'HOME', slot: s, address: { line1: 'x' }, origin: 'STANDALONE' })).body;
       expect(viaApi.code === 'VALIDATION_FAILED' || viaApi.origin === 'MARKETPLACE').toBe(true); // forbidden property or ignored: never STANDALONE
       const b = await bookVia(); const oid = await payIt(b);
-      await c.http().post(`/api/v1/pay/fake-checkout/${b.payment.paymentId}/complete`).send({ outcome: 'pay' }); await flush(); // duplicate payment callback
+      await c.http().post(`/api/v1/pay/fake-checkout/${b.payment!.paymentId}/complete`).send({ outcome: 'pay' }); await flush(); // duplicate payment callback
       expect(lab.callsTo('POST', '/orders')).toHaveLength(1);
       await release(oid, 'rep_d', 1, 'ev_a').expect(200); await release(oid, 'rep_d', 1, 'ev_b').expect(200); await release(oid, 'rep_d', 2, 'ev_c').expect(200);
       expect(await c.prisma.labBooking.findUniqueOrThrow({ where: { id: b.id } })).toMatchObject({ platformFeeMinor: 1200 });
