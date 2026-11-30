@@ -43,11 +43,11 @@
     },
     "labs": {
       "title": "Labs",
-      "body": "Book lab tests with a collection slot."
+      "body": "Book lab tests with a collection slot, and follow your results where your lab shares them."
     },
     "pharmacies": {
       "title": "Pharmacies",
-      "body": "Order from a pharmacy and follow the order."
+      "body": "Order from a pharmacy and follow the order. A prescription goes only to the pharmacy you choose."
     },
     "tele": {
       "title": "Video visits",
