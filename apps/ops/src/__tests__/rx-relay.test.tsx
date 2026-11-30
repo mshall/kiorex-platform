@@ -12,17 +12,34 @@ const row = (o: Record<string, unknown>) => ({ id: "r1", seq: 1, eventId: "ev1",
 const stats = { parked: 1, pending: 0, failed: 0, dead: 1, sent: 4, lagMs: 5000, lagAlert: false, attention: true };
 const items = [row({}), row({ id: "r2", seq: 2, eventId: "ev2", encounterId: "enc_2", status: "DEAD", reason: "ATTEMPTS_EXHAUSTED_OR_REFUSED", registrationId: "reg_1", registrationName: "Alpha Pharmacy", attempts: 8, lastError: "HTTP_403:STANDALONE_MODE" }), row({ id: "r3", seq: 3, eventId: "ev3", encounterId: "enc_3", status: "SENT", registrationId: "reg_1", registrationName: "Alpha Pharmacy", reason: null, attempts: 1 })];
 const retention = { dryRun: true, policy: { choiceKeepDays: 14, years: 10, hardDelete: false, yearsRaisedToFloor: false }, payloadsDropped: 0, rowsDeleted: 0, wouldDropPayloads: 2, wouldDeleteRows: 0 };
+const metrics = { windowHours: 24, window: { received: 12, routed: 10, parked: 2, delivered: 9, failedOrDead: 1, deliveryRate: 0.9 }, deliveryLag: { count: 9, p50Ms: 600, p95Ms: 2400, maxMs: 3000 }, retrying: 1, oldestParkedAgeMs: 90_000_000, oldestPendingAgeMs: null, perPharmacy: [], alerts: { lag: false, dead: true, parkedStale: true } };
 const mount = (lang: "en" | "ar" = "en") => renderOps(<Routes><Route path="/rx-relay" element={<RxRelayPage />} /></Routes>, { route: "/rx-relay", lang });
 function api(calls: { url: string; body: unknown }[] = []) {
   server.use(
     http.get("/api/v1/admin/rx-relay", ({ request }) => { const st = new URL(request.url).searchParams.get("status"); return HttpResponse.json({ stats, items: st ? items.filter((i) => i.status === st) : items }); }),
     http.get("/api/v1/admin/rx-relay/pharmacies", () => HttpResponse.json([{ id: "reg_1", name: "Alpha Pharmacy" }, { id: "reg_2", name: "Beta Pharmacy" }])),
     http.get("/api/v1/admin/rx-relay/retention", () => HttpResponse.json(retention)),
+    http.get("/api/v1/admin/rx-relay/metrics", () => HttpResponse.json(metrics)),
     http.post("/api/v1/admin/rx-relay/*", async ({ request }) => { calls.push({ url: new URL(request.url).pathname, body: await request.json() }); return HttpResponse.json({ ok: true, bound: true, released: 1, payloadsDropped: 2 }); }),
   );
 }
 
 describe("eRx relay ops screen", () => {
+  it("shows the relay metrics strip (aggregates only) with the alert reasons, in English and Arabic", async () => {
+    api(); mount();
+    const m = await screen.findByTestId("rx-relay-metrics");
+    expect(within(m).getByText("Delivery rate")).toBeInTheDocument();
+    expect(within(m).getByText("90%")).toBeInTheDocument();
+    expect(within(m).getByText("2 s")).toBeInTheDocument();
+    expect(screen.getByTestId("rx-relay-metric-alerts").textContent).toMatch(/gave up/);
+    expect(m.textContent).not.toMatch(/enc_|cl_1|rsc_/);
+  });
+  it("metrics strip in Arabic", async () => {
+    api(); mount("ar");
+    const m = await screen.findByTestId("rx-relay-metrics");
+    expect(within(m).getByText("نسبة التسليم")).toBeInTheDocument();
+  });
+
   it("shows the totals and, by default, only the rows that need a person; no medicine, patient or payload exists on the screen", async () => {
     api(); mount();
     await waitFor(() => expect(screen.getAllByTestId("rx-relay-row")).toHaveLength(2));

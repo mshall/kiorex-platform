@@ -3,6 +3,9 @@ import { ApiExcludeController, ApiTags } from '@nestjs/swagger';
 import { IsBoolean, IsIn, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
 import { AuthUser, CurrentUser, OpsOnly } from '../common/auth';
 import { PrismaService } from '../prisma/prisma.service';
+import { Header } from '@nestjs/common';
+import { RxRelayMetricsService } from './rx-metrics.service';
+import { toPrometheus } from './rx-metrics.core';
 import { RxRelayService } from './rx-relay.service';
 import { RxRelayRetentionService } from './rx-retention.service';
 
@@ -25,7 +28,7 @@ class RetentionBody { @IsOptional() @IsBoolean() dryRun?: boolean }
 @OpsOnly()
 @Controller('admin/rx-relay')
 export class RxRelayController {
-  constructor(private readonly relay: RxRelayService, private readonly prisma: PrismaService, private readonly retention: RxRelayRetentionService) {}
+  constructor(private readonly relay: RxRelayService, private readonly prisma: PrismaService, private readonly retention: RxRelayRetentionService, private readonly metricsSvc: RxRelayMetricsService) {}
 
   @Get() async list(@Query('status') status?: string, @Query('registrationId') registrationId?: string, @Query('clinicId') clinicId?: string, @Query('take') take?: string) {
     const items = await this.relay.list({ status, registrationId, clinicId, take: take ? Number(take) : undefined });
@@ -36,6 +39,10 @@ export class RxRelayController {
   /** Pharmacies ops can bind a prescription to (active registrations of kind PHARMACY; names only). */
   @Get('pharmacies') async pharmacies() { return this.prisma.partnerRegistration.findMany({ where: { kind: 'PHARMACY', active: true }, select: { id: true, name: true }, orderBy: { name: 'asc' } }); }
   @Get('stats') stats() { return this.relay.stats(); }
+  /** Funnel, delivery lag percentiles, retries, parked age and per pharmacy delivery for ops (aggregates and opaque ids only). `hours` 1 to 2160, default 24. */
+  @Get('metrics') metrics(@Query('hours') hours?: string) { return this.metricsSvc.metrics({ windowHours: hours ? Number(hours) : undefined }); }
+  /** The same numbers as Prometheus text for the monitoring stack (ops authenticated). */
+  @Get('metrics.prom') @Header('Content-Type', 'text/plain; version=0.0.4') async metricsProm(@Query('hours') hours?: string) { return toPrometheus(await this.metricsSvc.metrics({ windowHours: hours ? Number(hours) : undefined })); }
 
   @Post(':id/replay') @HttpCode(200) async replay(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body() b: RxRelayNoteBody) {
     await this.prisma.auditLog.create({ data: { actor: u.sub, action: 'rx_relay.replay', resource: 'RxRelayDelivery', resourceId: id, metadata: { note: b?.note ?? null } } });

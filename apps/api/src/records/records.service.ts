@@ -13,6 +13,7 @@ import { PatientService } from '../patient/patient-public';
 import { PrismaService } from '../prisma/prisma.service';
 import { ipHashOf } from '../common/privacy-hash';
 import { parseRxToken, RX_AUDIENCE_ANY, rxQrPayload, rxToken, rxTokenValid, rxVerifyUrl, type RxPurpose } from './rx';
+import { patientNoticesEnabled } from '../common/erx-flags';
 import { RxVerifyLimiter } from './rx-verify-limiter';
 import { STORAGE, StorageAdapter } from './storage';
 
@@ -429,9 +430,13 @@ export class RecordsService implements OnModuleInit {
         if (rec.rxState === 'CANCELLED' || rec.rxState === state) return 'ALREADY' as const;
         await tx.sharedRecord.update({ where: { id: rec.id }, data: { rxState: state, rxStateAt: at, rxTokensRevokedAt: new Date() } });
         await tx.auditLog.create({ data: { actor: 'kiorly', action: `rx.${state.toLowerCase()}`, resource: 'SharedRecord', resourceId: rec.id, metadata: { type, version: typeof d.version === 'number' ? d.version : undefined } } });
-        return 'APPLIED' as const;
+        return { applied: 'APPLIED' as const, recordId: rec.id };
       });
-      if (out === 'APPLIED' || out === 'ALREADY') applied = true;
+      if (typeof out === 'object') {
+        // the patient is told once per record and state (no drug, doctor or patient name in the message). Off unless ERX_PATIENT_NOTICES is on. Never fails the lifecycle event.
+        if (patientNoticesEnabled()) await this.engagement.notify(l.sub, { kind: state === 'CANCELLED' ? 'RX_CANCELLED' : 'RX_SUPERSEDED', dedupeKey: `RX_${state}:${out.recordId}` }).catch(() => undefined);
+        applied = true;
+      } else if (out === 'ALREADY') applied = true;
     }
     return applied ? 'APPLIED' : 'IGNORED';
   }

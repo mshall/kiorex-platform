@@ -7,7 +7,8 @@ import type { MessageClass } from './message-class';
 
 export type BaseNotifyKind = 'BOOKING_CONFIRMED' | 'BOOKING_PENDING_CLINIC' | 'BOOKING_CHANGED' | 'BOOKING_CANCELLED' | 'BOOKING_CANCELLED_BY_CLINIC' | 'REMINDER_24H' | 'REMINDER_2H' | 'REVIEW_INVITATION' | 'DEPOSIT_REFUNDED' | 'BOOKING_EXPIRED'
   | 'HOME_VISIT_ASSIGNED' | 'HOME_VISIT_EN_ROUTE' | 'HOME_VISIT_ABORTED' | 'HOME_VISIT_FAMILY_INVITE' | 'HOME_VISIT_FAMILY_UPDATE' | 'CARE_PLAN_CONFIRMED'
-  | 'WAITLIST_OFFER' | 'FOLLOW_UP_DUE' | 'RECORD_SHARED' | 'PHARMACY_ORDER_READY' | 'PHARMACY_ORDER_OUT_FOR_DELIVERY' | 'PHARMACY_ORDER_PARTIAL_REFUND' | 'PHARMACY_ORDER_DISPENSED' | 'PHARMACY_ORDER_REJECTED' | 'LAB_BOOKING_CONFIRMED' | 'LAB_RESULT_RELEASED' | 'LAB_REPORT_WITHDRAWN' | 'LAB_ORDER_ISSUED' | 'TELE_SESSION_READY' | 'OPS_LEAD_ALERT';
+  | 'WAITLIST_OFFER' | 'FOLLOW_UP_DUE' | 'RECORD_SHARED' | 'PHARMACY_ORDER_READY' | 'PHARMACY_ORDER_OUT_FOR_DELIVERY' | 'PHARMACY_ORDER_PARTIAL_REFUND' | 'PHARMACY_ORDER_DISPENSED' | 'PHARMACY_ORDER_REJECTED' | 'LAB_BOOKING_CONFIRMED' | 'LAB_RESULT_RELEASED' | 'LAB_REPORT_WITHDRAWN' | 'LAB_ORDER_ISSUED' | 'TELE_SESSION_READY' | 'OPS_LEAD_ALERT'
+  | 'RX_CANCELLED' | 'RX_SUPERSEDED' | 'RX_PHARMACY_CHOSEN' | 'RX_PHARMACY_CHANGED';
 /** Base kinds plus the lifecycle kinds of templates.growth.ts (GRW-P2-E, merged by the engagement owner). */
 export type NotifyKind = BaseNotifyKind | GrowthKind;
 
@@ -47,11 +48,16 @@ const BASE_TEMPLATES: Record<BaseNotifyKind, Template> = {
   CARE_PLAN_CONFIRMED: { templateId: 'TODO_NEEDS_HUMAN_care_plan_confirmed', reminder: false, en: 'Your care plan with {doctor} is confirmed: {count} visits scheduled.', ar: 'تم تأكيد خطة الرعاية مع {doctor}: {count} زيارات مجدولة.' },
   // Kiorex team alert (no patient data): a partner organisation asked to talk. Copy is a draft for AR/EN review; the Meta template id is a placeholder (NEEDS_HUMAN).
   OPS_LEAD_ALERT: { templateId: 'TODO_NEEDS_HUMAN_ops_lead_alert', reminder: false, en: 'New Kiorex partner lead: {org} ({kindLabel}). Open Ops > Partner leads.', ar: 'عميل شريك جديد على كيوريكس: {org} ({kindLabel}). افتح العمليات > العملاء المحتملون.' },
+  // eRx lifecycle (30 Nov 2026): no drug names, no doctor name, no patient name and (PHI guard on SMS, push and WhatsApp) not even the word prescription: the message says "a record from your clinic". The pharmacy's business name only where the patient chose it. Copy is a draft for AR/EN review, Meta template ids are placeholders (NEEDS_HUMAN).
+  RX_CANCELLED: { templateId: 'TODO_NEEDS_HUMAN_rx_cancelled', reminder: false, bypassQuiet: true, en: 'Your clinic cancelled a record in your Kiorex vault. Do not use it. Open Kiorex for details.', ar: 'قامت عيادتك بإلغاء سجل في خزنتك في كيوريكس. لا تستخدمه. افتح كيوريكس للتفاصيل.' },
+  RX_SUPERSEDED: { templateId: 'TODO_NEEDS_HUMAN_rx_superseded', reminder: false, bypassQuiet: true, en: 'Your clinic replaced a record in your Kiorex vault with a newer one. Do not use the old one. Open Kiorex for details.', ar: 'قامت عيادتك باستبدال سجل في خزنتك في كيوريكس بسجل أحدث. لا تستخدم القديم. افتح كيوريكس للتفاصيل.' },
+  RX_PHARMACY_CHOSEN: { templateId: 'TODO_NEEDS_HUMAN_rx_pharmacy_chosen', reminder: false, en: 'Your clinic record will be sent to {pharmacy}. You can change the pharmacy in Kiorex until something is handed over.', ar: 'سيتم إرسال سجل عيادتك إلى {pharmacy}. يمكنك تغيير الصيدلية من كيوريكس قبل تسليم أي شيء.' },
+  RX_PHARMACY_CHANGED: { templateId: 'TODO_NEEDS_HUMAN_rx_pharmacy_changed', reminder: false, en: 'You changed the pharmacy for your clinic record to {pharmacy}. The previous pharmacy was told to stop.', ar: 'غيّرت الصيدلية لسجل عيادتك إلى {pharmacy}. تم إخطار الصيدلية السابقة بالتوقف.' },
   DEPOSIT_REFUNDED: { templateId: 'TODO_NEEDS_HUMAN_deposit_refunded', reminder: false, en: 'Your deposit was refunded.', ar: 'تم رد العربون.' },
 };
 
 /** The class of a template (AD-6): explicit when declared; otherwise marketing -> MARKETING, everything else shipped before the lifecycle package is a TRANSACTIONAL service message except the clinical ones named here. */
-const CLINICAL_KINDS: ReadonlySet<string> = new Set(['LAB_RESULT_RELEASED', 'LAB_REPORT_WITHDRAWN', 'LAB_ORDER_ISSUED', 'HOME_VISIT_ABORTED', 'RECORD_SHARED', 'FOLLOW_UP_DUE']);
+const CLINICAL_KINDS: ReadonlySet<string> = new Set(['LAB_RESULT_RELEASED', 'LAB_REPORT_WITHDRAWN', 'LAB_ORDER_ISSUED', 'HOME_VISIT_ABORTED', 'RECORD_SHARED', 'FOLLOW_UP_DUE', 'RX_CANCELLED', 'RX_SUPERSEDED', 'RX_PHARMACY_CHOSEN', 'RX_PHARMACY_CHANGED']);
 export const TEMPLATES: Record<NotifyKind, Template> = { ...BASE_TEMPLATES, ...GROWTH_TEMPLATES };
 export function messageClassOf(kind: string): MessageClass {
   const t = (TEMPLATES as Record<string, Template | undefined>)[kind];

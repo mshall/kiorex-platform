@@ -28,7 +28,7 @@ export function routeForPush(raw: unknown): string | null {
   const bookingId = str(d, "bookingId") || str(d, "appointmentId");
   if (sessionId || /tele|video/.test(tpl)) return "/telemedicine";
   if (labId || (/lab/.test(tpl) && str(d, "orderId"))) return `/lab/booking/${labId || str(d, "orderId")}`;
-  if (/result/.test(tpl) || str(d, "resultId") || str(d, "recordId")) return "/results";
+  if (/result/.test(tpl) || str(d, "resultId") || str(d, "recordId") || /^rx_/.test(tpl)) return "/results"; // eRx notices (cancelled, replaced, pharmacy chosen or changed) open the records list, where the prescription shows its state and the pharmacy choice
   if (orderId || /pharmacy|order/.test(tpl)) return orderId ? `/pharmacy/order/${orderId}` : "/pharmacy/orders";
   if (bookingId) return `/appointment/${bookingId}`;
   if (/lab/.test(tpl)) return "/lab/bookings";

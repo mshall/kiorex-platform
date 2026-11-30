@@ -49,7 +49,7 @@ export class RxRelayService implements OnModuleInit, OnModuleDestroy {
     const envelopeEnc = encryptField(json);
     const envelopeSha256 = createHash('sha256').update(json).digest('hex');
     await this.prisma.rxRelayDelivery.createMany({
-      data: rows.map((r) => ({ eventId: ev.eventId, targetKey: r.targetKey, registrationId: r.registrationId, type: ev.type, clinicId: ev.clinicId, encounterId: ev.encounterId, prescriptionId: ev.prescriptionId, version: ev.version, status: r.status, reason: r.reason, envelopeEnc, envelopeSha256, occurredAt: ev.occurredAt })),
+      data: rows.map((r) => ({ eventId: ev.eventId, targetKey: r.targetKey, registrationId: r.registrationId, type: ev.type, clinicId: ev.clinicId, encounterId: ev.encounterId, prescriptionId: ev.prescriptionId, version: ev.version, status: r.status, reason: r.reason, envelopeEnc, envelopeSha256, consentTokenSha256: ev.consentTokenSha256 ?? null, patientRefSha256: ev.patientRefSha256 ?? null, occurredAt: ev.occurredAt })),
       skipDuplicates: true, // the idempotency key: (eventId, target)
     });
   }
@@ -85,7 +85,7 @@ export class RxRelayService implements OnModuleInit, OnModuleDestroy {
         const claimed = await tx.rxRelayDelivery.updateMany({ where: { id: row.id, status: 'PARKED' }, data: { status: 'SKIPPED', reason: 'RELEASED' } });
         if (claimed.count !== 1) return;
         await tx.rxRelayDelivery.createMany({
-          data: targets.map((registrationId) => ({ eventId: row.eventId, targetKey: registrationId, registrationId, type: row.type, clinicId: row.clinicId, encounterId: row.encounterId, prescriptionId: row.prescriptionId, version: row.version, status: 'PENDING', reason: null, envelopeEnc: row.envelopeEnc, envelopeSha256: row.envelopeSha256, occurredAt: row.occurredAt })),
+          data: targets.map((registrationId) => ({ eventId: row.eventId, targetKey: registrationId, registrationId, type: row.type, clinicId: row.clinicId, encounterId: row.encounterId, prescriptionId: row.prescriptionId, version: row.version, status: 'PENDING', reason: null, envelopeEnc: row.envelopeEnc, envelopeSha256: row.envelopeSha256, consentTokenSha256: row.consentTokenSha256, patientRefSha256: row.patientRefSha256, occurredAt: row.occurredAt })),
           skipDuplicates: true,
         });
         released++;

@@ -7,7 +7,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { ApiError } from "@/api/errors";
-import { useBind, useDismiss, useRelayList, useRelayPharmacies, useReplay, useRetentionStatus, useRunRetention, type RelayRow, type RelayStatus } from "@/api/rxRelay";
+import { useBind, useDismiss, useRelayList, useRelayMetrics, useRelayPharmacies, useReplay, useRetentionStatus, useRunRetention, type RelayRow, type RelayStatus } from "@/api/rxRelay";
 import { CardSkeleton, EmptyState, ErrorState } from "@/components/states";
 import { PageHeader, StatCard, StatusChip, type Tone } from "@/components/kit";
 import { formatDateTime } from "@/lib/format";
@@ -28,6 +28,7 @@ export default function RxRelayPage() {
   const [filter, setFilter] = useState<Filter>("ATTENTION");
   const q = useRelayList(filter === "ATTENTION" ? "" : filter);
   const retention = useRetentionStatus();
+  const metrics = useRelayMetrics();
   const sweep = useRunRetention();
   const [action, setAction] = useState<Action | null>(null);
   const [note, setNote] = useState(""); const [pharmacy, setPharmacy] = useState(""); const [confirmed, setConfirmed] = useState(false);
@@ -64,6 +65,19 @@ export default function RxRelayPage() {
             <StatCard label={t("rxRelay.stat.sent")} value={s!.sent} tone="ok" />
             <StatCard label={t("rxRelay.stat.lag")} value={t("rxRelay.seconds", { n: Math.round(s!.lagMs / 1000) })} tone={s!.lagAlert ? "danger" : undefined} />
           </section>
+          {metrics.data && (
+            <section aria-label={t("rxRelay.metricsLabel")} className="mb-4" data-testid="rx-relay-metrics">
+              <h2 className="mb-2 text-sm font-medium">{t("rxRelay.metricsTitle", { hours: metrics.data.windowHours })}</h2>
+              <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
+                <StatCard label={t("rxRelay.metric.received")} value={metrics.data.window.received} />
+                <StatCard label={t("rxRelay.metric.delivered")} value={metrics.data.window.delivered} tone="ok" />
+                <StatCard label={t("rxRelay.metric.rate")} value={metrics.data.window.deliveryRate === null ? "-" : `${Math.round(metrics.data.window.deliveryRate * 100)}%`} />
+                <StatCard label={t("rxRelay.metric.lagP95")} value={metrics.data.deliveryLag.p95Ms === null ? "-" : t("rxRelay.seconds", { n: Math.round(metrics.data.deliveryLag.p95Ms / 1000) })} tone={metrics.data.alerts.lag ? "danger" : undefined} />
+                <StatCard label={t("rxRelay.metric.retrying")} value={metrics.data.retrying} tone={metrics.data.retrying ? "warn" : undefined} />
+              </div>
+              {(metrics.data.alerts.dead || metrics.data.alerts.lag || metrics.data.alerts.parkedStale) && <p role="status" className="mt-2 text-xs text-muted-foreground" data-testid="rx-relay-metric-alerts">{[metrics.data.alerts.lag && t("rxRelay.alert.lag"), metrics.data.alerts.dead && t("rxRelay.alert.dead"), metrics.data.alerts.parkedStale && t("rxRelay.alert.parked")].filter(Boolean).join(" · ")}</p>}
+            </section>
+          )}
           {s!.attention && <p role="status" className="mb-4 rounded-lg border border-warning/40 bg-warning-soft p-3 text-sm" data-testid="rx-relay-attention">{t("rxRelay.attention")}</p>}
           <div className="mb-3 flex flex-wrap gap-2" role="group" aria-label={t("rxRelay.filterLabel")}>
             {FILTERS.map((f) => <Button key={f} size="sm" variant={filter === f ? "default" : "outline"} aria-pressed={filter === f} onClick={() => setFilter(f)} data-testid={`rx-filter-${f}`}>{t(`rxRelay.filter.${f}`)}</Button>)}

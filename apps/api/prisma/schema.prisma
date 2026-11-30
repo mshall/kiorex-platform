@@ -99,6 +99,9 @@ model RxRelayDelivery {
   outcome        String? // acknowledged | duplicate | ignored (what the pharmacy answered)
   envelopeEnc    String?
   envelopeSha256 String
+  /// PrescriptionIssued only: SHA-256 of the consent token and of the patient reference the Clinic sent (never the values). Lets the pharmacy ask Kiorex whether that consent still holds (partner/erx/consent/introspect).
+  consentTokenSha256 String?
+  patientRefSha256   String?
   occurredAt     DateTime
   receivedAt     DateTime  @default(now())
   sentAt         DateTime?
@@ -110,6 +113,7 @@ model RxRelayDelivery {
   @@index([clinicId, encounterId])
   @@index([registrationId, status])
   @@index([seq])
+  @@index([clinicId, consentTokenSha256])
 }
 
 model KvState {

@@ -14,6 +14,10 @@ describe("routeForPush", () => {
   it.each([
     [{ template: "booking.reminder", bookingId: "b_1" }, "/appointment/b_1"],
     [{ template: "result.released", resultId: "r1" }, "/results"],
+    [{ kind: "RX_CANCELLED" }, "/results"],
+    [{ kind: "RX_PHARMACY_CHOSEN" }, "/results"],
+    [{ kind: "RX_PHARMACY_CHANGED" }, "/results"],
+    [{ kind: "RX_SUPERSEDED" }, "/results"],
     [{ template: "pharmacy.order.ready", pharmacyOrderId: "po-9" }, "/pharmacy/order/po-9"],
     [{ template: "pharmacy.order.ready" }, "/pharmacy/orders"],
     [{ template: "lab.booking.confirmed", labBookingId: "lb1" }, "/lab/booking/lb1"],

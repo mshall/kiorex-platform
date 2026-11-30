@@ -4,6 +4,10 @@
   "rxRelay": {
    "title": "Prescription relay",
    "hint": "Prescriptions the clinics issued, on their way to the pharmacy the patient or ops chose. This screen shows ids and status codes only; it never shows a medicine, a patient or a prescriber.",
+   "metricsLabel": "Relay metrics",
+   "metricsTitle": "Last {{hours}} hours",
+   "metric": { "received": "Received", "delivered": "Delivered", "rate": "Delivery rate", "lagP95": "Delivery time (95%)", "retrying": "Retrying" },
+   "alert": { "lag": "A delivery has waited too long", "dead": "A delivery gave up", "parked": "A prescription has waited for a pharmacy over a day" },
    "statsLabel": "Relay totals",
    "stat": { "parked": "Waiting for a pharmacy", "pending": "In flight", "failed": "Retrying", "dead": "Gave up", "sent": "Delivered", "lag": "Oldest waiting" },
    "seconds": "{{n}} s",
@@ -34,6 +38,10 @@
   "rxRelay": {
    "title": "ترحيل الوصفات",
    "hint": "الوصفات التي أصدرتها العيادات في طريقها إلى الصيدلية التي اختارها المريض أو فريق العمليات. تعرض هذه الشاشة المعرّفات ورموز الحالة فقط، ولا تعرض دواءً ولا مريضًا ولا طبيبًا.",
+   "metricsLabel": "مؤشرات الترحيل",
+   "metricsTitle": "آخر {{hours}} ساعة",
+   "metric": { "received": "المستلم", "delivered": "تم تسليمه", "rate": "نسبة التسليم", "lagP95": "زمن التسليم (95%)", "retrying": "إعادة محاولة" },
+   "alert": { "lag": "تسليم تأخر طويلاً", "dead": "تسليم توقفت محاولاته", "parked": "روشتة تنتظر صيدلية منذ أكثر من يوم" },
    "statsLabel": "إجماليات الترحيل",
    "stat": { "parked": "بانتظار صيدلية", "pending": "قيد الإرسال", "failed": "إعادة المحاولة", "dead": "توقفت المحاولة", "sent": "تم التسليم", "lag": "أقدم انتظار" },
    "seconds": "{{n}} ث",

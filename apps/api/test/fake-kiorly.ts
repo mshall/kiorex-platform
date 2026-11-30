@@ -40,6 +40,8 @@ export class FakeKiorly {
   labStatusMode: undefined | '5xx' | '404';
   /** Contracts 1.18.0: lab events about a Clinic-issued order, posted to POST /lab-order-documents/events, in order. `labEventMode` makes the Clinic answer 5xx (retry) or 404 (unknown order, definitive). */
   labDocEvents: { type: string; eventId?: string; data: any }[] = []; labEventMode: undefined | '5xx' | '404';
+  /** eRx doctor notices (contracts 1.23.0): PrescriptionPharmacyChosen posted to POST /erx/events, in order. */
+  erxEvents: { type: string; eventId?: string; data: any }[] = [];
   /** appointmentId -> visitAddress carried from the hold (Kiorly stores it encrypted; the fake keeps it so tests can assert what was sent). */
   addresses = new Map<string, any>();
   /** Link registry (contracts 1.11.0): code -> record served at GET /referral-links[/:code]. Empty = every code is unknown (404 REFERRAL_LINK_NOT_FOUND). */
@@ -70,7 +72,7 @@ export class FakeKiorly {
     this.delayMs = 0; this.providers = []; this.slots = []; this.slotsByClinician.clear(); this.bookings.clear(); this.holds.clear(); this.calls = []; this.deposits.clear(); this.payouts.clear(); this.commissionRates = []; this.reviewPushes = []; this.profileViews = []; this.consentPushes = []; this.unknownPatients.clear();
     this.markets = []; this.marketAudit.clear(); this.marketWrites = []; this.marketsMode = undefined;
     this.plansPublic = { market: { code: 'EG', currency: 'EGP' }, plans: [] }; this.planWrites = []; this.publicPlanHits = 0; this.plansAdmin = { markets: [], plans: [] }; this.plansMode = undefined;
-    this.slotsMode = undefined; this.carePlanMode = undefined; this.carePlanRequests.clear(); this.addresses.clear(); this.labStatusPushes = []; this.labStatusMode = undefined; this.labDocEvents = []; this.labEventMode = undefined; this.referralLinks.clear();
+    this.slotsMode = undefined; this.carePlanMode = undefined; this.carePlanRequests.clear(); this.addresses.clear(); this.labStatusPushes = []; this.labStatusMode = undefined; this.labDocEvents = []; this.labEventMode = undefined; this.erxEvents = []; this.referralLinks.clear();
     this.promotionMode = undefined; this.promotionReservations.clear(); this.promotionReviews = [];
     this.bookingMode = this.holdMode = this.getBookingMode = this.cancelMode = undefined; this.autoConfirm = true; this.exclusiveHolds = false; this.rejectReviews = []; this.depositRefundable = true; this.bad = 0;
   }
@@ -251,6 +253,10 @@ export class FakeKiorly {
       if (this.labEventMode === '404') return send(404, { code: 'LAB_ORDER_UNKNOWN' });
       this.labDocEvents.push({ type: body.type, eventId: body.eventId, data: body.data });
       return send(200, { applied: true, type: body.type });
+    }
+    if (m === 'POST' && path === '/erx/events') {
+      this.erxEvents.push({ type: body.type, eventId: body.eventId, data: body.data });
+      return send(200, { outcome: 'APPLIED' });
     }
     if (m === 'POST' && /^\/lab-orders\/[^/]+\/status$/.test(path)) {
       if (this.labStatusMode === '5xx') return send(503, {});

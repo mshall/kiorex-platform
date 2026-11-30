@@ -4,6 +4,9 @@ import { ApiError } from '../common/errors';
 import { PharmacyService } from '../pharmacy/pharmacy-public';
 import { PrismaService } from '../prisma/prisma.service';
 import { changeVerdict, DATA_SHARED_CODES, EligiblePharmacy, handoffCancelEnvelope, handoffStatus, HandoffStatus, toEligible } from './rx-choice.core';
+import { EngagementService } from '../engagement/engagement-public';
+import { KiorlyClient } from '../kiorly/kiorly-public';
+import { choiceDedupeKey, choiceEventId, choiceKindOf, clinicNoticesEnabled, patientNoticesEnabled, pharmacyChosenData, safePharmacyName } from './rx-notices';
 import { RxRelayService } from './rx-relay.service';
 
 type Rec = { id: string; clinicId: string; sourceRef: string };
@@ -27,7 +30,21 @@ export interface ChoiceView {
 @Injectable()
 export class RxChoiceService {
   private readonly log = new Logger('rx-choice');
-  constructor(private readonly prisma: PrismaService, private readonly relay: RxRelayService, private readonly pharmacy: PharmacyService) {}
+  constructor(private readonly prisma: PrismaService, private readonly relay: RxRelayService, private readonly pharmacy: PharmacyService, private readonly engagement: EngagementService, private readonly clinic: KiorlyClient) {}
+
+  /**
+   * The patient is told their choice was recorded and the prescribing doctor is told through the Clinic (contracts 1.23.0). Each is behind its own flag (off by default) and neither can fail the choice:
+   * the choice is already committed when this runs. Business name of the pharmacy only; no patient, drug or doctor detail leaves.
+   */
+  private async announceChoice(sub: string, rec: Rec, target: { partnerId: string; id: string; name?: string | null }, kind: 'CHOSEN' | 'CHANGED') {
+    const name = safePharmacyName(target.name);
+    if (!name) return;
+    if (patientNoticesEnabled()) await this.engagement.notify(sub, { kind: kind === 'CHANGED' ? 'RX_PHARMACY_CHANGED' : 'RX_PHARMACY_CHOSEN', params: { pharmacy: name }, dedupeKey: choiceDedupeKey(rec.id, target.partnerId, target.id, kind) }).catch((e) => this.log.warn(`patient notice not sent: ${String(e).slice(0, 80)}`));
+    if (clinicNoticesEnabled()) {
+      try { await this.clinic.request({ method: 'POST', path: '/erx/events', clinicId: rec.clinicId, body: { type: 'PrescriptionPharmacyChosen', eventId: choiceEventId(rec.id, target.partnerId, target.id, kind), data: pharmacyChosenData({ clinicId: rec.clinicId, encounterId: rec.sourceRef, kind, pharmacyRef: target.id, pharmacyName: name, now: new Date() }) } }); }
+      catch (e) { this.log.warn(`clinic notice not sent: ${String(e).slice(0, 80)}`); }
+    }
+  }
 
   private async record(sub: string, recordId: string): Promise<Rec & { rxState: string | null; status: string }> {
     const r = await this.prisma.sharedRecord.findFirst({ where: { id: recordId, sub, kind: 'PRESCRIPTION' }, select: { id: true, clinicId: true, sourceRef: true, rxState: true, status: true } });
@@ -93,6 +110,7 @@ export class RxChoiceService {
     if (!cur) {
       const r = await this.relay.bind({ clinicId: rec.clinicId, encounterId, registrationId: target.partnerId, source: 'CHOSEN', actor: sub, pharmacyId: target.id, sub });
       await this.prisma.auditLog.create({ data: { actor: sub, action: 'rx_relay.patient_choice', resource: 'SharedRecord', resourceId: rec.id, metadata: { registrationId: target.partnerId, pharmacyId: target.id, first: true } } });
+      await this.announceChoice(sub, rec, target, choiceKindOf(true, false));
       return { changed: true, unchanged: false, previousNotified: false, released: r.released };
     }
 
@@ -121,10 +139,12 @@ export class RxChoiceService {
         await tx.rxRelayDelivery.createMany({ data: [{ eventId: env.eventId, targetKey: cur.registrationId, registrationId: cur.registrationId, type: 'PrescriptionCancelled', clinicId: rec.clinicId, encounterId, prescriptionId: latestSent.prescriptionId, version: latestSent.version, status: 'PENDING', reason: 'PHARMACY_CHANGED_BY_PATIENT', envelopeEnc: encryptField(json), envelopeSha256: (await import('node:crypto')).createHash('sha256').update(json).digest('hex'), occurredAt: now }], skipDuplicates: true });
       }
       if (source) {
-        await tx.rxRelayDelivery.createMany({ data: [{ eventId: source.eventId, targetKey: target.partnerId, registrationId: target.partnerId, type: source.type, clinicId: source.clinicId, encounterId: source.encounterId, prescriptionId: source.prescriptionId, version: source.version, status: 'PENDING', reason: null, envelopeEnc: source.envelopeEnc, envelopeSha256: source.envelopeSha256, occurredAt: source.occurredAt }], skipDuplicates: true });
+        await tx.rxRelayDelivery.createMany({ data: [{ eventId: source.eventId, targetKey: target.partnerId, registrationId: target.partnerId, type: source.type, clinicId: source.clinicId, encounterId: source.encounterId, prescriptionId: source.prescriptionId, version: source.version, status: 'PENDING', reason: null, envelopeEnc: source.envelopeEnc, envelopeSha256: source.envelopeSha256, consentTokenSha256: source.consentTokenSha256, patientRefSha256: source.patientRefSha256, occurredAt: source.occurredAt }], skipDuplicates: true });
       }
       await tx.auditLog.create({ data: { actor: sub, action: 'rx_relay.patient_choice', resource: 'SharedRecord', resourceId: rec.id, metadata: { from: cur.registrationId, to: target.partnerId, pharmacyId: target.id, previousNotified: !!latestSent } } });
     });
-    return { changed: true, unchanged: false, previousNotified: !!latestSent, released: await this.relay.releaseParked(rec.clinicId, encounterId) };
+    const released = await this.relay.releaseParked(rec.clinicId, encounterId);
+    await this.announceChoice(sub, rec, target, choiceKindOf(true, true));
+    return { changed: true, unchanged: false, previousNotified: !!latestSent, released };
   }
 }

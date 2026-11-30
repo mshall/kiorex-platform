@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 /**
  * eRx relay, pure rules (no I/O). Kiorex receives the Clinic's prescription lifecycle events on the signed Kiorly webhook and forwards each one to the
  * pharmacy that holds, or was chosen for, that prescription. Everything here is a function of its arguments so the unit tests need no database.
@@ -16,7 +17,9 @@ export const PHARMACY_INBOUND_WEBHOOK_PATH = '/api/v1/webhooks/kiorex';
 export type RelayStatus = 'PARKED' | 'PENDING' | 'SENDING' | 'FAILED' | 'SENT' | 'DEAD' | 'SKIPPED';
 
 export interface RelayEnvelope { eventId: string; type: RelayEventType; aggregateType: string; aggregateId: string; target: 'PHARMACY'; occurredAt: string; data: Record<string, unknown> }
-export interface ParsedRxEvent { eventId: string; type: RelayEventType; clinicId: string; encounterId: string; prescriptionId: string; version: number; occurredAt: Date; envelope: RelayEnvelope }
+export interface ParsedRxEvent { eventId: string; type: RelayEventType; clinicId: string; encounterId: string; prescriptionId: string; version: number; occurredAt: Date; envelope: RelayEnvelope; /** PrescriptionIssued only: hashes (never values) of the consent token and patient reference. */ consentTokenSha256?: string; patientRefSha256?: string }
+
+const sha = (v: string) => createHash('sha256').update(v).digest('hex');
 
 const ID = (v: unknown, max = 200): v is string => typeof v === 'string' && v.length > 0 && v.length <= max;
 
@@ -44,6 +47,8 @@ export function parseRxEvent(env: { eventId?: unknown; type?: unknown; aggregate
     ok: true,
     event: {
       eventId: env.eventId, type: env.type, clinicId: data.clinicId, encounterId, prescriptionId: data.prescriptionId, version, occurredAt,
+      ...(env.type === 'PrescriptionIssued' && ID(data.consentToken, 500) ? { consentTokenSha256: sha(data.consentToken) } : {}),
+      ...(env.type === 'PrescriptionIssued' && ID(data.patientRef, 200) ? { patientRefSha256: sha(data.patientRef) } : {}),
       envelope: { eventId: env.eventId, type: env.type, aggregateType: ID(env.aggregateType, 60) ? env.aggregateType : 'Prescription', aggregateId: ID(env.aggregateId) ? env.aggregateId : data.prescriptionId, target: 'PHARMACY', occurredAt: occurredAt.toISOString(), data },
     },
   };
