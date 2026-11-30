@@ -119,7 +119,8 @@ describe('Amazon SES adapter against a local SES v2 mock (SigV4 verified by the 
 });
 
 describe('Twilio-style SMS adapter against a local Messages API mock', () => {
-  let m: MockServer; const SID = `AC${'0123456789abcdef'.repeat(2)}`; // built at runtime: a literal AC + 32 hex is a secret-scanner pattern const TOKEN = 'twilio_auth_token_contract';
+  // SID is built at runtime: a literal AC + 32 hex is a secret-scanner pattern
+  let m: MockServer; const SID = `AC${'0123456789abcdef'.repeat(2)}`; const TOKEN = 'twilio_auth_token_contract';
   const PUBLIC = 'https://api.kiorex.example/api/v1/messaging/webhooks/sms';
   beforeAll(async () => {
     m = await startMock((r) => {
