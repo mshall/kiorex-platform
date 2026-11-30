@@ -20,7 +20,7 @@ export function RecordCard({ r, onOpen }: { r: S["VaultItemDto"]; onOpen: () => 
         <View style={{ flex: 1, gap: 2 }}>
           <T weight="semibold">{title}</T>
           <T variant="small" muted>{t(`records.kind.${r.kind}`)} · {formatDay(r.signedAt ?? r.createdAt, i18n.language)}</T>
-          <Row style={{ flexWrap: "wrap" }}><Badge tone={r.source === "PATIENT" ? "muted" : "ocean"} label={t(`records.source.${r.source}`)} />{r.hasFile ? <Badge tone="muted" icon="file" label={t("records.hasFile")} /> : null}</Row>
+          <Row style={{ flexWrap: "wrap" }}><Badge tone={r.source === "PATIENT" ? "muted" : "ocean"} label={t(`records.source.${r.source}`)} />{r.kind === "PRESCRIPTION" && (r.rxState === "CANCELLED" || r.rxState === "SUPERSEDED") ? <Badge testID={`record-${r.id}-rxstate`} tone="danger" icon="alert" label={t(`rx.state.${r.rxState}`)} /> : null}{r.hasFile ? <Badge tone="muted" icon="file" label={t("records.hasFile")} /> : null}</Row>
         </View>
         <Icon name="chevron" size={18} color={colors.muted} mirror />
       </Row>

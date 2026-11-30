@@ -1,16 +1,18 @@
 const loc = (lang: string) => (lang.startsWith("ar") ? "ar-EG-u-nu-latn" : "en-GB");
 const TZ = "Africa/Cairo";
+/** Western digits 0-9 in every language (founder decision 28 Nov 2026). Some Hermes/iOS builds ignore `-u-nu-latn` for dates, so the result is normalised here too. */
+export const westernDigits = (s: string) => s.replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x660)).replace(/[\u06F0-\u06F9]/g, (d) => String(d.charCodeAt(0) - 0x6f0));
 
 export const formatMoney = (egp: number, lang: string) =>
-  new Intl.NumberFormat(loc(lang), { style: "currency", currency: "EGP", maximumFractionDigits: 0 }).format(egp);
+  westernDigits(new Intl.NumberFormat(loc(lang), { style: "currency", currency: "EGP", maximumFractionDigits: 0 }).format(egp));
 export const formatTime = (iso: string, lang: string) =>
-  new Intl.DateTimeFormat(loc(lang), { hour: "numeric", minute: "2-digit", timeZone: TZ }).format(new Date(iso));
+  westernDigits(new Intl.DateTimeFormat(loc(lang), { hour: "numeric", minute: "2-digit", timeZone: TZ }).format(new Date(iso)));
 export const formatDay = (iso: string, lang: string) =>
-  new Intl.DateTimeFormat(loc(lang), { weekday: "short", day: "numeric", month: "short", timeZone: TZ }).format(new Date(iso));
+  westernDigits(new Intl.DateTimeFormat(loc(lang), { weekday: "short", day: "numeric", month: "short", timeZone: TZ }).format(new Date(iso)));
 export const formatDayLong = (iso: string, lang: string) =>
-  new Intl.DateTimeFormat(loc(lang), { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: TZ }).format(new Date(iso));
+  westernDigits(new Intl.DateTimeFormat(loc(lang), { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: TZ }).format(new Date(iso)));
 export const formatNumber = (n: number, lang: string, digits = 1) =>
-  new Intl.NumberFormat(loc(lang), { maximumFractionDigits: digits }).format(n);
+  westernDigits(new Intl.NumberFormat(loc(lang), { maximumFractionDigits: digits }).format(n));
 
 /** Calendar-day key in Africa/Cairo, used to group slots. */
 export const dayKey = (iso: string) => new Intl.DateTimeFormat("en-CA", { timeZone: TZ }).format(new Date(iso));

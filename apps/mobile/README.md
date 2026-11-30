@@ -19,6 +19,25 @@ npm run gen:api --prefix apps/mobile   # regenerate API types from the OpenAPI f
 
 Never redraw the logo; assets come from the workspace `_brand` kit. Design rules: [Docs/DESIGN_SYSTEM.md](../../Docs/DESIGN_SYSTEM.md).
 
+## Imaging, prescriptions and pharmacy choice (sync of 30 Nov 2026)
+Full matrix of what each app covers: [`_docs/mobile/APP_SYNC_MATRIX_2026-11-30.md`](../../../_docs/mobile/APP_SYNC_MATRIX_2026-11-30.md).
+
+```mermaid
+flowchart TD
+  Services[Services: Imaging card] --> Imaging["/imaging: referrals + appointments"]
+  Imaging -->|"Book at a centre (ISSUED, unbooked, valid)"| Book["/imaging/book/:referralId: centre, scan, time"]
+  Book -->|POST /imaging/bookings| Imaging
+  Record["/records/:id (prescription)"] --> State{"rxState / validUntil"}
+  State -->|CANCELLED, SUPERSEDED, expired| Banner[Banner, QR hidden]
+  State -->|active| Choice["Pharmacy card: GET/PUT /me/prescriptions/:id/pharmacy"]
+  Choice --> Share[Confirm what is shared] --> Sent[Hand-off: waiting, delivered]
+```
+
+* **Imaging** (`app/(tabs)/(more)/imaging/`, `src/modules/imaging/api.ts`): the patient's referrals from the issuing clinic (states ready, booked, cancelled, replaced, expired, done; urgent and STAT badges) and their imaging appointments (cancel while in the future, "report ready" badge). Booking needs a referral (self-booking is blocked for every modality) and shows no price and no payment. Search, centres and booking sit behind the launch-locked flag `kiorex.radiology_bookings` (403 `FEATURE_DISABLED` renders "unavailable"); reading own referrals and bookings keeps working. Server refusals map to a closed set of messages (`imaging.err.*`).
+* **Prescription detail** (`records/[id]`): `rxState` CANCELLED or SUPERSEDED, or a `validUntil` in the past, shows a banner and hides the QR; an active prescription shows its validity (days left under 8). The **pharmacy choice card** (`src/modules/erx/`) lists eligible pharmacies, opens the "confirm what is shared" sheet (four items, `acknowledgedShare:true` is the only way the server accepts the send), shows the hand-off state, and explains why a change is blocked (already dispensed, state unknown, content gone). No commission, rate or ranking field is ever read.
+* **Dental** appears as a fourth care type while `dental.marketplace` is ON.
+* Offline demo (`EXPO_PUBLIC_MOCK=1`) serves imaging referrals, centres, slots and a cancelled prescription, so every screen above can be exercised without a backend.
+
 ## Navigation and sign-out
 * Pushed screens (appointment, care-plans, doctor, lab, pharmacy, records/*, results, review, safety, settings/*, telemedicine list, waitlist, family-share) live in `app/(tabs)/(more)/`: one hidden tab inside `(tabs)` with its own Stack, so the bottom tab bar stays and a back button is always there (Home fallback for deep links). URLs are unchanged. In expo-router 58 `href: null` tabs are not navigable, so the tab stays mounted with its button hidden. `checkout/[id]` (payment) and `telemedicine/room/[id]` stay full-screen on the root Stack on purpose.
 * Sign out: Home header button and Account (button above the list and at the bottom) open `SignOutSheet` (confirm), which removes this device's push registration (`DELETE /me/devices/:id`), clears the session and the query cache and returns to `/sign-in`. Strings `signOutDlg.*` (ar/en).

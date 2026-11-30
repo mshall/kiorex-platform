@@ -15,6 +15,7 @@ export function RxChoiceCard({ recordId }: { recordId: string }) {
   if (q.isLoading) return <Card><LoadingState /></Card>;
   if (q.error || !q.data) return <Card><ErrorState error={q.error} onRetry={() => void q.refetch()} /></Card>;
   const v = q.data; const active = v.prescription.state === "ACTIVE";
+  if (!active) return null; // cancelled or replaced: the record banner says so; no hand-off or choice is shown for a withdrawn prescription
   const confirm = () => {
     if (!pick) return;
     choose.mutate({ partnerId: pick.partnerId, pharmacyId: pick.id }, {

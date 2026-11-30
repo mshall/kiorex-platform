@@ -53,7 +53,8 @@ const RX_URL = "https://kiorex.test/rx/verify?t=mock-rx-token-0001";
 const feat = {
   vault: [
     { id: "rec_visit", kind: "VISIT_SUMMARY", title: "Visit summary · Dr. Laila Hassan", source: "CLINIC", clinicId: "c1", dependantId: null, signedAt: iso(-5 * 86_400_000), hasFile: false, fileName: null, mimeType: null, sizeBytes: null, createdAt: iso(-5 * 86_400_000), content: { assessment: "Seasonal allergic rhinitis", plan: "Antihistamine for 7 days, review if no improvement" } },
-    { id: "rec_rx", kind: "PRESCRIPTION", title: "Prescription · Dr. Laila Hassan", source: "CLINIC", clinicId: "c1", dependantId: null, signedAt: iso(-5 * 86_400_000), hasFile: false, fileName: null, mimeType: null, sizeBytes: null, createdAt: iso(-5 * 86_400_000), prescription: { items: null }, verification: { token: "mock-rx-token-0001", qrPayload: RX_URL, verifyUrl: RX_URL } },
+    { id: "rec_rx", kind: "PRESCRIPTION", title: "Prescription · Dr. Laila Hassan", source: "CLINIC", clinicId: "c1", dependantId: null, signedAt: iso(-5 * 86_400_000), hasFile: false, fileName: null, mimeType: null, sizeBytes: null, createdAt: iso(-5 * 86_400_000), prescription: { items: [{ name: "Cetirizine 10 mg", dose: "1 tablet daily", instructions: "7 days" }], validUntil: iso(9 * 86_400_000) }, verification: { token: "mock-rx-token-0001", qrPayload: RX_URL, verifyUrl: RX_URL } },
+    { id: "rec_rx_cancelled", kind: "PRESCRIPTION", title: "Prescription · Dr. Omar Khaled", source: "CLINIC", clinicId: "c1", dependantId: null, signedAt: iso(-12 * 86_400_000), hasFile: false, fileName: null, mimeType: null, sizeBytes: null, createdAt: iso(-12 * 86_400_000), rxState: "CANCELLED", prescription: { items: [{ name: "Amoxicillin 500 mg", dose: "1 capsule 3 times daily" }], validUntil: iso(2 * 86_400_000) }, verification: { token: "mock-rx-token-0002", qrPayload: RX_URL, verifyUrl: RX_URL } },
     { id: "rec_lab", kind: "LAB_RESULT", title: "CBC · Al-Noor Lab", source: "LAB", clinicId: null, dependantId: null, signedAt: iso(-2 * 86_400_000), hasFile: false, fileName: null, mimeType: null, sizeBytes: null, createdAt: iso(-2 * 86_400_000), report: { panel: "Complete blood count", status: "Signed report released" } },
   ] as Any[],
   sharing: { VISIT_SUMMARY: true, PRESCRIPTIONS: true, LAB_RESULTS: false, SHARE_WITH_OTHER_CLINICS: false } as Record<string, boolean>,
@@ -61,7 +62,17 @@ const feat = {
   waitlist: [{ id: "wl1", providerId: "d2", doctor: { id: "d2", nameEn: "Dr. Mock", nameAr: "د. تجريبي", specialty: "paediatrics", photoUrl: null }, clinicNameEn: null, clinicNameAr: null, typeId: "d2-first", preferredFrom: null, preferredTo: null, status: "OFFERED", expiresAt: iso(20 * 86_400_000), offers: [{ id: "wo1", startsAt: iso(2 * 86_400_000), endsAt: iso(2 * 86_400_000 + 20 * 60_000), status: "OFFERED", expiresAt: iso(15 * 60_000), bookingId: null }] }] as Any[],
   cart: { pharmacyId: null as string | null, items: [] as Any[], deliveryMethod: null as string | null, prescriptionRecordId: null as string | null },
   pOrders: [] as Any[], lab: [] as Any[], tele: [] as Any[],
+  imagingReferrals: [
+    { referralId: "rr_1", version: 1, modality: "US", priority: "ROUTINE", status: "ISSUED", validUntil: iso(20 * 86_400_000), issuedAt: iso(-2 * 86_400_000), booked: false, trustLevel: "PLATFORM_ATTESTED" },
+    { referralId: "rr_2", version: 2, modality: "CT", priority: "URGENT", status: "ISSUED", validUntil: iso(10 * 86_400_000), issuedAt: iso(-1 * 86_400_000), booked: true, trustLevel: "PLATFORM_ATTESTED" },
+    { referralId: "rr_3", version: 1, modality: "XR", priority: "ROUTINE", status: "SUPERSEDED", validUntil: iso(15 * 86_400_000), issuedAt: iso(-6 * 86_400_000), booked: false },
+  ] as Any[],
+  imagingBookings: [{ id: "ib_1", status: "CONFIRMED", facilityId: "f1", serviceId: "s_ct", modality: "CT", referralId: "rr_2", referralVersion: 2, slotStartsAt: iso(3 * 86_400_000), slotEndsAt: iso(3 * 86_400_000 + 1_800_000), cancelReason: null, reportReleased: false, createdAt: iso(-3_600_000) }] as Any[],
+  rxChoice: { chosen: null as null | Any, recordId: "rec_rx" },
 };
+const IMG_CENTRES: Any[] = [{ facilityId: "f1", name: "Nile Imaging Centre", nameAr: "مركز النيل للأشعة", governorate: "Cairo", area: "Maadi", modalities: ["US", "CT", "XR"], verified: true, referralRequired: true }, { facilityId: "f2", name: "Delta Diagnostics", nameAr: "دلتا للتشخيص", governorate: "Giza", area: "Dokki", modalities: ["US", "XR"], verified: true, referralRequired: true }];
+const IMG_SERVICES: Any[] = [{ serviceId: "s_us", modality: "US", code: "US-ABD", nameEn: "Abdominal ultrasound", nameAr: "سونار على البطن" }, { serviceId: "s_ct", modality: "CT", code: "CT-CHEST", nameEn: "CT chest", nameAr: "أشعة مقطعية على الصدر" }, { serviceId: "s_xr", modality: "XR", code: "XR-CHEST", nameEn: "Chest X-ray", nameAr: "أشعة على الصدر" }];
+const PHARMACIES: Any[] = [{ id: "ph1", partnerId: "pt1", name: "Al-Shifa Pharmacy", pickup: true, deliveryEnabled: true }, { id: "ph2", partnerId: "pt2", name: "Cairo Care Pharmacy", pickup: true, deliveryEnabled: false }];
 const MEDS: Any[] = [
   { sku: "para500", name: "Paracetamol 500 mg", strength: "500 mg", form: "tablet", priceMinor: 4500, rxRequired: false, available: true },
   { sku: "amox500", name: "Amoxicillin 500 mg", strength: "500 mg", form: "capsule", priceMinor: 12000, rxRequired: true, available: true },
@@ -103,7 +114,7 @@ const progressLab = (b: Any) => { if (b.status === "PENDING_PAYMENT" && Date.now
 
 async function route(method: string, path: string, url: URL, body: Any): Promise<Response> {
   let m: RegExpMatchArray | null;
-  if (method === "GET" && path === "/flags/effective") return json(200, { market: "EG", flags: Object.fromEntries(["kiorex.marketplace", "kiorex.pay_deposits", "kiorex.reviews", "kiorex.family_accounts", "kiorex.record_vault", "kiorex.pharmacy_orders", "kiorex.lab_bookings", "kiorex.telemedicine"].map((k) => [k, { enabled: !state.flagsOff.has(k), reason: "mock" }])) });
+  if (method === "GET" && path === "/flags/effective") return json(200, { market: "EG", flags: Object.fromEntries(["kiorex.marketplace", "kiorex.pay_deposits", "kiorex.reviews", "kiorex.family_accounts", "kiorex.record_vault", "kiorex.pharmacy_orders", "kiorex.lab_bookings", "kiorex.telemedicine", "kiorex.radiology_bookings"].map((k) => [k, { enabled: !state.flagsOff.has(k), reason: "mock" }])) });
   // public family link (no login): token "gone-token" is a revoked link (404); "stopped-token" a stopped one. Never any address / fee / phone / reason.
   if ((m = path.match(/^\/public\/visit-status\/([^/]+)(\/stop)?$/))) {
     const tok = m[1];
@@ -187,6 +198,25 @@ async function route(method: string, path: string, url: URL, body: Any): Promise
   if (method === "PUT" && (m = path.match(/^\/me\/record-sharing\/([^/]+)$/))) {
     if (body.granted && (state.flagsOff.has("clinic.record_share_patient_app") || state.flagsOff.has("kiorex.record_vault"))) return err(403, "FEATURE_DISABLED", "Feature disabled", { key: "clinic.record_share_patient_app", scope: "GATE" });
     feat.sharing[m[1]] = !!body.granted; return json(200, { scopes: Object.entries(feat.sharing).map(([scope, granted]) => ({ scope, granted, updatedAt: new Date().toISOString() })), canGrant: true });
+  }
+  // ---- imaging (kiorex.radiology_bookings) and pharmacy choice (kiorex.pharmacy_orders) ----
+  if (method === "GET" && path === "/me/imaging/referrals") return json(200, { items: feat.imagingReferrals });
+  if (method === "GET" && path === "/imaging/bookings") return json(200, feat.imagingBookings);
+  if (method === "GET" && path === "/imaging/facilities") { const g = gate("kiorex.radiology_bookings"); if (g) return g; const mod = url.searchParams.get("modality"); return json(200, { items: IMG_CENTRES.filter((c) => !mod || c.modalities.includes(mod)) }); }
+  if (method === "GET" && (m = path.match(/^\/imaging\/facilities\/([^/]+)\/services$/))) { const mod = url.searchParams.get("modality"); return json(200, { items: IMG_SERVICES.filter((x) => !mod || x.modality === mod).map((x) => ({ ...x, facilityId: m![1], referralRequired: true, selfBooking: false })) }); }
+  if (method === "GET" && (m = path.match(/^\/imaging\/facilities\/([^/]+)\/services\/([^/]+)\/slots$/))) return json(200, { facilityId: m[1], serviceId: m[2], slots: [1, 2, 3].flatMap((d) => [9, 11, 14].map((h) => { const t = new Date(Date.now() + d * 86_400_000); t.setHours(h, 0, 0, 0); return { startsAt: t.toISOString(), endsAt: new Date(t.getTime() + 1_800_000).toISOString() }; })) });
+  if (method === "POST" && path === "/imaging/bookings") {
+    const ref = feat.imagingReferrals.find((r) => r.referralId === body.referralId); if (!ref) return err(403, "REFERRAL_REQUIRED", "A referral is needed");
+    const b = { id: nid("ib"), status: "CONFIRMED", facilityId: body.facilityId, serviceId: body.serviceId, modality: ref.modality, referralId: ref.referralId, referralVersion: ref.version, slotStartsAt: body.slotStartsAt, slotEndsAt: new Date(Date.parse(body.slotStartsAt) + 1_800_000).toISOString(), cancelReason: null, reportReleased: false, createdAt: new Date().toISOString() };
+    ref.booked = true; feat.imagingBookings.unshift(b); return json(201, b);
+  }
+  if (method === "POST" && (m = path.match(/^\/imaging\/bookings\/([^/]+)\/cancel$/))) { const b = feat.imagingBookings.find((x) => x.id === m![1]); if (!b) return err(404, "BOOKING_NOT_FOUND", "Not found"); b.status = "CANCELLED"; const r = feat.imagingReferrals.find((x) => x.referralId === b.referralId); if (r) r.booked = false; return json(200, b); }
+  if ((m = path.match(/^\/me\/prescriptions\/([^/]+)\/pharmacy$/))) {
+    const g = gate("kiorex.pharmacy_orders"); if (g) return g;
+    const rec = feat.vault.find((r) => r.id === m![1] && r.kind === "PRESCRIPTION"); if (!rec) return err(404, "RX_NOT_FOUND", "Prescription not found");
+    if (method === "PUT") { if (body.acknowledgedShare !== true) return err(400, "SHARE_ACK_REQUIRED", "Confirm what is shared"); const p = PHARMACIES.find((x) => x.id === body.pharmacyId); if (!p) return err(409, "PHARMACY_NOT_ELIGIBLE", "Not eligible"); const had = !!feat.rxChoice.chosen; feat.rxChoice.recordId = rec.id; feat.rxChoice.chosen = { partnerId: p.partnerId, pharmacyId: p.id, name: p.name, chosenAt: new Date().toISOString(), handoff: "WAITING" }; return json(200, { changed: true, unchanged: false, previousNotified: had, released: 1 }); }
+    const state = rec.rxState ?? "ACTIVE";
+    return json(200, { prescription: { recordId: rec.id, state }, eligible: PHARMACIES, eligibleUnavailable: false, chosen: rec.id === feat.rxChoice.recordId ? feat.rxChoice.chosen : null, canChange: state === "ACTIVE", changeBlocked: state === "ACTIVE" ? null : "RX_NOT_ACTIVE", withdrawnPartnerIds: [], dataShared: ["MEDICINES_AND_DOSES", "PRESCRIBER_AND_CLINIC", "PATIENT_REFERENCE", "CONSENT_PROOF"] });
   }
   if (method === "GET" && path === "/me/prescriptions") return json(200, feat.vault.filter((r) => r.kind === "PRESCRIPTION"));
   if (method === "GET" && path === "/me/follow-ups") return json(200, feat.followUps);

@@ -5,7 +5,7 @@ import { ApiError } from "@/api/errors";
 import { RequireAuth } from "@/components/feature";
 import { EmptyState, ErrorState, LoadingState, UnavailableState } from "@/components/states";
 import { Banner, Button, Card, Chip, Row, Screen, T } from "@/components/ui";
-import { formatDayLong, formatTime } from "@/lib/format";
+import { formatDay, formatTime } from "@/lib/format";
 import { useBookImaging, useImagingFacilities, useImagingServices, useImagingSlots } from "@/modules/imaging/api";
 
 const REFUSALS = ["REFERRAL_REQUIRED", "REFERRAL_NOT_FOUND", "REFERRAL_NOT_ISSUED", "REFERRAL_EXPIRED", "REFERRAL_MODALITY_MISMATCH", "REFERRAL_ALREADY_BOOKED", "SLOT_UNAVAILABLE", "MARKETPLACE_SWITCH_OFF"];
@@ -34,7 +34,7 @@ function Body() {
       </>) : null}
       {serviceId ? (<>
         <T variant="h2" accessibilityRole="header">{t("imaging.pickSlot")}</T>
-        {slots.isLoading ? <LoadingState /> : slots.error ? <ErrorState error={slots.error} onRetry={() => void slots.refetch()} /> : !slots.data?.slots.length ? <Card><T muted>{t("imaging.noSlots")}</T></Card> : <Row style={{ flexWrap: "wrap" }}>{slots.data.slots.slice(0, 40).map((s) => <Chip key={s.startsAt} testID="imaging-slot" selected={slot === s.startsAt} label={`${formatDayLong(s.startsAt, lang)} ${formatTime(s.startsAt, lang)}`} onPress={() => setSlot(s.startsAt)} />)}</Row>}
+        {slots.isLoading ? <LoadingState /> : slots.error ? <ErrorState error={slots.error} onRetry={() => void slots.refetch()} /> : !slots.data?.slots.length ? <Card><T muted>{t("imaging.noSlots")}</T></Card> : <Row style={{ flexWrap: "wrap" }}>{slots.data.slots.slice(0, 40).map((s) => <Chip key={s.startsAt} testID="imaging-slot" selected={slot === s.startsAt} label={`${formatDay(s.startsAt, lang)} · ${formatTime(s.startsAt, lang)}`} onPress={() => setSlot(s.startsAt)} />)}</Row>}
       </>) : null}
     </Screen>
   );
