@@ -49,6 +49,7 @@ describe('flag-OFF contract per Kiorex flag', () => {
     'kiorex.lab_bookings': () => c.http().post('/api/v1/lab/bookings').set(auth),
     'kiorex.telemedicine': () => c.http().post('/api/v1/telemedicine/sessions').set(auth),
     'dental.marketplace': () => c.http().get('/api/v1/search/providers?careType=DENTAL'), // KDE: no Dental category/route while OFF
+    'kiorex.radiology_bookings': () => c.http().get('/api/v1/imaging/facilities').set(auth), // R-P0-10: no centre listed, no booking, no referral stored while OFF
     'kiorex.ai_navigation': () => c.http().post('/api/v1/navigation/symptoms').set(auth).send({ text: 'skin rash' }),
     // Diagnostics programme (ADR-100..104): all launch-locked; the ones that depend on other locked flags record those fixture gates first
     'kiorex.diagnostic_wallet': () => c.http().post('/api/v1/me/wallet/external-reports').set(auth).send({}),

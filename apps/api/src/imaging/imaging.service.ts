@@ -1,0 +1,263 @@
+import { Inject, Injectable, Logger } from '@nestjs/common';
+import { createHash } from 'node:crypto';
+import { badRequest, conflict, forbidden, notFound, unavailable, unprocessable } from '../common/errors';
+import { newId } from '../common/ids';
+import { FlagsService } from '../control-plane/control-plane-public';
+import { PrismaService } from '../prisma/prisma.service';
+import type { ImagingFacilityRecord, ImagingReferral } from '../prisma/generated/client';
+import {
+  IMAGING_FLAG, effectiveVerification, isModality, listableModalities, marketplaceDecision, referralRefusal, referralRoot, selfBookingAllowed, type Modality,
+} from './imaging-core';
+import { IMAGING_PORT, ImagingPort, ImagingPortError } from './imaging.port';
+
+export const FACILITY_ACTIONS = ['APPROVE', 'REJECT', 'SUSPEND', 'REINSTATE', 'REVOKE'] as const;
+type Action = (typeof FACILITY_ACTIONS)[number];
+type Outcome = 'APPLIED' | 'IGNORED' | 'UNMAPPED_PATIENT';
+const FINAL = new Set(['CANCELLED', 'REPORT_RELEASED']);
+const CANCEL_REASONS = ['ISSUED_IN_ERROR', 'CLINICAL_CHANGE', 'PATIENT_REQUEST', 'DUPLICATE', 'OTHER'];
+
+/**
+ * Imaging marketplace (R-P0-10; launch-locked `kiorex.radiology_bookings`, FD-R05). Kiorex owns centre verification, search and booking; the radiology product owns the
+ * examination, the images and the report. Everything that reaches a centre goes through the ImagingPort, which is a MOCK until a real Kiorly Radiology adapter is approved.
+ *  - Verification: a centre is listed only while VERIFIED (facility licence in date; ionising modalities also need a valid radiation licence). A sync never verifies.
+ *  - Listing: a service is shown only when the framework decision is acceptNew (flag, then organisation, branch, department, service: most restrictive wins).
+ *  - Booking: always against an ISSUED, unexpired referral of the same modality for the same patient (self-booking is blocked for every modality, FD-R03). No payment, price or commission is recorded (FD-R05).
+ *  - Switching a level OFF never cancels work in progress: existing bookings stay readable and cancellable.
+ */
+@Injectable()
+export class ImagingService {
+  private readonly log = new Logger('imaging');
+  constructor(private readonly prisma: PrismaService, private readonly flags: FlagsService, @Inject(IMAGING_PORT) private readonly port: ImagingPort) {}
+
+  private async market(sub: string) { return (await this.prisma.patientProfile.findUnique({ where: { sub }, select: { market: true } }))?.market ?? 'EG'; }
+  private async port_<T>(fn: () => Promise<T>): Promise<T> {
+    try { return await fn(); } catch (e) {
+      if (e instanceof ImagingPortError) { if (e.transient) throw unavailable('IMAGING_UNAVAILABLE', 'The imaging centre could not be reached; try again', { retryable: true }); throw unprocessable(e.code, 'The imaging centre refused the request'); }
+      throw e;
+    }
+  }
+  private facts(r: ImagingFacilityRecord) { return { verification: r.verification, licenceNo: r.licenceNo, licenceValidUntil: r.licenceValidUntil, radiationLicenceNo: r.radiationLicenceNo, radiationLicenceValidUntil: r.radiationLicenceValidUntil, modalities: r.modalities }; }
+
+  // ───────── centre records and verification (ops) ─────────
+  /** Pulls the centres the radiology product reports. New centres start NOT_VERIFIED; an existing verification state is never changed by a sync (only declared facts are refreshed). */
+  async sync(actor: string) {
+    const list = await this.port_(() => this.port.facilities());
+    let created = 0;
+    for (const f of list) {
+      const data = { name: f.name, nameAr: f.nameAr ?? null, governorate: f.governorate ?? null, area: f.area ?? null, modalities: f.modalities, licenceNo: f.licenceNo ?? null, licenceValidUntil: f.licenceValidUntil ? new Date(f.licenceValidUntil) : null, radiationLicenceNo: f.radiationLicenceNo ?? null, radiationLicenceValidUntil: f.radiationLicenceValidUntil ? new Date(f.radiationLicenceValidUntil) : null };
+      const have = await this.prisma.imagingFacilityRecord.findUnique({ where: { facilityId: f.facilityId } });
+      if (have) await this.prisma.imagingFacilityRecord.update({ where: { facilityId: f.facilityId }, data });
+      else { await this.prisma.imagingFacilityRecord.create({ data: { id: newId('kx_if'), facilityId: f.facilityId, ...data } }); created++; }
+    }
+    await this.prisma.auditLog.create({ data: { actor, action: 'imaging.facilities_synced', resource: 'ImagingFacilityRecord', resourceId: 'all', metadata: { count: list.length, created } } });
+    return { synced: list.length, created };
+  }
+
+  async opsFacilities(verification?: string) {
+    const rows = await this.prisma.imagingFacilityRecord.findMany({ orderBy: { name: 'asc' }, take: 200 });
+    return rows.map((r) => this.opsView(r)).filter((r) => !verification || r.effectiveVerification === verification);
+  }
+  private opsView(r: ImagingFacilityRecord) { const ev = effectiveVerification(r); return { facilityId: r.facilityId, name: r.name, verification: r.verification, effectiveVerification: ev, licenceNo: r.licenceNo, licenceValidUntil: r.licenceValidUntil?.toISOString() ?? null, radiationLicenceValidUntil: r.radiationLicenceValidUntil?.toISOString() ?? null, declaredModalities: r.modalities, listableModalities: listableModalities(this.facts(r)), verifiedAt: r.verifiedAt?.toISOString() ?? null }; }
+
+  async propose(actor: string, facilityId: string, b: { action?: string; note?: string }) {
+    if (!(FACILITY_ACTIONS as readonly string[]).includes(b.action ?? '')) throw badRequest('INVALID_ACTION', `action must be one of ${FACILITY_ACTIONS.join(', ')}`);
+    const action = b.action as Action;
+    if (!(await this.prisma.imagingFacilityRecord.findUnique({ where: { facilityId } }))) throw notFound('FACILITY_NOT_FOUND', 'No record for this imaging centre');
+    if (action !== 'APPROVE' && !b.note?.trim().length) throw badRequest('NOTE_REQUIRED', 'a reason is required for this decision');
+    if (await this.prisma.imagingFacilityDecisionRequest.findFirst({ where: { facilityId, status: 'PENDING' } })) throw conflict('PROPOSAL_PENDING', 'This centre already has a pending decision proposal');
+    const row = await this.prisma.imagingFacilityDecisionRequest.create({ data: { id: newId('kx_ifd'), facilityId, action, note: b.note?.trim().slice(0, 500) || null, proposedBy: actor } });
+    await this.prisma.auditLog.create({ data: { actor, action: 'imaging.facility_decision_proposed', resource: 'ImagingFacilityDecisionRequest', resourceId: row.id, metadata: { facilityId, action } } });
+    return this.reqView(row);
+  }
+  async proposals(status?: string) { return (await this.prisma.imagingFacilityDecisionRequest.findMany({ where: status ? { status } : {}, orderBy: { createdAt: 'desc' }, take: 100 })).map((r) => this.reqView(r)); }
+  async cancelProposal(actor: string, id: string) {
+    const r = await this.prisma.imagingFacilityDecisionRequest.findUnique({ where: { id } });
+    if (!r) throw notFound('PROPOSAL_NOT_FOUND', 'Proposal not found');
+    if (r.status !== 'PENDING') throw conflict('PROPOSAL_NOT_PENDING', `Proposal is ${r.status}`);
+    return this.reqView(await this.prisma.imagingFacilityDecisionRequest.update({ where: { id }, data: { status: 'CANCELLED', decidedBy: actor, decidedAt: new Date() } }));
+  }
+  /** Checker: a DIFFERENT ops user. The state change and the audit row are one transaction; a decision the rules refuse is final (REFUSED) and the proposer may propose again. */
+  async confirm(actor: string, id: string) {
+    const r = await this.prisma.imagingFacilityDecisionRequest.findUnique({ where: { id } });
+    if (!r) throw notFound('PROPOSAL_NOT_FOUND', 'Proposal not found');
+    if (r.status !== 'PENDING') throw conflict('PROPOSAL_NOT_PENDING', `Proposal is ${r.status}`);
+    if (r.proposedBy === actor) throw forbidden('SECOND_PERSON_REQUIRED', 'A different operations user must confirm this decision');
+    const claimed = await this.prisma.imagingFacilityDecisionRequest.updateMany({ where: { id, status: 'PENDING' }, data: { status: 'APPLIED', decidedBy: actor, decidedAt: new Date() } });
+    if (!claimed.count) throw conflict('PROPOSAL_NOT_PENDING', 'Proposal was just decided');
+    const rec = await this.prisma.imagingFacilityRecord.findUnique({ where: { facilityId: r.facilityId } });
+    const refuse = async (code: string) => this.reqView(await this.prisma.imagingFacilityDecisionRequest.update({ where: { id }, data: { status: 'REFUSED', outcome: code } }));
+    if (!rec) return refuse('FACILITY_NOT_FOUND');
+    const now = new Date(); const state = effectiveVerification(rec, now);
+    let next: string | null = null;
+    switch (r.action as Action) {
+      case 'APPROVE': // evidence complete: facility licence in date, and ionising modalities need a valid radiation licence (otherwise they simply stay unlisted, the centre itself can still be verified for the rest)
+        if (!rec.licenceNo || !rec.licenceValidUntil || rec.licenceValidUntil <= now) return refuse('LICENCE_MISSING_OR_EXPIRED');
+        if (!['NOT_VERIFIED', 'EXPIRED'].includes(state)) return refuse('ILLEGAL_TRANSITION');
+        next = 'VERIFIED'; break;
+      case 'REJECT': if (state !== 'NOT_VERIFIED') return refuse('ILLEGAL_TRANSITION'); next = 'NOT_VERIFIED'; break;
+      case 'SUSPEND': if (state !== 'VERIFIED') return refuse('ILLEGAL_TRANSITION'); next = 'SUSPENDED'; break;
+      case 'REINSTATE': if (state !== 'SUSPENDED') return refuse('ILLEGAL_TRANSITION'); if (!rec.licenceValidUntil || rec.licenceValidUntil <= now) return refuse('LICENCE_MISSING_OR_EXPIRED'); next = 'VERIFIED'; break;
+      case 'REVOKE': if (state === 'REVOKED') return refuse('ILLEGAL_TRANSITION'); next = 'REVOKED'; break;
+    }
+    await this.prisma.$transaction([
+      this.prisma.imagingFacilityRecord.update({ where: { facilityId: r.facilityId }, data: { verification: next!, source: 'OPS_REVIEW', verifiedAt: next === 'VERIFIED' ? now : rec.verifiedAt } }),
+      this.prisma.auditLog.create({ data: { actor, action: 'imaging.facility_decision_applied', resource: 'ImagingFacilityDecisionRequest', resourceId: id, metadata: { facilityId: r.facilityId, action: r.action, proposedBy: r.proposedBy, state: next } } }),
+    ]);
+    return this.reqView(await this.prisma.imagingFacilityDecisionRequest.update({ where: { id }, data: { outcome: next } }));
+  }
+  private reqView(r: { id: string; facilityId: string; action: string; note: string | null; proposedBy: string; status: string; decidedBy: string | null; decidedAt: Date | null; outcome: string | null; createdAt: Date }) {
+    return { id: r.id, facilityId: r.facilityId, action: r.action, note: r.note, proposedBy: r.proposedBy, status: r.status, decidedBy: r.decidedBy, decidedAt: r.decidedAt?.toISOString() ?? null, outcome: r.outcome, createdAt: r.createdAt.toISOString() };
+  }
+
+  // ───────── patient: search and listing ─────────
+  /** Verified centres only, with the modalities they may be listed for. Nothing here calls the centre. */
+  async searchFacilities(q: { modality?: string; governorate?: string }) {
+    if (q.modality && !isModality(q.modality)) throw badRequest('INVALID_MODALITY', 'unknown modality');
+    const rows = await this.prisma.imagingFacilityRecord.findMany({ where: q.governorate ? { governorate: q.governorate } : {}, orderBy: { name: 'asc' }, take: 200 });
+    const items = rows.map((r) => ({ r, mods: listableModalities(this.facts(r)) })).filter((x) => x.mods.length && (!q.modality || x.mods.includes(q.modality as Modality)))
+      .map(({ r, mods }) => ({ facilityId: r.facilityId, name: r.name, nameAr: r.nameAr, governorate: r.governorate, area: r.area, modalities: mods, verified: true, referralRequired: true }));
+    return { items };
+  }
+  private async verifiedFacility(facilityId: string) {
+    const rec = await this.prisma.imagingFacilityRecord.findUnique({ where: { facilityId } });
+    if (!rec || !listableModalities(this.facts(rec)).length) throw notFound('FACILITY_NOT_FOUND', 'Imaging centre not found'); // not verified looks exactly like not found
+    return { rec, mods: listableModalities(this.facts(rec)) };
+  }
+  /** Services of a centre, kept only when the framework decision says NEW intake is accepted at every level, and the modality is listable. */
+  async services(facilityId: string, modality?: string) {
+    const { mods } = await this.verifiedFacility(facilityId);
+    const svcs = await this.port_(() => this.port.services(facilityId));
+    const items = svcs.filter((s) => mods.includes(s.modality) && (!modality || s.modality === modality) && marketplaceDecision({ flagOn: true, switches: s.switches }).acceptNew)
+      .map((s) => ({ serviceId: s.serviceId, facilityId, modality: s.modality, code: s.code, nameEn: s.nameEn, nameAr: s.nameAr ?? null, referralRequired: !selfBookingAllowed(s.modality), selfBooking: selfBookingAllowed(s.modality) }));
+    return { items };
+  }
+  async slots(facilityId: string, serviceId: string, from?: string, to?: string) {
+    await this.bookableService(facilityId, serviceId);
+    const f = from ? new Date(from) : new Date(); const t = to ? new Date(to) : new Date(f.getTime() + 7 * 86400_000);
+    if (Number.isNaN(f.getTime()) || Number.isNaN(t.getTime()) || t <= f) throw badRequest('INVALID_RANGE', 'invalid from/to');
+    return { facilityId, serviceId, slots: await this.port_(() => this.port.slots(facilityId, serviceId, f.toISOString(), t.toISOString())) };
+  }
+  private async bookableService(facilityId: string, serviceId: string) {
+    const { mods } = await this.verifiedFacility(facilityId);
+    const svc = (await this.port_(() => this.port.services(facilityId))).find((s) => s.serviceId === serviceId);
+    if (!svc || !mods.includes(svc.modality)) throw notFound('SERVICE_NOT_FOUND', 'Imaging service not found');
+    const d = marketplaceDecision({ flagOn: true, switches: svc.switches });
+    if (!d.acceptNew) throw forbidden('MARKETPLACE_SWITCH_OFF', 'This service is not accepting marketplace bookings', { reasons: d.reasons });
+    return svc;
+  }
+
+  // ───────── patient: booking ─────────
+  async myReferrals(sub: string) {
+    const rows = await this.prisma.imagingReferral.findMany({ where: { sub }, orderBy: { issuedAt: 'desc' }, take: 100 });
+    return { items: rows.map((r) => ({ referralId: r.referralId, version: r.version, modality: r.modality, priority: r.priority, status: r.status, validUntil: r.validUntil.toISOString(), issuedAt: r.issuedAt.toISOString(), booked: !!r.bookingId, trustLevel: r.trustLevel })) };
+  }
+
+  async book(sub: string, b: { facilityId: string; serviceId: string; slotStartsAt: string; referralId?: string }) {
+    const svc = await this.bookableService(b.facilityId, b.serviceId); // flag already enforced by the route guard; verification and the four switches here
+    const slotStart = new Date(b.slotStartsAt);
+    if (Number.isNaN(slotStart.getTime()) || slotStart <= new Date()) throw badRequest('INVALID_SLOT', 'slotStartsAt must be a future time');
+    const root = b.referralId ? referralRoot(b.referralId) : undefined;
+    const ref = root ? await this.prisma.imagingReferral.findFirst({ where: { referralId: root, sub }, orderBy: { version: 'desc' } }) : null;
+    const refusal = referralRefusal({ modality: svc.modality, sub, referralId: root, referral: ref ? { status: ref.status, modality: ref.modality, sub: ref.sub, validUntil: ref.validUntil, bookingId: ref.bookingId } : null });
+    if (refusal) throw (refusal === 'REFERRAL_REQUIRED' ? forbidden : refusal === 'REFERRAL_NOT_FOUND' ? notFound : conflict)(refusal, referralMessage(refusal));
+    const slots = await this.port_(() => this.port.slots(b.facilityId, b.serviceId, slotStart.toISOString(), new Date(slotStart.getTime() + 30 * 60_000).toISOString()));
+    const slot = slots.find((s) => new Date(s.startsAt).getTime() === slotStart.getTime());
+    if (!slot) throw conflict('SLOT_UNAVAILABLE', 'That time is no longer available');
+    const r = ref!;
+    const id = newId('kx_ib');
+    const claim = await this.prisma.imagingReferral.updateMany({ where: { id: r.id, status: 'ISSUED', bookingId: null }, data: { bookingId: id } }); // one booking per referral version, even under a race
+    if (!claim.count) throw conflict('REFERRAL_ALREADY_BOOKED', referralMessage('REFERRAL_ALREADY_BOOKED'));
+    try {
+      const out = await this.port_(() => this.port.book({ sourceRef: id, facilityId: b.facilityId, serviceId: b.serviceId, slotStartsAt: slot.startsAt, patient: { externalId: sub }, referral: { referralId: referralRoot(r.referralId), version: r.version, digestSha256: r.digestSha256 } }));
+      const row = await this.prisma.imagingBooking.create({ data: { id, sub, facilityId: b.facilityId, serviceId: b.serviceId, modality: svc.modality, referralId: r.referralId, referralVersion: r.version, slotStartsAt: new Date(slot.startsAt), slotEndsAt: new Date(slot.endsAt), status: 'CONFIRMED', partnerRef: out.bookingRef, switches: svc.switches as object } });
+      await this.prisma.auditLog.create({ data: { actor: sub, action: 'imaging.booking_created', resource: 'ImagingBooking', resourceId: id, metadata: { facilityId: b.facilityId, modality: svc.modality, referralId: r.referralId } } });
+      return this.view(row);
+    } catch (e) {
+      await this.prisma.imagingReferral.updateMany({ where: { id: r.id, bookingId: id }, data: { bookingId: null } }); // nothing reached the centre: the referral is free again
+      throw e;
+    }
+  }
+
+  async list(sub: string) { return (await this.prisma.imagingBooking.findMany({ where: { sub }, orderBy: { createdAt: 'desc' }, take: 100 })).map((b) => this.view(b)); }
+  async get(sub: string, id: string) { const b = await this.prisma.imagingBooking.findFirst({ where: { id, sub } }); if (!b) throw notFound('BOOKING_NOT_FOUND', 'Booking not found'); return this.view(b); }
+  async cancel(sub: string, id: string, reason = 'PATIENT_REQUEST') {
+    const b = await this.prisma.imagingBooking.findFirst({ where: { id, sub } });
+    if (!b) throw notFound('BOOKING_NOT_FOUND', 'Booking not found');
+    if (b.status === 'CANCELLED') return this.view(b);
+    if (FINAL.has(b.status)) throw conflict('BOOKING_NOT_CANCELLABLE', `Booking is ${b.status}`);
+    await this.port_(() => this.port.cancel(b.id));
+    return this.view(await this.releaseAndCancel(b.id, reason));
+  }
+  private async releaseAndCancel(id: string, reason: string) {
+    const [row] = await this.prisma.$transaction([
+      this.prisma.imagingBooking.update({ where: { id }, data: { status: 'CANCELLED', cancelReason: reason } }),
+      this.prisma.imagingReferral.updateMany({ where: { bookingId: id, status: 'ISSUED' }, data: { bookingId: null } }),
+    ]);
+    return row;
+  }
+  private view(b: { id: string; facilityId: string; serviceId: string; modality: string; referralId: string; referralVersion: number; slotStartsAt: Date; slotEndsAt: Date; status: string; cancelReason: string | null; reportId: string | null; createdAt: Date }) {
+    return { id: b.id, status: b.status, facilityId: b.facilityId, serviceId: b.serviceId, modality: b.modality, referralId: b.referralId, referralVersion: b.referralVersion, slotStartsAt: b.slotStartsAt.toISOString(), slotEndsAt: b.slotEndsAt.toISOString(), cancelReason: b.cancelReason, reportReleased: !!b.reportId, createdAt: b.createdAt.toISOString() };
+  }
+  async opsBookings(status?: string) { return (await this.prisma.imagingBooking.findMany({ where: status ? { status } : {}, orderBy: { createdAt: 'desc' }, take: 200 })).map((b) => ({ ...this.view(b), sub: undefined })); }
+
+  // ───────── contracts 1.19.0 events (webhook intake) ─────────
+  private async linkFor(patientRef: string, clinicId: string) {
+    const links = await this.prisma.kiorlyPatientLink.findMany({ where: { kiorlyPatientId: patientRef, clinicId, status: 'LINKED' } });
+    return links.length === 1 ? links[0]! : null; // none or ambiguous: not stored (fail closed)
+  }
+  /** RadiologyReferralIssued | Cancelled | Superseded from the issuing Clinic. Stored for a LINKED patient only, and only while the capability is on (nothing is stored while launch-locked). */
+  async onReferralEvent(type: 'RadiologyReferralIssued' | 'RadiologyReferralCancelled' | 'RadiologyReferralSuperseded', e: { eventId?: string; data?: Record<string, any> } & Record<string, any>): Promise<Outcome> {
+    const d = e.data ?? {};
+    if (typeof d.referralId !== 'string' || !Number.isInteger(d.version) || typeof d.clinicId !== 'string' || typeof d.patientRef !== 'string') return 'IGNORED';
+    const root = referralRoot(d.referralId);
+    if (type === 'RadiologyReferralIssued') {
+      const validUntil = new Date(d.validUntil); const issuedAt = new Date(d.issuedAt);
+      if (!isModality(d.modality) || !/^[a-f0-9]{64}$/.test(String(d.digestSha256)) || d.trustLevel !== 'PLATFORM_ATTESTED' || Number.isNaN(validUntil.getTime()) || Number.isNaN(issuedAt.getTime())) return 'IGNORED';
+      const link = await this.linkFor(d.patientRef, d.clinicId);
+      if (!link) return 'UNMAPPED_PATIENT';
+      if (!(await this.flags.isEnabled(IMAGING_FLAG, { market: await this.market(link.sub) }))) return 'IGNORED';
+      if (await this.prisma.imagingReferral.findUnique({ where: { referralId_version: { referralId: root, version: d.version } } })) return 'IGNORED';
+      await this.prisma.$transaction([
+        this.prisma.imagingReferral.updateMany({ where: { referralId: root, version: { lt: d.version }, status: 'ISSUED', clinicId: d.clinicId }, data: { status: 'SUPERSEDED', supersededBy: `${root}:v${d.version}` } }),
+        this.prisma.imagingReferral.create({ data: { id: newId('kx_irf'), referralId: root, version: d.version, sub: link.sub, clinicId: d.clinicId, modality: d.modality, priority: ['ROUTINE', 'URGENT', 'STAT'].includes(d.priority) ? d.priority : 'ROUTINE', digestSha256: d.digestSha256, trustLevel: 'PLATFORM_ATTESTED', validUntil, issuedAt } }),
+      ]);
+      return 'APPLIED';
+    }
+    const rows = await this.prisma.imagingReferral.findMany({ where: { referralId: root, clinicId: d.clinicId, version: { lte: d.version } } }); // the issuing clinic only
+    if (!rows.length) return 'IGNORED';
+    const live = rows.filter((r) => r.status === 'ISSUED');
+    const reason = type === 'RadiologyReferralCancelled' ? (CANCEL_REASONS.includes(d.reasonCode) ? d.reasonCode : 'OTHER') : 'REFERRAL_SUPERSEDED';
+    if (type === 'RadiologyReferralCancelled') await this.prisma.imagingReferral.updateMany({ where: { id: { in: live.map((r) => r.id) } }, data: { status: 'CANCELLED', cancelReason: reason } });
+    else await this.prisma.imagingReferral.updateMany({ where: { id: { in: live.map((r) => r.id) } }, data: { status: 'SUPERSEDED', supersededBy: typeof d.supersededBy === 'string' ? d.supersededBy : null } });
+    // an unfinished booking made on a withdrawn or replaced referral cannot stand: the centre is told, the booking is cancelled, the patient books again against the current referral
+    for (const r of live) {
+      if (!r.bookingId) continue;
+      const b = await this.prisma.imagingBooking.findUnique({ where: { id: r.bookingId } });
+      if (!b || FINAL.has(b.status)) continue;
+      try { await this.port.relayReferralEvent({ eventId: `${e.eventId ?? type}:${b.id}`, type, aggregateType: 'RadiologyReferral', aggregateId: root, target: 'RADIOLOGY', data: { ...d, referralId: root } }); await this.port.cancel(b.id); } catch (err) { if (err instanceof ImagingPortError && err.transient) throw err; this.log.warn(`centre refused ${type} for ${b.id}: ${(err as Error).message}`); }
+      await this.prisma.imagingBooking.update({ where: { id: b.id }, data: { status: 'CANCELLED', cancelReason: reason } });
+    }
+    return 'APPLIED';
+  }
+
+  /** RadiologyReportReleased (radiology to Kiorex): ids and the sealed content hash only, never report text. Matches only when the patient has exactly one open booking (fail closed, no guessing). */
+  async onReportReleased(e: { data?: Record<string, any> } & Record<string, any>): Promise<'APPLIED' | 'IGNORED' | 'UNKNOWN_BOOKING'> {
+    const d = e.data ?? {};
+    if (typeof d.reportId !== 'string' || typeof d.patientRef !== 'string' || typeof d.contentHash !== 'string') return 'IGNORED';
+    const open = await this.prisma.imagingBooking.findMany({ where: { sub: d.patientRef, status: 'CONFIRMED' } });
+    if (open.length !== 1) return 'UNKNOWN_BOOKING';
+    await this.prisma.imagingBooking.update({ where: { id: open[0]!.id }, data: { status: 'REPORT_RELEASED', reportId: d.reportId, reportHash: createHash('sha256').update(d.contentHash).digest('hex').slice(0, 64) } });
+    return 'APPLIED';
+  }
+  /** RadiologyCriticalFindingEscalated: the escalation chain lives in the radiology product and the ordering clinician; Kiorex only keeps the audit fact (ids and level, no clinical content). */
+  async onCriticalEscalated(e: { data?: Record<string, any> } & Record<string, any>): Promise<'APPLIED' | 'IGNORED'> {
+    const d = e.data ?? {};
+    if (typeof d.findingId !== 'string' || typeof d.reportId !== 'string') return 'IGNORED';
+    await this.prisma.auditLog.create({ data: { actor: 'radiology', action: 'imaging.critical_escalated', resource: 'RadiologyReport', resourceId: d.reportId, metadata: { findingId: d.findingId, toLevel: d.toLevel ?? null } } });
+    return 'APPLIED';
+  }
+}
+const referralMessage = (c: string) => ({
+  REFERRAL_REQUIRED: 'This examination needs a doctor\'s referral', REFERRAL_NOT_FOUND: 'Referral not found', REFERRAL_NOT_ISSUED: 'This referral was cancelled or replaced',
+  REFERRAL_EXPIRED: 'This referral has expired', REFERRAL_MODALITY_MISMATCH: 'This referral is for a different type of examination', REFERRAL_ALREADY_BOOKED: 'This referral already has a booking',
+} as Record<string, string>)[c] ?? c;

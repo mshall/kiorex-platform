@@ -4196,3 +4196,89 @@ model LabFacilityDecisionRequest {
 
   @@index([labId, status])
 }
+
+/// Imaging centre as the marketplace knows it (R-P0-10). Verification is decided by Kiorex operations (maker-checker, ImagingFacilityDecisionRequest) over evidence the centre holds in Kiorly Radiology; a sync never verifies. A VERIFIED centre whose facility licence lapsed is EXPIRED on read.
+model ImagingFacilityRecord {
+  id                         String    @id // kx_if_<id>
+  facilityId                 String    @unique // the radiology product's facility id
+  name                       String
+  nameAr                     String?
+  governorate                String?
+  area                       String?
+  modalities                 String[]  @default([])
+  verification               String    @default("NOT_VERIFIED") // NOT_VERIFIED | VERIFIED | EXPIRED | SUSPENDED | REVOKED
+  licenceNo                  String?
+  licenceValidUntil          DateTime?
+  radiationLicenceNo         String?
+  radiationLicenceValidUntil DateTime?
+  verifiedAt                 DateTime?
+  source                     String    @default("RADIOLOGY_SYNC") // RADIOLOGY_SYNC | OPS_REVIEW
+  createdAt                  DateTime  @default(now())
+  updatedAt                  DateTime  @updatedAt
+
+  @@index([verification])
+}
+
+/// Maker-checker for an imaging centre verification decision (R-P0-10): one ops user proposes, a DIFFERENT ops user confirms, and only then is the record changed.
+model ImagingFacilityDecisionRequest {
+  id         String    @id // kx_ifd_<id>
+  facilityId String
+  action     String // APPROVE | REJECT | SUSPEND | REINSTATE | REVOKE
+  note       String?
+  proposedBy String
+  status     String    @default("PENDING") // PENDING | APPLIED | REFUSED | CANCELLED
+  decidedBy  String?
+  decidedAt  DateTime?
+  outcome    String? // closed code: the resulting state or the refusal reason
+  createdAt  DateTime  @default(now())
+
+  @@index([facilityId, status])
+}
+
+/// Electronic radiology referral (contracts 1.19.0 RadiologyReferralIssued): one immutable row per (referralId, version), stored for a LINKED patient only. The opaque referral reference is never in the event and never here.
+model ImagingReferral {
+  id           String   @id // kx_irf_<id>
+  referralId   String
+  version      Int
+  sub          String
+  clinicId     String
+  modality     String
+  priority     String   @default("ROUTINE")
+  digestSha256 String
+  trustLevel   String   @default("PLATFORM_ATTESTED")
+  status       String   @default("ISSUED") // ISSUED | CANCELLED | SUPERSEDED | FULFILLED
+  supersededBy String?
+  cancelReason String?
+  validUntil   DateTime
+  issuedAt     DateTime
+  bookingId    String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@unique([referralId, version])
+  @@index([sub, status])
+}
+
+/// Imaging booking (R-P0-10). Always against a referral (self-booking is blocked for every modality, FD-R03). No payment, price or commission is recorded: FD-R05 (price display, commission, funds flow) is a counsel gate.
+model ImagingBooking {
+  id              String   @id // kx_ib_<id>
+  sub             String
+  facilityId      String
+  serviceId       String
+  modality        String
+  referralId      String
+  referralVersion Int
+  slotStartsAt    DateTime
+  slotEndsAt      DateTime
+  status          String   @default("CONFIRMED") // CONFIRMED | CANCELLED | REPORT_RELEASED
+  cancelReason    String?
+  partnerRef      String?
+  switches        Json // snapshot of the four switches at booking time
+  reportId        String?
+  reportHash      String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([sub, status])
+  @@index([referralId])
+}
