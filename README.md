@@ -279,3 +279,23 @@ Infrastructure is **OpenTofu only** (ADR-028). Nothing has been applied: `tofu f
 | **Passport** | Kiorex Passport, the OIDC identity service (repo `kiorex-account`) |
 
 <div align="center"><sub>Private repository. Part of <a href="https://github.com/mshall/kiorex-workspace">Kiorex v2</a>.</sub></div>
+
+
+---
+
+## Status and documentation (1 Dec 2026)
+
+Kiorex platform: marketplace, vault, wallet, diagnostics, Pay, eRx relay, Health Passport, ops console and the Kiorex patient app (`apps/mobile`).
+
+| Area | Status |
+|---|---|
+| eRx relay, patient notices, consent introspection, metrics | **BUILT**, **OFF** by default (`ERX_PATIENT_NOTICES`, `ERX_CLINIC_NOTICES`, `ERX_CONSENT_INTROSPECT`); `/rx/verify` reports L1 |
+| Policies `erx.validity_days`, `erx.min_trust` | **BUILT** (ops_admin and super_admin may set) |
+| Channel configuration layer (payments, WhatsApp messages and bot, email, SMS) | **BUILT**; adapters **FIXTURE_TESTED** against local mocks; no live vendor ever called, no credential exists (`_docs/CHANNEL_CONFIGURATION.md`) |
+| Diagnostics (lab orders, compare, wallet, imaging referrals) | **BUILT**, new flags launch-locked; payments **SIMULATED** |
+| Health Passport and identity | **BUILT**, `HEALTH_PASSPORT_KEYS` required in production |
+| Patient app sync with latest backend | audited 30 Nov (`_docs/mobile/APP_SYNC_MATRIX_2026-11-30.md`); device and store checks **UNVERIFIED** |
+
+Run and test: see the sections above. Provider modes come from `env/channels/<env>.json` plus the secret store; `simulated` is the default everywhere and `live` is refused outside `prod`.
+
+Labels: **BUILT** (code and tests pushed), **FIXTURE_TESTED** (local mocks or fixtures only), **SIMULATED** (built-in simulator), **OFF** (flag or mode keeps it disabled), **UNVERIFIED** (needs a human, vendor, regulator or counsel). Nothing is deployed from this programme. Diagram atlas (system, eRx, Lab, Radiology, provider config, identity, environments): `kiorex-v2/_docs/architecture/SYSTEM_DIAGRAMS.md`. Handoff and remaining work: `kiorex-v2/_docs/LLM_HANDOFF.md` (section 12 and later). Go-live checklist: `kiorex-v2/_docs/LAUNCH_PREPARATION_GUIDE.md`.
