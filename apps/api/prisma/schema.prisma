@@ -4133,6 +4133,8 @@ model LabOrder {
   issuedAt         DateTime
   labBookingId     String?
   externalSource   String? // partner key id for EXTERNAL_DOCTOR intake
+  /// KIORLY_CLINIC only (contracts 1.18.0): the LabOrderIssued envelope exactly as the Clinic sent it, encrypted, so the lab the patient chooses receives the issuer's own signed content (not a re-built one).
+  issuedEnvelopeEnc String?
   createdAt        DateTime  @default(now())
   updatedAt        DateTime  @updatedAt
 
@@ -4171,4 +4173,20 @@ model WalletShare {
   createdAt   DateTime  @default(now())
 
   @@index([ownerSub, revokedAt])
+}
+
+/// Maker-checker for a lab facility verification decision taken by Kiorex operations (ADR-087, contracts 1.18.0). The decision itself is made in Kiorly Lab; this row holds the proposal until a DIFFERENT ops user confirms, then both identities go to the Lab as reviewerRef and approverRef.
+model LabFacilityDecisionRequest {
+  id           String    @id // kx_lfd_<id>
+  labId        String
+  action       String // APPROVE | REJECT | SUSPEND | REINSTATE | REVOKE
+  note         String?
+  proposedBy   String
+  status       String    @default("PENDING") // PENDING | SENT | REFUSED | CANCELLED
+  decidedBy    String?
+  decidedAt    DateTime?
+  labAnswer    String? // closed code or state returned by the Lab
+  createdAt    DateTime  @default(now())
+
+  @@index([labId, status])
 }

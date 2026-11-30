@@ -26,9 +26,12 @@ Commission only for `origin = MARKETPLACE`; settlement statement key `labBooking
 ## FHIR R4 mapping (mapping only, not conformance tested)
 `ServiceRequest.identifier` = labOrderId; `.status` ISSUED=active, CANCELLED=revoked, SUPERSEDED=revoked + `replaces`; `.intent`=order; `.priority`=priority (routine/urgent/stat); `.code` = test code (+ LOINC coding); `.subject` = patient claim; `.requester` = prescriber (licence as identifier); `.authoredOn`=issuedAt; `.occurrenceDateTime`<=validUntil; `.note`=clinicalInfo; `.specimen.type`=specimenType; fasting -> `.patientInstruction`. Observations from the wallet map to `Observation` (value[x], referenceRange, method, performer); no validator was run.
 
-## Contract gaps and honesty notes
-1. Lab `InboundLabOrder` has `additionalProperties:false` and no order id/digest field: Kiorex does not send the order link; the Lab cannot verify the order yet.
+## Contract gaps and honesty notes (updated in the 1.18.0 integration, ADR-092)
+1. CLOSED (contracts 1.18.0): the Lab `InboundLabOrder` now accepts `electronicOrder {labOrderId, version, digestSha256}` and `vaultConsentToken`. Kiorex hands the order to the lab the patient chooses (never broadcast) with the issuer's own envelope, names it on the booking, and the Lab verifies it (digest, version, validity, cancel, supersede) and refuses fail closed; a refusal refuses the booking and refunds the payment.
 2. No verified-review model for labs (Review is clinic-appointment bound): rating is an honest `NOT_AVAILABLE` stub.
 3. No storefront route sets a non-marketplace origin yet.
 4. OCR is not implemented; UCUM table and display wording need pathologist and counsel review.
-5. Tests not run: Playwright against a private stack (see LAB_CONTINUATION), accessibility audit, FHIR validator, real PSP.
+5. Tests not run: Playwright against a private stack, accessibility audit, FHIR validator, real PSP.
+6. Clinic orders: `LabOrderIssued/Cancelled/Superseded` from a Clinic are kept only for a patient with a LINKED `KiorlyPatientLink` and with `kiorex.lab_orders` on (which depends on `kiorex.telemedicine` in the flag catalogue: founder decision, ADR-092). First writer wins: an order already registered through the telemedicine route is never overwritten.
+7. Lab events about a Clinic-issued (or Clinic-telemedicine) order are forwarded to that Clinic's `POST /marketplace/v1/lab-order-documents/events` with the Clinic's order id and WITHOUT the Kiorex subject; an external doctor's order is never forwarded. The doctor's `LabCriticalAcknowledged` goes to the lab that raised the alert only when the clinic and order match; otherwise nothing is sent and the lab keeps escalating.
+8. Ops facility decisions: `GET /admin/lab/facility-review` (queue), `POST /admin/lab/facility-review/:labId/proposals` (maker), `POST .../proposals/:id/confirm` (a DIFFERENT ops user), `POST .../proposals/:id/cancel`. The decision is made in the Lab (ADR-087); a Lab refusal is recorded as REFUSED with its closed code. No ops screen exists yet.

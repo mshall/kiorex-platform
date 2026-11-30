@@ -114,23 +114,39 @@ export class WebhooksService {
       case 'LabResultReleased': {
         const nurse = await this.nurseLab.onResultReleased({ orderId: data.orderId, reportId: data.reportId, reportVersion: data.reportVersion, signedAt: data.signedAt, secureLink: data.secureLink }, ctx);
         const o = await this.lab.onResultReleased({ patientRef: data.patientRef, reportId: data.reportId, orderId: data.orderId, labId: data.labId, reportVersion: data.reportVersion, signedAt: data.signedAt, secureLink: data.secureLink, channels: data.channels }, ctx); // vault link for a linked Kiorex patient (consented channel only)
+        await this.lab.forwardToClinic(type, data, (env as any).eventId); // contracts 1.18.0: a Clinic-issued order's doctor hears about it (the Kiorex subject never travels)
         if (nurse === 'APPLIED') return 'APPLIED';
         return o === 'APPLIED' ? 'APPLIED' : o === 'UNMAPPED_PATIENT' ? 'UNKNOWN_BOOKING' : 'IGNORED';
       }
       case 'LabStructuredResultsShared': { // contracts 1.17.0: the only lab event with values; stored encrypted in the vault under consent and the wallet flag (ADR-076)
         const o = await this.wallet.onStructuredResults({ ...data, orderId: data.orderId ?? (env as any).aggregateId });
         if (o === 'APPLIED' && data.performingLab?.labId && data.orderId) await this.lab.notePerformingLab(String(data.orderId), String(data.performingLab.labId));
+        await this.lab.forwardToClinic(type, data, (env as any).eventId);
         return o === 'APPLIED' ? 'APPLIED' : o === 'UNMAPPED_PATIENT' ? 'UNKNOWN_BOOKING' : 'IGNORED';
       }
       case 'LabReportRevoked': { // contracts 1.17.0: withdraw every vault copy of that report version (always applies; no values or free text travel)
         const o = await this.wallet.onReportRevoked(data);
+        await this.lab.forwardToClinic(type, data, (env as any).eventId); // the doctor's copy is withdrawn too
         return o === 'APPLIED' ? 'APPLIED' : o === 'UNMAPPED_PATIENT' ? 'UNKNOWN_BOOKING' : 'IGNORED';
       }
       case 'LabOrderStatusChanged': {
         const nurse = await this.nurseLab.onStatusChanged({ orderId: data.orderId, sourceRef: data.sourceRef, nextStatus: data.nextStatus }, ctx);
         if (nurse !== 'UNKNOWN_ORDER') return nurse; // a Nurse hand-off: never also a Kiorex booking
         const o = await this.lab.onStatusChanged({ orderId: data.orderId, sourceRef: data.sourceRef, nextStatus: data.nextStatus }, ctx);
+        await this.lab.forwardToClinic(type, data, (env as any).eventId); // sourceRef becomes the Clinic's order id on the way
         return o === 'APPLIED' ? 'APPLIED' : o === 'UNKNOWN_ORDER' ? 'UNKNOWN_BOOKING' : 'IGNORED';
+      }
+      case 'LabCriticalEscalated': { // contracts 1.17.0: a critical result passed its acknowledgement deadline; the ordering doctor is told through the Clinic (ids and level only, never values)
+        const o = await this.lab.forwardToClinic(type, data, (env as any).eventId);
+        return o === 'APPLIED' ? 'APPLIED' : 'IGNORED';
+      }
+      case 'LabCriticalAcknowledged': { // contracts 1.18.0: the doctor acknowledged in the Clinic; the lab that raised the alert is told so it stops escalating
+        const o = await this.lab.relayCriticalAck(env as any);
+        return o === 'APPLIED' ? 'APPLIED' : 'IGNORED';
+      }
+      case 'LabOrderIssued': case 'LabOrderCancelled': case 'LabOrderSuperseded': { // contracts 1.17.0: a Clinic-issued electronic order, kept for its LINKED patient and handed to the lab the patient picks
+        const o = await this.lab.onClinicOrderEvent(type, env as any);
+        return o === 'APPLIED' ? 'APPLIED' : o === 'UNMAPPED_PATIENT' ? 'UNKNOWN_BOOKING' : 'IGNORED';
       }
       case 'OrderReady':
       case 'OrderOutForDelivery': // 1.8.0, additive: READY -> OUT_FOR_DELIVERY (DELIVERY orders)

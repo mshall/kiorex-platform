@@ -25,8 +25,7 @@ export function canonicalJson(v: unknown): string {
 export function orderDigest(s: { labOrderId: string; version: number; patientRef: string; clinicId: string; issuedAt: string; priority: string; collectionType: string; tests: IssueTest[]; prescriberId?: string }): string {
   return createHash('sha256').update(canonicalJson(s)).digest('hex');
 }
-/** The consent token the contract requires on LabOrderIssued: for an order Kiorex itself issues it is a keyed MAC over the digest, so the Lab can check it was minted by the platform. Never a secret in itself. */
-export function consentTokenFor(digest: string, patientRef: string): string { return `kxlo1.${createHmac('sha256', cfg().recordShareSecret).update(`${digest}|${patientRef}`).digest('hex').slice(0, 32)}`; }
+export { consentTokenFor } from '../common/lab-order-token';
 
 /** Short-lived code the patient shows an external doctor. It carries the patient reference signed with the platform secret; the doctor never learns a Kiorex account id. */
 export function claimCodeFor(sub: string, ttlMs = 24 * 3_600_000, now = Date.now()): string {

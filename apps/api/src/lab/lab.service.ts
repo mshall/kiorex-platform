@@ -14,6 +14,8 @@ import { PayService } from '../pay/pay-public';
 import { PrismaService, Tx } from '../prisma/prisma.service';
 import { RecordsService } from '../records/records-public';
 import { LabClient, LabOrderIntent } from './lab.client';
+import { LabOrderRelayService } from './lab-order-relay.service';
+import { consentTokenFor } from '../common/lab-order-token';
 import { isLabOrigin, labFeeMinor, type LabOrigin } from './lab-fee';
 
 /** Per-partner (ORG scope) capability flag (see pharmacy.service): the global launch-locked kiorex.lab_bookings stays the route guard. */
@@ -30,7 +32,7 @@ const FINAL = new Set(['RESULT_RELEASED', 'REJECTED', 'CANCELLED']);
 export class LabService implements OnModuleInit {
   constructor(
     private readonly prisma: PrismaService, private readonly client: LabClient, private readonly pay: PayService, private readonly records: RecordsService,
-    private readonly patients: PatientService, private readonly engagement: EngagementService, private readonly routing: PartnerRouting, private readonly registry: PartnerRegistry, private readonly rates: CommissionRateService,
+    private readonly patients: PatientService, private readonly engagement: EngagementService, private readonly routing: PartnerRouting, private readonly registry: PartnerRegistry, private readonly rates: CommissionRateService, private readonly relay: LabOrderRelayService,
     @Optional() @Inject(PRODUCT_GROWTH) private readonly growth?: ProductGrowthPort, // GRW-P4-B2: product decision (optional: absent = exactly as before)
   ) {}
 
@@ -152,8 +154,15 @@ export class LabService implements OnModuleInit {
       patient: { fullName: prof?.nameEn ?? prof?.nameAr ?? 'Kiorex patient', phone: prof?.phone ?? undefined, externalId: b.sub, dateOfBirth: prof?.dateOfBirth?.toISOString().slice(0, 10), sex: gender, preferredLocale: prof?.preferredLocale === 'en' ? 'en' : 'ar' },
       testCodes: (b.tests as unknown as { code: string }[]).map((t) => t.code),
       collection: { type: home ? 'HOME' : 'IN_LAB', address: home ? [addr.line1, addr.area, addr.governorate, addr.notes].filter(Boolean).join(', ') : undefined, windowStart: b.slotStartsAt.toISOString(), windowEnd: b.slotEndsAt.toISOString(), contactPhone: addr.phone ?? prof?.phone ?? undefined },
-      consentChannels: ['KIOREX_VAULT'], // the booking itself is the patient's request to receive the result in the Kiorex vault (secure link only)
+      consentChannels: ['KIOREX_VAULT'], vaultConsentToken: consentTokenFor(`vault|${b.id}`, b.sub), // the booking itself is the patient's request to receive the result in the Kiorex vault (secure link only)
     };
+    if (b.labOrderId) {
+      // contracts 1.18.0: the order goes to the lab the patient chose, as its issuer signed it, and the booking names it so the lab can verify it (fail closed: a lab that refuses it refuses the booking and the payment is refunded)
+      const order = await this.prisma.labOrder.findUnique({ where: { id: b.labOrderId } });
+      if (!order || order.status !== 'ISSUED' || (order.validUntil && order.validUntil <= new Date())) return this.reject(b, 'LAB_ORDER_NOT_ACTIVE');
+      try { intent.electronicOrder = await this.relay.sendOrderToLab(order, b.registrationId); }
+      catch (e) { if (e instanceof PartnerHttpError && e.status !== 401) return this.reject(b, e.code ?? `LAB_ORDER_${e.status}`); throw e; }
+    }
     const acquisition = await this.growth?.acquisitionBlock({ product: 'LAB', factKind: 'LAB_BOOKING', factId: b.id, sub: b.sub, orgRef: await this.registry.orgRefOf(b.registrationId), createdAt: b.createdAt });
     if (acquisition) intent.acquisition = acquisition; // GRW-P4-B2: optional, same value on every retry
     try {
@@ -251,4 +260,9 @@ export class LabService implements OnModuleInit {
     }
     return outcome === 'UNMAPPED_PATIENT' ? 'APPLIED' : outcome;
   }
+
+  /** Contracts 1.18.0: the lab's events about an order a Clinic issued go back to that Clinic (type and ids resolved here; see LabOrderRelayService). Never touches the booking or the payment. */
+  forwardToClinic(type: string, data: Record<string, any>, eventId?: string) { return this.relay.forwardToClinic(type, data, eventId); }
+  onClinicOrderEvent(type: 'LabOrderIssued' | 'LabOrderCancelled' | 'LabOrderSuperseded', env: Record<string, any>) { return this.relay.onClinicOrderEvent(type, env); }
+  relayCriticalAck(env: Record<string, any>) { return this.relay.relayCriticalAck(env); }
 }
