@@ -130,3 +130,28 @@ describe("market policy (PROPOSED_DEFAULT, founder-delegated 23 Nov 2026)", () =
     await waitFor(() => expect(cleared).toContain("scope=MARKET"));
   });
 });
+
+describe("eRx policies (founder 30 Nov 2026)", () => {
+  const erx = () => ({ market: "EG", proposedDefaultNote: "n", items: [
+    { key: "erx.validity_days", titleEn: "Prescription validity", titleAr: "مدة صلاحية الوصفة", descriptionEn: "d", descriptionAr: "و", value: { days: 14 }, source: "PROPOSED_DEFAULT", proposedDefault: true, note: "n", defaults: { days: 14 }, scopes: ["GLOBAL", "MARKET", "ORG"], overrides: [] },
+    { key: "erx.min_trust", titleEn: "Minimum signature trust level", titleAr: "الحد الأدنى", descriptionEn: "d", descriptionAr: "و", value: { STANDARD: "L2", CHRONIC: "L2" }, source: "PROPOSED_DEFAULT", proposedDefault: true, note: "n", defaults: { STANDARD: "L2", CHRONIC: "L2" }, scopes: ["GLOBAL", "MARKET"], overrides: [] },
+  ] });
+  it("shows 14 days and L2, and saves a market override for each", async () => {
+    const puts: Array<Record<string, unknown>> = [];
+    server.use(
+      http.get("/api/v1/admin/policy", () => HttpResponse.json(erx())),
+      http.put("/api/v1/admin/policy/:key", async ({ request, params }) => { puts.push({ key: String(params.key), ...(await request.json() as Record<string, unknown>) }); return HttpResponse.json({ key: params.key, scope: "MARKET", scopeId: "EG", value: {} }); }),
+    );
+    renderOps(<PolicyPage />);
+    const v = await screen.findByTestId("policy-erx.validity_days");
+    expect(within(v).getByTestId("policy-summary")).toHaveTextContent("14 days");
+    expect(within(screen.getByTestId("policy-erx.min_trust")).getByTestId("policy-summary")).toHaveTextContent("standard L2, chronic L2");
+    const days = within(v).getByTestId("erx-days"); await userEvent.clear(days); await userEvent.type(days, "30");
+    await userEvent.click(within(v).getByTestId("policy-save"));
+    await waitFor(() => expect(puts).toContainEqual(expect.objectContaining({ key: "erx.validity_days", scope: "MARKET", scopeId: "EG", value: { days: 30 } })));
+    const t = screen.getByTestId("policy-editor-erx.min_trust");
+    await userEvent.selectOptions(within(t).getByTestId("erx-trust-chronic"), "L3");
+    await userEvent.click(within(t).getByTestId("policy-save"));
+    await waitFor(() => expect(puts).toContainEqual(expect.objectContaining({ key: "erx.min_trust", scope: "MARKET", value: { STANDARD: "L2", CHRONIC: "L3" } })));
+  });
+});

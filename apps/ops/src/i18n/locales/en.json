@@ -624,7 +624,13 @@
     "reset": "Reset to default",
     "saved": "Policy saved",
     "cleared": "Override removed",
-    "superAdminOnly": "Only a super admin can change policies."
+    "superAdminOnly": "Only a super admin can change policies.",
+    "erxValiditySummary": "Prescriptions can be dispensed for {{days}} days after they are signed",
+    "erxDays": "Validity (days, 1 to 90)",
+    "erxTrustSummary": "Minimum signature trust level: standard {{standard}}, chronic {{chronic}}; controlled medicines are always blocked",
+    "erxStandard": "Standard medicines",
+    "erxChronic": "Chronic medicines",
+    "erxLevel": {"L1": "L1 token only", "L2": "L2 managed-key signature (recommended)", "L3": "L3 prescriber signature", "L4": "L4 national signature"}
   },
   "leads": {
     "alerts": {

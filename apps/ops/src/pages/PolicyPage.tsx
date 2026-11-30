@@ -9,7 +9,7 @@ import { Label } from "@/components/ui/label";
 import { ApiError } from "@/api/errors";
 import { useClearPolicy, usePolicies, useSetPolicy, type PolicyItem } from "@/api/policy";
 import { useAuth } from "@/auth/AuthProvider";
-import { isSuperAdmin } from "@/auth/RequireOps";
+import { isOps, isSuperAdmin } from "@/auth/RequireOps";
 import { CardSkeleton, ErrorState } from "@/components/states";
 import { PageHeader } from "@/components/PageHeader";
 import { formatDateTime } from "@/lib/format";
@@ -29,6 +29,8 @@ function Summary({ item, market }: { item: PolicyItem; market: string }) {
   if (item.key === "pharmacy.partial_fulfilment") {
     return <p data-testid="policy-summary">{t(`policy.partialMode.${String(v.mode)}`)} · {v.refundDeliveryFeeIfNotDelivered ? t("policy.feeRefunded") : t("policy.feeKept")} · {v.releaseFulfilledToPharmacy ? t("policy.released") : t("policy.heldForOps")}</p>;
   }
+  if (item.key === "erx.validity_days") return <p data-testid="policy-summary">{t("policy.erxValiditySummary", { days: num(v.days) })}</p>;
+  if (item.key === "erx.min_trust") return <p data-testid="policy-summary">{t("policy.erxTrustSummary", { standard: String(v.STANDARD), chronic: String(v.CHRONIC) })}</p>;
   return <pre className="text-xs">{JSON.stringify(v)}</pre>;
 }
 
@@ -56,6 +58,17 @@ function Editor({ item, market, canEdit }: { item: PolicyItem; market: string; c
           <div className="min-w-0 max-w-full space-y-1"><Label htmlFor={`mode-${item.key}`}>{t("policy.mode")}</Label><select id={`mode-${item.key}`} className={sel} disabled={!canEdit} value={String(draft.mode)} onChange={(e) => ch("mode", e.target.value)} data-testid="partial-mode"><option value="PRO_RATA_REFUND">{t("policy.partialMode.PRO_RATA_REFUND")}</option><option value="MANUAL_REVIEW">{t("policy.partialMode.MANUAL_REVIEW")}</option></select></div>
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={!!draft.refundDeliveryFeeIfNotDelivered} disabled={!canEdit} onChange={(e) => ch("refundDeliveryFeeIfNotDelivered", e.target.checked)} />{t("policy.feeRefunded")}</label>
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={!!draft.releaseFulfilledToPharmacy} disabled={!canEdit} onChange={(e) => ch("releaseFulfilledToPharmacy", e.target.checked)} />{t("policy.released")}</label>
+        </div>
+      )}
+      {item.key === "erx.validity_days" && (
+        <div className="space-y-1"><Label htmlFor={`days-${item.key}`}>{t("policy.erxDays")}</Label><Input id={`days-${item.key}`} type="number" min={1} max={90} step={1} className="w-28" disabled={!canEdit} value={num(draft.days)} onChange={(e) => ch("days", Math.round(Number(e.target.value)))} data-testid="erx-days" /></div>
+      )}
+      {item.key === "erx.min_trust" && (
+        <div className="flex flex-wrap items-end gap-3">
+          {(["STANDARD", "CHRONIC"] as const).map((k) => (
+            <div key={k} className="min-w-0 max-w-full space-y-1"><Label htmlFor={`trust-${k}`}>{t(k === "STANDARD" ? "policy.erxStandard" : "policy.erxChronic")}</Label>
+              <select id={`trust-${k}`} className={sel} disabled={!canEdit} value={String(draft[k])} onChange={(e) => ch(k, e.target.value)} data-testid={`erx-trust-${k.toLowerCase()}`}>{(["L1", "L2", "L3", "L4"] as const).map((l) => <option key={l} value={l}>{t(`policy.erxLevel.${l}`)}</option>)}</select></div>
+          ))}
         </div>
       )}
       <div className="flex flex-wrap items-center gap-2">
@@ -97,7 +110,7 @@ export default function PolicyPage() {
                   {item.overrides.map((o) => <li key={`${o.scope}:${o.scopeId}`}><b>{o.scope}{o.scopeId ? `:${o.scopeId}` : ""}</b> · {JSON.stringify(o.value)} · {o.updatedBy} · {formatDateTime(o.updatedAt, i18n.language)}</li>)}
                 </ul>
               )}
-              <Editor item={item} market={market} canEdit={canEdit} />
+              <Editor item={item} market={market} canEdit={canEdit || (!!user && isOps(user.roles) && item.key.startsWith("erx."))} />
             </li>
           ))}
         </ul>
