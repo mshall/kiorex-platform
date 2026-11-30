@@ -1,10 +1,10 @@
 import { useTranslation } from "react-i18next";
-import { Home, Lock, Stethoscope, Activity } from "lucide-react";
+import { Home, Lock, Stethoscope, Activity, Smile } from "lucide-react";
 import { useCareTypes } from "@/api/home";
 import type { CareType } from "@/api/types";
 import { cn } from "@/lib/utils";
 
-const ICON: Record<CareType, typeof Home> = { DOCTORS: Stethoscope, PHYSIOTHERAPY: Activity, HOME_NURSING: Home };
+const ICON: Record<CareType, typeof Home> = { DOCTORS: Stethoscope, PHYSIOTHERAPY: Activity, HOME_NURSING: Home, DENTAL: Smile };
 // Fallback labels while GET /care-types loads or fails: the section is still usable, never blank.
 export const CARE_TYPES: CareType[] = ["DOCTORS", "PHYSIOTHERAPY", "HOME_NURSING"];
 

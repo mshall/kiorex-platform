@@ -36,6 +36,27 @@ describe("care-type categories (KXMDS01)", () => {
     renderApp(<CareTypeTabs onPick={() => {}} />, { lang: "ar" });
     expect(await screen.findByText("تمريض منزلي")).toBeInTheDocument();
   });
+  it("shows no Dental tile while dental.marketplace is OFF (the API does not list it)", async () => {
+    renderApp(<CareTypeTabs onPick={() => {}} />, { lang: "en" });
+    expect(await screen.findByTestId("care-DOCTORS")).toBeInTheDocument();
+    expect(screen.queryByTestId("care-DENTAL")).not.toBeInTheDocument();
+  });
+  it("shows the Dental tile in EN and AR when the API lists it (dental.marketplace ON)", async () => {
+    const withDental = () => http.get("/api/v1/care-types", () => HttpResponse.json([
+      { code: "DOCTORS", enabled: true, flag: null, labelEn: "Doctors", labelAr: "أطباء", reason: "ON", providerCount: 3 },
+      { code: "DENTAL", enabled: true, flag: "dental.marketplace", labelEn: "Dental", labelAr: "الأسنان", reason: "ON", providerCount: 1 },
+    ]));
+    server.use(withDental());
+    const picked: (string | undefined)[] = [];
+    const en = renderApp(<CareTypeTabs onPick={(c) => picked.push(c)} />, { lang: "en" });
+    await userEvent.click(await screen.findByTestId("care-DENTAL"));
+    expect(picked).toEqual(["DENTAL"]);
+    expect(screen.getByTestId("care-DENTAL")).toHaveTextContent("Dental");
+    en.unmount?.();
+    server.use(withDental());
+    renderApp(<CareTypeTabs onPick={() => {}} />, { lang: "ar" });
+    expect(await screen.findByText("الأسنان")).toBeInTheDocument();
+  });
 });
 
 describe("address book (KXMHV01)", () => {

@@ -1024,7 +1024,8 @@
     "care": {
       "DOCTORS": "Doctors",
       "PHYSIOTHERAPY": "Physiotherapy",
-      "HOME_NURSING": "Home nursing"
+      "HOME_NURSING": "Home nursing",
+      "DENTAL": "Dental"
     },
     "categoryAwaiting": "This category is built but not approved to launch yet.",
     "categoryAwaitingProfile": "This category is awaiting approval. You can read this profile, but new bookings are not open yet.",

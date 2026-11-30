@@ -86,6 +86,8 @@ export const FLAG_CATALOGUE: FlagDef[] = [
   g('kiorex.home_visits', 'kiorex', 'LAUNCH_LOCKED', GM, ['clinic.home_visits'], 'Home filter hidden; booked home visits honoured', { launchLocked: true, gateIds: ['GHV1', 'GHV2'], gateHint: 'GHV1 counsel memo + GHV2 CMO safety protocol; >=50 home-enabled providers per launch cluster; safety console live', moneyPath: true }),
   g('kiorex.category.physiotherapy', 'kiorex', 'LAUNCH_LOCKED', GM, [], 'Physio providers not shown', { launchLocked: true, gateIds: ['GPR1'], gateHint: 'GPR1 (physiotherapy category)' }),
   g('kiorex.category.nursing', 'kiorex', 'MODULE', GM, ['kiorex.home_visits', 'nurse.edition'], 'Home nursing not shown'),
+  // Kiorly Dental (KDE, ADR-095): the Dental category over existing dentist listings. Pilot: OFF until gate evidence is recorded by a human. TODO(contracts 1.20.0): becomes a contracts key, then this entry must match its product/class.
+  g('dental.marketplace', 'kiorex', 'LAUNCH_LOCKED', GM, [], 'Dental category not shown; dentists stay in general search', { launchLocked: true, gateHint: 'Kiorly Dental pilot sign-off (no evidence recorded yet)' }),
   g('kiorex.visit_tracking', 'kiorex', 'MODULE', GM, ['kiorex.home_visits'], 'Status timeline without on-the-way updates'),
   // ── Growth and patient acquisition engine (contracts 1.10.0, ARCH section 16; PROPOSED_DEFAULT: every flag ships ON per ADR-023, counsel-gated ones are launch-locked per ADR-024; safety is never a flag, ADR-025)
   g('growth.provider_links', 'kiorly-clinic', 'MODULE', GMO, [], 'No new links, QR codes or posters can be created; existing links keep resolving and counting; bookings through them stay provider-led and never carry a Kiorex fee'),

@@ -129,7 +129,7 @@ export class SponsoredResultDto {
 export class ViewResultDto { @ApiProperty({ required: false }) ok?: boolean }
 
 export class CareTypeDto {
-  @ApiProperty({ enum: ['DOCTORS', 'PHYSIOTHERAPY', 'HOME_NURSING'] }) code!: string;
+  @ApiProperty({ enum: ['DOCTORS', 'PHYSIOTHERAPY', 'HOME_NURSING', 'DENTAL'], description: 'DENTAL appears only while dental.marketplace is ON' }) code!: string;
   labelEn!: string;
   labelAr!: string;
   @ApiProperty({ description: 'false while the category flag is OFF or awaiting its launch gate' }) enabled!: boolean;

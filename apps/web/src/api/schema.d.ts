@@ -5915,7 +5915,7 @@ export interface components {
         };
         CareTypeDto: {
             /** @enum {string} */
-            code: "DOCTORS" | "PHYSIOTHERAPY" | "HOME_NURSING";
+            code: "DOCTORS" | "PHYSIOTHERAPY" | "HOME_NURSING" | "DENTAL";
             /** @description false while the category flag is OFF or awaiting its launch gate */
             enabled: boolean;
             flag: string | null;

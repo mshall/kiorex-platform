@@ -8,6 +8,7 @@ import { MarketService } from '../market/market-public';
 import { depositFromPolicy, PolicyService, majorToMinor } from '../policy/policy-public';
 import { PrismaService } from '../prisma/prisma.service';
 import { detectEmergency, EMERGENCY_GUIDANCE, isSpecialtyCode, mapSymptomToSpecialties, normalizeText, SPECIALTY_CODES, SPECIALTY_LABELS } from '../safety/safety-public';
+import { DENTAL_CATEGORY, DENTAL_LABELS, DENTAL_MARKETPLACE_FLAG, DENTAL_SPECIALTY, isDentalCategory } from './dental-category';
 import { CARE_TYPES, CareType, careTypeOf, mapProviderDto, normalizeDistrict, ServiceLocation } from './provider-mapper';
 
 export interface SearchParams {
@@ -264,7 +265,21 @@ export class CatalogService implements OnModuleInit, OnModuleDestroy {
   }
   async careTypes(market = 'EG') {
     const counts = await this.prisma.provider.groupBy({ by: ['careType'], where: { status: 'LIVE' }, _count: true });
-    return Promise.all(CARE_TYPES.map(async (code) => { const e = await this.careTypeEnabled(code, market); return { code, labelEn: CARE_TYPE_LABELS[code].en, labelAr: CARE_TYPE_LABELS[code].ar, enabled: e.enabled, flag: e.key, reason: e.reason, providerCount: e.enabled ? counts.find((c) => c.careType === code)?._count ?? 0 : 0 }; }));
+    const base = await Promise.all(CARE_TYPES.map(async (code) => { const e = await this.careTypeEnabled(code, market); return { code: code as string, labelEn: CARE_TYPE_LABELS[code].en, labelAr: CARE_TYPE_LABELS[code].ar, enabled: e.enabled, flag: e.key, reason: e.reason, providerCount: e.enabled ? counts.find((c) => c.careType === code)?._count ?? 0 : 0 }; }));
+    // Dental (KDE): listed ONLY while dental.marketplace is ON. OFF = the entry does not exist at all (no tile, no locked chip). Counts the same listings the general search shows.
+    const d = await this.dentalCategoryEnabled(market);
+    if (!d.enabled) return base;
+    const dentists = await this.prisma.provider.count({ where: { status: 'LIVE', market, specialty: DENTAL_SPECIALTY, careType: { in: await this.enabledCareTypes(market) } } });
+    return [...base, { code: DENTAL_CATEGORY, labelEn: DENTAL_LABELS.en, labelAr: DENTAL_LABELS.ar, enabled: true, flag: DENTAL_MARKETPLACE_FLAG, reason: d.reason, providerCount: dentists }];
+  }
+  async dentalCategoryEnabled(market = 'EG') {
+    const r = await this.flags.evaluate(DENTAL_MARKETPLACE_FLAG, { market });
+    return { enabled: r.effective, reason: r.reason as string };
+  }
+  private async enabledCareTypes(market = 'EG'): Promise<CareType[]> {
+    const on: CareType[] = [];
+    for (const ct of CARE_TYPES) if ((await this.careTypeEnabled(ct, market)).enabled) on.push(ct);
+    return on;
   }
 
   /** District directory for the home-visit picker (district-level only; no addresses). */
@@ -304,7 +319,12 @@ export class CatalogService implements OnModuleInit, OnModuleDestroy {
     const where: Prisma.Sql[] = [Prisma.sql`p.status = 'LIVE'`, Prisma.sql`p.market = ${wanted}`]; // never another country's providers
     // ── Rev 2.3 (KXMDS01/02): care type, visit location, district. Disabled categories are never shown; an explicit request for one is 403 FEATURE_DISABLED.
     let careType: CareType | undefined;
-    if (q.careType) {
+    if (isDentalCategory(q.careType)) {
+      // Dental is a view over the existing dentist listings (specialty dentistry), not a care type of its own: the listing is the same row general search returns.
+      if (!(await this.dentalCategoryEnabled(wanted)).enabled) await this.flags.assertEnabled(DENTAL_MARKETPLACE_FLAG, { market: wanted });
+      where.push(Prisma.sql`p.specialty = ${DENTAL_SPECIALTY}`);
+      where.push(Prisma.sql`p."careType" IN (${Prisma.join(await this.enabledCareTypes(wanted))})`);
+    } else if (q.careType) {
       careType = String(q.careType).toUpperCase() as CareType;
       if (!(CARE_TYPES as readonly string[]).includes(careType)) throw badRequest('INVALID_CARE_TYPE', `careType must be ${CARE_TYPES.join('|')}`);
       const e = await this.careTypeEnabled(careType);
