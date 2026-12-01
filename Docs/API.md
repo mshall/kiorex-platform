@@ -714,6 +714,7 @@
 | GET | `/api/v1/admin/payments/settings` | Resolved payment settings per PSP and market (env < console), with problems |
 | PUT | `/api/v1/admin/payments/settings/{psp}` | Change settings of one PSP (enabled, order, fees, 3DS, capture mode, refund window, timeouts, retries, tolerance, sandbox/live, settlement format); audited; secrets are refused |
 | POST | `/api/v1/admin/payments/settlement/import` | Import a vendor settlement / report file (CSV or JSON), idempotent on the file hash; chargeback lines open disputes |
+| POST | `/api/v1/admin/payments/settlement/bank-feed` | E32: pull a bank statement through the provider layer and import its incoming lines as PAYOUT settlement lines (flag KX_WIRE_BANK_FEED, default OFF; idempotent on the content hash) |
 | GET | `/api/v1/admin/payments/settlement/files` |  |
 | GET | `/api/v1/admin/payments/reconciliation/{runId}/mismatches.csv` |  |
 | POST | `/api/v1/admin/payments/poll` | Run the status-polling fallback now (payments whose callback never arrived) |
