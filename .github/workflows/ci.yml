@@ -7,9 +7,9 @@ jobs:
   secrets:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with: { fetch-depth: 0 }
-      - uses: gitleaks/gitleaks-action@v3
+      - uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3
         env: { GITHUB_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
 
   api:
@@ -24,11 +24,11 @@ jobs:
     env:
       DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5433/kiorex_platform_test?schema=public
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with: { path: kiorex-platform }
       # @kiorex/contracts comes from the vendored tarball committed in vendor/ (file: dependency). No cross-repo checkout, no
       # CONTRACTS_READ_TOKEN and no GitHub Packages token (the token that built it has no write:packages). Refresh: scripts/vendor-contracts.sh
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with: { node-version: 26, cache: npm, cache-dependency-path: kiorex-platform/package-lock.json }
       - run: PGPASSWORD=postgres psql -h 127.0.0.1 -p 5433 -U postgres -c 'CREATE DATABASE kiorex_platform_test'
       - run: npm ci
@@ -61,9 +61,9 @@ jobs:
   workspaces:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with: { path: kiorex-platform }
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with: { node-version: 26, cache: npm, cache-dependency-path: kiorex-platform/package-lock.json }
       - run: npm ci
         working-directory: kiorex-platform
@@ -85,9 +85,9 @@ jobs:
     env:
       DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5433/kiorex_platform_test?schema=public
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with: { path: kiorex-platform }
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with: { node-version: 26, cache: npm, cache-dependency-path: kiorex-platform/package-lock.json }
       - run: PGPASSWORD=postgres psql -h 127.0.0.1 -p 5433 -U postgres -c 'CREATE DATABASE kiorex_platform_test'
       - run: npm ci
@@ -105,9 +105,9 @@ jobs:
     name: web, ops, widget, public site (unit, build, budgets, bundle hygiene)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with: { path: kiorex-platform }
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with: { node-version: 26, cache: npm, cache-dependency-path: kiorex-platform/package-lock.json }
       - run: npm ci
         working-directory: kiorex-platform
@@ -141,9 +141,9 @@ jobs:
         options: >-
           --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with: { path: kiorex-platform }
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with: { node-version: 26, cache: npm, cache-dependency-path: kiorex-platform/package-lock.json }
       - run: npm ci
         working-directory: kiorex-platform
@@ -158,7 +158,7 @@ jobs:
       - name: booking widget (embed, SDK, popup sign-in with the stand-in Passport, origin allow-list, a11y)
         run: npx playwright test -c playwright.config.ts
         working-directory: kiorex-platform/apps/widget
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
         if: failure()
         with: { name: playwright-traces, path: "kiorex-platform/apps/*/test-results", retention-days: 7 }
 
@@ -186,9 +186,9 @@ jobs:
       MESSAGING_MODE: log
       AI_PROVIDER: fake
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with: { path: kiorex-platform }
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with: { node-version: 26, cache: npm, cache-dependency-path: kiorex-platform/package-lock.json }
       - run: PGPASSWORD=postgres psql -h 127.0.0.1 -p 5433 -U postgres -c 'CREATE DATABASE kiorex_platform'
       - run: npm ci
@@ -218,6 +218,6 @@ jobs:
       - name: Lighthouse (mobile + desktop, ar + en)
         run: npm run audit:lighthouse -w apps/web -- --base http://localhost:4350 --runs 3
         working-directory: kiorex-platform
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
         if: always()
         with: { name: lighthouse, path: kiorex-platform/apps/web/.lighthouseci, retention-days: 14 }
