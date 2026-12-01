@@ -8,7 +8,7 @@
 export const CHANNELS = ['payments', 'whatsapp_messages', 'whatsapp_bot', 'email', 'sms'] as const;
 export type Channel = (typeof CHANNELS)[number];
 /** PROVIDER-ADAPTERS (1 Dec 2026): the further provider families that share this per-environment document. Hydration to environment variables stays with the five legacy channels; these are read by `src/providers`. */
-export const FAMILY_CHANNELS = ['push', 'esign', 'identity_nid', 'identity_otp', 'insurance', 'pacs', 'lab_analyser', 'maps', 'kyc', 'malware_scan', 'bank_feed'] as const;
+export const FAMILY_CHANNELS = ['push', 'esign', 'identity_nid', 'identity_otp', 'insurance', 'pacs', 'lab_analyser', 'maps', 'kyc_identity', 'kyc_licence', 'malware_scan', 'bank_feed'] as const;
 export type FamilyChannel = (typeof FAMILY_CHANNELS)[number];
 export const ALL_CHANNELS = [...CHANNELS, ...FAMILY_CHANNELS] as const;
 export type AnyChannel = Channel | FamilyChannel;

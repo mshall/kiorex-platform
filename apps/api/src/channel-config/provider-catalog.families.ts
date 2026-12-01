@@ -78,11 +78,11 @@ export const FAMILY_PROVIDERS: readonly ProviderSpec[] = [
     fields: [url('baseUrl', 'Your Nominatim base URL.'), txt('userAgent', 'A descriptive User-Agent required by the Nominatim usage policy.', true, /^[\x20-\x7e]{6,120}$/, 'ASCII text')], vendorSteps: [{ title: 'Self-hosted Nominatim with an Egypt extract', owner: 'engineer', evidence: 'status endpoint returns OK' }] },
 
   // ───────────── KYC and provider licence verification ─────────────
-  { id: 'onfido', channel: 'kyc', label: 'Onfido-style document and selfie check (applicants, checks, signed webhook)', modes: MODES, ...base(), needsHuman: ['NH-KYC'], note: FIXTURE_NOTE,
+  { id: 'onfido', channel: 'kyc_identity', label: 'Onfido-style document and selfie check (applicants, checks, signed webhook)', modes: MODES, ...base(), needsHuman: ['NH-KYC'], note: FIXTURE_NOTE,
     fields: [url('baseUrl', 'API base URL (region host from the vendor).'), sec('apiToken', 'kyc-api-token', 'API token.'), sec('webhookToken', 'kyc-webhook-token', 'Webhook signing token (HMAC-SHA256).')],
-    webhook: { path: '/api/v1/admin/providers/webhooks/kyc/onfido', scheme: 'X-SHA2-Signature = hex HMAC-SHA256 of the raw body', register: 'Vendor dashboard > Webhooks' },
+    webhook: { path: '/api/v1/admin/providers/webhooks/kyc_identity/onfido', scheme: 'X-SHA2-Signature = hex HMAC-SHA256 of the raw body', register: 'Vendor dashboard > Webhooks' },
     vendorSteps: [{ title: 'Vendor account, sandbox token and data-residency decision', owner: 'founder', evidence: 'sandbox applicant can be created' }] },
-  { id: 'licence_registry', channel: 'kyc', label: 'Professional licence registry (medical syndicate; contract-defined REST API)', modes: MODES, ...base(), needsHuman: ['NH-LICENCE'], note: `${FIXTURE_NOTE} No public registry API is documented: this implements Kiorex's neutral contract; a verified result only ever RECOMMENDS, the human review decision stays with ops.`,
+  { id: 'licence_registry', channel: 'kyc_licence', label: 'Professional licence registry (medical syndicate; contract-defined REST API)', modes: MODES, ...base(), needsHuman: ['NH-LICENCE'], note: `${FIXTURE_NOTE} No public registry API is documented: this implements Kiorex's neutral contract; a verified result only ever RECOMMENDS, the human review decision stays with ops.`,
     fields: [url('baseUrl', 'Registry or partner API base URL.'), sec('apiKey', 'licence-api-key', 'Registry or partner API key.')],
     vendorSteps: [{ title: 'Written agreement with the registry (or its licensed data partner) and a sandbox', owner: 'founder', evidence: 'sandbox lookup succeeds' }] },
 
