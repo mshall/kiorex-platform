@@ -18,7 +18,7 @@ export function encryptField(plain: string): string {
 export function decryptField(enc: string): string {
   const [v, iv, tag, ct] = enc.split('.');
   if (v !== 'v1') throw new Error('unknown ciphertext version');
-  const d = createDecipheriv('aes-256-gcm', key(), Buffer.from(iv, 'base64url'));
+  const d = createDecipheriv('aes-256-gcm', key(), Buffer.from(iv, 'base64url'), { authTagLength: 16 });
   d.setAuthTag(Buffer.from(tag, 'base64url'));
   return Buffer.concat([d.update(Buffer.from(ct, 'base64url')), d.final()]).toString('utf8');
 }
@@ -44,7 +44,7 @@ export function encryptBytes(plain: Buffer): Buffer {
   return Buffer.concat([iv, c.getAuthTag(), ct]);
 }
 export function decryptBytes(enc: Buffer): Buffer {
-  const d = createDecipheriv('aes-256-gcm', key(), enc.subarray(0, 12));
+  const d = createDecipheriv('aes-256-gcm', key(), enc.subarray(0, 12), { authTagLength: 16 });
   d.setAuthTag(enc.subarray(12, 28));
   return Buffer.concat([d.update(enc.subarray(28)), d.final()]);
 }
