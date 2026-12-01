@@ -17,7 +17,7 @@ npm run gen:api --prefix apps/mobile   # regenerate API types from the OpenAPI f
 | `src/` | Components, hooks, API client, i18n |
 | `assets/` | Icons and splash generated from the brand kit (`npm run gen:assets`) |
 
-Never redraw the logo; assets come from the workspace `_brand` kit. Design rules: [Docs/DESIGN_SYSTEM.md](../../Docs/DESIGN_SYSTEM.md).
+Never redraw the logo; assets come from the workspace `_brand` kit. Design rules: [Docs/ARCHITECTURE.md](../../Docs/ARCHITECTURE.md).
 
 ## Imaging, prescriptions and pharmacy choice (sync of 30 Nov 2026)
 Full matrix of what each app covers: [`_docs/mobile/MOBILE_STATUS_AND_TESTING.md`](../../../_docs/mobile/MOBILE_STATUS_AND_TESTING.md).

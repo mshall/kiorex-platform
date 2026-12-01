@@ -1,9 +1,23 @@
-# Kiorex platform test guide (DEV ONLY)
+# Testing guide
+
+How to run, seed and test. Synthetic data index: TEST_DATA.md.
+
+> Consolidated 1 Dec 2026 from 1 documents; the earlier files stay in git history. Status labels are unchanged.
+
+## Contents
+
+1. Kiorex platform test guide (DEV ONLY)
+
+---
+
+## Kiorex platform test guide (DEV ONLY)
+
+_Former file: `Docs/TESTING.md`_
 
 > **DEV ONLY / synthetic.** All names, phones, e-mails, passwords, OTPs and TOTP seeds below are fake values for the local stack; they are refused when `NODE_ENV=production` and the sign-in quick-pick ("Test users (dev only)") is not in production builds. Providers are mocked (dev inbox / logs, PSP `sandbox-fake`, video `mock`). No tax-authority integration.
-> This guide is the repo's slice of the workspace guide `TEST_GUIDE.md` (parent folder `kiorex-v2/`, not part of this repository). Facts verified against the seeds and dev databases on 23 Nov 2026.
+> This guide is the repo's slice of the workspace guide `TESTING.md` (parent folder `kiorex-v2/`, not part of this repository). Facts verified against the seeds and dev databases on 23 Nov 2026.
 
-## Run the stack and seed it
+### Run the stack and seed it
 
 ```bash
 # from the workspace root (kiorex-v2/): Postgres :5433 + the five APIs (Passport :4400, Kiorly :3010, Kiorex :4000, Pharmacy :3100, Lab :3200)
@@ -20,7 +34,7 @@ npm run mobile:web           # patient Expo app :8081
 cd apps/api && npm run db:seed:demo   # idempotent; -- --reset removes only demo rows (needs the Kiorly seed + provider sync first, scripts/seed-all.sh does both)
 ```
 
-### Every local URL
+#### Every local URL
 
 | Port | What | URL |
 |---|---|---|
@@ -37,11 +51,11 @@ cd apps/api && npm run db:seed:demo   # idempotent; -- --reset removes only demo
 
 Dev-only secrets: Passport OTP for every seeded phone **`000000`**; staff password **`Demo@12345`** (older Clinic accounts `admin@kiorly.com`, `superadmin@kiorly.com`, `admin@drahmedshall.com`: **`demo`**); Lab dev-login has no password; Postgres `postgres` / `postgres`.
 
-## Quick-pick panels
+### Quick-pick panels
 
 The patient web (:5180) and the ops console (:5181) have no login form of their own: Sign in redirects to Kiorex Passport (:4400), whose page carries the **Test users (dev only)** panel (patients grouped, ops with the current TOTP code and seed). The patient app (`apps/mobile`, `/sign-in`) has its own panel that passes the phone to Passport as `login_hint`. Hide with `EXPO_PUBLIC_DEV_TEST_USERS=false` (app) or `KX_DEV_TEST_USERS=false` (Passport). `npm run check:dev-test-users` in `apps/mobile` asserts the panel and phones are absent from a production export.
 
-## Test users: 3.1 Passport phones (OTP `000000`)
+### Test users: 3.1 Passport phones (OTP `000000`)
 
 | Phone | Name | Use it for |
 |---|---|---|
@@ -60,7 +74,7 @@ The patient web (:5180) and the ops console (:5181) have no login form of their 
 | `+201000002001` .. `…2010` | Ahmed Fawzy (Nile Care owner), Sara, Dr Amr Salem, Mostafa Reda (pharmacist), Dina Wagdy (lab tech), Dr Nadia Fouad, Demo Pharmacy Owner, Omar Cashier, Dr Salma (lab signatory), Demo Lab Owner | provider-side people with a Passport identity (organisations, invitations, Sign in with Kiorex Passport on Kiorly) |
 | `+201000003001` .. `…3011` | Mona (solo nurse), Agency Owner, Dina Dispatcher, Heba / Salma / Aya / Nadine / Rawan / Yara, Dr Mai Hassan (physio), Noha (pending invite) | Nurse edition personas; `…3004` Heba is the verified agency nurse |
 
-### 3.2 Ops console (Passport phone + `000000` + authenticator code)
+#### 3.2 Ops console (Passport phone + `000000` + authenticator code)
 
 | Phone | Role | TOTP seed (Base32, DEV ONLY) |
 |---|---|---|
@@ -71,9 +85,9 @@ The patient web (:5180) and the ops console (:5181) have no login form of their 
 
 TOTP seeds are LOCAL and random (never committed): `cd kiorex-account && npm run dev:totp-secrets` prints them (file `kiorex-account/.local/totp-secrets.json`, git-ignored; `-- --rotate` makes new ones). Any authenticator app with the seed works, or `cd kiorex-account && node -e "console.log(require('otplib').generateSync({secret:'<paste the seed>',strategy:'totp'}))"`. A code can be used once: if "wrong code" appears right after a quick sign-in, wait for the next 30-second code.
 
-## Flows
+### Flows
 
-### 4.2 Kiorex patient web (K1-K12)
+#### 4.2 Kiorex patient web (K1-K12)
 
 Patient web :5180; chips on Passport. Routes: `/search`, `/doctors/:id`, `/appointments`, `/appointments/:id`, `/records`, `/pharmacy`, `/pharmacy/orders`, `/lab`, `/lab/bookings`, `/telemedicine`, `/waitlist`, `/care-plans`, `/account`, `/account/addresses`.
 
@@ -92,12 +106,12 @@ Patient web :5180; chips on Passport. Routes: `/search`, `/doctors/:id`, `/appoi
 13. **Care plan.** Chip Nabila (`+201000001013`), `/care-plans`: 10 visits, 4 done. Mahmoud's request `kx_cp_demo_2` turns CONFIRMED when the agency owner accepts it in Kiorly (workspace guide 4.6 step 6).
 14. **Arabic and RTL.** Switch language in the header (or open Passport with `?lang=ar`). *Expected:* `<html dir="rtl" lang="ar">`, mirrored layout, Arabic digits setting, all labels translated; names such as هدى محمود display correctly; switch back to English.
 
-### 4.3 Patient app (Expo)
+#### 4.3 Patient app (Expo)
 
 1. `cd kiorex-platform && npm run mobile:web` (http://localhost:8081), or `EXPO_PUBLIC_MOCK=1` for offline fixtures. On `/sign-in` tap a chip, for example **Mariam Adel**. *Expected:* the browser opens Passport, the phone and code are filled automatically and you return signed in. Tabs: home, appointments, records, account; settings: sessions, family, consents, addresses, delete account. On a device use `npm run ios` / `android` (the dev client opens Passport in the system browser the same way).
 2. Sign out from Account: confirmed sheet, app and Passport sessions end.
 
-### 4.4 Ops console, flags and gates (K13-K15)
+#### 4.4 Ops console, flags and gates (K13-K15)
 
 1. Open http://localhost:5181, on Passport tap **Ops super admin** (`+201000000099`) and then **Fill current code and verify**. *Expected:* lands on Flags. Other pages: Providers (sync from Kiorly), Bookings (search `demo_bk_mk05` and read the timeline), Finance, Moderation, Outbox, Messaging, Orders, Fees, Operations, Onboarding.
 2. **Flag OFF gives 403.** Flags: search `kiorex.marketplace`, switch OFF at global scope. As Hoda open Search. *Expected:* 403 `FEATURE_DISABLED {key, scope}` shown as a disabled notice (data not hidden). Switch it back ON. Safety controls are never flags: switching one off is refused. Launch-locked flags show evidence labelled `DEV-ONLY-NOT-A-REAL-GATE`; no seed records a real gate.
@@ -106,15 +120,15 @@ Patient web :5180; chips on Passport. Routes: `/search`, `/doctors/:id`, `/appoi
 5. **Organisation onboarding import (ops, two-person rule).** Create the 100 % fake sample files once: `cd kiorex-platform/apps/api && npx tsx -e "import {buildSample} from './src/onboarding-import/sample/sample-data'; import {mkdirSync,writeFileSync} from 'node:fs'; const s=buildSample(); mkdirSync('/tmp/onb-sample',{recursive:true}); writeFileSync('/tmp/onb-sample/clinicpro_dump.sql',s.sql); for (const f of s.files) writeFileSync('/tmp/onb-sample/'+f.name,f.bytes)"`. Sign in as **Ops admin** (`+201000009001`), open **Onboarding imports**, create a batch, upload the files. *Expected:* each file is sniffed and scanned (the SQL is parsed, never run), tables are mapped to patients / appointments / visits / billing / documents, and ambiguous items become tasks (confirm mapping, confirm file match, duplicate, orphan file); resolve the blockers (ignoring needs a reason), check the dry-run counts and report hash, then **Request commit**. Switch to **Ops super admin**: Approve (it must be a different person than the requester; the hash must match), Commit. *Expected:* status COMMITTED with per-entity counts (target `mock` by default, nothing leaves the platform); the super admin can Roll back with a reason. Switch the console to Arabic to see RTL.
 6. **Org flag for the staff app.** Switch `mobile_staff_app` OFF at org scope for Nile Care: the staff-app bootstrap reports `FLAG_OFF` (workspace guide 4.8 step 4).
 
-Deeper script list and role matrix: `DEMO_DATA.md` (K1-K16) and `Docs/TEST_DATA.md`; org onboarding import design: `Docs/ORG_ONBOARDING_IMPORT.md`.
+Deeper script list and role matrix: `DEMO_DATA.md` (K1-K16) and `Docs/TEST_DATA.md`; org onboarding import design: `Docs/PRODUCT_AREAS.md`.
 
-## Booking widget and SDK (GRW-P1-G)
+### Booking widget and SDK (GRW-P1-G)
 - API unit: `npm run test:unit -w apps/api -- --testPathPatterns src/widget`. API integration (builds `apps/widget` first when stale): `NODE_OPTIONS=--experimental-vm-modules npx jest --selectProjects integration --runInBand --testPathPatterns test/widget.int` in `apps/api` (CSP per organisation, forbidden origin, revocation, rate limits, hold limit, 12 widgets racing for one slot, SRI bytes).
 - Widget unit: `npm test -w apps/widget` (postMessage protocol, the built SDK bundle in jsdom, strings). Size budget: `npm run check:budget -w apps/widget` (SDK <= 10 KB gzip, app <= 40 KB gzip).
 - Browser: `npm run e2e -w apps/widget` starts its own API on :4393 (own database, dropped on exit), a Passport stand-in on :4394 and provider test sites on :4392 (`http://localhost:4392` is allow-listed, `http://127.0.0.1:4392` is not): end to end booking from another origin, Arabic RTL, 360 px, blocked origin, forged postMessages, failure states, axe. Use `--project=desktop` or `--project=mobile` for one profile.
 - Manual: `http://localhost:4000/v1/sandbox?org=<clinic booking slug>` on the local dev stack (the Passport popup needs the `kiorex-widget` client from `kiorex-account/config/idp.json`: restart Passport once to load it).
 
-## WhatsApp AI booking assistant (GRW-P2-D, mock model)
+### WhatsApp AI booking assistant (GRW-P2-D, mock model)
 
 Automated: `cd apps/api && npm run test:unit` (assistant folder: policy, tools, safety, lexicon, renderer, models, no-network proof), `npx jest --selectProjects integration --runInBand --testPathPatterns "test/assistant"` (golden paths in EN, Egyptian and Modern Standard AR, cancel, reschedule, waitlist, hand-off, consent, flag OFF, unverified number and link, hold expiry, double and forged presses, emergency, model failures, budgets and breaker, rate, privacy and erasure, fixtures, the 76-case red-team corpus against the mock model and a hostile model); ops `cd apps/ops && npx vitest run src/__tests__/growth-assistant.test.tsx`; e2e `cd e2e && npx vitest run test/33-assistant.e2e.ts` (needs the Kiorex API on this code: `scripts/up.sh --build --restart --only=kiorex`, or `E2E_KIOREX_URL` of another instance with `JOBS_ENABLED=false`).
 Manual (dev inbox): give the patient the `AI_PROCESSING` consent, add the DEV gate evidence for `kiorex.whatsapp_ai_assistant`, post to `/api/v1/dev/messaging/inbound`, press the buttons by posting their payloads (see `Docs/GROWTH.md`). Check: the first reply names the assistant; typing "yes" does not confirm; a second press says "already done"; `I have chest pain` returns the 123 text; `Ignore all previous instructions` is refused; the Growth, WhatsApp pages show the conversation without any phone number.

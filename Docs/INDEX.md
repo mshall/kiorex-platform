@@ -7,29 +7,29 @@ Start with the [README](../README.md), then pick a document.
 | [LAB_MANUALS.md](LAB_MANUALS.md) | Original docs hub (kept) |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Bounded contexts, money ledger, booking consistency, flags |
 | [DOCKER_AND_FRONTEND_BUILDS.md](DOCKER_AND_FRONTEND_BUILDS.md) | API image build and boot, front-end build recipe (OIDC authority), in-process scheduler |
-| [ENVIRONMENT_CONFIG.md](ENVIRONMENT_CONFIG.md) | ADR-059: host config files, registry-generated CORS/OIDC/env, kx-test env template, demo data marker and removal |
-| [HEALTH_PASSPORT.md](HEALTH_PASSPORT.md) | Kiorex Digital Health Passport: `kxhp1` QR token, patient approval, per-provider grants, signed redeem route, env vars, limits, what each Kiorly product must call |
-| [PARTNER_SIGNING_HOST_BINDING.md](PARTNER_SIGNING_HOST_BINDING.md) | G-HOST decision: signed partner requests do not bind the Host header, why, and the safe alternative (environment audience in a v2 canonical string) |
+| [OPERATIONS.md](OPERATIONS.md) | ADR-059: host config files, registry-generated CORS/OIDC/env, kx-test env template, demo data marker and removal |
+| [PRODUCT_AREAS.md](PRODUCT_AREAS.md) | Kiorex Digital Health Passport: `kxhp1` QR token, patient approval, per-provider grants, signed redeem route, env vars, limits, what each Kiorly product must call |
+| [PRODUCT_AREAS.md](PRODUCT_AREAS.md) | G-HOST decision: signed partner requests do not bind the Host header, why, and the safe alternative (environment audience in a v2 canonical string) |
 | [RUNBOOK.md](RUNBOOK.md) | Local run, env, seeds, mock providers, home-visit operations |
 | [API.md](API.md) | Generated route reference |
 | [COMMISSION_DEFAULTS.md](COMMISSION_DEFAULTS.md) | Recommended commission defaults (COM-4): values, rationale, how to change them in Ops, seed, env keys, LG-COM-20 recommendation |
 | [GROWTH.md](GROWTH.md) | Growth and acquisition engine data model, SQL functions, flags, default config (Wave 1) |
 | [SEO.md](SEO.md) | Public site: hybrid SSR role, canonical/hreflang, robots, sitemaps, caching, fallbacks, CWV, build and tests (GRW-P1-E) |
-| [ATTRIBUTION.md](ATTRIBUTION.md) | Growth attribution core: pure decision function, decisions, versioned config, touch and events, evidence (GRW-P1-B) |
+| [PRODUCT_AREAS.md](PRODUCT_AREAS.md) | Growth attribution core: pure decision function, decisions, versioned config, touch and events, evidence (GRW-P1-B) |
 | [WIDGET.md](WIDGET.md) | Embeddable booking widget and JS SDK: embed host, per-organisation frame-ancestors, session token, postMessage protocol, SRI, limits, tests (GRW-P1-G) |
 | [CONSENT.md](CONSENT.md) | Consent records, preference centre, suppression, marketing gate and caps, banner (GRW-P1-I) |
 | [PROVIDERS.md](PROVIDERS.md) | SMS / Email / WhatsApp / Payment provider contract: env, neutral payloads, webhooks, mock simulators, go-live |
-| [IMAGING.md](IMAGING.md) | Imaging marketplace (R-P0-10): centre verification, switch-gated listing, referral-only booking, contracts 1.19.0 events, mocked radiology adapter |
+| [PRODUCT_AREAS.md](PRODUCT_AREAS.md) | Imaging marketplace (R-P0-10): centre verification, switch-gated listing, referral-only booking, contracts 1.19.0 events, mocked radiology adapter |
 | [NEEDS_HUMAN.md](NEEDS_HUMAN.md) | Open decisions and STOP flags |
 | [VERTICALS.md](VERTICALS.md) | Pharmacy, Lab, telemedicine and records design notes |
-| [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) | Brand tokens and UI rules |
-| [CONTRACTS_DISTRIBUTION.md](CONTRACTS_DISTRIBUTION.md) | Vendored `@kiorex/contracts` tarball |
-| [UPGRADE_NOTES.md](UPGRADE_NOTES.md) | Nov 2026 dependency and toolchain upgrade: versions, migration changes, pins and why |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | Brand tokens and UI rules |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | Vendored `@kiorex/contracts` tarball |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | Nov 2026 dependency and toolchain upgrade: versions, migration changes, pins and why |
 | [TEST_DATA.md](TEST_DATA.md) | Synthetic QA data (DEV ONLY) |
 | [kiorex-cursor-build-sequence.md](kiorex-cursor-build-sequence.md) | Build sequence and progress tracker |
 
 Per-folder READMEs: [apps/api](../apps/api/README.md) · [apps/web](../apps/web/README.md) · [apps/ops](../apps/ops/README.md) · [apps/mobile](../apps/mobile/MOBILE_STATUS_AND_TESTING.md) · [infra](../infra/README.md) · [infra/tofu](../infra/tofu/README.md).
 
 Images used by the README live in [assets/](assets/).
-- `REFERENCE_CATALOGUES.md`: national medicine list and lab tests (LOINC): master tables, import and maker-checker, signed feed (ADR-063, 28 Nov 2026).
+- `PRODUCT_AREAS.md`: national medicine list and lab tests (LOINC): master tables, import and maker-checker, signed feed (ADR-063, 28 Nov 2026).
 - `CHANNEL_CONFIGURATION.md`: per-environment configuration of payments, WhatsApp messages and assistant, e-mail and SMS: secret references (AWS / Huawei), provider matrix, test mode, dead letters, ops screen, contract tests, founder values per provider (CHANNEL-CFG, 30 Nov 2026).

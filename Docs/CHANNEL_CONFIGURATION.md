@@ -101,7 +101,7 @@ sequenceDiagram
   end
 ```
 
-Kiorly never holds funds; funds flow, fees and refund windows stay NEEDS_HUMAN (counsel and finance), see [PAYMENTS_UNIFIED_LAYER.md](PAYMENTS_UNIFIED_LAYER.md).
+Kiorly never holds funds; funds flow, fees and refund windows stay NEEDS_HUMAN (counsel and finance), see [PRODUCT_AREAS.md](PRODUCT_AREAS.md).
 
 ## 5. Secret references and the two clouds
 

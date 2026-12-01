@@ -159,7 +159,7 @@ Steps: (1) staging first: store the secrets, set the params in the service task 
 
 ## Removing the dummy data later (27 Nov 2026)
 
-Demo rows are marked durably (`DemoMarker`, dataClass DEMO). `npm run demo-data:remove -- --dry-run` lists what would go; `-- --confirm` deletes exactly the marked rows and never a real one. Details and limits: [Docs/ENVIRONMENT_CONFIG.md](Docs/ENVIRONMENT_CONFIG.md) section 4.
+Demo rows are marked durably (`DemoMarker`, dataClass DEMO). `npm run demo-data:remove -- --dry-run` lists what would go; `-- --confirm` deletes exactly the marked rows and never a real one. Details and limits: [Docs/OPERATIONS.md](Docs/OPERATIONS.md) section 4.
 
 ## Trimmed demo seed for DEPLOYED environments (kx-test and similar; added 27 Nov 2026)
 

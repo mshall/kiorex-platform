@@ -36,7 +36,7 @@ All growth tables carry `market` (default `EG`); no code branches on a country.
 `src/public-site` is no longer a stub: hybrid server rendering of the public pages, robots, sitemaps, slug redirects and CDN-friendly caching as a role of the same API image. See [SEO.md](SEO.md). Flag `growth.ssr_public_pages` OFF serves the SPA shell.
 
 ## Attribution core and consent (Wave 2, GRW-P1-B and GRW-P1-I)
-`src/growth` now holds the pure decision function, the decision service, versioned config, touch and events endpoints, slugs, retention, erasure and fraud hooks: see [ATTRIBUTION.md](ATTRIBUTION.md). Consent records, the preference centre, the suppression list, marketing caps and the banner: see [CONSENT.md](CONSENT.md). Migration `20261128120000_growth_attribution_consent` is additive and idempotent.
+`src/growth` now holds the pure decision function, the decision service, versioned config, touch and events endpoints, slugs, retention, erasure and fraud hooks: see [PRODUCT_AREAS.md](PRODUCT_AREAS.md). Consent records, the preference centre, the suppression list, marketing caps and the banner: see [CONSENT.md](CONSENT.md). Migration `20261128120000_growth_attribution_consent` is additive and idempotent.
 
 ## Super Admin growth configuration and console (Wave 3, GRW-P1-K)
 
@@ -154,12 +154,12 @@ Code: `apps/api/src/growth/lifecycle/` and `src/engagement/`. It sits ON the exi
 
 ## WhatsApp AI booking assistant (GRW-P2-D, wave 6, 24 Nov 2026; flags `kiorex.whatsapp_ai_assistant` and `growth.assistant_real_model`, both launch-locked; model and WhatsApp stay MOCKED)
 
-Full design and safety case: [ASSISTANT.md](ASSISTANT.md). Code: `apps/api/src/ai-gateway/assistant/` (the only edit outside it is the router call in `channels/whatsapp-booking.service.ts`). Migration `20261203099100_growth_p2_assistant_fixups` (session context, nonce and link tables, escalation transcript). Ops: Growth, WhatsApp and Assistant (`apps/ops/src/pages/growth/whatsapp/`), API `/api/v1/admin/growth/assistant/*`; public `POST /api/v1/growth/v1/assistant/link`.
+Full design and safety case: [PRODUCT_AREAS.md](PRODUCT_AREAS.md). Code: `apps/api/src/ai-gateway/assistant/` (the only edit outside it is the router call in `channels/whatsapp-booking.service.ts`). Migration `20261203099100_growth_p2_assistant_fixups` (session context, nonce and link tables, escalation transcript). Ops: Growth, WhatsApp and Assistant (`apps/ops/src/pages/growth/whatsapp/`), API `/api/v1/admin/growth/assistant/*`; public `POST /api/v1/growth/v1/assistant/link`.
 - **Turning it on in development**: the flag needs gate evidence (never real). Tests use `DEV-TEST-FIXTURE-NOT-A-REAL-GATE` (`test/assistant-helpers.ts` `unlockAssistant`; `e2e/test/33-assistant.e2e.ts` inserts and removes it). The patient needs a profile and the `AI_PROCESSING` consent (`PUT /me/consents/AI_PROCESSING`). Then write to the mock inbox: `POST /api/v1/dev/messaging/inbound {channel:"WHATSAPP", from:"+201000000001", text:"I want to book dermatology"}`; Confirm and Cancel come back as `[Confirm] CONFIRM:<id>:<nonce>` lines: press by posting `{buttonPayload:"CONFIRM:<id>:<nonce>"}`.
 - **Always the deterministic machine** when the flag is locked, the patient has not consented, a budget or the daily cost breaker stops it, the number sent 30 messages in an hour, or anything fails. Emergency language and STOP never depend on the assistant or on a flag.
 - **Operations**: an escalation is silent until a human closes it (Escalations page); a tripped cost breaker is reset by a super admin (Budgets page) and otherwise ends at midnight Cairo; transcripts are redacted and every view is audited.
 - **Environment (all optional, mock without them)**: `ASSISTANT_BASE_URL`, `ASSISTANT_MODEL`, `ASSISTANT_API_KEY` (real model, only together with the locked flag and a policy with `model.mode = real`); `ASSISTANT_FIXTURE_FILE` (policy `fixture` mode); `ASSISTANT_MOCK_COST_PER_1K_MINOR` (makes the mock cost the breaker); `ASSISTANT_TEST_*` (test overrides of budgets and rates, ignored unless set).
-- **Honest gaps**: see ASSISTANT.md section 9 and the launch guide 11.13a to 11.13l.
+- **Honest gaps**: see PRODUCT_AREAS.md section 9 and the launch guide 11.13a to 11.13l.
 
 ## Product ingest and decision for Pharmacy, Lab and Nurse (GRW-P4-B2, wave 7, 25 Nov 2026; flag `growth.attribution`; commission link INERT)
 
