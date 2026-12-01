@@ -1,4 +1,4 @@
-import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
+import { Inject, Injectable, Logger, OnModuleDestroy, OnModuleInit, Optional } from '@nestjs/common';
 import { PatientAddress } from '../prisma/generated/client';
 import { cfg } from '../common/config';
 import { decryptField, encryptField } from '../common/crypto';
@@ -9,6 +9,12 @@ import { AuthUser } from '../common/auth';
 import { PatientService } from '../patient/patient-public';
 import { PrismaService } from '../prisma/prisma.service';
 import { mapsAdapter } from './maps.adapter';
+import { ProvidersService } from '../providers/providers-public';
+
+/** The part of the provider-adapter maps port this module uses (structural; the adapter layer owns the real type). */
+interface GeocodePort { geocode(i: { governorate: string; district: string; street?: string }): Promise<{ value: { found: boolean; lat?: number; lng?: number } }> }
+/** Wiring flag, default OFF: KX_WIRE_MAPS=true sends geocoding through the provider-adapter layer (and its own PROVIDERS_MAPS_ENABLED flag). */
+export const mapsWired = (env: Record<string, string | undefined> = process.env) => env.KX_WIRE_MAPS === 'true';
 
 export interface AddressInput {
   label: string; governorate: string; district: string; street: string;
@@ -31,7 +37,18 @@ export const MAX_ADDRESSES = 10;
 export class AddressService implements OnModuleInit, OnModuleDestroy {
   private readonly log = new Logger('address');
   private timer?: NodeJS.Timeout;
-  constructor(private readonly prisma: PrismaService, private readonly patients: PatientService) {}
+  constructor(private readonly prisma: PrismaService, private readonly patients: PatientService, @Optional() @Inject(ProvidersService) private readonly providers?: ProvidersService) {}
+
+  /** One geocode: the legacy adapter while the wiring flag is off (unchanged), the provider-adapter maps port when on. Never throws into the caller's flow. */
+  private async pin(sub: string, q: { governorate: string; district: string; street?: string }): Promise<{ lat: number; lng: number } | null> {
+    if (mapsWired() && this.providers) {
+      const port = await this.providers.port<never>('maps', { tenantId: 'platform', actor: sub }) as unknown as GeocodePort;
+      const r = (await port.geocode(q)).value;
+      return r.found && r.lat !== undefined && r.lng !== undefined ? { lat: r.lat, lng: r.lng } : null;
+    }
+    const g = await mapsAdapter().geocode(q);
+    return { lat: g.lat, lng: g.lng };
+  }
 
   onModuleInit() {
     this.patients.registerExport('addresses', async (sub) =>
@@ -92,7 +109,7 @@ export class AddressService implements OnModuleInit, OnModuleDestroy {
     const lines: AddressLines = { street: i.street.trim(), building: i.building?.trim() || undefined, floor: i.floor?.trim() || undefined, flat: i.flat?.trim() || undefined, landmark: i.landmark?.trim() || undefined };
     if (i.lat !== undefined && i.lng !== undefined) { lines.lat = i.lat; lines.lng = i.lng; lines.pinSource = 'USER'; }
     else {
-      try { const g = await mapsAdapter().geocode({ governorate: i.governorate, district, street: i.street }); lines.lat = g.lat; lines.lng = g.lng; lines.pinSource = 'GEOCODED'; } catch { /* maps are best-effort: an address without a pin is valid */ }
+      try { const g = await this.pin(u.sub, { governorate: i.governorate, district, street: i.street }); if (g) { lines.lat = g.lat; lines.lng = g.lng; lines.pinSource = 'GEOCODED'; } } catch { /* maps are best-effort: an address without a pin is valid */ }
     }
     const makeDefault = i.makeDefault || count === 0;
     const row = await this.prisma.$transaction(async (tx) => {
