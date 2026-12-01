@@ -9,6 +9,7 @@ import { OutboxService } from '../outbox/outbox-public';
 import { GROWTH_FACTS, type GrowthFactsPort } from '../growth/growth-ports-public';
 import { subRefOf } from '../common/privacy-hash';
 import { PrismaService } from '../prisma/prisma.service';
+import { ProvidersService } from '../providers/providers-public';
 import { ALL_CONSENT_PURPOSES, ConsentService, CORE_CONSENT_PURPOSES, type SetConsentOpts } from './consent/consent.service';
 
 /** The Rev 2.2 consent centre list (unchanged shape). The growth purposes (ANALYTICS_MEASUREMENT, MARKETING_*) live in the preference centre and are also accepted by setConsent. */
@@ -29,7 +30,22 @@ const AGE_OF_MAJORITY = 18;
 export class PatientService implements OnModuleInit {
   private exporters = new Map<string, Contributor>();
   private anonymizers = new Map<string, Contributor>();
-  constructor(private readonly prisma: PrismaService, private readonly sessions: AuthSessionService, private readonly outbox: OutboxService, private readonly markets: MarketService, private readonly consentSvc: ConsentService, @Optional() @Inject(GROWTH_FACTS) private readonly growthFacts?: GrowthFactsPort) {}
+  constructor(private readonly prisma: PrismaService, private readonly sessions: AuthSessionService, private readonly outbox: OutboxService, private readonly markets: MarketService, private readonly consentSvc: ConsentService, @Optional() @Inject(GROWTH_FACTS) private readonly growthFacts?: GrowthFactsPort, @Optional() @Inject(ProvidersService) private readonly providers?: ProvidersService) {}
+
+  /**
+   * E10: ADVISORY national-ID check through the provider-adapter layer (flag KX_WIRE_NID, default OFF, plus the family's PROVIDERS_IDENTITY_NID_ENABLED). The profile is saved either way;
+   * the outcome is recorded as an audit row (a code, never the number) for a person to follow up. A failing or unavailable provider never blocks registration.
+   */
+  private async adviseNid(sub: string, nid: string, nameAr?: string | null, dob?: Date | null) {
+    if (process.env.KX_WIRE_NID !== 'true' || !this.providers) return;
+    let result = 'UNAVAILABLE', provenance = 'NONE';
+    try {
+      const port = await this.providers.port<never>('identity_nid', { tenantId: 'platform', actor: sub }) as unknown as { verifyNid(x: { idempotencyKey: string; nationalId: string; fullNameAr?: string; dateOfBirth?: string }): Promise<{ provenance: string; value: { result: string } }> };
+      const r = await port.verifyNid({ idempotencyKey: `nid-${blindIndex(nid)}`, nationalId: nid, fullNameAr: nameAr ?? undefined, dateOfBirth: dob?.toISOString().slice(0, 10) });
+      result = r.value.result; provenance = r.provenance;
+    } catch (e) { result = (e as { code?: string })?.code === 'DUPLICATE_REQUEST' ? 'ALREADY_CHECKED' : 'UNAVAILABLE'; }
+    await this.prisma.auditLog.create({ data: { actor: sub, action: 'patient.nid_check', resource: 'PatientProfile', resourceId: 'self', metadata: { result, provenance, advisory: true } } }).catch(() => undefined);
+  }
 
   onModuleInit() {
     this.outbox.register('subject.deleted', async (e) => {
@@ -77,7 +93,9 @@ export class PatientService implements OnModuleInit {
       data.nationalIdEnc = v ? encryptField(v) : null; // encrypted at rest
       data.nationalIdHash = v ? blindIndex(v) : null;
     }
-    return this.present(await this.prisma.patientProfile.update({ where: { sub: u.sub }, data }));
+    const updated = await this.prisma.patientProfile.update({ where: { sub: u.sub }, data });
+    if (i.nationalId?.trim()) await this.adviseNid(u.sub, i.nationalId.trim(), updated.nameAr, updated.dateOfBirth);
+    return this.present(updated);
   }
 
   /** Identity payload for Kiorly booking; dependants book under the guardian's phone with their own name. */
