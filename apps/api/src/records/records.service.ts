@@ -1,9 +1,10 @@
-import { Inject, Injectable, Logger, OnModuleInit } from '@nestjs/common';
+import { Inject, Injectable, Logger, OnModuleInit, Optional } from '@nestjs/common';
+import { ProvidersService } from '../providers/providers-public';
 import { SharedRecord } from '../prisma/generated/client';
 import { createHash, createHmac } from 'node:crypto';
 import { cfg } from '../common/config';
 import { decryptField, encryptField, safeEqual, sha256Hex } from '../common/crypto';
-import { badRequest, conflict, notFound } from '../common/errors';
+import { ApiError, badRequest, conflict, notFound } from '../common/errors';
 import { newId } from '../common/ids';
 import { FlagsService } from '../control-plane/control-plane-public';
 import { EngagementService } from '../engagement/engagement-public';
@@ -74,7 +75,7 @@ export class RecordsService implements OnModuleInit {
   constructor(
     private readonly prisma: PrismaService, private readonly patients: PatientService, private readonly outbox: OutboxService, private readonly kiorly: KiorlyClient,
     private readonly flags: FlagsService, private readonly engagement: EngagementService, @Inject(STORAGE) private readonly storage: StorageAdapter,
-    private readonly rxLimiter: RxVerifyLimiter,
+    private readonly rxLimiter: RxVerifyLimiter, @Optional() @Inject(ProvidersService) private readonly providers?: ProvidersService,
   ) {}
 
   onModuleInit() {
@@ -244,12 +245,29 @@ export class RecordsService implements OnModuleInit {
     if (!buf.length) throw badRequest('EMPTY_FILE', 'File is empty');
     if (buf.length > cfg().vaultMaxBytes) throw badRequest('FILE_TOO_LARGE', `Max ${cfg().vaultMaxBytes} bytes`, { maxBytes: cfg().vaultMaxBytes });
     if (!check(buf)) throw badRequest('MIME_MISMATCH', 'File content does not match its declared type');
+    await this.scanOrRefuse(sub, i.fileName, buf);
     const id = newId('kx_rec');
     const key = `${createHash('sha1').update(sub).digest('hex').slice(0, 12)}/${id}`;
     await this.storage.put(key, buf);
     const name = i.fileName.replace(/[\\/\0]/g, '_').slice(0, 120);
     const r = await this.prisma.sharedRecord.create({ data: { id, sub, kind: 'UPLOAD', title: (i.title ?? name).slice(0, 120), storageKey: key, fileName: name, mimeType: i.mimeType, sizeBytes: buf.length, sha256: sha256Hex(buf), signedAt: null, verifyStatus: 'UNVERIFIED' } });
     return this.present(r);
+  }
+
+  /**
+   * E47: with KX_WIRE_MALWARE=true (default OFF) an upload is scanned through the provider-adapter layer first and ONLY a CLEAN verdict is stored.
+   * Fail closed: an infected, unknown or errored scan, or a scanner that cannot be reached (including the family flag being off), stores nothing.
+   */
+  private async scanOrRefuse(sub: string, fileName: string, buf: Buffer) {
+    if (process.env.KX_WIRE_MALWARE !== 'true') return;
+    if (!this.providers) throw new ApiError(503, 'SCAN_UNAVAILABLE', 'The upload scanner is not available; nothing was stored');
+    let verdict = 'ERROR';
+    try {
+      const port = await this.providers.port<never>('malware_scan', { tenantId: 'platform', actor: sub }) as unknown as { scan(x: { filename: string; sizeBytes: number; sha256: string; bytes: Buffer }): Promise<{ value: { verdict: string } }> };
+      verdict = (await port.scan({ filename: fileName.replace(/[\\/\0]/g, '_').slice(0, 120), sizeBytes: buf.length, sha256: sha256Hex(buf), bytes: buf })).value.verdict;
+    } catch { throw new ApiError(503, 'SCAN_UNAVAILABLE', 'The upload scanner is not available; nothing was stored'); }
+    if (verdict === 'INFECTED') throw new ApiError(422, 'UPLOAD_REJECTED', 'The file was rejected by the malware scan; nothing was stored');
+    if (verdict !== 'CLEAN') throw new ApiError(503, 'SCAN_UNAVAILABLE', 'The file could not be scanned; nothing was stored');
   }
 
   async content(sub: string, id: string): Promise<{ bytes: Buffer; mimeType: string; fileName: string }> {
