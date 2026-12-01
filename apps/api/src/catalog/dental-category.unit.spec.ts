@@ -16,6 +16,6 @@ describe('dental category rule (KDE, ADR-095)', () => {
   });
   it('has EN and AR labels', () => { expect(DENTAL_CATEGORY).toBe('DENTAL'); expect(DENTAL_LABELS.ar).toBe('الأسنان'); expect(DENTAL_LABELS.en).toBe('Dental'); });
   it('the flag is launch-locked (default OFF) in our catalogue', () => {
-    expect(FLAG_CATALOGUE.find((f) => f.key === DENTAL_MARKETPLACE_FLAG)).toMatchObject({ product: 'kiorex', class: 'LAUNCH_LOCKED', launchLocked: true });
+    expect(FLAG_CATALOGUE.find((f) => f.key === DENTAL_MARKETPLACE_FLAG)).toMatchObject({ product: 'kiorly-dental', class: 'LAUNCH_LOCKED', launchLocked: true });
   });
 });

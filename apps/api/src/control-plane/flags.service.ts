@@ -339,7 +339,7 @@ export class FlagsService implements OnModuleInit, OnModuleDestroy {
     const reg = await this.prisma.productRegistration.findUnique({ where: { product } });
     if (!reg) throw notFound('UNKNOWN_PRODUCT', `Unknown product ${product}`);
     // Nurse is an edition of Kiorly Clinic (ADR-031): nurse.* keys (product kiorly-nurse) are served in the kiorly-clinic snapshot.
-    const own = [...c.defs.values()].filter((d) => d.product === product || d.product === 'all' || (product === 'kiorly-clinic' && d.product === 'kiorly-nurse')).map((d) => d.key);
+    const own = [...c.defs.values()].filter((d) => d.product === product || d.product === 'all' || (product === 'kiorly-clinic' && (d.product === 'kiorly-nurse' || d.product === 'kiorly-dental'))).map((d) => d.key);
     const include = new Set<string>();
     const visit = (k: string) => {
       if (include.has(k) || !c.map.has(k)) return;

@@ -68,7 +68,7 @@ describe('flag-OFF contract per Kiorex flag', () => {
     const growth = KIOREX_OWN_FLAGS.filter((k) => k.startsWith('growth.') || k === 'kiorex.whatsapp_ai_assistant');
     expect(growth.length).toBeGreaterThanOrEqual(10);
     expect(Object.keys(actions).sort()).toEqual(KIOREX_OWN_FLAGS.filter((k) => !rev23.includes(k) && !growth.includes(k)).sort());
-    expect(KIOREX_OWN_FLAGS.length).toBe(FLAG_CATALOGUE.filter((f) => f.product === 'kiorex').length);
+    expect(KIOREX_OWN_FLAGS.length).toBe(FLAG_CATALOGUE.filter((f) => f.product === 'kiorex' || f.key === 'dental.marketplace').length);
   });
 
   const guarded = Object.keys(actions).filter((k) => k !== 'kiorex.ai_navigation'); // AI degrades to rules instead of 403 (see ai test)

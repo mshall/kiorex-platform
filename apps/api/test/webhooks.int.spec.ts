@@ -155,4 +155,12 @@ describe('Kiorly webhooks → state machine + side effects (KX-03 §05)', () => 
     expect(r.body.status).toBe('APPLIED');
     expect(await c.prisma.auditLog.count({ where: { action: 'finance.commission_charge_created' } })).toBe(1);
   });
+  it('Clinic patient identity events (contracts 1.21.0) are validated, acknowledged and stored minimal; a PII payload is acknowledged but its data is not stored', async () => {
+    const ok = await c.webhook('PatientIdentityCreated', { patientId: 'pat_1', identityLevel: 'L1', eventVersion: 1, tenantId: 'org_1', correlationId: 'corr_1' }, { aggregateId: 'pat_1', aggregateType: 'PatientIdentity', eventId: 'pid_ok' });
+    expect(ok.status).toBe(200); expect(ok.body.status).toBe('IGNORED');
+    expect((await c.prisma.webhookReceipt.findUniqueOrThrow({ where: { eventId: 'pid_ok' } })).status).toBe('IGNORED');
+    const bad = await c.webhook('PatientIdentityCreated', { patientId: 'pat_2', identityLevel: 'L1', eventVersion: 1, tenantId: 'org_1', correlationId: 'corr_2', nationalId: '29001010101010' }, { aggregateId: 'pat_2', aggregateType: 'PatientIdentity', eventId: 'pid_bad' });
+    expect(bad.status).toBe(200); expect(bad.body.status).toBe('IGNORED');
+    expect(JSON.stringify((await c.prisma.webhookReceipt.findUniqueOrThrow({ where: { eventId: 'pid_bad' } })).payload)).not.toContain('29001010101010');
+  });
 });

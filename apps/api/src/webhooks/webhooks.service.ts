@@ -15,6 +15,7 @@ import { PartnerRegistry } from '../partners/partners-public';
 import { WaitlistService } from '../waitlist/waitlist-public';
 import { RecordsService } from '../records/records-public';
 import { RxRelayService } from '../rx-relay/rx-relay-public';
+import { isPatientIdentityEvent, patientIdentityReceiptPayload } from './patient-identity-events';
 import { PrismaService } from '../prisma/prisma.service';
 import { CommissionClaimsService } from '../commissions/commissions-public';
 import { TrustService } from '../trust/trust-public';
@@ -48,12 +49,17 @@ export class WebhooksService {
     if (typeof eventId !== 'string' || !eventId || eventId.length > 200 || typeof env.type !== 'string' || !env.type || env.type.length > 120) throw new ApiError(400, 'INVALID_ENVELOPE', 'eventId and type required (strings)');
     if (env.data !== undefined && env.data !== null && (typeof env.data !== 'object' || Array.isArray(env.data))) throw new ApiError(400, 'INVALID_ENVELOPE', 'data must be an object');
     if (env.aggregateId !== undefined && env.aggregateId !== null && (typeof env.aggregateId !== 'string' || env.aggregateId.length > 200)) throw new ApiError(400, 'INVALID_ENVELOPE', 'aggregateId must be a string');
-    if (!cfg().isProd) {
+    let receiptPayload: unknown = null;
+    if (isPatientIdentityEvent(env.type)) { // contracts 1.21.0 patient identity events: validated against the contract (also in production), kept minimal, no business behaviour
+      const p = patientIdentityReceiptPayload(env);
+      if (!p.valid) this.log.warn(`event ${env.type} failed contract schema: ${p.errors?.join('; ')}`);
+      receiptPayload = p.payload;
+    } else if (!cfg().isProd) {
       const v = validateEvent(env.type, env); // schema drift is logged, never rejected (forward compatible)
       if (!v.valid) this.log.warn(`event ${env.type} failed contract schema: ${(v as any).errors?.slice(0, 2).join('; ')}`);
     }
     // dedupe on eventId (insert-or-ignore is the lock)
-    const inserted = await this.prisma.webhookReceipt.createMany({ data: [{ eventId, source, type: env.type, aggregateId: env.aggregateId, payload: RecordsService.redactEnvelope(env) }], skipDuplicates: true });
+    const inserted = await this.prisma.webhookReceipt.createMany({ data: [{ eventId, source, type: env.type, aggregateId: env.aggregateId, payload: (receiptPayload ?? RecordsService.redactEnvelope(env)) as any }], skipDuplicates: true });
     if (!inserted.count) return { status: 'DUPLICATE' };
     try {
       const outcome = await this.route(env, { registrationId });
@@ -184,6 +190,10 @@ export class WebhooksService {
         return this.sponsoredDiscounts.applyClinicEvent(type, data);
       case 'CorporateLeadReferred': // GRW-P4-C: a provider referred a company; stored as an enterprise lead (company data only, no reward, works with growth.corporate OFF)
         return this.corporateLeads.ingestFromClinic({ ...data, orgRef: data.orgRef ?? (env as any).tenantId });
+      case 'PatientRegistrationStarted': case 'PatientRegistrationCompleted': case 'PatientRegistrationFailed':
+      case 'PatientIdentityCreated': case 'PatientIdentityVerified': case 'PatientIdentityMatched': case 'PatientIdentityConflictDetected': case 'PatientIdentityMerged':
+      case 'PatientProfileUpdated': case 'PatientRecordLinked': case 'PatientConsentGranted': case 'PatientConsentRevoked': case 'PatientRelationshipCreated': case 'PatientMigrationCompleted':
+        return 'IGNORED'; // contracts 1.21.0: Clinic patient identity events, acknowledged and stored minimal in the receipt; Kiorex has no behaviour on them (the Passport has its own consented flow)
       case 'WAITLIST_OFFER_CREATED': // GRW-GC-2: same payload as WAITLIST_OFFER (which stays the delivered event); acknowledged, no second notification
       case 'WAITLIST_OFFER_EXPIRED': // the offer lapsed or was withdrawn: nothing to deliver, the patient's offer view reads the Clinic
         return 'IGNORED';

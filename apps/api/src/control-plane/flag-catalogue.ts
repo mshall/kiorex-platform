@@ -5,7 +5,8 @@
 export type FlagClass = 'MODULE' | 'COMMERCIAL' | 'INTEGRATION' | 'AI' | 'LAUNCH_LOCKED';
 export type FlagScope = 'GLOBAL' | 'MARKET' | 'ORG' | 'COHORT'; // COHORT (G-COHORT) is a value scope only, allowed for flags that list ORG; no catalogue entry lists it
 /** `kiorly-nurse` keys (KX-23) are catalogue entries of the NURSE edition; Nurse runs inside the Clinic runtime, so they are SERVED in the `kiorly-clinic` snapshot (kiorex-contracts 1.5.0 CHANGELOG, Assumptions). */
-export type FlagProduct = 'kiorly-clinic' | 'kiorly-nurse' | 'kiorex' | 'kiorex-account' | 'kiorly-pharmacy' | 'kiorly-lab' | 'all';
+export type FlagProduct = 'kiorly-clinic' | 'kiorly-nurse' | 'kiorex' | 'kiorex-account' | 'kiorly-pharmacy' | 'kiorly-lab' | 'kiorly-dental' | 'all';
+/* `kiorly-dental` keys (contracts 1.20.0, ADR-095) are catalogue entries of the Dental edition; like Nurse they are SERVED in the `kiorly-clinic` snapshot (and listed with the Kiorex effective flags, which gate the Dental category). */
 
 export interface FlagDef {
   key: string;
@@ -90,8 +91,23 @@ export const FLAG_CATALOGUE: FlagDef[] = [
   g('kiorex.category.physiotherapy', 'kiorex', 'LAUNCH_LOCKED', GM, [], 'Physio providers not shown', { launchLocked: true, gateIds: ['GPR1'], gateHint: 'GPR1 (physiotherapy category)' }),
   g('kiorex.category.nursing', 'kiorex', 'MODULE', GM, ['kiorex.home_visits', 'nurse.edition'], 'Home nursing not shown'),
   // Kiorly Dental (KDE, ADR-095): the Dental category over existing dentist listings. Pilot: OFF until gate evidence is recorded by a human. TODO(contracts 1.20.0): becomes a contracts key, then this entry must match its product/class.
-  g('dental.marketplace', 'kiorex', 'LAUNCH_LOCKED', GM, [], 'Dental category not shown; dentists stay in general search', { launchLocked: true, gateHint: 'Kiorly Dental pilot sign-off (no evidence recorded yet)' }),
+  // Kiorly Dental flags of contracts 1.20.0 (all launch-locked, OFF until a human records gate evidence; no behaviour is wired to them in Kiorex yet). dental.marketplace keeps no dependency here so the pilot gate record alone controls the category (the contract also lists kiorex.marketplace and dental.enabled).
+  g('dental.enabled', 'kiorly-dental', 'LAUNCH_LOCKED', GMO, [], 'Dental engine hidden for new use; existing dental records, charts, plans and invoices stay readable and exportable', { launchLocked: true, gateIds: ['GDN1'], gateHint: 'GDN1: dental clinical safety review by a credentialed dentist (NEEDS_HUMAN)' }),
+  g('dental.imaging', 'kiorly-dental', 'LAUNCH_LOCKED', GMO, ['dental.enabled'], 'New dental imaging requests hidden; existing requests and reports stay readable', { launchLocked: true, gateIds: ['GDN1'], gateHint: 'GDN1: dental clinical safety review by a credentialed dentist (NEEDS_HUMAN)' }),
+  g('dental.lab_work_orders', 'kiorly-dental', 'LAUNCH_LOCKED', GMO, ['dental.enabled'], 'New dental lab work orders cannot be created; existing work orders stay readable and finish their lifecycle', { launchLocked: true, gateIds: ['GDN1'], gateHint: 'GDN1: dental clinical safety review by a credentialed dentist (NEEDS_HUMAN)' }),
+  g('dental.staff_app', 'kiorly-dental', 'LAUNCH_LOCKED', GMO, ['dental.enabled'], 'Dental screens hidden in the Kiorly staff app; records stay readable on the web', { launchLocked: true, gateIds: ['GDN1'], gateHint: 'GDN1: dental clinical safety review by a credentialed dentist (NEEDS_HUMAN)' }),
+  g('dental.ai', 'kiorly-dental', 'LAUNCH_LOCKED', GMO, ['dental.enabled', 'ai_assistant'], 'Dental AI suggestions hidden; signed dental records unaffected', { launchLocked: true, gateIds: ['GDN1'], gateHint: 'GDN1: dental clinical safety review by a credentialed dentist (NEEDS_HUMAN)' }),
+  g('dental.marketplace', 'kiorly-dental', 'LAUNCH_LOCKED', GM, [], 'Dental category not shown; dentists stay in general search', { launchLocked: true, gateHint: 'Kiorly Dental pilot sign-off (no evidence recorded yet)' }),
   g('kiorex.visit_tracking', 'kiorex', 'MODULE', GM, ['kiorex.home_visits'], 'Status timeline without on-the-way updates'),
+  // Patient identity programme (contracts 1.21.0; ships ON per ADR-023). Served to the Clinic; Kiorex only receives the Patient* events (acknowledged, no behaviour).
+  g('patients.identity_match', 'kiorly-clinic', 'MODULE', GMO, [], 'No match suggestions on new registrations; staff search and manual merge review remain; existing identities and drafts unchanged'),
+  g('patients.self_registration', 'kiorly-clinic', 'MODULE', GMO, [], 'QR self-registration links stop accepting new drafts; front-desk registration unaffected; submitted drafts stay reviewable'),
+  g('patients.voice_draft', 'kiorly-clinic', 'AI', GMO, [], 'Voice-to-draft hidden; staff type the registration; saved drafts stay reviewable'),
+  g('patients.id_ocr_draft', 'kiorly-clinic', 'AI', GMO, [], 'ID-card scan prefill hidden; staff type the fields; saved drafts stay reviewable'),
+  g('patients.kiosk', 'kiorly-clinic', 'MODULE', GMO, ['patients.self_registration'], 'Kiosk registration mode unavailable; QR and front-desk registration unaffected; submitted drafts stay reviewable'),
+  g('patients.whatsapp_onboarding', 'kiorly-clinic', 'INTEGRATION', GMO, ['patients.self_registration', 'whatsapp_reminders'], 'No new WhatsApp onboarding links are sent; QR and front-desk registration unaffected; existing drafts stay reviewable'),
+  g('patients.offline_drafts', 'kiorly-clinic', 'MODULE', GMO, [], 'Offline draft capture hidden in the staff app; drafts already queued still sync and stay reviewable'),
+  g('patients.onboarding_analytics', 'kiorly-clinic', 'MODULE', GMO, [], 'Registration funnel analytics stop updating; stored aggregates stay readable'),
   // ── Growth and patient acquisition engine (contracts 1.10.0, ARCH section 16; PROPOSED_DEFAULT: every flag ships ON per ADR-023, counsel-gated ones are launch-locked per ADR-024; safety is never a flag, ADR-025)
   g('growth.provider_links', 'kiorly-clinic', 'MODULE', GMO, [], 'No new links, QR codes or posters can be created; existing links keep resolving and counting; bookings through them stay provider-led and never carry a Kiorex fee'),
   g('growth.attribution', 'kiorex', 'COMMERCIAL', GM, [], 'Every new booking is recorded UNATTRIBUTED and no acquisition block is sent; the CLINIC_LINK rule keeps working; stored decisions stay readable'),
@@ -167,4 +183,5 @@ export const FLAG_CATALOGUE: FlagDef[] = [
 export const PRODUCTS: Exclude<FlagProduct, 'all'>[] = ['kiorly-clinic', 'kiorex', 'kiorex-account', 'kiorly-pharmacy', 'kiorly-lab'];
 
 /** Keys evaluated by Kiorex's own modules (flag-OFF contract tests iterate over these). */
-export const KIOREX_OWN_FLAGS = FLAG_CATALOGUE.filter((f) => f.product === 'kiorex').map((f) => f.key);
+/** Flags Kiorex itself enforces: its own product plus `dental.marketplace` (a `kiorly-dental` key in the contracts whose category switch lives in Kiorex search). */
+export const KIOREX_OWN_FLAGS = FLAG_CATALOGUE.filter((f) => f.product === 'kiorex' || f.key === 'dental.marketplace').map((f) => f.key);
