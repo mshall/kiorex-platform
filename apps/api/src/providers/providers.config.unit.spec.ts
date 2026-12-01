@@ -1,8 +1,7 @@
 import { SecretResolver, validateChannelConfig, type ChannelConfigDoc } from '../channel-config/channel-config-public';
 import { effectiveMode, resolveAdapter } from './providers.config';
-import { mapsFamily } from './families/maps/maps';
-import { FixtureTransport } from './testing/fixture-transport';
-import { FAMILIES } from './families';
+import { providers } from '@kiorex/engines';
+const { FixtureTransport, FAMILIES } = providers; const { mapsFamily } = providers.maps;
 import { PROVIDERS } from '../channel-config/provider-catalog';
 
 const secrets = new SecretResolver([{ store: 'env', get: async (n) => ({ MAPS_KEY: 'FAKE-KEY-000' } as Record<string, string>)[n] ?? null }]);

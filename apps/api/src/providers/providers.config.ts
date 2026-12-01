@@ -1,8 +1,10 @@
-import { orderOf, providerSpec, runtimeChannelEnv, type ChannelConfigDoc, type ChannelEntry, type SecretResolver } from '../channel-config/channel-config-public';
-import type { AdapterDef, Extra, FamilyDef } from './core/family';
+import { orderOf, providerSpec, runtimeChannelEnv, type AnyChannel, type ChannelConfigDoc, type ChannelEntry, type SecretResolver } from '../channel-config/channel-config-public';
+import { providers } from '@kiorex/engines';
+type AdapterDef<P extends providers.ProviderPort = providers.ProviderPort> = providers.AdapterDef<P>; type Extra = providers.Extra; type FamilyDef<P extends providers.ProviderPort = providers.ProviderPort> = providers.FamilyDef<P>;
 import { nodeHttp2, type Http2Request } from '../common/providers/vendors/apns';
-import { fetchTransport, tcpTransport, type HttpTransport, type StreamTransport } from './core/transport';
-import { ProviderCallError, type Environment, type Mode, type ProviderPort } from './core/types';
+import { fetchTransport, tcpTransport } from './transports';
+const { ProviderCallError } = providers;
+type HttpTransport = providers.HttpTransport; type StreamTransport = providers.StreamTransport; type Environment = providers.Environment; type Mode = providers.Mode; type ProviderPort = providers.ProviderPort;
 
 type Env = Record<string, string | undefined>;
 const on = (v: string | undefined) => ['1', 'true', 'on'].includes((v ?? '').trim().toLowerCase());
@@ -23,10 +25,10 @@ export const effectiveMode = (configured: Mode, override?: Mode | null): Mode =>
 /** Turns the per-environment document + secret references into a built adapter. A real mode never falls back to the fixture: a missing provider or an unresolved secret is an error (never simulate success). */
 export async function resolveAdapter<P extends ProviderPort>(fam: FamilyDef<P>, d: ResolveDeps): Promise<Resolved<P>> {
   const env = d.env ?? process.env; const environment = (d.doc?.environment ?? runtimeChannelEnv(env as never)) as Environment;
-  const entry = d.doc?.channels?.[fam.channel]; const configuredMode: Mode = entry?.mode ?? 'simulated'; const mode = effectiveMode(configuredMode, d.override);
+  const entry = d.doc?.channels?.[fam.channel as AnyChannel]; const configuredMode: Mode = entry?.mode ?? 'simulated'; const mode = effectiveMode(configuredMode, d.override);
   const common = { transport: d.transport ?? fetchTransport, stream: d.stream ?? tcpTransport, http2: d.http2 ?? nodeHttp2, extra: d.extra ?? {}, now: d.now ?? Date.now, environment };
   if (mode === 'simulated') return { adapter: fam.fixture.build({ ...common, mode, values: {} }), def: fam.fixture, configuredMode, mode, environment, adapterId: fam.fixture.meta.id, entry };
-  const id = orderOf(entry, fam.channel)[0]; const def = id ? fam.vendors[id] : undefined; const spec = id ? providerSpec(fam.channel, id) : undefined;
+  const id = orderOf(entry, fam.channel as AnyChannel)[0]; const def = id ? fam.vendors[id] : undefined; const spec = id ? providerSpec(fam.channel as AnyChannel, id) : undefined;
   if (!def || !spec) throw new ProviderCallError('NOT_CONFIGURED');
   const values: Record<string, string> = {};
   for (const fs of spec.fields) {

@@ -1,3 +1,4 @@
+import { providers } from '@kiorex/engines';
 import type { ProviderEnv } from './env';
 
 export type ProviderErrorCode =
@@ -35,22 +36,8 @@ export interface HttpDeps {
   random?: () => number;
 }
 
-export function mapStatus(status: number): { code: ProviderErrorCode; retryable: boolean } {
-  if (status === 429) return { code: 'RATE_LIMITED', retryable: true };
-  if (status === 401 || status === 403) return { code: 'UNAUTHORIZED', retryable: false };
-  if (status === 408) return { code: 'TIMEOUT', retryable: true };
-  if (status >= 500) return { code: 'PROVIDER_UNAVAILABLE', retryable: true };
-  if (status === 422 || status === 400) return { code: 'INVALID_REQUEST', retryable: false };
-  return { code: 'REJECTED', retryable: false };
-}
-
-/** Short vendor error code from a JSON error body (Meta `error.code`, generic `code` / `errors[0].code`). Only a bounded token is kept, never text. */
-export function vendorCodeOf(text: string): string | undefined {
-  try {
-    const j = JSON.parse(text); const c = j?.error?.code ?? j?.errors?.[0]?.code ?? j?.code;
-    return (typeof c === 'number' || typeof c === 'string') && /^[A-Za-z0-9_.-]{1,40}$/.test(String(c)) ? String(c) : undefined;
-  } catch { return undefined; }
-}
+export const mapStatus: (status: number) => { code: ProviderErrorCode; retryable: boolean } = providers.mapStatus;
+export const vendorCodeOf: (text: string) => string | undefined = providers.vendorCodeOf;
 
 const BASE_DELAY_MS = 250;
 const MAX_DELAY_MS = 5000;

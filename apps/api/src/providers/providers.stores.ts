@@ -1,8 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { sanitizeAudit, type AuditEvent, type AuditSink } from './core/audit';
-import type { IdempotencyStore, ReplayStore } from './core/idempotency';
-import type { OtpRecord, OtpStore } from './families/identity/otp-store';
+import { providers } from '@kiorex/engines';
+const { sanitizeAudit } = providers;
+type AuditEvent = providers.AuditEvent; type AuditSink = providers.AuditSink; type IdempotencyStore = providers.IdempotencyStore; type ReplayStore = providers.ReplayStore; type OtpRecord = providers.OtpRecord; type OtpStore = providers.OtpStore;
 
 const isUnique = (e: unknown) => (e as { code?: string })?.code === 'P2002';
 

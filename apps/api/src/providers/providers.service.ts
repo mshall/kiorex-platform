@@ -1,17 +1,13 @@
 import { Injectable } from '@nestjs/common';
-import { defaultSecretResolver, loadChannelConfigDoc, providersFor, runtimeChannelEnv, type ChannelConfigDoc, type SecretResolver } from '../channel-config/channel-config-public';
+import { defaultSecretResolver, loadChannelConfigDoc, providersFor, runtimeChannelEnv, type AnyChannel, type ChannelConfigDoc, type SecretResolver } from '../channel-config/channel-config-public';
 import { badRequest, forbidden, notFound, unavailable, ApiError } from '../common/errors';
 import { PrismaService } from '../prisma/prisma.service';
-import { sanitizeAudit } from './core/audit';
-import type { FamilyDef } from './core/family';
-import { eventHash, type InboundEvent } from './core/webhook';
-import { isWebhookCapable } from './core/webhook-port';
-import { ProviderRuntime, normalizeError } from './core/runtime';
-import type { HttpTransport, StreamTransport } from './core/transport';
-import { ProviderCallError, type Mode, type ProviderPort, type Stamped, type TenantCtx } from './core/types';
-import { FAMILIES, familyOf } from './families';
+import { providers } from '@kiorex/engines';
+const { sanitizeAudit, eventHash, isWebhookCapable, ProviderRuntime, normalizeError, ProviderCallError, FAMILIES, familyOf } = providers;
+type FamilyDef<P extends providers.ProviderPort = providers.ProviderPort> = providers.FamilyDef<P>; type InboundEvent = providers.InboundEvent; type HttpTransport = providers.HttpTransport; type StreamTransport = providers.StreamTransport;
+type Mode = providers.Mode; type ProviderPort = providers.ProviderPort; type Stamped<T> = providers.Stamped<T>; type TenantCtx = providers.TenantCtx; type ProviderRuntime = providers.ProviderRuntime;
 import { effectiveMode, familyEnabled, familyFlag, flipEnabled, prodFlipAllowed, RANK, resolveAdapter, type Resolved } from './providers.config';
-import type { Extra } from './core/family';
+type Extra = providers.Extra;
 import { PrismaAuditSink, PrismaIdempotency, PrismaOtpStore, PrismaReplay } from './providers.stores';
 
 type Env = Record<string, string | undefined>;
@@ -80,9 +76,9 @@ export class ProvidersService {
     const healths = await this.prisma.providerHealth.findMany({ where: { environment: env } });
     const families = [];
     for (const f of FAMILIES) {
-      const entry = doc?.channels?.[f.channel]; const configured: Mode = entry?.mode ?? 'simulated'; const ov = await this.override(f.family); const mode = effectiveMode(configured, ov);
+      const entry = doc?.channels?.[f.channel as AnyChannel]; const configured: Mode = entry?.mode ?? 'simulated'; const ov = await this.override(f.family); const mode = effectiveMode(configured, ov);
       const lastErr = await this.prisma.providerAudit.findFirst({ where: { family: f.family, outcome: { in: ['ERROR', 'CIRCUIT_OPEN', 'BAD_SIGNATURE'] } }, orderBy: { createdAt: 'desc' }, select: { errorCode: true, adapterId: true, createdAt: true, operation: true } });
-      const active = mode === 'simulated' ? f.fixture.meta : (f.vendors[Object.keys(entry?.providers ?? {})[0] ?? entry?.order?.[0] ?? providersFor(f.channel)[0]?.id] ?? f.fixture).meta;
+      const active = mode === 'simulated' ? f.fixture.meta : (f.vendors[Object.keys(entry?.providers ?? {})[0] ?? entry?.order?.[0] ?? providersFor(f.channel as AnyChannel)[0]?.id] ?? f.fixture).meta;
       const h = healths.find((x) => x.family === f.family && x.adapterId === active.id);
       families.push({
         family: f.family, label: f.label, bridged: false, flag: { name: familyFlag(f.family), on: familyEnabled(f.family, this.env) },
@@ -124,7 +120,7 @@ export class ProvidersService {
     if (!flipEnabled(this.env)) throw forbidden('FLIP_DISABLED', 'PROVIDERS_FLIP_ENABLED is off');
     if (!['simulated', 'sandbox', 'live'].includes(target)) throw badRequest('BAD_MODE', 'mode must be simulated, sandbox or live');
     if (!reason || reason.trim().length < 8 || reason.length > 300) throw badRequest('REASON_REQUIRED', 'a reason of at least 8 characters is required');
-    const env = this.environment(); const configured: Mode = this.doc()?.channels?.[f.channel]?.mode ?? 'simulated';
+    const env = this.environment(); const configured: Mode = this.doc()?.channels?.[f.channel as AnyChannel]?.mode ?? 'simulated';
     if (env === 'prod' && target !== 'simulated' && !prodFlipAllowed(this.env)) throw forbidden('PROD_FLIP_DISABLED', 'Flips in prod are off (only the kill switch to simulated is allowed) unless PROVIDERS_ALLOW_PROD_FLIP is set');
     if (RANK[target] > RANK[configured]) throw badRequest('ABOVE_DOCUMENT', `the per-environment document allows at most ${configured}; change the document (and deploy) to grant more`);
     const before = await this.override(family);
