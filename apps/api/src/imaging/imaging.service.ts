@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { ApiError, badRequest, conflict, forbidden, notFound, unavailable, unprocessable } from '../common/errors';
 import { newId } from '../common/ids';
 import { FlagsService } from '../control-plane/control-plane-public';
+import { EngagementService } from '../engagement/engagement-public';
 import { PrismaService } from '../prisma/prisma.service';
 import type { ImagingFacilityRecord, ImagingReferral } from '../prisma/generated/client';
 import {
@@ -27,7 +28,7 @@ const CANCEL_REASONS = ['ISSUED_IN_ERROR', 'CLINICAL_CHANGE', 'PATIENT_REQUEST',
 @Injectable()
 export class ImagingService {
   private readonly log = new Logger('imaging');
-  constructor(private readonly prisma: PrismaService, private readonly flags: FlagsService, @Inject(IMAGING_PORT) private readonly port: ImagingPort) {}
+  constructor(private readonly prisma: PrismaService, private readonly flags: FlagsService, private readonly engagement: EngagementService, @Inject(IMAGING_PORT) private readonly port: ImagingPort) {}
 
   private async market(sub: string) { return (await this.prisma.patientProfile.findUnique({ where: { sub }, select: { market: true } }))?.market ?? 'EG'; }
   private async port_<T>(fn: () => Promise<T>): Promise<T> {
@@ -278,6 +279,7 @@ export class ImagingService {
         this.prisma.imagingReferral.updateMany({ where: { referralId: root, version: { lt: d.version }, status: 'ISSUED', clinicId: d.clinicId }, data: { status: 'SUPERSEDED', supersededBy: `${root}:v${d.version}` } }),
         this.prisma.imagingReferral.create({ data: { id: newId('kx_irf'), referralId: root, version: d.version, sub: link.sub, clinicId: d.clinicId, modality: d.modality, priority: ['ROUTINE', 'URGENT', 'STAT'].includes(d.priority) ? d.priority : 'ROUTINE', digestSha256: d.digestSha256, trustLevel: 'PLATFORM_ATTESTED', validUntil, issuedAt } }),
       ]);
+      await this.engagement.notify(link.sub, { kind: 'IMAGING_REFERRAL_RECEIVED', dedupeKey: `IMAGING_REFERRAL_RECEIVED:${root}:${d.version}` }).catch((err) => this.log.warn(`notify failed: ${(err as Error).message}`));
       return 'APPLIED';
     }
     const rows = await this.prisma.imagingReferral.findMany({ where: { referralId: root, clinicId: d.clinicId, version: { lte: d.version } } }); // the issuing clinic only
@@ -293,24 +295,27 @@ export class ImagingService {
       if (!b || FINAL.has(b.status)) continue;
       try { await this.port.relayReferralEvent({ eventId: `${e.eventId ?? type}:${b.id}`, type, aggregateType: 'RadiologyReferral', aggregateId: root, target: 'RADIOLOGY', data: { ...d, referralId: root } }); await this.port.cancel(b.id); } catch (err) { if (err instanceof ImagingPortError && err.transient) throw err; this.log.warn(`centre refused ${type} for ${b.id}: ${(err as Error).message}`); }
       await this.prisma.imagingBooking.update({ where: { id: b.id }, data: { status: 'CANCELLED', cancelReason: reason } });
+      await this.engagement.notify(b.sub, { kind: 'IMAGING_BOOKING_CANCELLED', dedupeKey: `IMAGING_BOOKING_CANCELLED:${b.id}` }).catch((err) => this.log.warn(`notify failed: ${(err as Error).message}`));
     }
     return 'APPLIED';
   }
 
   /** RadiologyReportReleased (radiology to Kiorex): ids and the sealed content hash only, never report text. Matches only when the patient has exactly one open booking (fail closed, no guessing). */
-  async onReportReleased(e: { data?: Record<string, any> } & Record<string, any>): Promise<'APPLIED' | 'IGNORED' | 'UNKNOWN_BOOKING'> {
+  async onReportReleased(e: { data?: Record<string, any> } & Record<string, any>, registrationId: string | null = null): Promise<'APPLIED' | 'IGNORED' | 'UNKNOWN_BOOKING'> {
     const d = e.data ?? {};
     if (typeof d.reportId !== 'string' || typeof d.patientRef !== 'string' || typeof d.contentHash !== 'string') return 'IGNORED';
     const open = await this.prisma.imagingBooking.findMany({ where: { sub: d.patientRef, status: 'CONFIRMED' } });
     if (open.length !== 1) return 'UNKNOWN_BOOKING';
     await this.prisma.imagingBooking.update({ where: { id: open[0]!.id }, data: { status: 'REPORT_RELEASED', reportId: d.reportId, reportHash: createHash('sha256').update(d.contentHash).digest('hex').slice(0, 64) } });
+    await this.engagement.notify(open[0]!.sub, { kind: 'IMAGING_REPORT_RELEASED', dedupeKey: `IMAGING_REPORT_RELEASED:${d.reportId}` }).catch((err) => this.log.warn(`notify failed: ${(err as Error).message}`));
+    await this.prisma.auditLog.create({ data: { actor: 'radiology', action: 'imaging.report_released', resource: 'ImagingBooking', resourceId: open[0]!.id, metadata: { reportId: d.reportId, registrationId } } });
     return 'APPLIED';
   }
   /** RadiologyCriticalFindingEscalated: the escalation chain lives in the radiology product and the ordering clinician; Kiorex only keeps the audit fact (ids and level, no clinical content). */
-  async onCriticalEscalated(e: { data?: Record<string, any> } & Record<string, any>): Promise<'APPLIED' | 'IGNORED'> {
+  async onCriticalEscalated(e: { data?: Record<string, any> } & Record<string, any>, registrationId: string | null = null): Promise<'APPLIED' | 'IGNORED'> {
     const d = e.data ?? {};
     if (typeof d.findingId !== 'string' || typeof d.reportId !== 'string') return 'IGNORED';
-    await this.prisma.auditLog.create({ data: { actor: 'radiology', action: 'imaging.critical_escalated', resource: 'RadiologyReport', resourceId: d.reportId, metadata: { findingId: d.findingId, toLevel: d.toLevel ?? null } } });
+    await this.prisma.auditLog.create({ data: { actor: 'radiology', action: 'imaging.critical_escalated', resource: 'RadiologyReport', resourceId: d.reportId, metadata: { findingId: d.findingId, toLevel: d.toLevel ?? null, registrationId } } });
     return 'APPLIED';
   }
 }

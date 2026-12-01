@@ -39,4 +39,14 @@ export class WebhooksController {
     if (!raw) throw new ApiError(400, 'RAW_BODY_REQUIRED', 'raw body unavailable');
     return this.svc.receive(raw.toString('utf8'), { signature: sig, timestamp: ts, eventIdHeader: hdrId, clientKey }, 'lab');
   }
+
+  @ApiOkResponse({ type: WebhookAckDto })
+
+  @Public() @Post('radiology') @HttpCode(200)
+  @ApiOperation({ summary: 'Kiorly Radiology outbox webhook (RadiologyReportReleased, RadiologyCriticalFindingEscalated only): per-registration secret selected by X-Kiorly-Client-Key (PartnerRegistration kind RADIOLOGY, no env default), same signature scheme' })
+  async radiology(@Req() req: any, @Headers('x-kiorly-signature') sig?: string, @Headers('x-kiorly-timestamp') ts?: string, @Headers('x-kiorly-event-id') hdrId?: string, @Headers('x-kiorly-client-key') clientKey?: string) {
+    const raw: Buffer | undefined = req.rawBody;
+    if (!raw) throw new ApiError(400, 'RAW_BODY_REQUIRED', 'raw body unavailable');
+    return this.svc.receive(raw.toString('utf8'), { signature: sig, timestamp: ts, eventIdHeader: hdrId, clientKey }, 'radiology');
+  }
 }

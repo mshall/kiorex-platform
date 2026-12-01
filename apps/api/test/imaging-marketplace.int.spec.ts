@@ -1,4 +1,5 @@
 import { createCtx, TestCtx } from './harness';
+import { signWebhook } from '@kiorex/contracts';
 import { MockImagingAdapter } from '../src/imaging/imaging-mock.adapter';
 
 /** R-P0-10: imaging service type. Synthetic data, mocked radiology adapter, no network. */
@@ -111,6 +112,9 @@ describe('Imaging marketplace: verification, listing, referral-gated booking (co
       expect((await send('RadiologyReferralIssued', referral({ digestSha256: 'zz' }))).body.status).toBe('IGNORED');
       expect((await send('RadiologyReferralIssued', referral())).body.status).toBe('APPLIED');
       const mine = (await c.http().get('/api/v1/me/imaging/referrals').set(auth).expect(200)).body.items;
+      const notes = (await c.http().get('/api/v1/me/notifications').set(auth)).body as any[];
+      expect(notes.filter((n) => n.kind === 'IMAGING_REFERRAL_RECEIVED')).toHaveLength(1);
+      expect(JSON.stringify(notes)).not.toMatch(/CT|MR|X-ray/);
       expect(mine).toEqual([expect.objectContaining({ referralId: 'rr_1', modality: 'CT', status: 'ISSUED', booked: false, trustLevel: 'PLATFORM_ATTESTED' })]);
       expect(JSON.stringify(await c.prisma.imagingReferral.findMany())).not.toContain('ct_x'); // consent token never stored
     });
@@ -147,6 +151,7 @@ describe('Imaging marketplace: verification, listing, referral-gated booking (co
       await send('RadiologyReferralSuperseded', { referralId: 'rr_1', supersededBy: 'rr_1:v2', clinicId: 'cl_1', patientRef: 'pat_sub_amira', version: 1, supersededByVersion: 2, supersededAt: new Date().toISOString(), reasonCode: 'AMENDED' });
       expect((await c.http().get(`/api/v1/imaging/bookings/${b1.id}`).set(auth).expect(200)).body).toMatchObject({ status: 'CANCELLED', cancelReason: 'REFERRAL_SUPERSEDED' });
       expect(mock.state.bookings.get(b1.id)!.cancelled).toBe(true);
+      expect(((await c.http().get('/api/v1/me/notifications').set(auth)).body as any[]).filter((n) => n.kind === 'IMAGING_BOOKING_CANCELLED')).toHaveLength(1);
       expect(mock.state.relayed).toHaveLength(1);
       expect(mock.state.relayed[0]).toMatchObject({ type: 'RadiologyReferralSuperseded', target: 'RADIOLOGY' });
       await send('RadiologyReferralIssued', referral({ referralId: 'rr_1:v2', version: 2, digestSha256: 'c'.repeat(64) }));
@@ -194,22 +199,61 @@ describe('Imaging marketplace: verification, listing, referral-gated booking (co
     });
   });
 
-  describe('report and critical events (service level; not routed from the webhook until a signed radiology source exists)', () => {
-    it('a report release marks the patient\'s single open booking and keeps only a hash; ambiguity is not guessed', async () => {
-      await unlockAndVerify(); await send('RadiologyReferralIssued', referral()); await send('RadiologyReferralIssued', referral({ referralId: 'rr_9' }));
-      const svc = c.get((await import('../src/imaging/imaging-public')).ImagingService);
-      const b1 = (await book()).body;
-      expect(await svc.onReportReleased({ data: { reportId: 'rep_1', patientRef: 'sub_amira', contentHash: 'h'.repeat(64) } })).toBe('APPLIED');
-      expect((await c.http().get(`/api/v1/imaging/bookings/${b1.id}`).set(auth)).body).toMatchObject({ status: 'REPORT_RELEASED', reportReleased: true });
-      expect(await svc.onReportReleased({ data: { reportId: 'rep_2', patientRef: 'sub_amira', contentHash: 'h' } })).toBe('UNKNOWN_BOOKING');
-      expect(await svc.onReportReleased({ data: { reportId: 'rep_3' } })).toBe('IGNORED');
-      expect(await svc.onCriticalEscalated({ data: { findingId: 'f1', reportId: 'rep_1', toLevel: 2 } })).toBe('APPLIED');
-      expect(await c.prisma.auditLog.count({ where: { action: 'imaging.critical_escalated' } })).toBe(1);
+  describe('report and critical events: the signed radiology webhook source (POST /webhooks/radiology)', () => {
+    const RAD = { key: 'rad_client_key_img', secret: 'rad_webhook_secret_img_0123456789' };
+    const report = (o: Record<string, unknown> = {}) => ({ reportId: 'rep_1', versionNo: 1, organizationId: 'org_r', patientRef: 'sub_amira', contentHash: 'h'.repeat(64), releasedAt: new Date().toISOString(), ...o });
+    const post = (type: string, data: Record<string, unknown>, o: { secret?: string; key?: string | null; eventId?: string } = {}) => {
+      const body = JSON.stringify({ eventId: o.eventId ?? `rev_${Math.random().toString(36).slice(2)}`, type, aggregateType: 'RadiologyReport', aggregateId: String(data.reportId), target: 'KIOREX', occurredAt: new Date().toISOString(), data });
+      const s = signWebhook({ secret: o.secret ?? RAD.secret, body, eventType: type, ...(o.key === null ? {} : { clientKey: o.key ?? RAD.key }) });
+      return c.http().post('/api/v1/webhooks/radiology').set({ ...s.headers, 'content-type': 'application/json' }).send(body);
+    };
+    const register = async () => (await c.http().post('/api/v1/admin/partners/radiology').set(ops1).send({ name: 'Radiology A', baseUrl: 'http://localhost:3300', clientKey: RAD.key, clientSecret: 'rad_client_secret_0123456789', webhookSecret: RAD.secret }).expect(201)).body.id as string;
+    const status = async (id: string) => (await c.http().get(`/api/v1/imaging/bookings/${id}`).set(auth).expect(200)).body.status;
+    beforeEach(async () => { await unlockAndVerify(); await send('RadiologyReferralIssued', referral()); await register(); });
+
+    it('a registered radiology client releases the patient\'s single open booking; only ids and a hash are kept, never report text', async () => {
+      const b = (await book()).body;
+      const r = await post('RadiologyReportReleased', report()); expect(r.status).toBe(200); expect(r.body.status).toBe('APPLIED');
+      expect((await c.http().get(`/api/v1/imaging/bookings/${b.id}`).set(auth)).body).toMatchObject({ status: 'REPORT_RELEASED', reportReleased: true });
+      const row = await c.prisma.imagingBooking.findUniqueOrThrow({ where: { id: b.id } });
+      expect(row.reportId).toBe('rep_1'); expect(row.reportHash).toMatch(/^[a-f0-9]{64}$/);
+      expect(await c.prisma.auditLog.count({ where: { action: 'imaging.report_released', resourceId: b.id } })).toBe(1);
+      expect(((await c.http().get('/api/v1/me/notifications').set(auth)).body as any[]).filter((n) => n.kind === 'IMAGING_REPORT_RELEASED')).toHaveLength(1);
+      expect((await post('RadiologyReportReleased', report(), { eventId: 'dup' })).status).toBe(200); // a later release finds no open booking
     });
-    it('the webhook does not accept report events from the Clinic channel', async () => {
-      await unlockAndVerify(); await send('RadiologyReferralIssued', referral()); const b = (await book()).body;
-      await c.webhook('RadiologyReportReleased', { reportId: 'rep_x', versionNo: 1, organizationId: 'o', patientRef: 'sub_amira', contentHash: 'h', releasedAt: new Date().toISOString() }, { aggregateId: 'rep_x', aggregateType: 'RadiologyReport' });
-      expect((await c.http().get(`/api/v1/imaging/bookings/${b.id}`).set(auth)).body.status).toBe('CONFIRMED');
+    it('bad signature, wrong secret, unknown client key and a missing client key are all 401 and change nothing (no env default exists)', async () => {
+      const b = (await book()).body;
+      expect((await post('RadiologyReportReleased', report(), { secret: 'wrong_secret_wrong_secret_1234' })).status).toBe(401);
+      expect((await post('RadiologyReportReleased', report(), { key: 'rad_unknown_key' })).status).toBe(401);
+      expect((await post('RadiologyReportReleased', report(), { key: null })).status).toBe(401);
+      expect(await status(b.id)).toBe('CONFIRMED');
+    });
+    it('a paused radiology registration is refused', async () => {
+      const b = (await book()).body;
+      await c.prisma.partnerRegistration.updateMany({ where: { kind: 'RADIOLOGY' }, data: { active: false } });
+      expect((await post('RadiologyReportReleased', report())).status).toBe(401); expect(await status(b.id)).toBe('CONFIRMED');
+    });
+    it('the radiology source may send report events only: Clinic, Lab and referral events are 403, even correctly signed', async () => {
+      for (const t of ['LabOrderIssued', 'RadiologyReferralIssued', 'APPOINTMENT_CONFIRMED', 'PrescriptionIssued']) expect((await post(t, referral())).status).toBe(403);
+      expect(await c.prisma.imagingReferral.count()).toBe(1);
+    });
+    it('the Clinic channel cannot release a report, with the right Clinic secret', async () => {
+      const b = (await book()).body;
+      await c.webhook('RadiologyReportReleased', report(), { aggregateId: 'rep_1', aggregateType: 'RadiologyReport' });
+      expect(await status(b.id)).toBe('CONFIRMED');
+    });
+    it('ambiguity is not guessed (two open bookings), and a malformed event is ignored', async () => {
+      await send('RadiologyReferralIssued', referral({ referralId: 'rr_9' }));
+      await book(); await book({ referralId: 'rr_9', serviceId: 'mock-svc-ct' });
+      expect((await post('RadiologyReportReleased', report())).body.status).toBe('UNKNOWN_BOOKING');
+      expect((await post('RadiologyReportReleased', { reportId: 'x' })).body.status).toBe('IGNORED');
+    });
+    it('a critical escalation is recorded as an audit fact (ids and level) with the registration, and nothing else changes', async () => {
+      const b = (await book()).body;
+      expect((await post('RadiologyCriticalFindingEscalated', { findingId: 'f1', reportId: 'rep_1', organizationId: 'org_r', toLevel: 2, escalatedAt: new Date().toISOString() })).body.status).toBe('APPLIED');
+      const a = await c.prisma.auditLog.findFirstOrThrow({ where: { action: 'imaging.critical_escalated' } });
+      expect(a.metadata).toMatchObject({ findingId: 'f1', toLevel: 2 }); expect((a.metadata as any).registrationId).toBeTruthy();
+      expect(await status(b.id)).toBe('CONFIRMED');
     });
   });
 });

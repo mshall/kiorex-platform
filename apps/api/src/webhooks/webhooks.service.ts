@@ -29,15 +29,18 @@ import { B2bReferralService, PromotionProjectionService, PromotionReviewService,
 const BOOKING_EVENTS = new Set(['APPOINTMENT_CONFIRMED', 'RESCHEDULED', 'APPOINTMENT_RESCHEDULED', 'CANCELLED_BY_CLINIC', 'CANCELLED_BY_PATIENT', 'CHECKED_IN', 'CHECK_IN_REVERTED', 'COMPLETED', 'NO_SHOW', 'MARKETPLACE_BOOKING_CONFIRM_TIMEOUT', 'HOME_VISIT_ASSIGNED', 'HOME_VISIT_EN_ROUTE', 'HOME_VISIT_ABORTED_UNSAFE']);
 
 /** Kiorly → Kiorex webhooks: HMAC-verified, de-duplicated on eventId, drive the KX-03 §05 transitions. */
+/** The only event types the signed `radiology` webhook source may send (R-P0-10). */
+export const RADIOLOGY_SOURCE_EVENTS: ReadonlySet<string> = new Set(['RadiologyReportReleased', 'RadiologyCriticalFindingEscalated']);
+
 @Injectable()
 export class WebhooksService {
   private readonly log = new Logger('webhooks');
   constructor(private readonly prisma: PrismaService, private readonly commissionClaims: CommissionClaimsService, private readonly booking: BookingService, private readonly catalog: CatalogService, private readonly engagement: EngagementService, private readonly trust: TrustService, private readonly records: RecordsService, private readonly rxRelay: RxRelayService, private readonly waitlist: WaitlistService, private readonly pharmacy: PharmacyService, private readonly lab: LabService, private readonly imaging: ImagingService, private readonly wallet: WalletService, private readonly partners: PartnerRegistry, private readonly safety: SafetyService, private readonly carePlans: CarePlanService, private readonly nurseLab: NurseLabRelayService, private readonly publicSite: PublicSiteCache, private readonly widgets: WidgetRegistrationService, @Inject(GROWTH_REVENUE) private readonly revenue: GrowthRevenuePort, @Inject(LINK_REGISTRY) private readonly linkRegistry: LinkRegistryPort, private readonly verificationUpdates: VerificationUpdateService, private readonly promotionProjection: PromotionProjectionService, private readonly promotionReviews: PromotionReviewService, private readonly sponsoredDiscounts: SponsoredDiscountService, private readonly corporateLeads: B2bReferralService, @Optional() @Inject(CROSS_PRODUCT_EVENTS) private readonly crossProduct?: CrossProductEventPort, @Optional() @Inject(SEO_TRIGGER) private readonly seoTrigger?: SeoTriggerPort) {}
 
-  /** `source` selects the shared secret: kiorly (Clinic) | pharmacy | lab. Same signature scheme (`sha256=HMAC(ts.rawBody)`) and eventId de-duplication for all. */
-  async receive(raw: string, h: { signature?: string; timestamp?: string; eventIdHeader?: string; clientKey?: string }, source: 'kiorly' | 'pharmacy' | 'lab' = 'kiorly') {
+  /** `source` selects the shared secret: kiorly (Clinic) | pharmacy | lab | radiology (registered RADIOLOGY client key, report events only). Same signature scheme (`sha256=HMAC(ts.rawBody)`) and eventId de-duplication for all. */
+  async receive(raw: string, h: { signature?: string; timestamp?: string; eventIdHeader?: string; clientKey?: string }, source: 'kiorly' | 'pharmacy' | 'lab' | 'radiology' = 'kiorly') {
     // Partners sign with a PER-PARTNER secret selected by X-Kiorly-Client-Key (PartnerRegistry); Kiorly Clinic keeps the single global secret.
-    const auth = source === 'kiorly' ? { secret: cfg().kiorlyWebhookSecret, registrationId: null as string | null } : await this.partners.webhookAuth(source === 'pharmacy' ? 'PHARMACY' : 'LAB', h.clientKey);
+    const auth = source === 'kiorly' ? { secret: cfg().kiorlyWebhookSecret, registrationId: null as string | null } : await this.partners.webhookAuth(source === 'pharmacy' ? 'PHARMACY' : source === 'radiology' ? 'RADIOLOGY' : 'LAB', h.clientKey);
     const secret = auth?.secret; const registrationId = auth?.registrationId ?? null; // the registration whose secret verified this event: it may only touch its own orders / bookings
     if (!secret || !verifyWebhook(secret, h.signature, raw, h.timestamp)) throw new ApiError(401, 'INVALID_SIGNATURE', 'Webhook signature rejected');
     let env: any;
@@ -49,6 +52,7 @@ export class WebhooksService {
     if (typeof eventId !== 'string' || !eventId || eventId.length > 200 || typeof env.type !== 'string' || !env.type || env.type.length > 120) throw new ApiError(400, 'INVALID_ENVELOPE', 'eventId and type required (strings)');
     if (env.data !== undefined && env.data !== null && (typeof env.data !== 'object' || Array.isArray(env.data))) throw new ApiError(400, 'INVALID_ENVELOPE', 'data must be an object');
     if (env.aggregateId !== undefined && env.aggregateId !== null && (typeof env.aggregateId !== 'string' || env.aggregateId.length > 200)) throw new ApiError(400, 'INVALID_ENVELOPE', 'aggregateId must be a string');
+    if (source === 'radiology' && !RADIOLOGY_SOURCE_EVENTS.has(env.type)) throw new ApiError(403, 'EVENT_NOT_PERMITTED', 'This source may only send radiology report events'); // a signed radiology product can never speak for the Clinic, Lab or Pharmacy
     let receiptPayload: unknown = null;
     if (isPatientIdentityEvent(env.type)) { // contracts 1.21.0 patient identity events: validated against the contract (also in production), kept minimal, no business behaviour
       const p = patientIdentityReceiptPayload(env);
@@ -62,7 +66,7 @@ export class WebhooksService {
     const inserted = await this.prisma.webhookReceipt.createMany({ data: [{ eventId, source, type: env.type, aggregateId: env.aggregateId, payload: (receiptPayload ?? RecordsService.redactEnvelope(env)) as any }], skipDuplicates: true });
     if (!inserted.count) return { status: 'DUPLICATE' };
     try {
-      const outcome = await this.route(env, { registrationId });
+      const outcome = await this.route(env, { registrationId, source });
       if (source === 'kiorly' && (outcome === 'APPLIED' || outcome === 'IGNORED')) await this.crossProduct?.onKiorlyEvent({ type: env.type, data: env.data }).catch(() => undefined); // GRW-P4-A: type and ids only; never fails the webhook
       await this.prisma.webhookReceipt.update({ where: { eventId }, data: { status: outcome === 'IGNORED' || outcome === 'UNKNOWN_BOOKING' ? 'IGNORED' : 'PROCESSED', processedAt: new Date(), error: outcome === 'UNKNOWN_BOOKING' ? 'no matching Kiorex booking or linked patient' : null } });
       return { status: outcome };
@@ -73,7 +77,7 @@ export class WebhooksService {
     }
   }
 
-  private async route(env: { type: string; aggregateId?: string; data?: Record<string, any> }, ctx: { registrationId: string | null }): Promise<string> {
+  private async route(env: { type: string; aggregateId?: string; data?: Record<string, any> }, ctx: { registrationId: string | null; source?: string }): Promise<string> {
     const data = env.data ?? {};
     const type = env.type;
     if (BOOKING_EVENTS.has(type)) return this.booking.applyEvent({ type, aggregateId: env.aggregateId, data });
@@ -155,7 +159,14 @@ export class WebhooksService {
         const o = await this.imaging.onReferralEvent(type, env as any);
         return o === 'APPLIED' ? 'APPLIED' : o === 'UNMAPPED_PATIENT' ? 'UNKNOWN_BOOKING' : 'IGNORED';
       }
-      // RadiologyReportReleased and RadiologyCriticalFindingEscalated are NOT routed here: they come from the radiology product and this route cannot tell which secret signed an event, so a Clinic-signed forgery could mark a report released. ImagingService.onReportReleased/onCriticalEscalated wait for a signed radiology webhook source (R-P0-10 follow-up).
+      case 'RadiologyReportReleased': { // contracts 1.19.0: ids and sealed hash only. Only from the signed `radiology` source (a Clinic-signed forgery is not routed)
+        if (ctx.source !== 'radiology') return 'IGNORED';
+        const o = await this.imaging.onReportReleased(env as any, ctx.registrationId);
+        return o === 'APPLIED' ? 'APPLIED' : o === 'UNKNOWN_BOOKING' ? 'UNKNOWN_BOOKING' : 'IGNORED';
+      }
+      case 'RadiologyCriticalFindingEscalated': // contracts 1.19.0: audit fact only; the escalation chain lives in the radiology product
+        if (ctx.source !== 'radiology') return 'IGNORED';
+        return (await this.imaging.onCriticalEscalated(env as any, ctx.registrationId)) === 'APPLIED' ? 'APPLIED' : 'IGNORED';
       case 'LabOrderIssued': case 'LabOrderCancelled': case 'LabOrderSuperseded': { // contracts 1.17.0: a Clinic-issued electronic order, kept for its LINKED patient and handed to the lab the patient picks
         const o = await this.lab.onClinicOrderEvent(type, env as any);
         return o === 'APPLIED' ? 'APPLIED' : o === 'UNMAPPED_PATIENT' ? 'UNKNOWN_BOOKING' : 'IGNORED';
