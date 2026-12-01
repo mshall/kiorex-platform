@@ -1,4 +1,5 @@
 // Imaging (radiology) patient hooks: own referrals from the issuing clinic, the verified-centre marketplace and bookings.
+// Results (released reports, viewer link, sharing): GET /me/imaging/reports[/:facilityId/:reportId], POST .../images, POST .../share (a read-through proxy of the centre; own data, so not behind the marketplace flag).
 // Routes (kiorex-platform apps/api/src/imaging): GET /me/imaging/referrals, GET /imaging/facilities[/:id/services[/:sid/slots]], POST/GET /imaging/bookings, POST /imaging/bookings/:id/cancel.
 // Everything except reading own referrals and bookings is behind the launch-locked flag `kiorex.radiology_bookings`; a 403 FEATURE_DISABLED renders "unavailable".
 // Self-booking is blocked for every modality (FD-R03): a booking always needs a referral. No price, payment or commission exists here (FD-R05).
@@ -17,8 +18,16 @@ export interface ImagingService { serviceId: string; facilityId: string; modalit
 export interface ImagingSlot { startsAt: string; endsAt: string }
 export interface ImagingBooking { id: string; status: string; facilityId: string; serviceId: string; modality: string; referralId: string; referralVersion: number; slotStartsAt: string; slotEndsAt: string; cancelReason: string | null; reportReleased: boolean; createdAt: string }
 
+/** A released (or since-corrected) report as the centre lists it. The platform only reads it through; nothing is stored. */
+export interface ImagingReportItem { facilityId: string; facilityName: string; reportId: string; versionNo: number; state: "RELEASED" | "SUPERSEDED" | string; accession: string; modality: string; signedAt: string | null }
+export interface ImagingReportList { items: ImagingReportItem[]; unavailable: string[] }
+export interface SealedReport { centreName: string; patientName: string; patientDob: string; accession: string; modality: string; procedure: string; language: string; technique: string; findings: string; impression: string; versionNo: number; kind: string; reason?: string | null; signedBy: string; signedAt: string; contentHash: string; verificationCode: string; verifyUrl: string; state: string }
+export interface ImagingReportDetail { facilityId: string; facilityName: string; reportId: string; document: SealedReport; imagesAvailable: boolean }
+export type ShareAudience = "REFERRER" | "THIRD_PARTY";
+export const SHARE_HOURS = [24, 72, 168] as const;
+
 const BASE = "/api/v1";
-export const imagingKeys = { referrals: ["imaging", "referrals"] as const, bookings: ["imaging", "bookings"] as const };
+export const imagingKeys = { referrals: ["imaging", "referrals"] as const, bookings: ["imaging", "bookings"] as const, reports: ["imaging", "reports"] as const };
 
 /** A referral can be booked only while ISSUED, not already booked and not past its validity. */
 export function referralBookable(r: Pick<ImagingReferral, "status" | "booked" | "validUntil">, now = Date.now()): boolean {
@@ -46,4 +55,22 @@ export function useBookImaging() {
 export function useCancelImagingBooking() {
   const qc = useQueryClient();
   return useMutation({ mutationFn: (id: string) => send(raw.POST<ImagingBooking>(`${BASE}/imaging/bookings/${encodeURIComponent(id)}/cancel`)), onSuccess: () => { void qc.invalidateQueries({ queryKey: imagingKeys.referrals }); void qc.invalidateQueries({ queryKey: imagingKeys.bookings }); } });
+}
+
+/** A corrected report keeps the old version visible but marked: the patient must read the newest one. */
+export const reportNeedsCaution = (r: Pick<ImagingReportItem, "state">) => r.state === "SUPERSEDED";
+/** The viewer link is opened only when it is https (the server enforces it too). */
+export const isSafeViewerUrl = (u: string) => /^https:\/\/[^\s]+$/i.test(u);
+/** Arabic documents are read right to left whatever the app language is. */
+export const documentIsRtl = (language: string) => language.toLowerCase().startsWith("ar");
+/** Newest signature first; a centre that could not be reached never hides the others. */
+export const sortReports = (items: ImagingReportItem[]) => [...items].sort((a, b) => String(b.signedAt ?? "").localeCompare(String(a.signedAt ?? "")));
+
+export const useImagingReports = () => useQuery({ queryKey: imagingKeys.reports, retry: 0, queryFn: () => send(raw.GET<ImagingReportList>(`${BASE}/me/imaging/reports`)) });
+export const useImagingReport = (facilityId?: string, reportId?: string) => useQuery({ queryKey: [...imagingKeys.reports, facilityId, reportId], enabled: !!facilityId && !!reportId, retry: 0, queryFn: () => send(raw.GET<ImagingReportDetail>(`${BASE}/me/imaging/reports/${encodeURIComponent(facilityId!)}/${encodeURIComponent(reportId!)}`)) });
+export function useReportImages() {
+  return useMutation({ mutationFn: (a: { facilityId: string; reportId: string }) => send(raw.POST<{ viewerUrl: string; expiresInSeconds: number; forReviewOnly: boolean }>(`${BASE}/me/imaging/reports/${encodeURIComponent(a.facilityId)}/${encodeURIComponent(a.reportId)}/images`)) });
+}
+export function useShareReport() {
+  return useMutation({ mutationFn: (a: { facilityId: string; reportId: string; audience: ShareAudience; expiresInHours: number }) => send(raw.POST<{ shareId: string; url: string; expiresAt: string; audience: ShareAudience }>(`${BASE}/me/imaging/reports/${encodeURIComponent(a.facilityId)}/${encodeURIComponent(a.reportId)}/share`, { body: { audience: a.audience, expiresInHours: a.expiresInHours } })) });
 }

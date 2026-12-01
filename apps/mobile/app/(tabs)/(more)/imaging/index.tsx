@@ -50,6 +50,7 @@ function Body() {
         <T muted>{t("imaging.hint")}</T>
         <Banner tone="ink" body={t("imaging.referralOnly")} testID="imaging-referral-only" />
         {msg ? <Banner tone="warning" body={msg} testID="imaging-message" /> : null}
+        <Button testID="imaging-open-results" variant="secondary" icon="file" title={t("imaging.myResults")} onPress={() => router.push("/imaging/results" as never)} />
         <T variant="h2" accessibilityRole="header">{t("imaging.referrals")}</T>
         {refs.isLoading ? <LoadingState /> : off(refs.error) ? <UnavailableState featureKey={(refs.error as ApiError).featureKey} scope={(refs.error as ApiError).details?.scope as string | undefined} /> : refs.error ? <ErrorState error={refs.error} onRetry={() => void refs.refetch()} /> : !items.length ? <EmptyState icon="scan" title={t("imaging.noReferrals")} hint={t("imaging.noReferralsHint")} /> : items.map((r) => <ReferralCard key={`${r.referralId}-${r.version}`} r={r} />)}
         <T variant="h2" accessibilityRole="header">{t("imaging.bookings")}</T>

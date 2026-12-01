@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { ImagingBookRequest, ImagingFacilityFacts, ImagingPort, ImagingPortError, ImagingServiceFacts } from './imaging.port';
+import { ImagingBookRequest, ImagingFacilityFacts, ImagingPort, ImagingPortError, ImagingServiceFacts, type PortReportDocument, type PortReportSummary } from './imaging.port';
 
 const FUTURE = new Date(Date.now() + 400 * 86400_000).toISOString();
 
@@ -8,6 +8,9 @@ const FUTURE = new Date(Date.now() + 400 * 86400_000).toISOString();
  * to exercise the marketplace; the demo seed uses the defaults. It mimics the real product's contract: the centre re-verifies the referral digest and refuses a booking whose
  * switches are off, and `book` is idempotent on `sourceRef`.
  */
+/** A synthetic released report held by the mock centre. */
+export interface MockReport { facilityId: string; externalId: string; reportId: string; state: 'RELEASED' | 'SUPERSEDED'; doc: PortReportDocument }
+
 @Injectable()
 export class MockImagingAdapter implements ImagingPort {
   state = MockImagingAdapter.fresh();
@@ -23,7 +26,7 @@ export class MockImagingAdapter implements ImagingPort {
       { serviceId: 'mock-svc-us', facilityId: 'mock-rad-1', modality: 'US', code: 'US-ABD', nameEn: 'Abdominal ultrasound', nameAr: 'موجات فوق صوتية على البطن', priceMinor: 60000, currency: 'EGP', switches: { ...on } },
       { serviceId: 'mock-svc-us2', facilityId: 'mock-rad-2', modality: 'US', code: 'US-OB', nameEn: 'Obstetric ultrasound', nameAr: 'موجات فوق صوتية للحمل', priceMinor: 50000, currency: 'EGP', switches: { ...on } },
     ];
-    return { facilities, services, bookings: new Map<string, { bookingRef: string; req: ImagingBookRequest; cancelled: boolean }>(), relayed: [] as Record<string, unknown>[], outage: false, refuseBook: null as string | null, sent: 0 };
+    return { facilities, services, bookings: new Map<string, { bookingRef: string; req: ImagingBookRequest; cancelled: boolean }>(), relayed: [] as Record<string, unknown>[], outage: false, refuseBook: null as string | null, sent: 0, reports: [] as MockReport[], imagesOffered: true, shares: [] as { shareId: string; reportId: string; audience: string }[] };
   }
   reset() { this.state = MockImagingAdapter.fresh(); }
   private guard() { if (this.state.outage) throw new ImagingPortError('CENTRE_UNREACHABLE', true); }
@@ -67,5 +70,43 @@ export class MockImagingAdapter implements ImagingPort {
     const dup = this.state.relayed.some((e) => e.eventId === envelope.eventId);
     if (!dup) this.state.relayed.push(envelope);
     return { duplicate: dup };
+  }
+
+  /** Test helper: a released synthetic report for a patient. */
+  release(r: { facilityId?: string; externalId: string; reportId?: string; state?: 'RELEASED' | 'SUPERSEDED'; modality?: string; language?: string; impression?: string }) {
+    const reportId = r.reportId ?? `mock-rep-${this.state.reports.length + 1}`;
+    const doc: PortReportDocument = { centreName: 'Mock Nile Imaging Centre', patientName: 'Synthetic Patient', patientDob: '1990-01-01', accession: `MOCK-ACC-${this.state.reports.length + 1}`, modality: r.modality ?? 'CT', procedure: 'CT head', language: r.language ?? 'en',
+      technique: 'Non-contrast axial.', findings: 'No acute abnormality (synthetic).', impression: r.impression ?? 'Normal study (synthetic).', versionNo: 1, kind: 'FINAL', reason: null, signedBy: 'Dr Synthetic', signedAt: new Date().toISOString(), contentHash: 'c'.repeat(64), verificationCode: 'MOCK-VERIFY-1', verifyUrl: 'https://mock.invalid/verify?code=MOCK-VERIFY-1', state: r.state ?? 'RELEASED' };
+    this.state.reports.push({ facilityId: r.facilityId ?? 'mock-rad-1', externalId: r.externalId, reportId, state: r.state ?? 'RELEASED', doc });
+    return reportId;
+  }
+  private own(facilityId: string, externalId: string, reportId: string) {
+    const r = this.state.reports.find((x) => x.facilityId === facilityId && x.externalId === externalId && x.reportId === reportId);
+    if (!r) throw new ImagingPortError('REPORT_NOT_FOUND'); // unknown, someone else's and unreleased all look the same
+    return r;
+  }
+  async patientReports(facilityId: string, patient: { externalId: string }): Promise<PortReportSummary[]> {
+    this.guard();
+    return this.state.reports.filter((r) => r.facilityId === facilityId && r.externalId === patient.externalId).map((r) => ({ reportId: r.reportId, versionNo: r.doc.versionNo, state: r.state, accession: r.doc.accession, modality: r.doc.modality, signedAt: r.doc.signedAt }));
+  }
+  async patientReport(facilityId: string, patient: { externalId: string }, reportId: string) {
+    this.guard();
+    const r = this.own(facilityId, patient.externalId, reportId);
+    return { document: { ...r.doc }, imagesAvailable: this.state.imagesOffered };
+  }
+  async patientReportImages(facilityId: string, patient: { externalId: string }, reportId: string) {
+    this.guard();
+    const r = this.own(facilityId, patient.externalId, reportId);
+    if (r.state !== 'RELEASED') throw new ImagingPortError('REPORT_NOT_FOUND');
+    if (!this.state.imagesOffered) throw new ImagingPortError('IMAGES_NOT_OFFERED');
+    return { viewerUrl: `https://mock.invalid/viewer?token=mock-${reportId}`, expiresInSeconds: 300 };
+  }
+  async patientReportShare(facilityId: string, patient: { externalId: string }, reportId: string, req: { audience: 'REFERRER' | 'THIRD_PARTY'; expiresInHours: number }) {
+    this.guard();
+    const r = this.own(facilityId, patient.externalId, reportId);
+    if (r.state !== 'RELEASED') throw new ImagingPortError('REPORT_NOT_RELEASED');
+    const shareId = `mock-share-${this.state.shares.length + 1}`;
+    this.state.shares.push({ shareId, reportId, audience: req.audience });
+    return { shareId, url: `https://mock.invalid/shared#${shareId}`, expiresAt: new Date(Date.now() + req.expiresInHours * 3600_000).toISOString() };
   }
 }

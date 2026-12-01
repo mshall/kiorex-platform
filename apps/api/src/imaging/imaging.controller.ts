@@ -1,6 +1,6 @@
 import { Body, Controller, Get, HttpCode, Param, Post, Query } from '@nestjs/common';
 import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { IsDateString, IsOptional, IsString, MaxLength } from 'class-validator';
+import { IsDateString, IsInt, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator';
 import { AuthUser, CurrentUser, OpsOnly } from '../common/auth';
 import { RequiresFlag } from '../control-plane/control-plane-public';
 import { ImagingService } from './imaging.service';
@@ -13,6 +13,7 @@ export class ImagingBookBody {
   /** Required in practice: self-booking is blocked for every modality (FD-R03); omitting it answers 403 REFERRAL_REQUIRED. */
   @IsOptional() @IsString() @MaxLength(100) referralId?: string;
 }
+export class ImagingShareBody { @IsOptional() @IsString() @MaxLength(20) audience?: string; @IsOptional() @IsInt() @Min(1) @Max(168) expiresInHours?: number }
 export class ImagingDecisionBody { @IsOptional() @IsString() action?: string; @IsOptional() @IsString() @MaxLength(500) note?: string }
 
 /** Imaging marketplace (launch-locked `kiorex.radiology_bookings`): search, listing and new bookings are gated; own referrals and bookings stay readable and cancellable when OFF. */
@@ -30,6 +31,15 @@ export class ImagingController {
 
   @Get('me/imaging/referrals') @ApiOperation({ summary: 'My radiology referrals (from the issuing clinic)' }) @ApiOkResponse(OBJ)
   referrals(@CurrentUser() u: AuthUser) { return this.svc.myReferrals(u.sub); }
+  /** Results: a read-through proxy of the centre's released reports for the signed-in patient (own data, so no marketplace flag; reachable only through a centre the patient booked at). */
+  @Get('me/imaging/reports') @ApiOperation({ summary: 'My released imaging reports across my centres (nothing stored here)' }) @ApiOkResponse(OBJ)
+  reports(@CurrentUser() u: AuthUser) { return this.svc.myReports(u.sub); }
+  @Get('me/imaging/reports/:facilityId/:reportId') @ApiOperation({ summary: 'One released report (sealed document as data)' }) @ApiOkResponse(OBJ)
+  report(@CurrentUser() u: AuthUser, @Param('facilityId') f: string, @Param('reportId') r: string) { return this.svc.myReport(u.sub, f, r); }
+  @Post('me/imaging/reports/:facilityId/:reportId/images') @HttpCode(200) @ApiOperation({ summary: 'Short-lived viewer link (only when the centre offers images in the app; for review, not primary diagnosis)' }) @ApiOkResponse(OBJ)
+  reportImages(@CurrentUser() u: AuthUser, @Param('facilityId') f: string, @Param('reportId') r: string) { return this.svc.myReportImages(u.sub, f, r); }
+  @Post('me/imaging/reports/:facilityId/:reportId/share') @HttpCode(201) @ApiOperation({ summary: 'Share my released report with a referrer or another party (consent recorded by the centre; expires in 1-168 h)' }) @ApiOkResponse(OBJ)
+  shareReport(@CurrentUser() u: AuthUser, @Param('facilityId') f: string, @Param('reportId') r: string, @Body() b: ImagingShareBody) { return this.svc.shareMyReport(u.sub, f, r, b ?? {}); }
   @Post('imaging/bookings') @HttpCode(201) @RequiresFlag('kiorex.radiology_bookings') @ApiOperation({ summary: 'Book an imaging service against a referral (self-booking is blocked for every modality)' }) @ApiOkResponse(OBJ)
   book(@CurrentUser() u: AuthUser, @Body() b: ImagingBookBody) { return this.svc.book(u.sub, b); }
   @Get('imaging/bookings') @ApiOkResponse(OBJ) list(@CurrentUser() u: AuthUser) { return this.svc.list(u.sub); }

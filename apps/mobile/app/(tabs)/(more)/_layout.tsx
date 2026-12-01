@@ -59,6 +59,8 @@ export default function MoreLayout() {
       <Stack.Screen name="imaging/index" options={{ headerLargeTitle: true, headerLargeStyle: { backgroundColor: colors.ground }, title: t("imaging.title") }} />
       <Stack.Screen name="imaging/book/[referralId]" options={{ title: t("imaging.pickCentre") }} />
       <Stack.Screen name="dental/index" options={{ headerLargeTitle: true, headerLargeStyle: { backgroundColor: colors.ground }, title: t("dentalCare.title") }} />
+      <Stack.Screen name="imaging/results" options={{ title: t("imaging.results.title") }} />
+      <Stack.Screen name="imaging/report/[facilityId]/[reportId]" options={{ title: t("imaging.results.title") }} />
       <Stack.Screen name="telemedicine/index" options={{ title: t("services.telemedicine") }} />
     </Stack>
   );

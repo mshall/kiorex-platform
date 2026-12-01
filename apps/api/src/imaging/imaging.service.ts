@@ -1,6 +1,6 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { createHash } from 'node:crypto';
-import { badRequest, conflict, forbidden, notFound, unavailable, unprocessable } from '../common/errors';
+import { ApiError, badRequest, conflict, forbidden, notFound, unavailable, unprocessable } from '../common/errors';
 import { newId } from '../common/ids';
 import { FlagsService } from '../control-plane/control-plane-public';
 import { PrismaService } from '../prisma/prisma.service';
@@ -199,6 +199,63 @@ export class ImagingService {
     return { id: b.id, status: b.status, facilityId: b.facilityId, serviceId: b.serviceId, modality: b.modality, referralId: b.referralId, referralVersion: b.referralVersion, slotStartsAt: b.slotStartsAt.toISOString(), slotEndsAt: b.slotEndsAt.toISOString(), cancelReason: b.cancelReason, reportReleased: !!b.reportId, createdAt: b.createdAt.toISOString() };
   }
   async opsBookings(status?: string) { return (await this.prisma.imagingBooking.findMany({ where: status ? { status } : {}, orderBy: { createdAt: 'desc' }, take: 200 })).map((b) => ({ ...this.view(b), sub: undefined })); }
+
+  // ───────── patient results: a read-through proxy of the centre's released reports (nothing is stored here) ─────────
+  /** Centres this patient has a (non-cancelled) booking at. A report is reachable only through such a centre: no booking, no proxy. */
+  private async myCentres(sub: string): Promise<Map<string, string>> {
+    const rows = await this.prisma.imagingBooking.findMany({ where: { sub, status: { not: 'CANCELLED' } }, select: { facilityId: true }, distinct: ['facilityId'], take: 50 });
+    const recs = await this.prisma.imagingFacilityRecord.findMany({ where: { facilityId: { in: rows.map((r) => r.facilityId) } }, select: { facilityId: true, name: true } });
+    return new Map(rows.map((r) => [r.facilityId, recs.find((x) => x.facilityId === r.facilityId)?.name ?? r.facilityId]));
+  }
+  private async centreOf(sub: string, facilityId: string) {
+    const name = (await this.myCentres(sub)).get(facilityId);
+    if (!name) throw notFound('REPORT_NOT_FOUND', 'Report not found');
+    return name;
+  }
+  private async resultCall<T>(sub: string, action: string, facilityId: string, reportId: string, fn: () => Promise<T>): Promise<T> {
+    try { const out = await this.port_(fn); await this.audit_(sub, action, facilityId, reportId); return out; } catch (e) {
+      if (e instanceof ApiError && e.code === 'REPORT_NOT_FOUND') throw notFound('REPORT_NOT_FOUND', 'Report not found');
+      throw e;
+    }
+  }
+  private audit_(sub: string, action: string, facilityId: string, reportId: string) { return this.prisma.auditLog.create({ data: { actor: sub, action, resource: 'ImagingReport', resourceId: reportId, metadata: { facilityId } } }); } // ids only, never report content
+
+  /** Released reports across the patient's centres. One unreachable centre does not hide the others: it is listed in `unavailable`. */
+  async myReports(sub: string) {
+    const centres = await this.myCentres(sub);
+    const items: Array<{ facilityId: string; facilityName: string; reportId: string; versionNo: number; state: string; accession: string; modality: string; signedAt: string | null }> = [];
+    const unavailable: string[] = [];
+    for (const [facilityId, facilityName] of centres) {
+      try { for (const r of await this.port.patientReports(facilityId, { externalId: sub })) items.push({ facilityId, facilityName, ...r }); } catch (e) { if (e instanceof ImagingPortError) unavailable.push(facilityId); else throw e; }
+    }
+    items.sort((a, b) => String(b.signedAt ?? '').localeCompare(String(a.signedAt ?? '')));
+    return { items, unavailable };
+  }
+  async myReport(sub: string, facilityId: string, reportId: string) {
+    const facilityName = await this.centreOf(sub, facilityId);
+    const out = await this.resultCall(sub, 'imaging.report_read', facilityId, reportId, () => this.port.patientReport(facilityId, { externalId: sub }, reportId));
+    return { facilityId, facilityName, reportId, document: out.document, imagesAvailable: out.imagesAvailable };
+  }
+  async myReportImages(sub: string, facilityId: string, reportId: string) {
+    await this.centreOf(sub, facilityId);
+    try {
+      const out = await this.resultCall(sub, 'imaging.report_images_requested', facilityId, reportId, () => this.port.patientReportImages(facilityId, { externalId: sub }, reportId));
+      if (!/^https:\/\//i.test(out.viewerUrl)) throw unprocessable('IMAGES_UNAVAILABLE', 'The centre returned no secure viewer link'); // never hand the app a non-https link
+      return { viewerUrl: out.viewerUrl, expiresInSeconds: out.expiresInSeconds, forReviewOnly: true };
+    } catch (e) {
+      if (e instanceof ApiError && e.code === 'IMAGES_NOT_OFFERED') throw conflict('IMAGES_NOT_OFFERED', 'This centre does not offer images in the app');
+      throw e;
+    }
+  }
+  async shareMyReport(sub: string, facilityId: string, reportId: string, b: { audience?: string; expiresInHours?: number }) {
+    await this.centreOf(sub, facilityId);
+    const audience = b.audience === 'REFERRER' || b.audience === 'THIRD_PARTY' ? b.audience : null;
+    if (!audience) throw badRequest('INVALID_AUDIENCE', 'audience must be REFERRER or THIRD_PARTY');
+    const hours = b.expiresInHours ?? 72;
+    if (!Number.isInteger(hours) || hours < 1 || hours > 168) throw badRequest('INVALID_EXPIRY', 'expiresInHours must be 1 to 168');
+    const out = await this.resultCall(sub, 'imaging.report_shared', facilityId, reportId, () => this.port.patientReportShare(facilityId, { externalId: sub }, reportId, { audience, expiresInHours: hours }));
+    return { shareId: out.shareId, url: out.url, expiresAt: out.expiresAt, audience };
+  }
 
   // ───────── contracts 1.19.0 events (webhook intake) ─────────
   private async linkFor(patientRef: string, clinicId: string) {
