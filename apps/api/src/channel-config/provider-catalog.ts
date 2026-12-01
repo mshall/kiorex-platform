@@ -7,6 +7,12 @@
  */
 export const CHANNELS = ['payments', 'whatsapp_messages', 'whatsapp_bot', 'email', 'sms'] as const;
 export type Channel = (typeof CHANNELS)[number];
+/** PROVIDER-ADAPTERS (1 Dec 2026): the further provider families that share this per-environment document. Hydration to environment variables stays with the five legacy channels; these are read by `src/providers`. */
+export const FAMILY_CHANNELS = ['push', 'esign', 'identity', 'insurance', 'pacs', 'lab_analyser', 'maps', 'kyc', 'malware_scan', 'bank_feed'] as const;
+export type FamilyChannel = (typeof FAMILY_CHANNELS)[number];
+export const ALL_CHANNELS = [...CHANNELS, ...FAMILY_CHANNELS] as const;
+export type AnyChannel = Channel | FamilyChannel;
+export const isFamilyChannel = (c: string): c is FamilyChannel => (FAMILY_CHANNELS as readonly string[]).includes(c);
 export const CHANNEL_MODES = ['simulated', 'sandbox', 'live'] as const;
 export type ChannelMode = (typeof CHANNEL_MODES)[number];
 export const ENVIRONMENTS = ['dev', 'test', 'staging', 'prod'] as const;
@@ -31,7 +37,7 @@ export interface FieldSpec {
 }
 export interface ProviderSpec {
   id: string;
-  channel: Channel;
+  channel: AnyChannel;
   label: string;
   /** Modes the provider offers. */
   modes: ChannelMode[];
@@ -45,6 +51,8 @@ export interface ProviderSpec {
   vendorSteps: Array<{ title: string; owner: 'founder' | 'vendor' | 'engineer'; evidence: string }>;
   note?: string;
 }
+
+import { FAMILY_PROVIDERS } from './provider-catalog.families';
 
 const https = /^https:\/\/[^\s]+$/;
 const digits = /^\d{5,30}$/;
@@ -61,7 +69,7 @@ const PAY_COMMON: FieldSpec[] = [
 const payBase = (psp: string) => (mode: ChannelMode): Record<string, string> => (mode === 'simulated' ? { PAYMENT_MODE: 'mock' } : { PAYMENT_MODE: 'real', PAYMENT_PROVIDER: 'vendor', PAYMENT_ENABLED_PSPS: psp, PAYMENT_ENVIRONMENT: mode === 'live' ? 'live' : 'sandbox' });
 const msgBase = (kind: 'WHATSAPP' | 'EMAIL' | 'SMS', provider: string) => (mode: ChannelMode): Record<string, string> => (mode === 'simulated' ? { [`${kind}_MODE`]: 'mock' } : { [`${kind}_MODE`]: 'real', [`${kind}_PROVIDER`]: provider, [`${kind}_TEST_MODE`]: mode === 'sandbox' ? 'true' : 'false' });
 
-export const PROVIDERS: readonly ProviderSpec[] = [
+export const LEGACY_PROVIDERS: readonly ProviderSpec[] = [
   // ───────────── payments ─────────────
   { id: 'paymob', channel: 'payments', label: 'Paymob Accept (cards, wallets, Egypt)', modes: ['simulated', 'sandbox', 'live'], envBase: payBase('paymob'), needsHuman: ['NH-PSP'],
     fields: [
@@ -174,5 +182,6 @@ export const PROVIDERS: readonly ProviderSpec[] = [
     vendorSteps: [{ title: 'Twilio account upgraded, Egypt geo-permission enabled, sender registered', owner: 'founder', evidence: 'Console shows Egypt enabled and the sender Active' }] },
 ];
 
-export const providersFor = (channel: Channel): ProviderSpec[] => PROVIDERS.filter((p) => p.channel === channel);
-export const providerSpec = (channel: Channel, id: string): ProviderSpec | undefined => PROVIDERS.find((p) => p.channel === channel && p.id === id);
+export const PROVIDERS: readonly ProviderSpec[] = [...LEGACY_PROVIDERS, ...FAMILY_PROVIDERS];
+export const providersFor = (channel: AnyChannel): ProviderSpec[] => PROVIDERS.filter((p) => p.channel === channel);
+export const providerSpec = (channel: AnyChannel, id: string): ProviderSpec | undefined => PROVIDERS.find((p) => p.channel === channel && p.id === id);

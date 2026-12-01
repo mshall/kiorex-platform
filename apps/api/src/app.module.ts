@@ -20,6 +20,7 @@ import { KiorlyMarketsModule } from './kiorly-markets/kiorly-markets-public';
 import { PolicyModule } from './policy/policy-public';
 import { MessagingModule } from './messaging/messaging-public';
 import { ChannelConfigModule } from './channel-config/channel-config-public';
+import { ProvidersModule } from './providers/providers-public';
 import { KiorlyModule } from './kiorly/kiorly-public';
 import { OpsModule } from './ops/ops.module';
 import { OnboardingImportModule } from './onboarding-import/onboarding-import-public';
@@ -50,6 +51,6 @@ import { WebhooksModule } from './webhooks/webhooks.module';
 
 /** Modular monolith: order matters for APP_GUARD (auth before flag guard). Modules reach each other only via *-public.ts. */
 @Module({
-  imports: [PrismaModule, OutboxModule, MessagingModule, ChannelConfigModule, MarketModule, KiorlyMarketsModule, PolicyModule, AnalyticsModule, AuthModule, ControlPlaneModule, KiorlyModule, PatientModule, AddressModule, CatalogModule, EngagementModule, PayModule, CommissionsModule, BookingModule, TrustModule, AiGatewayModule, WebhooksModule, OpsModule, OnboardingImportModule, PartnerOnboardingModule, PartnerLeadsModule, LeadsModule, SitePlansModule, ReferenceCatalogueModule, RecordsModule, RxRelayModule, PassportModule, WaitlistModule, ChannelsModule, PharmacyModule, LabModule, ImagingModule, DentalCareModule, DiagnosticsModule, PartnersModule, TelemedicineModule, HomeCareModule, GrowthModule, CampaignsModule, ReferralModule, RewardsModule, LifecycleModule, IntegrationsModule, AttributionModelsModule, ExperimentsModule, SponsoredPromotionsModule, FraudModule, SeoAutomationModule, AutomationModule, RecommendationsModule, CohortsModule, MarketOnboardingModule, CorporateModule, LoyaltyModule, PaymentSignalsModule, AssistantModule, PublicSiteModule, WidgetModule, HealthModule],
+  imports: [PrismaModule, OutboxModule, MessagingModule, ChannelConfigModule, ProvidersModule, MarketModule, KiorlyMarketsModule, PolicyModule, AnalyticsModule, AuthModule, ControlPlaneModule, KiorlyModule, PatientModule, AddressModule, CatalogModule, EngagementModule, PayModule, CommissionsModule, BookingModule, TrustModule, AiGatewayModule, WebhooksModule, OpsModule, OnboardingImportModule, PartnerOnboardingModule, PartnerLeadsModule, LeadsModule, SitePlansModule, ReferenceCatalogueModule, RecordsModule, RxRelayModule, PassportModule, WaitlistModule, ChannelsModule, PharmacyModule, LabModule, ImagingModule, DentalCareModule, DiagnosticsModule, PartnersModule, TelemedicineModule, HomeCareModule, GrowthModule, CampaignsModule, ReferralModule, RewardsModule, LifecycleModule, IntegrationsModule, AttributionModelsModule, ExperimentsModule, SponsoredPromotionsModule, FraudModule, SeoAutomationModule, AutomationModule, RecommendationsModule, CohortsModule, MarketOnboardingModule, CorporateModule, LoyaltyModule, PaymentSignalsModule, AssistantModule, PublicSiteModule, WidgetModule, HealthModule],
 })
 export class AppModule {}

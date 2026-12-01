@@ -1,4 +1,4 @@
-import { CHANNELS, CHANNEL_MODES, ENVIRONMENTS, providerSpec, providersFor, type Channel, type ChannelEnvironment, type ChannelMode, type FieldSpec } from './provider-catalog';
+import { ALL_CHANNELS, CHANNELS, CHANNEL_MODES, ENVIRONMENTS, providerSpec, providersFor, type AnyChannel, type Channel, type ChannelEnvironment, type ChannelMode, type FieldSpec } from './provider-catalog';
 import { looksLikeSecretValue, parseSecretRef, SecretResolver, SecretResolutionError } from './secret-ref';
 
 /**
@@ -15,7 +15,7 @@ import { looksLikeSecretValue, parseSecretRef, SecretResolver, SecretResolutionE
  */
 export interface ProviderValues { [key: string]: string }
 export interface ChannelEntry { mode: ChannelMode; order?: string[]; providers?: Record<string, ProviderValues> }
-export interface ChannelConfigDoc { version: 1; environment: ChannelEnvironment; channels: Partial<Record<Channel, ChannelEntry>> }
+export interface ChannelConfigDoc { version: 1; environment: ChannelEnvironment; channels: Partial<Record<AnyChannel, ChannelEntry>> }
 type Env = Record<string, string | undefined>;
 
 export class ChannelConfigError extends Error {
@@ -31,7 +31,7 @@ export function runtimeChannelEnv(env: Env = process.env): ChannelEnvironment {
 
 const ALLOWED_MODES: Record<ChannelEnvironment, ChannelMode[]> = { dev: ['simulated', 'sandbox'], test: ['simulated', 'sandbox'], staging: ['simulated', 'sandbox'], prod: ['simulated', 'live'] };
 const RANK: Record<ChannelMode, number> = { simulated: 0, sandbox: 1, live: 2 };
-export const orderOf = (c: ChannelEntry | undefined, channel: Channel): string[] => (c?.order?.length ? c.order : c?.providers ? Object.keys(c.providers).slice(0, 1) : [providersFor(channel)[0]?.id].filter(Boolean));
+export const orderOf = (c: ChannelEntry | undefined, channel: AnyChannel): string[] => (c?.order?.length ? c.order : c?.providers ? Object.keys(c.providers).slice(0, 1) : [providersFor(channel)[0]?.id].filter(Boolean));
 
 const fieldRequired = (fs: FieldSpec, mode: ChannelMode) => mode !== 'simulated' && fs.required && (fs.requiredIn ? fs.requiredIn.includes(mode) : true);
 
@@ -48,11 +48,12 @@ export function validateChannelConfig(doc: unknown, env: Env = process.env): Cha
   else if (d.environment !== runtimeChannelEnv(env)) P('environment', `the document is for "${d.environment}" but this process runs as "${runtimeChannelEnv(env)}" (set CHANNEL_ENV or load the right file)`);
   const environment: ChannelEnvironment = ENVIRONMENTS.includes(d.environment) ? d.environment : runtimeChannelEnv(env);
   if (!d.channels || typeof d.channels !== 'object' || Array.isArray(d.channels)) { P('channels', 'must be an object'); return { problems, warnings }; }
-  for (const k of Object.keys(d.channels)) if (!(CHANNELS as readonly string[]).includes(k)) P(`channels.${k}`, `unknown channel (known: ${CHANNELS.join(', ')})`);
-  const modeOf: Partial<Record<Channel, ChannelMode>> = {};
-  for (const channel of CHANNELS) {
+  for (const k of Object.keys(d.channels)) if (!(ALL_CHANNELS as readonly string[]).includes(k)) P(`channels.${k}`, `unknown channel (known: ${ALL_CHANNELS.join(', ')})`);
+  const modeOf: Partial<Record<AnyChannel, ChannelMode>> = {};
+  for (const channel of ALL_CHANNELS) {
+    const legacy = (CHANNELS as readonly string[]).includes(channel);
     const e = d.channels[channel] as ChannelEntry | undefined; const base = `channels.${channel}`;
-    if (e === undefined) { warnings.push(`${base}: not configured (the process env contract applies; the channel stays as it is today)`); continue; }
+    if (e === undefined) { if (legacy) warnings.push(`${base}: not configured (the process env contract applies; the channel stays as it is today)`); continue; }
     if (!e || typeof e !== 'object' || Array.isArray(e)) { P(base, 'must be an object'); continue; }
     for (const k of Object.keys(e)) if (!['mode', 'order', 'providers', '_note'].includes(k)) P(`${base}.${k}`, 'unknown key');
     if (!(CHANNEL_MODES as readonly string[]).includes(e.mode)) { P(`${base}.mode`, `must be one of ${CHANNEL_MODES.join(', ')}`); continue; }
@@ -62,7 +63,7 @@ export function validateChannelConfig(doc: unknown, env: Env = process.env): Cha
     const order = orderOf(e, channel);
     if (e.order !== undefined && (!Array.isArray(e.order) || !e.order.every((x) => typeof x === 'string'))) { P(`${base}.order`, 'must be an array of provider ids'); continue; }
     if (new Set(order).size !== order.length) P(`${base}.order`, 'duplicate provider');
-    if (channel !== 'payments' && order.length > 1) P(`${base}.order`, 'one primary provider here; extra failover providers are set in the MESSAGING_CHANNELS configuration (maker-checker)');
+    if (legacy && channel !== 'payments' && order.length > 1) P(`${base}.order`, 'one primary provider here; extra failover providers are set in the MESSAGING_CHANNELS configuration (maker-checker)');
     const known = providersFor(channel).map((p) => p.id);
     for (const id of order) {
       const spec = providerSpec(channel, id); const pb = `${base}.providers.${id}`;

@@ -4403,3 +4403,82 @@ model DentalLink {
   @@unique([sub, orgRef, patientRef])
   @@index([sub, revokedAt])
 }
+
+/// PROVIDER-ADAPTERS (1 Dec 2026): one row per outbound provider call and per inbound provider event. Ids and codes only: no PHI, no secret, no URL, no body. `provenance` says what the call really was (SIMULATED fixture, SANDBOX vendor test environment, LIVE).
+model ProviderAudit {
+  id             String   @id @default(cuid())
+  direction      String // OUTBOUND | INBOUND
+  family         String
+  adapterId      String
+  mode           String // simulated | sandbox | live (the configured mode)
+  provenance     String // SIMULATED | SANDBOX | LIVE (what the answer really was)
+  operation      String
+  tenantId       String
+  outcome        String // OK | ERROR | DUPLICATE | CIRCUIT_OPEN | BAD_SIGNATURE | REPLAY | REJECTED
+  errorCode      String?
+  httpStatus     Int?
+  attempts       Int      @default(1)
+  durationMs     Int      @default(0)
+  idempotencyKey String? // hash, never the business key
+  correlationId  String?
+  vendorRef      String?
+  createdAt      DateTime @default(now())
+
+  @@index([family, adapterId, createdAt])
+  @@index([tenantId, createdAt])
+}
+
+/// Local idempotency record of an outbound provider call (the same key is also sent to the vendor). Unique per tenant, so one tenant can never see or replay another's call.
+model ProviderIdempotency {
+  id        String   @id @default(cuid())
+  tenantId  String
+  family    String
+  adapterId String
+  keyHash   String
+  state     String // IN_FLIGHT | DONE | FAILED
+  vendorRef String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([tenantId, family, adapterId, keyHash])
+}
+
+/// Replay protection of inbound provider webhooks: an event id is accepted once per adapter.
+model ProviderWebhookReceipt {
+  id         String   @id @default(cuid())
+  family     String
+  adapterId  String
+  eventHash  String
+  tenantId   String?
+  receivedAt DateTime @default(now())
+
+  @@unique([family, adapterId, eventHash])
+}
+
+/// Last health result of each adapter per environment (ops page).
+model ProviderHealth {
+  id          String    @id @default(cuid())
+  family      String
+  adapterId   String
+  environment String
+  status      String // UP | DOWN | NOT_CONFIGURED | SIMULATED
+  lastCheckAt DateTime
+  lastOkAt    DateTime?
+  lastError   String?
+  updatedAt   DateTime  @updatedAt
+
+  @@unique([family, adapterId, environment])
+}
+
+/// Audited, guarded runtime flip of a family's mode (never above what the per-environment document allows; OFF in production unless PROVIDERS_ALLOW_PROD_FLIP is set).
+model ProviderModeOverride {
+  id          String   @id @default(cuid())
+  family      String
+  environment String
+  mode        String // simulated | sandbox | live
+  setBy       String
+  reason      String
+  updatedAt   DateTime @updatedAt
+
+  @@unique([family, environment])
+}

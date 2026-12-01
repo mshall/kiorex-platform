@@ -1,0 +1,7 @@
+import type { FamilyDef } from '../core/family';
+import type { ProviderPort } from '../core/types';
+import { mapsFamily } from './maps/maps';
+
+/** Every provider family built on the shared runtime. Payments and the five messaging channels keep their own implementations (src/pay, src/messaging) and appear on the ops page as bridged entries. */
+export const FAMILIES: FamilyDef<any>[] = [mapsFamily] as FamilyDef<ProviderPort>[];
+export const familyOf = (family: string) => FAMILIES.find((f) => f.family === family);
