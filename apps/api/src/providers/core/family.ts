@@ -1,9 +1,10 @@
 import type { AnyChannel } from '../../channel-config/channel-config-public';
+import type { Http2Request } from '../../common/providers/vendors/apns';
 import type { HttpTransport, StreamTransport } from './transport';
 import type { AdapterMeta, Environment, Mode, ProviderPort } from './types';
 
 /** What an adapter factory receives: the mode, the plain settings and the RESOLVED secret values (in memory only), and the injected transports. */
-export interface BuildCtx { mode: Mode; environment: Environment; values: Record<string, string>; transport: HttpTransport; stream: StreamTransport; now: () => number }
+export interface BuildCtx { mode: Mode; environment: Environment; values: Record<string, string>; transport: HttpTransport; stream: StreamTransport; http2: Http2Request; now: () => number }
 export interface AdapterDef<P extends ProviderPort = ProviderPort> { meta: AdapterMeta; build(c: BuildCtx): P }
 export interface FamilyDef<P extends ProviderPort = ProviderPort> {
   family: string;

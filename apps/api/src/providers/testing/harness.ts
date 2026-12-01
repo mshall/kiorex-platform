@@ -4,6 +4,7 @@ import { ProviderRuntime } from '../core/runtime';
 import type { AdapterDef, BuildCtx, FamilyDef } from '../core/family';
 import { FixtureTransport, type Exchange } from './fixture-transport';
 import type { Mode, ProviderPort, TenantCtx } from '../core/types';
+import type { Http2Request } from '../../common/providers/vendors/apns';
 import type { StreamTransport } from '../core/transport';
 
 export const fakeRuntime = (o: { threshold?: number } = {}) => {
@@ -15,8 +16,8 @@ export const T1: TenantCtx = { tenantId: 'tenant-a', correlationId: 'corr-1' };
 export const T2: TenantCtx = { tenantId: 'tenant-b' };
 export const noStream: StreamTransport = async () => { throw new Error('no stream expected'); };
 /** Builds a vendor adapter of a family against recorded exchanges. */
-export function build<P extends ProviderPort>(def: AdapterDef<P>, values: Record<string, string>, ex: Exchange[], mode: Mode = 'sandbox', stream: StreamTransport = noStream) {
-  const ft = new FixtureTransport(ex); const c: BuildCtx = { mode, environment: mode === 'live' ? 'prod' : 'staging', values, transport: ft.transport, stream, now: () => 1_700_000_000_000 };
+export function build<P extends ProviderPort>(def: AdapterDef<P>, values: Record<string, string>, ex: Exchange[], mode: Mode = 'sandbox', stream: StreamTransport = noStream, http2?: Http2Request) {
+  const ft = new FixtureTransport(ex); const c: BuildCtx = { mode, environment: mode === 'live' ? 'prod' : 'staging', values, transport: ft.transport, stream, http2: http2 ?? (async () => { throw new Error('no http2 expected'); }), now: () => 1_700_000_000_000 };
   return { adapter: def.build(c), ft };
 }
 /** Runs one operation through the runtime like the service does. */

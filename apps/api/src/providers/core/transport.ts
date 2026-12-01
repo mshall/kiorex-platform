@@ -55,3 +55,10 @@ export function vendorHttp(o: VendorHttpOptions) {
     throw new ProviderCallError(m.code, m.retryable, res.status, 1, vendorCodeOf(res.body));
   };
 }
+
+/** Adapter for legacy vendor senders that take a fetch-like function: routes them through the injected transport. */
+export const transportAsFetch = (t: HttpTransport) => async (url: string, init: RequestInit = {}): Promise<Response> => {
+  const headers: Record<string, string> = {}; new Headers(init.headers).forEach((v, k) => { headers[k] = v; });
+  const r = await t({ method: (init.method ?? 'GET') as HttpRequest['method'], url, headers, body: typeof init.body === 'string' ? init.body : init.body ? String(init.body) : undefined, timeoutMs: 8000 });
+  return new Response(r.body, { status: r.status, headers: r.headers });
+};
