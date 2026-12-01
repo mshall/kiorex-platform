@@ -7,10 +7,11 @@ import { PayUnifiedService } from './pay-unified.service';
 import { PayOpsController } from './pay-ops.controller';
 import { PayReconcileService } from './pay-reconcile.service';
 import { PayService } from './pay.service';
+import { ProvidersModule } from '../providers/providers-public';
 import { PspConfigService } from './psp-config.service';
 import { RefundDestinationController } from './refund-destination.controller';
 import { RefundDestinationService } from './refund-destination.service';
 
 @Global()
-@Module({ controllers: [PayController, DevPayController, RefundDestinationController, PayOpsController, PayFinanceController, PayLinkPublicController], providers: [PayUnifiedService, PayConnectionService, PspConfigService, PayReconcileService, PayService, RefundDestinationService], exports: [PayUnifiedService, PayService, PspConfigService, PayReconcileService, RefundDestinationService] })
+@Module({ imports: [ProvidersModule], controllers: [PayController, DevPayController, RefundDestinationController, PayOpsController, PayFinanceController, PayLinkPublicController], providers: [PayUnifiedService, PayConnectionService, PspConfigService, PayReconcileService, PayService, RefundDestinationService], exports: [PayUnifiedService, PayService, PspConfigService, PayReconcileService, RefundDestinationService] })
 export class PayModule {}

@@ -7,6 +7,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { A } from './ledger';
 import { PSP_NAMES } from './psp-config';
 import { PspConfigService } from './psp-config.service';
+import { ProvidersService } from '../providers/providers-public';
 import { baseRef, expectedNet, parseSettlement, type SettlementKind, type SettlementLineIn } from './settlement-import';
 
 export interface Discrepancy { type: string; ref: string; psp?: string; detail?: unknown }
@@ -21,7 +22,7 @@ const AUTH_EXPIRY_WARN_DAYS = 6; // card authorisations commonly lapse after ~7 
  */
 @Injectable()
 export class PayReconcileService {
-  constructor(private readonly prisma: PrismaService, private readonly config: PspConfigService, @Optional() @Inject(CORPORATE_BENEFIT_PORT) private readonly corporate?: CorporateBenefitPort) {}
+  constructor(private readonly prisma: PrismaService, private readonly config: PspConfigService, @Optional() @Inject(CORPORATE_BENEFIT_PORT) private readonly corporate?: CorporateBenefitPort, @Optional() @Inject(ProvidersService) private readonly providers?: ProvidersService) {}
 
   async importSettlementLines(lines: { psp: string; pspRef: string; kind: SettlementKind; amountMinor: number; feeMinor?: number; date: string; currency?: string; payoutRef?: string; fileId?: string }[]) {
     for (const l of lines) await this.prisma.pspSettlementLine.upsert({ where: { psp_pspRef_kind: { psp: l.psp, pspRef: l.pspRef, kind: l.kind } }, create: { psp: l.psp, pspRef: l.pspRef, kind: l.kind, amountMinor: l.amountMinor, feeMinor: l.feeMinor ?? 0, date: new Date(l.date), currency: l.currency ?? 'EGP', payoutRef: l.payoutRef, fileId: l.fileId }, update: { amountMinor: l.amountMinor, feeMinor: l.feeMinor ?? 0, ...(l.payoutRef ? { payoutRef: l.payoutRef } : {}) } });
@@ -41,6 +42,24 @@ export class PayReconcileService {
     await this.importSettlementLines(parsed.lines.map((l) => ({ psp: i.psp, ...l, fileId: file.id })));
     await this.prisma.auditLog.create({ data: { actor: i.actor, action: 'pay.settlement_imported', resource: 'PspSettlementFile', resourceId: file.id, metadata: { psp: i.psp, lines: parsed.lines.length, rejected: parsed.rejected.length } } });
     return { fileId: file.id, duplicate: false, imported: parsed.lines.length, rejected: parsed.rejected, chargebacks: parsed.lines.filter((l) => l.kind === 'CHARGEBACK'), totals };
+  }
+
+  /**
+   * E32: bank statement feed into the EXISTING settlement flow (flag KX_WIRE_BANK_FEED, default OFF, plus the family's PROVIDERS_BANK_FEED_ENABLED).
+   * Incoming (CREDIT) bank transactions of one account and date range become one JSON settlement file of PAYOUT lines and go through importFile, so the file hash
+   * dedupes a repeat and reconciliation matches them exactly as it matches an uploaded report. Nothing moves money; unreadable rows are rejected, never guessed.
+   */
+  async ingestBankFeed(i: { psp: string; accountRef: string; from: string; to: string; actor: string }) {
+    if (process.env.KX_WIRE_BANK_FEED !== 'true' || !this.providers) throw badRequest('WIRING_OFF', 'Bank feed ingest is not enabled');
+    const port = await this.providers.port<never>('bank_feed', { tenantId: 'platform', actor: i.actor }) as unknown as { fetchTransactions(q: { accountRef: string; from: string; to: string }): Promise<{ provenance: string; value: { transactions: Array<{ txnId: string; bookingDate: string; amountMinor: number; direction: 'CREDIT' | 'DEBIT'; currency: string }>; truncated: boolean } }> };
+    const r = await port.fetchTransactions({ accountRef: i.accountRef, from: i.from, to: i.to });
+    if (r.value.truncated) throw badRequest('FEED_TRUNCATED', 'The bank returned a partial statement; narrow the date range');
+    const credits = r.value.transactions.filter((t) => t.direction === 'CREDIT');
+    const major = (n: number) => `${Math.floor(n / 100)}.${String(n % 100).padStart(2, '0')}`;
+    const content = JSON.stringify(credits.map((t) => ({ reference: t.txnId, type: 'payout', amount: major(t.amountMinor), date: t.bookingDate, currency: t.currency, payoutid: t.txnId, status: 'paid' })));
+    const res = await this.importFile({ psp: i.psp, filename: `bank-feed-${i.from}-${i.to}.json`, content, actor: i.actor, format: 'JSON' });
+    await this.prisma.auditLog.create({ data: { actor: i.actor, action: 'pay.bank_feed_ingested', resource: 'PspSettlementFile', resourceId: res.fileId, metadata: { psp: i.psp, provenance: r.provenance, credits: credits.length, debitsIgnored: r.value.transactions.length - credits.length } } });
+    return { ...res, provenance: r.provenance, debitsIgnored: r.value.transactions.length - credits.length };
   }
 
   /** Daily PSP reconciliation + internal ledger integrity. Records a run; discrepancies surface in ops. */

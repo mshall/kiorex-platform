@@ -4403,6 +4403,39 @@
         ]
       }
     },
+    "/api/v1/admin/payments/settlement/bank-feed": {
+      "post": {
+        "operationId": "PayOpsController_bankFeed",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BankFeedBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "E32: pull a bank statement through the provider layer and import its incoming lines as PAYOUT settlement lines (flag KX_WIRE_BANK_FEED, default OFF; idempotent on the content hash)",
+        "tags": [
+          "ops"
+        ]
+      }
+    },
     "/api/v1/admin/payments/settlement/files": {
       "get": {
         "operationId": "PayOpsController_files",
@@ -31149,6 +31182,40 @@
           "psp",
           "filename",
           "content"
+        ]
+      },
+      "BankFeedBody": {
+        "type": "object",
+        "properties": {
+          "psp": {
+            "type": "string",
+            "enum": [
+              "paymob",
+              "fawry",
+              "instapay",
+              "card",
+              "bank_ipn",
+              "stripe",
+              "kiorex_pay"
+            ]
+          },
+          "accountRef": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 80
+          },
+          "from": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "psp",
+          "accountRef",
+          "from",
+          "to"
         ]
       },
       "DisputeBody": {

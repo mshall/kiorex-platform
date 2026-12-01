@@ -14,6 +14,7 @@ const OBJ = { schema: { type: 'object', additionalProperties: true } } as const;
 const ARR = { schema: { type: 'array', items: { type: 'object', additionalProperties: true } } } as const;
 
 class SettingsBody { @IsOptional() @IsString() @Matches(/^(\*|[A-Za-z]{2})$/) market?: string; @IsObject() settings!: Record<string, unknown> }
+class BankFeedBody { @IsIn(PSP_NAMES) psp!: string; @IsString() @MinLength(3) @MaxLength(80) accountRef!: string; @IsDateString() from!: string; @IsDateString() to!: string }
 class ImportFileBody {
   @IsIn(PSP_NAMES) psp!: string;
   @IsString() @MinLength(1) @MaxLength(200) filename!: string;
@@ -51,6 +52,10 @@ export class PayOpsController {
   @ApiOkResponse(OBJ)
   @Post('settlement/import') @HttpCode(200) @ApiOperation({ summary: 'Import a vendor settlement / report file (CSV or JSON), idempotent on the file hash; chargeback lines open disputes' })
   importFile(@CurrentUser() u: AuthUser, @Body() b: ImportFileBody) { return this.pay.importSettlementFile({ psp: b.psp, filename: b.filename, content: b.content, format: b.format, actor: u.sub }); }
+
+  @ApiOkResponse(OBJ)
+  @Post('settlement/bank-feed') @HttpCode(200) @ApiOperation({ summary: 'E32: pull a bank statement through the provider layer and import its incoming lines as PAYOUT settlement lines (flag KX_WIRE_BANK_FEED, default OFF; idempotent on the content hash)' })
+  bankFeed(@CurrentUser() u: AuthUser, @Body() b: BankFeedBody) { return this.recon.ingestBankFeed({ psp: b.psp, accountRef: b.accountRef, from: b.from, to: b.to, actor: u.sub }); }
 
   @ApiOkResponse(ARR)
   @Get('settlement/files') files() { return this.recon.files(); }
