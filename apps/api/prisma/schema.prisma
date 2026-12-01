@@ -4388,3 +4388,18 @@ model ChannelDeadLetter {
   @@unique([messageId, channel])
   @@index([status, nextAttemptAt])
 }
+
+/// Link between a Kiorex patient account and a patient record at one dental clinic (Kiorly Dental). Created when the patient types the one-time code the clinic gave them.
+/// Kiorex stores the reference only, never dental records. Revoking sets revokedAt; the clinic is told so it can drop the link on its side too.
+model DentalLink {
+  id         String    @id // kx_dl_<id>
+  sub        String
+  orgRef     String
+  patientRef String
+  clinicName String
+  createdAt  DateTime  @default(now())
+  revokedAt  DateTime?
+
+  @@unique([sub, orgRef, patientRef])
+  @@index([sub, revokedAt])
+}

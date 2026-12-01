@@ -479,7 +479,9 @@
     "reminders": "Reminders",
     "remindersBody": "Follow-up reminders for your care, by push, WhatsApp and in the app.",
     "imaging": "Imaging",
-    "imagingBody": "See your radiology referrals and book a scan at a verified centre."
+    "imagingBody": "See your radiology referrals and book a scan at a verified centre.",
+    "dental": "Dental care",
+    "dentalBody": "Link your dental clinic to see your treatment plan, visits and reminders."
   },
   "channel": {
     "marketplace": "Kiorex",
@@ -1670,6 +1672,83 @@
         "RX_NOT_ROUTABLE": "This prescription cannot be sent to a pharmacy from here.",
         "GENERIC": "We could not send it. Try again."
       }
+    }
+  },
+  "dentalCare": {
+    "title": "My dental care",
+    "hint": "Your treatment plan, next visit and check-ups from your dental clinic.",
+    "privacy": "Your clinic keeps your dental records. This screen reads them from the clinic when you open it, and Kiorex does not store them. You can unlink at any time.",
+    "none": "No dental clinic linked",
+    "noneHint": "Ask your clinic for a one-time code and enter it here.",
+    "link": "Link a clinic",
+    "linkHelp": "Enter the clinic ID and the one-time code your clinic gave you. The code works once and expires after 15 minutes.",
+    "clinicId": "Clinic ID",
+    "code": "One-time code",
+    "linkSave": "Link",
+    "linkError": {
+      "LINK_CODE_INVALID": "The code is wrong, expired or already used. Ask the clinic for a new one.",
+      "UNAVAILABLE": "The clinic could not be reached. Try again in a moment.",
+      "GENERIC": "Could not link. Check the clinic ID and the code."
+    },
+    "nextVisit": "Next visit",
+    "noVisit": "No visit booked",
+    "dueOn": "due {{date}}",
+    "phase": "Phase {{n}}",
+    "tooth": "tooth {{n}}",
+    "progress": "{{done}} of {{total}} done",
+    "total": "Estimated total",
+    "priceNote": "Some prices are not set yet. Ask the clinic for the cost.",
+    "planNote": "This plan is the clinic's, not a bill. Your dentist may change it.",
+    "clinicDown": "This clinic could not be reached right now. Your last information is not shown.",
+    "request": "Ask for a visit",
+    "requestSent": "Sent. The clinic will contact you to book.",
+    "requestAgain": "You already asked. The clinic will contact you.",
+    "requestFailed": "Could not send the request. Try again.",
+    "unlink": "Unlink",
+    "unlinkTitle": "Unlink this clinic?",
+    "unlinkBody": "{{clinic}} will no longer be shown here. Your records stay with the clinic.",
+    "planState": {
+      "PRESENTED": "Waiting for your decision",
+      "ACCEPTED": "Accepted",
+      "IN_PROGRESS": "In progress",
+      "COMPLETED": "Completed"
+    },
+    "itemState": {
+      "PLANNED": "Planned",
+      "IN_PROGRESS": "In progress",
+      "DONE": "Done",
+      "DEFERRED": "Postponed"
+    },
+    "recall": {
+      "CHECKUP": "Check-up",
+      "HYGIENE": "Cleaning",
+      "PERIO_MAINTENANCE": "Gum check",
+      "ORTHO_REVIEW": "Braces review",
+      "POST_OP": "After-treatment check",
+      "PATIENT_REQUEST": "Your request"
+    },
+    "proc": {
+      "KD-EXAM": "Examination",
+      "KD-SCALE": "Scaling and polishing",
+      "KD-FLUOR": "Fluoride",
+      "KD-SEAL": "Sealant",
+      "KD-FILL-COMP": "Filling",
+      "KD-FILL-GIC": "Filling",
+      "KD-PULPOTOMY": "Baby tooth nerve treatment",
+      "KD-RCT": "Root canal",
+      "KD-SRP-Q": "Deep gum cleaning",
+      "KD-PERIO-MAINT": "Gum maintenance",
+      "KD-CROWN": "Crown",
+      "KD-BRIDGE-PONTIC": "Bridge",
+      "KD-DENTURE-C": "Complete denture",
+      "KD-IMPLANT": "Implant",
+      "KD-IMPLANT-CROWN": "Implant crown",
+      "KD-EXTRACT": "Extraction",
+      "KD-EXTRACT-SURG": "Surgical extraction",
+      "KD-BIOPSY": "Tissue sample",
+      "KD-ORTHO-FIXED": "Braces",
+      "KD-ORTHO-ALIGNER": "Clear aligners",
+      "KD-RETAINER": "Retainer"
     }
   }
 }

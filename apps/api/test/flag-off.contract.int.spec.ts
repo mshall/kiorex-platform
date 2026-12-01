@@ -50,6 +50,7 @@ describe('flag-OFF contract per Kiorex flag', () => {
     'kiorex.lab_bookings': () => c.http().post('/api/v1/lab/bookings').set(auth),
     'kiorex.telemedicine': () => c.http().post('/api/v1/telemedicine/sessions').set(auth),
     'dental.marketplace': () => c.http().get('/api/v1/search/providers?careType=DENTAL'), // KDE: no Dental category/route while OFF
+    'dental.patient_app': () => c.http().get('/api/v1/me/dental').set(auth), // Kiorly Dental completion: no dental plan, visits or link while OFF (counsel sign-off needed)
     'kiorex.radiology_bookings': () => c.http().get('/api/v1/imaging/facilities').set(auth), // R-P0-10: no centre listed, no booking, no referral stored while OFF
     'kiorex.ai_navigation': () => c.http().post('/api/v1/navigation/symptoms').set(auth).send({ text: 'skin rash' }),
     // Diagnostics programme (ADR-100..104): all launch-locked; the ones that depend on other locked flags record those fixture gates first
@@ -68,7 +69,7 @@ describe('flag-OFF contract per Kiorex flag', () => {
     const growth = KIOREX_OWN_FLAGS.filter((k) => k.startsWith('growth.') || k === 'kiorex.whatsapp_ai_assistant');
     expect(growth.length).toBeGreaterThanOrEqual(10);
     expect(Object.keys(actions).sort()).toEqual(KIOREX_OWN_FLAGS.filter((k) => !rev23.includes(k) && !growth.includes(k)).sort());
-    expect(KIOREX_OWN_FLAGS.length).toBe(FLAG_CATALOGUE.filter((f) => f.product === 'kiorex' || f.key === 'dental.marketplace').length);
+    expect(KIOREX_OWN_FLAGS.length).toBe(FLAG_CATALOGUE.filter((f) => f.product === 'kiorex' || f.key === 'dental.marketplace' || f.key === 'dental.patient_app').length);
   });
 
   const guarded = Object.keys(actions).filter((k) => k !== 'kiorex.ai_navigation'); // AI degrades to rules instead of 403 (see ai test)
