@@ -19,7 +19,7 @@ function Body() {
   if (q.isLoading) return <Screen testID="imaging-report-detail"><LoadingState /></Screen>;
   if (notFound) return <Screen testID="imaging-report-detail"><EmptyState icon="file" title={t("imaging.results.notFound")} /></Screen>;
   if (q.error || !q.data) return <Screen testID="imaging-report-detail"><ErrorState error={q.error} onRetry={() => void q.refetch()} /></Screen>;
-  const d = q.data.document; const rtl = documentIsRtl(d.language); const dir = { textAlign: rtl ? "right" : "left", writingDirection: rtl ? "rtl" : "ltr" } as const;
+  const d = q.data.document; const rtl = documentIsRtl(d.language); const dir = { textAlign: "auto", writingDirection: rtl ? "rtl" : "ltr" } as const;
   const caution = reportNeedsCaution({ state: d.state });
   const openImages = () => { setMsg(null); images.mutate({ facilityId, reportId }, { onSuccess: (o) => { if (isSafeViewerUrl(o.viewerUrl)) void Linking.openURL(o.viewerUrl); else setMsg(t("imaging.results.imagesFailed")); }, onError: (e) => setMsg(e instanceof ApiError && e.code === "IMAGES_NOT_OFFERED" ? t("imaging.results.imagesNotOffered") : t("imaging.results.imagesFailed")) }); };
   const create = () => share.mutate({ facilityId, reportId, audience, expiresInHours: hours }, { onSuccess: (o) => { setDone({ url: o.url, expiresAt: o.expiresAt }); setMsg(null); }, onError: () => { setSheet(false); setMsg(t("imaging.results.shareFailed")); } });
