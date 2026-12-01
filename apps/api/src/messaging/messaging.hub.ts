@@ -1,5 +1,6 @@
-import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
-import { createPublicKey, X509Certificate, type KeyObject } from 'node:crypto';
+import { Inject, Injectable, Logger, OnModuleDestroy, OnModuleInit, Optional } from '@nestjs/common';
+import { createPublicKey, randomUUID, X509Certificate, type KeyObject } from 'node:crypto';
+import { ModuleRef } from '@nestjs/core';
 import { cfg } from '../common/config';
 import { outboundFetch } from '../common/outbound-http';
 import { ApiError, notFound } from '../common/errors';
@@ -13,7 +14,7 @@ import { parseMetaAccountEvents, META_TIER_LIMITS } from '../common/providers/ve
 import { verifySnsSignature } from '../common/providers/vendors/ses';
 import { setAggregatorConfig } from '../common/providers/vendors/sms-aggregator';
 import { mergeStatus, normalizeVendorStatus, type DeliveryStatus as NotifyStatus } from '@kiorex/contracts/notify';
-import { InboundHandler, InboundMessage, maskRecipient, MessagingAdapter, MSG_CHANNELS, MsgChannel, MsgStatus, OutboundMessage, SIMULATABLE_STATES } from './messaging.types';
+import { InboundHandler, InboundMessage, maskRecipient, MessagingAdapter, MSG_CHANNELS, MsgChannel, MsgStatus, OutboundMessage, SendResult, SIMULATABLE_STATES } from './messaging.types';
 import { effectiveMessagingConfig, failoverOrderFor, quietUntil, resolveSecretRef, type FailoverClass, type MessagingChannelsConfig, type QuietHours } from './messaging-config';
 import { MetaWhatsappAdapter } from './whatsapp/meta.adapter';
 import { PrismaWaTemplateStore, PrismaWaWindowStore, statusFromMetaEvent } from './whatsapp/wa-store';
@@ -46,7 +47,7 @@ export class MessagingHub implements OnModuleInit, OnModuleDestroy {
   readonly windows: PrismaWaWindowStore;
   readonly templateStore: PrismaWaTemplateStore;
   readonly waTemplates = new WaTemplateRegistry();
-  constructor(private readonly prisma: PrismaService) {
+  constructor(private readonly prisma: PrismaService, @Optional() @Inject(ModuleRef) private readonly moduleRef?: ModuleRef) {
     this.windows = new PrismaWaWindowStore(prisma);
     this.templateStore = new PrismaWaTemplateStore(prisma);
   }
@@ -139,6 +140,26 @@ export class MessagingHub implements OnModuleInit, OnModuleDestroy {
     return (await this.prisma.communicationSuppression.count({ where: { market: m.market ?? 'EG', addressHash: addressHash(m.to), channel: { in: ['EMAIL', 'ALL'] }, reason: { in: ['BOUNCE', 'COMPLAINT'] }, liftedAt: null } })) > 0;
   }
 
+  /**
+   * E38/E39: PUSH through the provider-adapter layer (flag KX_WIRE_PUSH, default OFF, plus the family's PROVIDERS_PUSH_ENABLED). Consent, quiet hours, suppression and the MessageLog
+   * stay exactly as they are (decided upstream / around this call); only the transport changes. The message id is the idempotency key, so a retry of one message never double-sends.
+   * A provider that is off or failing is a failed send (nothing is simulated as success): the existing failover and retry logic decides what happens next.
+   */
+  private async sendPushViaPort(m: OutboundMessage): Promise<SendResult> {
+    try {
+      // resolved lazily: the provider layer depends on channel-config, which depends on messaging, so a static import here would be circular
+      const { ProvidersService } = await import('../providers/providers-public');
+      const port = await this.moduleRef!.get(ProvidersService, { strict: false }).port<never>('push', { tenantId: 'platform', actor: m.sub ?? undefined }) as unknown as { send(x: { idempotencyKey: string; token: string; title: string; body: string; data?: Record<string, unknown> }): Promise<{ provenance: string; value: { accepted: boolean; providerRef?: string; invalidToken?: boolean } }> };
+      const key = `push-${m.messageId ?? randomUUID()}`;
+      const r = await port.send({ idempotencyKey: key, token: m.to, title: m.subject ?? 'Kiorex', body: m.body, data: m.data });
+      const provider = `adapters:${r.provenance}`;
+      return r.value.accepted ? { ok: true, providerRef: r.value.providerRef ?? key, provider } : { ok: false, providerRef: '', error: r.value.invalidToken ? 'INVALID_TOKEN' : 'PUSH_NOT_ACCEPTED', invalidToken: r.value.invalidToken, retryable: false, provider };
+    } catch (e) {
+      const code = (e as { code?: string })?.code ?? 'PUSH_PROVIDER_ERROR';
+      return { ok: false, providerRef: '', error: String(code).slice(0, 80), retryable: code !== 'FLAG_OFF' && code !== 'DUPLICATE_REQUEST' };
+    }
+  }
+
   async send(m: OutboundMessage) {
     const market = m.market ?? 'EG';
     const config = await this.config(market);
@@ -152,7 +173,7 @@ export class MessagingHub implements OnModuleInit, OnModuleDestroy {
         const failed = await this.prisma.messageLog.update({ where: { id: row.id }, data: { status: 'FAILED', error: 'ADDRESS_SUPPRESSED', failedAt: new Date() } });
         return { ...failed, ok: false, retryable: false };
       }
-      const r = await adapter.send(m, { config, market, now: Date.now() });
+      const r = m.channel === 'PUSH' && process.env.KX_WIRE_PUSH === 'true' && this.moduleRef ? await this.sendPushViaPort(m) : await adapter.send(m, { config, market, now: Date.now() });
       if (!r.ok && r.invalidToken && m.channel === 'PUSH') await this.prisma.deviceToken.updateMany({ where: { token: m.to, revokedAt: null }, data: { revokedAt: new Date() } }); // FCM UNREGISTERED / APNs Unregistered / Expo DeviceNotRegistered: stop pushing to a dead token
       if (!r.ok) {
         const failed = await this.prisma.messageLog.update({ where: { id: row.id }, data: { status: 'FAILED', error: (r.error ?? 'SEND_FAILED').slice(0, 200), failedAt: new Date() } });
