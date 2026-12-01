@@ -1,6 +1,6 @@
 # Reference catalogues (national medicine list and lab tests): master in the platform (ADR-063)
 
-Decision and deviations from the research brief: `_docs/adr/ADR-063-national-reference-catalogues.md` (workspace). Research, licence verdicts, draft letters: `_docs/briefs/REFERENCE_CATALOGUES_MOH_RESEARCH_2026-11-28.md`. Contract: `@kiorex/contracts` 1.14.0, `openapi/kiorex-reference-catalogue.v1.openapi.json`.
+Decision and deviations from the research brief: `_docs/adr/ADR-063-national-reference-catalogues.md` (workspace). Research, licence verdicts, draft letters: `_docs/research/REFERENCE_CATALOGUES_MOH_RESEARCH.md`. Contract: `@kiorex/contracts` 1.14.0, `openapi/kiorex-reference-catalogue.v1.openapi.json`.
 
 **There is no catalogue content in this repository.** Both catalogues start empty. Data enters only through an uploaded file that a second super admin approves. The files under `apps/api/test/fixtures/reference/` are synthetic, labelled TEST, used by tests only, and refused by the API outside a test run.
 

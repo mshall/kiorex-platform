@@ -1,6 +1,6 @@
 # Imaging marketplace (R-P0-10)
 
-Status: **built behind the launch-locked flag `kiorex.radiology_bookings` (default OFF), against a MOCKED radiology adapter.** No real Kiorly Radiology endpoint, key or partner registration is wired, nothing is deployed, all data is synthetic (`Mock ...` names, `MOCK-` licence numbers). Code: `apps/api/src/imaging/`. Programme backlog: `_docs/radiology/RAD_BACKLOG.md`.
+Status: **built behind the launch-locked flag `kiorex.radiology_bookings` (default OFF), against a MOCKED radiology adapter.** No real Kiorly Radiology endpoint, key or partner registration is wired, nothing is deployed, all data is synthetic (`Mock ...` names, `MOCK-` licence numbers). Code: `apps/api/src/imaging/`. Programme backlog: `_docs/radiology/RAD_STATUS.md`.
 
 ## What it does
 

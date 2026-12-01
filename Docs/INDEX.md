@@ -4,7 +4,7 @@ Start with the [README](../README.md), then pick a document.
 
 | Document | What it covers |
 |---|---|
-| [README.md](README.md) | Original docs hub (kept) |
+| [LAB_MANUALS.md](LAB_MANUALS.md) | Original docs hub (kept) |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Bounded contexts, money ledger, booking consistency, flags |
 | [DOCKER_AND_FRONTEND_BUILDS.md](DOCKER_AND_FRONTEND_BUILDS.md) | API image build and boot, front-end build recipe (OIDC authority), in-process scheduler |
 | [ENVIRONMENT_CONFIG.md](ENVIRONMENT_CONFIG.md) | ADR-059: host config files, registry-generated CORS/OIDC/env, kx-test env template, demo data marker and removal |
@@ -28,7 +28,7 @@ Start with the [README](../README.md), then pick a document.
 | [TEST_DATA.md](TEST_DATA.md) | Synthetic QA data (DEV ONLY) |
 | [kiorex-cursor-build-sequence.md](kiorex-cursor-build-sequence.md) | Build sequence and progress tracker |
 
-Per-folder READMEs: [apps/api](../apps/api/README.md) · [apps/web](../apps/web/README.md) · [apps/ops](../apps/ops/README.md) · [apps/mobile](../apps/mobile/README.md) · [infra](../infra/README.md) · [infra/tofu](../infra/tofu/README.md).
+Per-folder READMEs: [apps/api](../apps/api/README.md) · [apps/web](../apps/web/README.md) · [apps/ops](../apps/ops/README.md) · [apps/mobile](../apps/mobile/MOBILE_STATUS_AND_TESTING.md) · [infra](../infra/README.md) · [infra/tofu](../infra/tofu/README.md).
 
 Images used by the README live in [assets/](assets/).
 - `REFERENCE_CATALOGUES.md`: national medicine list and lab tests (LOINC): master tables, import and maker-checker, signed feed (ADR-063, 28 Nov 2026).

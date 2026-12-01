@@ -1,6 +1,6 @@
 # Environment configuration, kx-test template and demo data removal (27 Nov 2026)
 
-ADR-059 (Proposed). Canonical host list: `_docs/registry/service-url-registry.yaml` (workspace). Standard: `_docs/environments/ENVIRONMENT_CONFIGURATION_STANDARD.md`. Nothing here touches AWS, DNS or a deploy.
+ADR-059 (Proposed). Canonical host list: `_docs/registry/service-url-registry.yaml` (workspace). Standard: `_docs/environments/ENVIRONMENTS.md`. Nothing here touches AWS, DNS or a deploy.
 
 ## 1. No host literal in runtime code
 

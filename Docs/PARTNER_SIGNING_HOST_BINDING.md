@@ -1,6 +1,6 @@
 # G-HOST: do signed partner requests bind the Host header? (decision, 27 Nov 2026)
 
-Gap G-HOST (`_docs/environments/PILOT_ENVIRONMENT_STRATEGY.md`): "whether signed partner requests bind the Host header".
+Gap G-HOST (`_docs/environments/ENVIRONMENTS.md`): "whether signed partner requests bind the Host header".
 
 ## Finding (verified in `@kiorex/contracts` 1.13.1, `src/hmac.ts`)
 The Kiorly request signature is HMAC-SHA256 over a canonical string of five parts only: `timestamp \n nonce \n METHOD \n path (query excluded, global prefix included) \n sha256(body)`.

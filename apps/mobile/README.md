@@ -20,7 +20,7 @@ npm run gen:api --prefix apps/mobile   # regenerate API types from the OpenAPI f
 Never redraw the logo; assets come from the workspace `_brand` kit. Design rules: [Docs/DESIGN_SYSTEM.md](../../Docs/DESIGN_SYSTEM.md).
 
 ## Imaging, prescriptions and pharmacy choice (sync of 30 Nov 2026)
-Full matrix of what each app covers: [`_docs/mobile/APP_SYNC_MATRIX_2026-11-30.md`](../../../_docs/mobile/APP_SYNC_MATRIX_2026-11-30.md).
+Full matrix of what each app covers: [`_docs/mobile/MOBILE_STATUS_AND_TESTING.md`](../../../_docs/mobile/MOBILE_STATUS_AND_TESTING.md).
 
 ```mermaid
 flowchart TD
