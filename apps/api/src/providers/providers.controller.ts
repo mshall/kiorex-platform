@@ -11,7 +11,7 @@ class FlipBody { @IsIn(['simulated', 'sandbox', 'live']) mode!: Mode; @IsString(
 
 /** Ops API of the provider adapter layer (PROVIDER-ADAPTERS). Every answer is ids, codes and states: no secret value, no PHI. Everything here is FIXTURE_TESTED, never verified against a real provider. */
 @ApiTags('ops')
-@Controller('admin/providers')
+@Controller('admin/provider-adapters')
 export class ProvidersController {
   constructor(private readonly svc: ProvidersService) {}
 

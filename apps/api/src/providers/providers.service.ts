@@ -11,7 +11,8 @@ import type { HttpTransport, StreamTransport } from './core/transport';
 import { ProviderCallError, type Mode, type ProviderPort, type Stamped, type TenantCtx } from './core/types';
 import { FAMILIES, familyOf } from './families';
 import { effectiveMode, familyEnabled, familyFlag, flipEnabled, prodFlipAllowed, RANK, resolveAdapter, type Resolved } from './providers.config';
-import { PrismaAuditSink, PrismaIdempotency, PrismaReplay } from './providers.stores';
+import type { Extra } from './core/family';
+import { PrismaAuditSink, PrismaIdempotency, PrismaOtpStore, PrismaReplay } from './providers.stores';
 
 type Env = Record<string, string | undefined>;
 /** A port as callers see it: every method answers a Stamped result (value + provenance), is retried, breaker-protected, idempotent and audited. */
@@ -30,10 +31,11 @@ export class ProvidersService {
   private secretsOverride: SecretResolver | null = null; private secrets: SecretResolver | null = null;
   private docOverride: ChannelConfigDoc | null | undefined;
   private transport?: HttpTransport; private stream?: StreamTransport; private clock?: () => number;
+  private hostExtra: Extra = {};
   private runtime: ProviderRuntime; private readonly hooks = new Map<string, Array<(e: InboundEvent & { tenantId: string }) => void | Promise<void>>>();
   private runtimeOpts: ConstructorParameters<typeof ProviderRuntime>[0] extends infer D ? Partial<D> : never = {};
 
-  constructor(private readonly prisma: PrismaService, private readonly audit: PrismaAuditSink, private readonly idem: PrismaIdempotency, private readonly replay: PrismaReplay) {
+  constructor(private readonly prisma: PrismaService, private readonly audit: PrismaAuditSink, private readonly idem: PrismaIdempotency, private readonly replay: PrismaReplay, private readonly otp: PrismaOtpStore) {
     this.runtime = new ProviderRuntime({ audit, idem });
   }
   /** Test hook: inject transports, secrets, environment, document and runtime options (sleep, random, breaker). Nothing here is used in production wiring. */
@@ -41,6 +43,8 @@ export class ProvidersService {
     if (d.env) this.env = d.env; if (d.secrets) this.secretsOverride = d.secrets; if ('doc' in d) this.docOverride = d.doc; this.transport = d.transport; this.stream = d.stream; this.clock = d.now;
     this.runtime = new ProviderRuntime({ audit: this.audit, idem: this.idem, now: d.now, ...(d.runtime ?? {}) });
   }
+  /** The host application supplies what an adapter needs but configuration cannot: the SMS sender used by sms_otp, the SFTP/bucket reader used by camt053_sftp. */
+  provideCollaborators(e: Pick<Extra, 'sendSms' | 'bankFiles'>) { this.hostExtra = { ...this.hostExtra, ...e }; }
   private res() { return this.secretsOverride ?? (this.secrets ??= defaultSecretResolver(this.env as never)); }
   private doc(): ChannelConfigDoc | null { if (this.docOverride !== undefined) return this.docOverride; try { return (loadChannelConfigDoc(this.env as never) as ChannelConfigDoc | undefined) ?? null; } catch { return null; } }
   private environment() { return (this.doc()?.environment ?? runtimeChannelEnv(this.env as never)); }
@@ -52,7 +56,7 @@ export class ProvidersService {
   }
   async resolve(family: string): Promise<Resolved<ProviderPort>> {
     const f = this.fam(family);
-    return resolveAdapter(f, { env: this.env, doc: this.doc(), secrets: this.res(), override: await this.override(family), transport: this.transport, stream: this.stream, now: this.clock });
+    return resolveAdapter(f, { env: this.env, doc: this.doc(), secrets: this.res(), override: await this.override(family), transport: this.transport, stream: this.stream, now: this.clock, extra: { otpStore: this.otp, ...this.hostExtra } });
   }
 
   /** The port an engine calls. Refuses (FLAG_OFF) while the family flag is off; otherwise every method is guarded by the runtime. */

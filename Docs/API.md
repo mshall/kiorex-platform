@@ -120,6 +120,16 @@
 | PUT | `/api/v1/admin/flags/products/{product}` |  |
 | POST | `/api/v1/admin/flags/sweep` |  |
 
+## dental-care
+
+| Method | Path | Summary |
+|---|---|---|
+| POST | `/api/v1/me/dental/links` | Link my account to my dental clinic record with the one-time code the clinic gave me |
+| GET | `/api/v1/me/dental/links` | My linked dental clinics |
+| GET | `/api/v1/me/dental` | My dental care: plan, visits and recalls from each linked clinic (read live, never stored) |
+| POST | `/api/v1/me/dental/links/{id}/appointment-request` | Ask the clinic for a visit (the clinic books it; nothing is booked by the app) |
+| DELETE | `/api/v1/me/dental/links/{id}` | Unlink a clinic (always allowed) |
+
 ## dev
 
 | Method | Path | Summary |
@@ -599,6 +609,10 @@
 | GET | `/api/v1/imaging/facilities/{facilityId}/services` | Services of a verified centre that currently accept marketplace bookings at every switch level |
 | GET | `/api/v1/imaging/facilities/{facilityId}/services/{serviceId}/slots` | Slots from the centre |
 | GET | `/api/v1/me/imaging/referrals` | My radiology referrals (from the issuing clinic) |
+| GET | `/api/v1/me/imaging/reports` | My released imaging reports across my centres (nothing stored here) |
+| GET | `/api/v1/me/imaging/reports/{facilityId}/{reportId}` | One released report (sealed document as data) |
+| POST | `/api/v1/me/imaging/reports/{facilityId}/{reportId}/images` | Short-lived viewer link (only when the centre offers images in the app; for review, not primary diagnosis) |
+| POST | `/api/v1/me/imaging/reports/{facilityId}/{reportId}/share` | Share my released report with a referrer or another party (consent recorded by the centre; expires in 1-168 h) |
 | POST | `/api/v1/imaging/bookings` | Book an imaging service against a referral (self-booking is blocked for every modality) |
 | GET | `/api/v1/imaging/bookings` |  |
 | GET | `/api/v1/imaging/bookings/{id}` |  |
@@ -676,6 +690,11 @@
 | POST | `/api/v1/admin/channels/{channel}/test` | Safe test: messaging = allow-listed test send (mock mode: dev inbox); payments = local signature self-test, no vendor call and no payment |
 | GET | `/api/v1/admin/channels/dead-letters/list` | Dead-letter and retry ledger (no recipient, no body) |
 | POST | `/api/v1/admin/channels/dead-letters/{id}` | Requeue (back through consent, quiet hours and templates) or discard one dead letter |
+| GET | `/api/v1/admin/provider-adapters` | PROVIDER-ADAPTERS: every provider family per environment: configured and effective mode, adapter, fidelity (FIXTURE_TESTED), health, last error, breaker state, flag; the bridged payments and messaging channels |
+| POST | `/api/v1/admin/provider-adapters/{family}/health` | Run the adapter health check now (no side effect at the vendor) and store the result |
+| POST | `/api/v1/admin/provider-adapters/{family}/test` | Run the family probe through the full runtime in simulated or sandbox mode (refused in live mode); the answer says SIMULATED or SANDBOX, never live |
+| POST | `/api/v1/admin/provider-adapters/{family}/flip` | Guarded, audited mode flip within what the per-environment document allows; OFF unless PROVIDERS_FLIP_ENABLED; in prod only the kill switch to simulated unless PROVIDERS_ALLOW_PROD_FLIP |
+| POST | `/api/v1/admin/provider-adapters/webhooks/{family}/{adapter}` | Signed vendor webhook receiver (signature verified, replay protected, audited) |
 | GET | `/api/v1/admin/kiorly-markets` | Kiorly markets (Clinic Market table) with readiness and the read-only Kiorex state of the same country; canChange tells the console whether the caller may change anything |
 | POST | `/api/v1/admin/kiorly-markets` | Initiate a country launch (draft market) |
 | GET | `/api/v1/admin/kiorly-markets/country-defaults` | Per-country starting values for the initiate-country-launch form |
@@ -1070,6 +1089,7 @@
 | POST | `/api/v1/webhooks/kiorly` | Kiorly outbox webhook: X-Kiorly-Signature sha256=HMAC(ts.rawBody), de-duplicated on eventId |
 | POST | `/api/v1/webhooks/pharmacy` | Kiorly Pharmacy outbox webhook (OrderReady / OrderOutForDelivery / DispenseCompleted / OrderRejected): same signature scheme, KIORLY_PHARMACY_WEBHOOK_SECRET |
 | POST | `/api/v1/webhooks/lab` | Kiorly Lab outbox webhook (LabResultReleased): same signature scheme, KIORLY_LAB_WEBHOOK_SECRET |
+| POST | `/api/v1/webhooks/radiology` | Kiorly Radiology outbox webhook (RadiologyReportReleased, RadiologyCriticalFindingEscalated only): per-registration secret selected by X-Kiorly-Client-Key (PartnerRegistration kind RADIOLOGY, no env default), same signature scheme |
 
 ## widget
 

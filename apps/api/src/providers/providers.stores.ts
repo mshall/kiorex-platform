@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { sanitizeAudit, type AuditEvent, type AuditSink } from './core/audit';
 import type { IdempotencyStore, ReplayStore } from './core/idempotency';
+import type { OtpRecord, OtpStore } from './families/identity/otp-store';
 
 const isUnique = (e: unknown) => (e as { code?: string })?.code === 'P2002';
 
@@ -35,4 +36,12 @@ export class PrismaReplay implements ReplayStore {
     try { await this.prisma.providerWebhookReceipt.create({ data: { family: k.family, adapterId: k.adapterId, eventHash: k.eventHash, tenantId: k.tenantId } }); return true; }
     catch (e) { if (isUnique(e)) return false; throw e; }
   }
+}
+
+@Injectable()
+export class PrismaOtpStore implements OtpStore {
+  constructor(private readonly prisma: PrismaService) {}
+  async create(tenantId: string, refHash: string, r: OtpRecord) { await this.prisma.providerOtp.create({ data: { tenantId, refHash, phoneHash: r.phoneHash, codeHash: r.codeHash, attempts: r.attempts, state: r.state, expiresAt: new Date(r.expiresAt) } }); }
+  async get(tenantId: string, refHash: string) { const r = await this.prisma.providerOtp.findUnique({ where: { tenantId_refHash: { tenantId, refHash } } }); return r ? { phoneHash: r.phoneHash, codeHash: r.codeHash, attempts: r.attempts, state: r.state as OtpRecord['state'], expiresAt: r.expiresAt.getTime() } : null; }
+  async update(tenantId: string, refHash: string, p: Partial<OtpRecord>) { await this.prisma.providerOtp.update({ where: { tenantId_refHash: { tenantId, refHash } }, data: { ...(p.attempts !== undefined ? { attempts: p.attempts } : {}), ...(p.state ? { state: p.state } : {}) } }); }
 }

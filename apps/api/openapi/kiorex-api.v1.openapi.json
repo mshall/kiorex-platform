@@ -889,6 +889,175 @@
         ]
       }
     },
+    "/api/v1/admin/provider-adapters": {
+      "get": {
+        "operationId": "ProvidersController_overview",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "PROVIDER-ADAPTERS: every provider family per environment: configured and effective mode, adapter, fidelity (FIXTURE_TESTED), health, last error, breaker state, flag; the bridged payments and messaging channels",
+        "tags": [
+          "ops"
+        ]
+      }
+    },
+    "/api/v1/admin/provider-adapters/{family}/health": {
+      "post": {
+        "operationId": "ProvidersController_health",
+        "parameters": [
+          {
+            "name": "family",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Run the adapter health check now (no side effect at the vendor) and store the result",
+        "tags": [
+          "ops"
+        ]
+      }
+    },
+    "/api/v1/admin/provider-adapters/{family}/test": {
+      "post": {
+        "operationId": "ProvidersController_test",
+        "parameters": [
+          {
+            "name": "family",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Run the family probe through the full runtime in simulated or sandbox mode (refused in live mode); the answer says SIMULATED or SANDBOX, never live",
+        "tags": [
+          "ops"
+        ]
+      }
+    },
+    "/api/v1/admin/provider-adapters/{family}/flip": {
+      "post": {
+        "operationId": "ProvidersController_flip",
+        "parameters": [
+          {
+            "name": "family",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FlipBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Guarded, audited mode flip within what the per-environment document allows; OFF unless PROVIDERS_FLIP_ENABLED; in prod only the kill switch to simulated unless PROVIDERS_ALLOW_PROD_FLIP",
+        "tags": [
+          "ops"
+        ]
+      }
+    },
+    "/api/v1/admin/provider-adapters/webhooks/{family}/{adapter}": {
+      "post": {
+        "operationId": "ProvidersController_webhook",
+        "parameters": [
+          {
+            "name": "family",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "adapter",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Signed vendor webhook receiver (signature verified, replay protected, audited)",
+        "tags": [
+          "ops"
+        ]
+      }
+    },
     "/api/v1/markets": {
       "get": {
         "operationId": "MarketController_list",
@@ -7054,6 +7223,61 @@
           }
         },
         "summary": "Kiorly Lab outbox webhook (LabResultReleased): same signature scheme, KIORLY_LAB_WEBHOOK_SECRET",
+        "tags": [
+          "webhooks"
+        ]
+      }
+    },
+    "/api/v1/webhooks/radiology": {
+      "post": {
+        "operationId": "WebhooksController_radiology",
+        "parameters": [
+          {
+            "name": "x-kiorly-signature",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-kiorly-timestamp",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-kiorly-event-id",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-kiorly-client-key",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebhookAckDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Kiorly Radiology outbox webhook (RadiologyReportReleased, RadiologyCriticalFindingEscalated only): per-registration secret selected by X-Kiorly-Client-Key (PartnerRegistration kind RADIOLOGY, no env default), same signature scheme",
         "tags": [
           "webhooks"
         ]
@@ -14222,6 +14446,159 @@
         ]
       }
     },
+    "/api/v1/me/imaging/reports": {
+      "get": {
+        "operationId": "ImagingController_reports",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "My released imaging reports across my centres (nothing stored here)",
+        "tags": [
+          "imaging"
+        ]
+      }
+    },
+    "/api/v1/me/imaging/reports/{facilityId}/{reportId}": {
+      "get": {
+        "operationId": "ImagingController_report",
+        "parameters": [
+          {
+            "name": "facilityId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "reportId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "One released report (sealed document as data)",
+        "tags": [
+          "imaging"
+        ]
+      }
+    },
+    "/api/v1/me/imaging/reports/{facilityId}/{reportId}/images": {
+      "post": {
+        "operationId": "ImagingController_reportImages",
+        "parameters": [
+          {
+            "name": "facilityId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "reportId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Short-lived viewer link (only when the centre offers images in the app; for review, not primary diagnosis)",
+        "tags": [
+          "imaging"
+        ]
+      }
+    },
+    "/api/v1/me/imaging/reports/{facilityId}/{reportId}/share": {
+      "post": {
+        "operationId": "ImagingController_shareReport",
+        "parameters": [
+          {
+            "name": "facilityId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "reportId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImagingShareBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Share my released report with a referrer or another party (consent recorded by the centre; expires in 1-168 h)",
+        "tags": [
+          "imaging"
+        ]
+      }
+    },
     "/api/v1/imaging/bookings": {
       "post": {
         "operationId": "ImagingController_book",
@@ -14559,6 +14936,182 @@
         "summary": "OP: withdraw a pending proposal",
         "tags": [
           "imaging"
+        ]
+      }
+    },
+    "/api/v1/me/dental/links": {
+      "post": {
+        "operationId": "DentalCareController_link",
+        "parameters": [
+          {
+            "name": "idempotency-key",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DentalLinkBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Link my account to my dental clinic record with the one-time code the clinic gave me",
+        "tags": [
+          "dental-care"
+        ]
+      },
+      "get": {
+        "operationId": "DentalCareController_links",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "My linked dental clinics",
+        "tags": [
+          "dental-care"
+        ]
+      }
+    },
+    "/api/v1/me/dental": {
+      "get": {
+        "operationId": "DentalCareController_home",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "My dental care: plan, visits and recalls from each linked clinic (read live, never stored)",
+        "tags": [
+          "dental-care"
+        ]
+      }
+    },
+    "/api/v1/me/dental/links/{id}/appointment-request": {
+      "post": {
+        "operationId": "DentalCareController_request",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "idempotency-key",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DentalRequestBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Ask the clinic for a visit (the clinic books it; nothing is booked by the app)",
+        "tags": [
+          "dental-care"
+        ]
+      }
+    },
+    "/api/v1/me/dental/links/{id}": {
+      "delete": {
+        "operationId": "DentalCareController_revoke",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "idempotency-key",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Unlink a clinic (always allowed)",
+        "tags": [
+          "dental-care"
         ]
       }
     },
@@ -26633,6 +27186,28 @@
           "action"
         ]
       },
+      "FlipBody": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "simulated",
+              "sandbox",
+              "live"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 300
+          }
+        },
+        "required": [
+          "mode",
+          "reason"
+        ]
+      },
       "MarketDto": {
         "type": "object",
         "properties": {
@@ -27970,6 +28545,7 @@
               "kiorex-account",
               "kiorly-pharmacy",
               "kiorly-lab",
+              "kiorly-dental",
               "all"
             ]
           },
@@ -37350,6 +37926,20 @@
           "createdAt"
         ]
       },
+      "ImagingShareBody": {
+        "type": "object",
+        "properties": {
+          "audience": {
+            "type": "string",
+            "maxLength": 20
+          },
+          "expiresInHours": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 168
+          }
+        }
+      },
       "ImagingBookBody": {
         "type": "object",
         "properties": {
@@ -37384,6 +37974,32 @@
           "note": {
             "type": "string",
             "maxLength": 500
+          }
+        }
+      },
+      "DentalLinkBody": {
+        "type": "object",
+        "properties": {
+          "orgRef": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "code": {
+            "type": "string",
+            "maxLength": 20
+          }
+        },
+        "required": [
+          "orgRef",
+          "code"
+        ]
+      },
+      "DentalRequestBody": {
+        "type": "object",
+        "properties": {
+          "note": {
+            "type": "string",
+            "maxLength": 200
           }
         }
       },
