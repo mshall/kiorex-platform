@@ -5,7 +5,7 @@ import type { AdapterMeta, Environment, Mode, ProviderPort } from './types';
 
 /** What an adapter factory receives: the mode, the plain settings and the RESOLVED secret values (in memory only), and the injected transports. */
 export interface BuildCtx { mode: Mode; environment: Environment; values: Record<string, string>; transport: HttpTransport; stream: StreamTransport; http2: Http2Request; now: () => number; /** Collaborators supplied by the host application (an SMS sender, the OTP ledger): never configuration, never secrets. */ extra: Extra }
-export interface Extra { sendSms?: (to: string, text: string, idempotencyKey: string) => Promise<void>; otpStore?: import('../families/identity/otp-store').OtpStore }
+export interface Extra { sendSms?: (to: string, text: string, idempotencyKey: string) => Promise<void>; otpStore?: import('../families/identity/otp-store').OtpStore; bankFiles?: { list(dir: string): Promise<string[]>; read(path: string): Promise<string> } }
 export interface AdapterDef<P extends ProviderPort = ProviderPort> { meta: AdapterMeta; build(c: BuildCtx): P }
 export interface FamilyDef<P extends ProviderPort = ProviderPort> {
   family: string;
