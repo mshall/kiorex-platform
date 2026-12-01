@@ -54,6 +54,8 @@ COPY --from=build /repo/apps/web/dist-public ./apps/web/dist-public
 COPY --from=build /repo/apps/widget/dist/app ./apps/widget/dist/app
 COPY --from=build /repo/apps/widget/dist/sdk ./apps/widget/dist/sdk
 
+# Unprivileged runtime user (boot tested locally: migrate deploy + Nest start + live/ready 200 + container healthy as uid 1000).
+RUN chown -R node:node /repo
 ENV NODE_ENV=production
 ENV SITE_ROLE=all
 # SITE_ENVIRONMENT must be set explicitly to `production` for robots.txt and sitemaps to allow indexing (staging and unset block everything).
@@ -65,4 +67,5 @@ WORKDIR /repo/apps/api
 EXPOSE 4000
 ENV PORT=4000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 CMD node -e "fetch('http://127.0.0.1:'+(process.env.PORT||4000)+'/api/v1/health/live').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+USER node
 ENTRYPOINT ["node", "docker-entrypoint.mjs"]
