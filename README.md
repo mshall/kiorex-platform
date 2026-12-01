@@ -294,7 +294,9 @@ Kiorex platform: marketplace, vault, wallet, diagnostics, Pay, eRx relay, Health
 | Channel configuration layer (payments, WhatsApp messages and bot, email, SMS) | **BUILT**; adapters **FIXTURE_TESTED** against local mocks; no live vendor ever called, no credential exists (`_docs/CHANNEL_CONFIGURATION.md`) |
 | Diagnostics (lab orders, compare, wallet, imaging referrals) | **BUILT**, new flags launch-locked; payments **SIMULATED** |
 | Health Passport and identity | **BUILT**, `HEALTH_PASSPORT_KEYS` required in production |
-| Patient app sync with latest backend | audited 30 Nov (`_docs/mobile/APP_SYNC_MATRIX_2026-11-30.md`); device and store checks **UNVERIFIED** |
+| Imaging results for patients (proxy `/me/imaging/reports*`, My results, report view, viewer link, share; EN/AR RTL) | **BUILT**, read-through (nothing stored), **MOCK** radiology port only; jest 382 and 27 imaging tests; simulator fixture run 1 Dec; real adapter, Passport token exchange and `RadiologyReportReleased` routing **UNVERIFIED** (`_docs/radiology/RAD_EXTERNAL_ITEMS.md` E-8) |
+| Dental care in the patient app (plan, visits, recalls, ask for a visit) | **BUILT**, launch-locked `dental.patient_app`; stub-tested adapter; not run on a simulator |
+| Patient app sync with latest backend | audited 30 Nov (`_docs/mobile/APP_SYNC_MATRIX_2026-11-30.md`), simulator pass 1 Dec (`_docs/mobile/APP_SYNC_MATRIX_2026-12-01.md`); real-device and store checks **UNVERIFIED** |
 
 Run and test: see the sections above. Provider modes come from `env/channels/<env>.json` plus the secret store; `simulated` is the default everywhere and `live` is refused outside `prod`.
 
