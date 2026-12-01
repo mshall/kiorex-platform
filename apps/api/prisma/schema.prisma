@@ -4482,3 +4482,18 @@ model ProviderModeOverride {
 
   @@unique([family, environment])
 }
+
+/// PROVIDER-ADAPTERS: ledger of Kiorex-generated one-time codes (sms_otp adapter): hashes only (code and phone are peppered hashes), expiry and attempt counter. No phone number, no code.
+model ProviderOtp {
+  id        String   @id @default(cuid())
+  tenantId  String
+  refHash   String
+  phoneHash String
+  codeHash  String
+  attempts  Int      @default(0)
+  state     String // PENDING | APPROVED | EXPIRED | LOCKED
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@unique([tenantId, refHash])
+}

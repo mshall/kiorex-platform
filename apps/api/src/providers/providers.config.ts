@@ -1,5 +1,5 @@
 import { orderOf, providerSpec, runtimeChannelEnv, type ChannelConfigDoc, type ChannelEntry, type SecretResolver } from '../channel-config/channel-config-public';
-import type { AdapterDef, FamilyDef } from './core/family';
+import type { AdapterDef, Extra, FamilyDef } from './core/family';
 import { nodeHttp2, type Http2Request } from '../common/providers/vendors/apns';
 import { fetchTransport, tcpTransport, type HttpTransport, type StreamTransport } from './core/transport';
 import { ProviderCallError, type Environment, type Mode, type ProviderPort } from './core/types';
@@ -14,7 +14,7 @@ export const familyEnabled = (family: string, env: Env = process.env) => on(env[
 export const flipEnabled = (env: Env = process.env) => on(env.PROVIDERS_FLIP_ENABLED);
 export const prodFlipAllowed = (env: Env = process.env) => on(env.PROVIDERS_ALLOW_PROD_FLIP);
 
-export interface ResolveDeps { env?: Env; doc?: ChannelConfigDoc | null; secrets: SecretResolver; override?: Mode | null; transport?: HttpTransport; stream?: StreamTransport; http2?: Http2Request; now?: () => number }
+export interface ResolveDeps { env?: Env; doc?: ChannelConfigDoc | null; secrets: SecretResolver; override?: Mode | null; transport?: HttpTransport; stream?: StreamTransport; http2?: Http2Request; now?: () => number; extra?: Extra }
 export interface Resolved<P extends ProviderPort> { adapter: P; def: AdapterDef<P>; configuredMode: Mode; mode: Mode; environment: Environment; adapterId: string; entry?: ChannelEntry }
 
 /** The mode a family really runs in: the document's mode, lowered (never raised) by an audited ops flip. */
@@ -24,7 +24,7 @@ export const effectiveMode = (configured: Mode, override?: Mode | null): Mode =>
 export async function resolveAdapter<P extends ProviderPort>(fam: FamilyDef<P>, d: ResolveDeps): Promise<Resolved<P>> {
   const env = d.env ?? process.env; const environment = (d.doc?.environment ?? runtimeChannelEnv(env as never)) as Environment;
   const entry = d.doc?.channels?.[fam.channel]; const configuredMode: Mode = entry?.mode ?? 'simulated'; const mode = effectiveMode(configuredMode, d.override);
-  const common = { transport: d.transport ?? fetchTransport, stream: d.stream ?? tcpTransport, http2: d.http2 ?? nodeHttp2, now: d.now ?? Date.now, environment };
+  const common = { transport: d.transport ?? fetchTransport, stream: d.stream ?? tcpTransport, http2: d.http2 ?? nodeHttp2, extra: d.extra ?? {}, now: d.now ?? Date.now, environment };
   if (mode === 'simulated') return { adapter: fam.fixture.build({ ...common, mode, values: {} }), def: fam.fixture, configuredMode, mode, environment, adapterId: fam.fixture.meta.id, entry };
   const id = orderOf(entry, fam.channel)[0]; const def = id ? fam.vendors[id] : undefined; const spec = id ? providerSpec(fam.channel, id) : undefined;
   if (!def || !spec) throw new ProviderCallError('NOT_CONFIGURED');

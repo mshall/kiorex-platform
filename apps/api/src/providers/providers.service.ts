@@ -64,7 +64,7 @@ export class ProvidersService {
         const v = (t as any)[prop];
         if (prop === 'provenance') return { adapterId: r.adapterId, mode: r.mode };
         if (typeof v !== 'function' || prop === 'parseWebhook') return v;
-        return (input: { idempotencyKey?: string }) => rt.invoke({ meta: r.def.meta, mode: r.mode, environment: r.environment, ctx, operation: prop, idempotencyKey: input?.idempotencyKey, readOnly: f.readOnly.includes(prop), vendorRefOf: (x: any) => (typeof x?.ref === 'string' ? x.ref : typeof x?.providerRef === 'string' ? x.providerRef : undefined) }, () => v.call(t, input));
+        return (input: { idempotencyKey?: string }) => rt.invoke({ meta: r.def.meta, mode: r.mode, environment: r.environment, ctx, operation: prop, idempotencyKey: input?.idempotencyKey, readOnly: f.readOnly.includes(prop), vendorRefOf: (x: any) => (typeof x?.ref === 'string' ? x.ref : typeof x?.providerRef === 'string' ? x.providerRef : undefined) }, (vk) => v.call(t, f.readOnly.includes(prop) || input === undefined ? input : { ...input, idempotencyKey: vk }));
       },
     });
     return proxy as never;

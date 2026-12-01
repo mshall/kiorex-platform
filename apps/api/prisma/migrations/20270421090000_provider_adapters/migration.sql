@@ -72,3 +72,17 @@ CREATE TABLE "ProviderModeOverride" (
     CONSTRAINT "ProviderModeOverride_pkey" PRIMARY KEY ("id")
 );
 CREATE UNIQUE INDEX "ProviderModeOverride_family_environment_key" ON "ProviderModeOverride"("family", "environment");
+
+CREATE TABLE "ProviderOtp" (
+    "id" TEXT NOT NULL,
+    "tenantId" TEXT NOT NULL,
+    "refHash" TEXT NOT NULL,
+    "phoneHash" TEXT NOT NULL,
+    "codeHash" TEXT NOT NULL,
+    "attempts" INTEGER NOT NULL DEFAULT 0,
+    "state" TEXT NOT NULL,
+    "expiresAt" TIMESTAMP(3) NOT NULL,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT "ProviderOtp_pkey" PRIMARY KEY ("id")
+);
+CREATE UNIQUE INDEX "ProviderOtp_tenantId_refHash_key" ON "ProviderOtp"("tenantId", "refHash");
