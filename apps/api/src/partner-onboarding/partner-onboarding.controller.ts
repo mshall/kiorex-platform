@@ -7,11 +7,12 @@ import { ApiError } from '../common/errors';
 import { PartnerEnrolmentService } from './partner-enrolment.service';
 import { PartnerOnboardingService } from './partner-onboarding.service';
 import { VerificationUpdateService } from './verification-update.consumer';
-import { EnrolmentCreatedDto, EnrolmentViewDto, IntakeResultDto, PartnerAuditLineDto, PartnerConnectionDto, PartnerConnectionRowDto, PartnerPublicStatusDto } from './partner-onboarding.dto';
+import { EnrolmentCreatedDto, EnrolmentViewDto, LicenceAdviceDto, IntakeResultDto, PartnerAuditLineDto, PartnerConnectionDto, PartnerConnectionRowDto, PartnerPublicStatusDto } from './partner-onboarding.dto';
 
 class VerificationDecisionBody { @IsIn(['APPROVED', 'REJECTED', 'NEEDS_INFO']) decision!: string; @IsOptional() @IsString() @MaxLength(300) note?: string }
 class PartnerNoteBody { @IsOptional() @IsString() @MaxLength(200) note?: string }
 class LicenceBody { @IsString() @MaxLength(80) reference!: string }
+class LicenceAdviceBody { @IsIn(['EMS', 'EDA', 'MOH']) registry!: 'EMS' | 'EDA' | 'MOH'; @IsString() @MaxLength(60) licenceNumber!: string; @IsOptional() @IsString() @MaxLength(120) fullName?: string }
 class FeesBody { @IsIn(['STANDARD', 'ORG_OVERRIDE']) mode!: 'STANDARD' | 'ORG_OVERRIDE'; @IsOptional() @IsString() @MaxLength(200) note?: string }
 class PartnerReasonBody { @IsString() @MaxLength(300) reason!: string }
 class EnrolmentBody {
@@ -57,6 +58,7 @@ export class PartnerOnboardingController {
   @Post(':id/run-checks') @HttpCode(200) @ApiOperation({ summary: 'OP: run the automatic checks now' }) @ApiOkResponse({ type: PartnerConnectionDto }) run(@CurrentUser() u: AuthUser, @Param('id') id: string) { return this.svc.runChecks(u.sub, id); }
   @Post(':id/steps/review_documents') @HttpCode(200) @ApiOperation({ summary: 'OP: mark the documents reviewed' }) @ApiOkResponse({ type: PartnerConnectionDto }) docs(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body() b: PartnerNoteBody) { return this.svc.reviewDocuments(u.sub, id, b.note); }
   @Post(':id/steps/verify_licence') @HttpCode(200) @ApiOperation({ summary: 'OP: record the licence verification reference' }) @ApiOkResponse({ type: PartnerConnectionDto }) lic(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body() b: LicenceBody) { return this.svc.verifyLicence(u.sub, id, b.reference); }
+  @Post(':id/licence-advice') @HttpCode(200) @ApiOperation({ summary: 'OP: advisory licence lookup through the provider layer (flag KX_WIRE_KYC_LICENCE); a person still verifies the licence' }) @ApiOkResponse({ type: LicenceAdviceDto }) licAdvice(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body() b: LicenceAdviceBody) { return this.svc.licenceAdvice(u.sub, id, b); }
   @Post(':id/steps/fees') @HttpCode(200) @ApiOperation({ summary: 'OP: confirm the fee mode (standard or org override)' }) @ApiOkResponse({ type: PartnerConnectionDto }) fees(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body() b: FeesBody) { return this.svc.confirmFees(u.sub, id, b.mode, b.note); }
   @Post(':id/request-changes') @HttpCode(200) @ApiOperation({ summary: 'OP: send the request back to the partner with a reason' }) @ApiOkResponse({ type: PartnerConnectionDto }) changes(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body() b: PartnerReasonBody) { return this.svc.requestChanges(u.sub, id, b.reason); }
   @Post(':id/reject') @HttpCode(200) @ApiOperation({ summary: 'OP: reject the request with a reason' }) @ApiOkResponse({ type: PartnerConnectionDto }) reject(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body() b: PartnerReasonBody) { return this.svc.reject(u.sub, id, b.reason); }

@@ -1,5 +1,5 @@
-import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
-import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
+import { Inject, Injectable, Logger, OnModuleDestroy, OnModuleInit, Optional } from '@nestjs/common';
+import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 import { PARTNER_API_PATH, deriveIntakeSigningKey, generateIntakeKey, verifyIntakeSignature } from '@kiorex/contracts';
 import { cfg } from '../common/config';
 import { decryptField, encryptField } from '../common/crypto';
@@ -14,6 +14,7 @@ import { CatalogService } from '../catalog/catalog-public';
 import { KiorlyClient, KiorlyHttpError } from '../kiorly/kiorly-public';
 import { MessagingHub } from '../messaging/messaging-public';
 import { MarketService } from '../market/market-public';
+import { ProvidersService } from '../providers/providers-public';
 import { PartnerRegistry } from '../partners/partners-public';
 import { parseIntakeBody, type IntakeBody } from './intake-validation';
 import { KIND_FLAGS, computeSteps, goLiveBlockers, needsHandshakeCreds, progressPct, type CheckResult, type ChecksDoc, type ConnKind, type HumanDoc, type StepInput } from './steps';
@@ -45,6 +46,7 @@ export class PartnerOnboardingService implements OnModuleInit, OnModuleDestroy {
   constructor(
     private readonly prisma: PrismaService, private readonly flags: FlagsService, private readonly registry: PartnerRegistry, private readonly kiorly: KiorlyClient,
     private readonly catalog: CatalogService, private readonly hub: MessagingHub, private readonly markets: MarketService,
+    @Optional() @Inject(ProvidersService) private readonly providers?: ProvidersService,
   ) {
     limiter = process.env.RATE_LIMIT_STORE === 'memory' ? new SlidingWindowLimiter() : new PgRateLimiter(prisma as any);
   }
@@ -295,6 +297,19 @@ export class PartnerOnboardingService implements OnModuleInit, OnModuleDestroy {
   async verifyLicence(actor: string, id: string, reference: string) {
     if (!reference || reference.trim().length < 3) throw badRequest('LICENCE_REFERENCE_REQUIRED', 'Enter the licence / registration reference you verified');
     return this.mutateHuman(actor, id, 'verify_licence', { licence: { by: actor, at: new Date().toISOString(), reference: reference.trim().slice(0, 80) } });
+  }
+  /**
+   * E09: ADVISORY licence lookup through the provider-adapter layer (flag KX_WIRE_KYC_LICENCE, default OFF, plus the family's own PROVIDERS_KYC_LICENCE_ENABLED).
+   * It returns the registry's recommendation and records that a check was asked for; it never marks the licence step verified (a person still does that with
+   * verify_licence) and never changes the request status.
+   */
+  async licenceAdvice(actor: string, id: string, i: { registry: 'EMS' | 'EDA' | 'MOH'; licenceNumber: string; fullName?: string }) {
+    if (process.env.KX_WIRE_KYC_LICENCE !== 'true' || !this.providers) throw forbidden('WIRING_OFF', 'Automated licence lookup is not enabled');
+    await this.row(id);
+    const port = await this.providers.port<never>('kyc_licence', { tenantId: 'platform', actor }) as unknown as { verifyLicence(x: { idempotencyKey: string; registry: string; licenceNumber: string; fullName?: string }): Promise<{ provenance: string; value: { result: string; recommendation: string; decisionRequired: true; validUntil?: string } }> };
+    const r = await port.verifyLicence({ idempotencyKey: `licadv-${id}-${randomUUID()}`, ...i });
+    await this.audit(actor, 'licence_advice', id, { registry: i.registry, result: r.value.result, recommendation: r.value.recommendation, provenance: r.provenance });
+    return { advisory: true, decisionRequired: true, provenance: r.provenance, result: r.value.result, recommendation: r.value.recommendation, validUntil: r.value.validUntil ?? null };
   }
   async confirmFees(actor: string, id: string, mode: 'STANDARD' | 'ORG_OVERRIDE', note?: string) {
     if (mode !== 'STANDARD' && mode !== 'ORG_OVERRIDE') throw badRequest('INVALID_FEE_MODE', 'mode must be STANDARD or ORG_OVERRIDE');

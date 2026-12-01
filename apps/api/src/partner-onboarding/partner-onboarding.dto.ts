@@ -37,3 +37,9 @@ export class PartnerAuditLineDto {
   @ApiProperty() id!: string; @ApiProperty() actor!: string; @ApiProperty({ description: 'e.g. submitted, approved, go_live' }) action!: string;
   @ApiProperty({ type: 'object', additionalProperties: true, nullable: true, description: 'Ids and codes only' }) metadata!: Record<string, unknown> | null; @ApiProperty() createdAt!: string;
 }
+
+export class LicenceAdviceDto {
+  @ApiProperty({ example: true }) advisory!: boolean; @ApiProperty({ example: true, description: 'A person always decides; this never verifies the licence step' }) decisionRequired!: boolean;
+  @ApiProperty({ description: 'SIMULATED | SANDBOX | LIVE' }) provenance!: string; @ApiProperty() result!: string; @ApiProperty({ description: 'CLEAR | REVIEW | REJECT' }) recommendation!: string;
+  @ApiPropertyOptional({ nullable: true }) validUntil!: string | null;
+}

@@ -3,6 +3,7 @@ import { PartnerConnectionPublicController, PartnerEnrolmentController, PartnerO
 import { VerificationUpdateService } from './verification-update.consumer';
 import { PartnerEnrolmentService } from './partner-enrolment.service';
 import { PartnerOnboardingService } from './partner-onboarding.service';
+import { ProvidersModule } from '../providers/providers-public';
 
-@Module({ controllers: [PartnerConnectionPublicController, PartnerEnrolmentController, PartnerOnboardingController, VerificationUpdateController], providers: [PartnerOnboardingService, PartnerEnrolmentService, VerificationUpdateService], exports: [PartnerOnboardingService, PartnerEnrolmentService, VerificationUpdateService] })
+@Module({ imports: [ProvidersModule], controllers: [PartnerConnectionPublicController, PartnerEnrolmentController, PartnerOnboardingController, VerificationUpdateController], providers: [PartnerOnboardingService, PartnerEnrolmentService, VerificationUpdateService], exports: [PartnerOnboardingService, PartnerEnrolmentService, VerificationUpdateService] })
 export class PartnerOnboardingModule {}

@@ -8225,6 +8225,47 @@
         ]
       }
     },
+    "/api/v1/admin/onboarding/partners/{id}/licence-advice": {
+      "post": {
+        "operationId": "PartnerOnboardingController_licAdvice",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LicenceAdviceBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LicenceAdviceDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "OP: advisory licence lookup through the provider layer (flag KX_WIRE_KYC_LICENCE); a person still verifies the licence",
+        "tags": [
+          "ops-onboarding"
+        ]
+      }
+    },
     "/api/v1/admin/onboarding/partners/{id}/steps/fees": {
       "post": {
         "operationId": "PartnerOnboardingController_fees",
@@ -33192,6 +33233,67 @@
         },
         "required": [
           "reference"
+        ]
+      },
+      "LicenceAdviceBody": {
+        "type": "object",
+        "properties": {
+          "registry": {
+            "type": "string",
+            "enum": [
+              "EMS",
+              "EDA",
+              "MOH"
+            ]
+          },
+          "licenceNumber": {
+            "type": "string",
+            "maxLength": 60
+          },
+          "fullName": {
+            "type": "string",
+            "maxLength": 120
+          }
+        },
+        "required": [
+          "registry",
+          "licenceNumber"
+        ]
+      },
+      "LicenceAdviceDto": {
+        "type": "object",
+        "properties": {
+          "advisory": {
+            "type": "boolean",
+            "example": true
+          },
+          "decisionRequired": {
+            "type": "boolean",
+            "example": true,
+            "description": "A person always decides; this never verifies the licence step"
+          },
+          "provenance": {
+            "type": "string",
+            "description": "SIMULATED | SANDBOX | LIVE"
+          },
+          "result": {
+            "type": "string"
+          },
+          "recommendation": {
+            "type": "string",
+            "description": "CLEAR | REVIEW | REJECT"
+          },
+          "validUntil": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "advisory",
+          "decisionRequired",
+          "provenance",
+          "result",
+          "recommendation"
         ]
       },
       "FeesBody": {

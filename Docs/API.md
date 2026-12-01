@@ -883,6 +883,7 @@
 | POST | `/api/v1/admin/onboarding/partners/{id}/run-checks` | OP: run the automatic checks now |
 | POST | `/api/v1/admin/onboarding/partners/{id}/steps/review_documents` | OP: mark the documents reviewed |
 | POST | `/api/v1/admin/onboarding/partners/{id}/steps/verify_licence` | OP: record the licence verification reference |
+| POST | `/api/v1/admin/onboarding/partners/{id}/licence-advice` | OP: advisory licence lookup through the provider layer (flag KX_WIRE_KYC_LICENCE); a person still verifies the licence |
 | POST | `/api/v1/admin/onboarding/partners/{id}/steps/fees` | OP: confirm the fee mode (standard or org override) |
 | POST | `/api/v1/admin/onboarding/partners/{id}/request-changes` | OP: send the request back to the partner with a reason |
 | POST | `/api/v1/admin/onboarding/partners/{id}/reject` | OP: reject the request with a reason |
