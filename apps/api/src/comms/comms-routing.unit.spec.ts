@@ -46,3 +46,28 @@ describe('ADR-101 template registry', () => {
     expect(templateOf('lab.result_ready')!.text.en).not.toMatch(/\{(value|test|result)/);
   });
 });
+
+describe('ADR-101 built-in templates equal the contracts catalogue (1.33.0)', () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { COMMS_TEMPLATE_CATALOGUE, COMMS_TEMPLATE_PREFIX, templateKeyFor, checkTemplateVariables } = require('@kiorex/contracts');
+  const { COMMS_TEMPLATES } = require('./comms-templates');
+  it('every catalogue template exists for every product prefix with the same variables and required list, and the hub has nothing else', () => {
+    const mine = new Map<string, any>(COMMS_TEMPLATES.map((t: any) => [t.key, t]));
+    const expected = new Set<string>();
+    for (const c of COMMS_TEMPLATE_CATALOGUE as any[]) for (const pre of Object.values(COMMS_TEMPLATE_PREFIX) as string[]) {
+      const k = `${pre}.${c.template}`; expected.add(k);
+      const m = mine.get(k); expect(m).toBeDefined();
+      expect(m.variables).toEqual(c.variables); expect([...m.required].sort()).toEqual([...c.required].sort()); expect(m.purposes).toEqual([c.purpose]);
+    }
+    expect([...mine.keys()].filter((k) => !expected.has(k))).toEqual([]);
+  });
+  it('templateKeyFor gives keys the hub knows; the contract variable check and the hub check agree', () => {
+    expect(templateKeyFor('kiorly-pharmacy', 'SUPPLIER_ORDER')).toBe('pharmacy.supplier_order');
+    expect(templateOf('pharmacy.supplier_order')).toBeDefined();
+    const t = templateOf('pharmacy.supplier_order')!;
+    for (const vars of [{ org: 'Nile Pharmacy', reference: 'PO-2027-001' }, { org: 'Nile', reference: 'bad ref!' }, { org: 'Nile' }, { org: 'Nile', reference: 'PO-1', extra: 'x' }]) {
+      expect(checkVariables(t, vars).code ?? null).toBe(checkTemplateVariables('pharmacy.supplier_order', 'SUPPLIER_ORDER', vars)?.code ?? null);
+    }
+    expect(render(t, 'en', { org: 'Nile Pharmacy', reference: 'PO-2027-001' }).subject).toBe('New document PO-2027-001');
+  });
+});

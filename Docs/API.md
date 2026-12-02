@@ -778,6 +778,8 @@
 | GET | `/api/v1/admin/comms/senders` | Sender profiles per organisation |
 | POST | `/api/v1/admin/comms/senders` | Propose a sender profile (e-mail display name, reply-to, SMS sender id; WhatsApp shared number); PENDING until approved |
 | POST | `/api/v1/admin/comms/senders/{id}/decision` | APPROVE or REJECT a pending sender profile; two-person rule |
+| GET | `/api/v1/admin/comms/products` | Per-product hub settings: callback and lookup URLs, secret REFERENCES (never values; presence flags only), bound organisations, IP allow-list |
+| PUT | `/api/v1/admin/comms/products/{product}` | Set a product's callbackUrl, callbackSecretRef, lookupBaseUrl, hubKeyId, hubKeySecretRef, orgIds or allowedIps (partial update; secret values refused; audited without values) |
 | GET | `/api/v1/admin/comms/communications` | Communications: ids, codes, states and attempts only (no contact points, variables or text) |
 | GET | `/api/v1/admin/comms/shadow-parity` | Shadow mode (dryRun) report per purpose: would send vs suppressed by reason, for the cut-over decision |
 | GET | `/api/v1/admin/providers` | KXM-OP-01 provider directory |

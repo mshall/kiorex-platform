@@ -1,4 +1,7 @@
-import { signControlPlaneRequest } from '@kiorex/contracts';
+import { createServer } from 'node:http';
+import { signControlPlaneRequest, verifyWebhook } from '@kiorex/contracts';
+import { CommsService } from '../src/comms/comms-public';
+import { OutboxService } from '../src/outbox/outbox-public';
 import { createCtx, TestCtx } from './harness';
 
 /** ADR-101 step 7: template and sender-profile maker-checker; a product's own template key becomes usable once approved; the ops views never show contact data. */
@@ -65,5 +68,41 @@ describe('ADR-101 comms admin: templates, sender profiles, ops view', () => {
     const par = (await c.http().get(`${BASE}/shadow-parity?product=kiorly-dental&from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`).set(ops).expect(200)).body;
     expect(par.purposes).toEqual([{ purpose: 'APPOINTMENT_REMINDER', total: 3, wouldSend: 2, suppressed: { DEDUPED: 1 } }]);
     await c.http().get(`${BASE}/communications`).set(await c.as('p1')).expect(403);
+  });
+
+  it('ops sets a product callback with a secret REFERENCE (values refused, never shown); the next delivery callback is signed with the referenced secret', async () => {
+    const got: Array<{ headers: any; raw: string }> = [];
+    const srv = createServer((rq, rs) => { let raw = ''; rq.on('data', (d) => (raw += d)); rq.on('end', () => { got.push({ headers: rq.headers, raw }); rs.end('{}'); }); });
+    await new Promise<void>((r) => srv.listen(0, '127.0.0.1', r));
+    process.env.KX_TEST_COMMS_CB_SECRET = 'cb_secret_from_the_store_0123';
+    try {
+      const url = `http://127.0.0.1:${(srv.address() as any).port}/api/v1/webhooks/kiorex/communications`;
+      await c.http().put(`${BASE}/products/kiorly-dental`).set(ops).send({ callbackUrl: url }).expect(403);
+      expect((await c.http().put(`${BASE}/products/kiorly-dental`).set(A).send({ callbackUrl: url, callbackSecretRef: 'Q9wErTyUiOpAsDfGhJkLzXcVbNm1234567890' }).expect(422)).body.code).toBe('VALIDATION_FAILED'); // an opaque token (a value, not a reference) is refused
+      await c.http().put(`${BASE}/products/kiorly-nope`).set(A).send({ callbackUrl: url }).expect(404);
+      const set = (await c.http().put(`${BASE}/products/kiorly-dental`).set(A).send({ callbackUrl: url, callbackSecretRef: 'env:KX_TEST_COMMS_CB_SECRET', orgIds: ['org_d'] }).expect(200)).body;
+      expect(set).toMatchObject({ product: 'kiorly-dental', callbackUrl: url, callbackSecretRef: 'env:KX_TEST_COMMS_CB_SECRET', callbackSecretSet: true, orgIds: ['org_d'] });
+      const listed = JSON.stringify((await c.http().get(`${BASE}/products`).set(ops).expect(200)).body);
+      expect(listed).not.toContain('cb_secret_from_the_store');
+      const r = await send({ ...req, idempotencyKey: 'dental:cb:1', templateKey: 'dental.appointment_reminder', variables: { org: 'Nile Dental', date: '12 Jan', time: '10:00' } }).expect(202);
+      const att = await c.prisma.communicationAttempt.findFirstOrThrow({ where: { communicationId: r.body.communicationId } });
+      await c.prisma.messageLog.update({ where: { id: att.messageLogId! }, data: { status: 'DELIVERED' } });
+      await c.get(CommsService).syncStatuses(); await c.get(OutboxService).processBatch();
+      expect(got).toHaveLength(1);
+      expect(verifyWebhook({ secret: 'cb_secret_from_the_store_0123', body: got[0]!.raw, timestamp: got[0]!.headers['x-kiorly-timestamp'], signature: got[0]!.headers['x-kiorly-signature'] }).ok).toBe(true);
+      expect(await c.prisma.auditLog.count({ where: { action: 'comms.product_config' } })).toBe(1);
+      expect(JSON.stringify(await c.prisma.auditLog.findMany({ where: { action: 'comms.product_config' } }))).not.toContain('KX_TEST_COMMS_CB_SECRET_VALUE');
+    } finally { delete process.env.KX_TEST_COMMS_CB_SECRET; await new Promise((r) => srv.close(r)); }
+  });
+
+  it('SUPPLIER_ORDER (contracts 1.32.0): a pharmacy sends a purchase order to a supplier by e-mail with a document reference; a bad reference is refused', async () => {
+    await c.prisma.commsProductConfig.create({ data: { product: 'kiorly-pharmacy', orgIds: ['org_p'] } });
+    const sendAs = (body: Record<string, unknown>) => { const path = '/api/v1/comms/v1/requests'; const raw = JSON.stringify(body); const s = signControlPlaneRequest({ productKey: 'ff_kiorly-pharmacy_dev', productSecret: 'ff_dev_secret_change_me', method: 'POST', path, body: raw } as any); return c.http().post(path).set(s.headers).set('Idempotency-Key', String(body.idempotencyKey)).set('content-type', 'application/json').send(raw); };
+    const po = { idempotencyKey: 'po:2027:001', orgId: 'org_p', purpose: 'SUPPLIER_ORDER', templateKey: 'pharmacy.supplier_order', locale: 'en', recipient: { ref: 'sup_1', kind: 'SUPPLIER', email: 'orders@supplier.test' }, variables: { org: 'Nile Pharmacy', reference: 'PO-2027-001' }, consent: { basis: 'TRANSACTIONAL' } };
+    const r = await sendAs(po).expect(202);
+    expect(r.body).toMatchObject({ status: 'ACCEPTED', plannedChannels: ['EMAIL'] });
+    const log = await c.prisma.messageLog.findFirstOrThrow({ where: { templateId: 'pharmacy.supplier_order' } });
+    expect(log).toMatchObject({ channel: 'EMAIL', status: 'SENT' });
+    expect((await sendAs({ ...po, idempotencyKey: 'po:2027:002', variables: { org: 'Nile Pharmacy', reference: 'PO 2027/002' } }).expect(422)).body.code).toBe('TEMPLATE_VARIABLE_NOT_ALLOWED');
   });
 });

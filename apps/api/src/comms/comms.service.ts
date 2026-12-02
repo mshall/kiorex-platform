@@ -15,6 +15,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { PgRateLimiter } from '../common/rate-limit';
 import { checkVariables, render, TEMPLATE_PREFIX } from './comms-templates';
 import { CommsAdminService } from './comms-admin.service';
+import { parseSecretRef } from '../channel-config/channel-config-public';
 import { purposeClass, route, type Suppression } from './comms-routing';
 
 const CALLBACK = 'comms.status_callback';
@@ -235,16 +236,17 @@ export class CommsService implements OnModuleInit, OnModuleDestroy {
 
   private async deliverCallback(p: { product: string; eventId: string; type: string; data: Record<string, unknown>; dataEnc?: string; aggregateType?: string; aggregateId?: string; pathSuffix?: string }) {
     const conf = await this.prisma.commsProductConfig.findUnique({ where: { product: p.product } });
-    if (!conf?.callbackUrl || !conf.callbackSecretEnc) return; // no callback configured: the product polls GET /requests (nothing to retry)
+    const cbSecret = secretFrom(conf?.callbackSecretRef, conf?.callbackSecretEnc);
+    if (!conf?.callbackUrl || !cbSecret) return; // no callback configured: the product polls GET /requests (nothing to retry)
     if (p.type === 'CommunicationReply') { // the reply webhook body is the InboundReply object itself (contract communicationReply), not an event envelope
       const body = p.dataEnc ? decryptField(p.dataEnc) : JSON.stringify(p.data);
-      const sr = signWebhook({ secret: decryptField(conf.callbackSecretEnc), body, eventType: p.type });
+      const sr = signWebhook({ secret: cbSecret, body, eventType: p.type });
       const rr = await fetch(`${conf.callbackUrl}${p.pathSuffix ?? '/replies'}`, { method: 'POST', headers: { ...sr.headers, 'X-Kiorly-Event-Id': p.eventId }, body, signal: AbortSignal.timeout(5000) });
       if (!rr.ok) throw new Error(`reply callback ${rr.status}`);
       return;
     }
     const raw = JSON.stringify({ eventId: p.eventId, type: p.type, aggregateType: p.aggregateType ?? 'Communication', aggregateId: p.aggregateId ?? p.data.communicationId, occurredAt: new Date().toISOString(), data: p.data });
-    const s = signWebhook({ secret: decryptField(conf.callbackSecretEnc), body: raw, eventType: p.type });
+    const s = signWebhook({ secret: cbSecret, body: raw, eventType: p.type });
     const res = await fetch(conf.callbackUrl, { method: 'POST', headers: { ...s.headers, 'X-Kiorly-Event-Id': p.eventId }, body: raw, signal: AbortSignal.timeout(5000) });
     if (!res.ok) throw new Error(`callback ${res.status}`); // the outbox retries with backoff, DEAD after 8
   }
@@ -283,9 +285,10 @@ export class CommsService implements OnModuleInit, OnModuleDestroy {
 
   private async lookupRecipient(product: string, contactRef: string, purpose: string): Promise<'GONE' | 'UNAVAILABLE' | { phone?: string; email?: string; push?: Contact['push']; firstName?: string; locale?: string; preferredChannels?: string[] }> {
     const conf = await this.prisma.commsProductConfig.findUnique({ where: { product } });
-    if (!conf?.lookupBaseUrl || !conf.hubKeyId || !conf.hubKeySecretEnc) return 'UNAVAILABLE';
+    const hubSecret = secretFrom(conf?.hubKeySecretRef, conf?.hubKeySecretEnc);
+    if (!conf?.lookupBaseUrl || !conf.hubKeyId || !hubSecret) return 'UNAVAILABLE';
     const path = `/api/v1/comms/recipients/${encodeURIComponent(contactRef)}`;
-    const s = signControlPlaneRequest({ productKey: conf.hubKeyId, productSecret: decryptField(conf.hubKeySecretEnc), method: 'GET', path, body: '' } as never) as { headers: Record<string, string> };
+    const s = signControlPlaneRequest({ productKey: conf.hubKeyId, productSecret: hubSecret, method: 'GET', path, body: '' } as never) as { headers: Record<string, string> };
     const res = await fetch(`${conf.lookupBaseUrl.replace(/\/$/, '')}${path}?purpose=${encodeURIComponent(purpose)}`, { headers: s.headers, signal: AbortSignal.timeout(5000) });
     if (res.status === 404) return 'GONE';
     if (!res.ok) throw new Error(`recipient lookup ${res.status}`); // transient: the event is re-delivered
@@ -410,6 +413,13 @@ export const commsOrgRatePerMin = () => { const n = Number(process.env.COMMS_ORG
 
 /** Step timeouts per purpose (ADR-101 routing step 8). */
 export function stepTimeoutMs(purpose: string): number { return purpose === 'OTP' ? 30_000 : purpose === 'SAFETY_ALERT' ? 60_000 : 10 * 60_000; }
+
+/** A secret by reference: env:NAME reads the variable; aws-sm:/huawei-csms:/bare paths read the variable the platform injects for that secret (upper-cased, non-alphanumerics as _). Falls back to the encrypted dev value. */
+export function secretFrom(ref: string | null | undefined, enc: string | null | undefined): string | null {
+  const p = ref ? parseSecretRef(ref) : null;
+  if (p) { const v = p.store === 'env' ? process.env[p.path] : process.env[ref!.split('#')[0]!.replace(/^(aws-sm|huawei-csms):/, '').toUpperCase().replace(/[^A-Z0-9]/g, '_')]; return v && v.length ? v : null; }
+  return enc ? decryptField(enc) : null;
+}
 
 function httpOf(code: string): number {
   return ({ VALIDATION_FAILED: 400, PURPOSE_NOT_ALLOWED: 403, CHANNEL_NOT_ALLOWED: 403, CONSENT_REQUIRED: 422, RECIPIENT_UNREACHABLE: 422, EXPIRED: 422 } as Record<string, number>)[code] ?? 400;

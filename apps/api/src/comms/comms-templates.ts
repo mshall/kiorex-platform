@@ -3,7 +3,10 @@
  * typed variables, never text. Bodies here are neutral operational wording (no clinical content, no prices); a maker-checker table for templates edited by
  * ops is a follow-up (see Docs/CHANNEL_CONFIGURATION.md). WhatsApp uses its approved template mapping through the hub; the text below is the body.
  */
-export type CommsVarType = 'date' | 'time' | 'datetime' | 'money' | 'orgName' | 'professionalName' | 'code' | 'linkToken' | 'count';
+import { COMMS_VARIABLE_TYPES } from '@kiorex/contracts';
+
+/** Variable types and their value patterns come from the contract (COMMS_VARIABLE_TYPES, 1.33.0), so the hub and every product check the same rules. */
+export type CommsVarType = keyof typeof COMMS_VARIABLE_TYPES;
 export interface CommsTemplate {
   key: string; version: number; purposes: readonly string[]; variables: Readonly<Record<string, CommsVarType>>; required: readonly string[];
   text: { en: string; ar: string }; subject: { en: string; ar: string };
@@ -33,6 +36,9 @@ export const COMMS_TEMPLATES: readonly CommsTemplate[] = [
   ...perProduct('receipt', ['RECEIPT'], { org: 'orgName', money: 'money', date: 'date' }, ['org', 'money'], 'Receipt from {org}: {money}{date? on {date}}. Thank you.', 'إيصال من {org}: {money}{date? بتاريخ {date}}. شكرًا لك.', 'Your receipt', 'الإيصال'),
   ...perProduct('payment_reminder', ['PAYMENT_REMINDER'], { org: 'orgName', money: 'money', date: 'date' }, ['org'], 'Reminder from {org}: a payment{money? of {money}} is due{date? on {date}}.', 'تذكير من {org}: يستحق دفع{money? مبلغ {money}}{date? بتاريخ {date}}.', 'Payment reminder', 'تذكير بالدفع'),
   ...perProduct('recall_reminder', ['RECALL_REMINDER'], { org: 'orgName' }, ['org'], 'It is time for your check-up at {org}. Book in the app.', 'حان وقت المتابعة في {org}. احجز من التطبيق.', 'Time for a check-up', 'موعد المتابعة'),
+  ...perProduct('family_update', ['FAMILY_UPDATE'], { org: 'orgName', date: 'date', time: 'time' }, ['org'], 'An update from {org} about a family member{date? on {date}}{time? at {time}}. Open the app for details.', 'تحديث من {org} عن أحد أفراد العائلة{date? يوم {date}}{time? الساعة {time}}. افتح التطبيق للتفاصيل.', 'Family update', 'تحديث عائلي'),
+  ...perProduct('review_invitation', ['REVIEW_INVITATION'], { org: 'orgName' }, ['org'], 'How was your visit to {org}? Share your rating in the app.', 'كيف كانت زيارتك إلى {org}؟ شارك تقييمك في التطبيق.', 'Rate your visit', 'قيّم زيارتك'),
+  ...perProduct('supplier_order', ['SUPPLIER_ORDER'], { org: 'orgName', reference: 'reference' }, ['org', 'reference'], '{org} sent you document {reference}. Please open your supplier portal or e-mail for the details.', 'أرسلت {org} إليكم المستند {reference}. يرجى فتح بوابة المورد أو البريد الإلكتروني للتفاصيل.', 'New document {reference}', 'مستند جديد {reference}'),
   ...perProduct('report_delivery', ['REPORT_DELIVERY'], { org: 'orgName', date: 'date' }, ['org'], 'Your report for {org} is ready{date? ({date})}.', 'تقريرك الخاص بـ {org} جاهز{date? ({date})}.', 'Your report is ready', 'تقريرك جاهز'),
 ];
 
@@ -41,7 +47,7 @@ export const templateOf = (key: string): CommsTemplate | undefined => COMMS_TEMP
 /** `{name}` substitutes; `{name? text}` is emitted only when the variable is present. */
 export function render(tpl: CommsTemplate, locale: 'en' | 'ar', vars: Record<string, string | number>): { text: string; subject: string } {
   const sub = (s: string) => s.replace(/\{(\w+)\?\s?([^{}]*(?:\{\w+\}[^{}]*)*)\}/g, (_, n: string, inner: string) => (vars[n] !== undefined && vars[n] !== '' ? ` ${inner}`.replace(/^\s+/, ' ') : '')).replace(/\{(\w+)\}/g, (_, n: string) => String(vars[n] ?? ''));
-  return { text: sub(tpl.text[locale]).replace(/\s+([.,])/g, '$1').replace(/\s{2,}/g, ' ').trim(), subject: tpl.subject[locale] };
+  return { text: sub(tpl.text[locale]).replace(/\s+([.,])/g, '$1').replace(/\s{2,}/g, ' ').trim(), subject: sub(tpl.subject[locale]).trim() };
 }
 
 /** Variables check: missing required, undeclared, or a value that does not fit its type. */
@@ -51,11 +57,10 @@ export function checkVariables(tpl: CommsTemplate, vars: Record<string, unknown>
   const missing = tpl.required.filter((k) => vars[k] === undefined || vars[k] === '');
   if (missing.length) return { code: 'TEMPLATE_VARIABLE_MISSING', paths: missing.map((k) => `/variables/${k}`) };
   const bad = Object.entries(vars).filter(([k, v]) => {
-    const ty = tpl.variables[k];
-    if (ty === 'count') return typeof v !== 'number' && !/^\d{1,6}$/.test(String(v));
-    if (ty === 'code') return !/^[0-9A-Za-z]{4,10}$/.test(String(v));
-    if (ty === 'linkToken') return !/^[A-Za-z0-9_-]{8,128}$/.test(String(v));
-    return typeof v !== 'string' && typeof v !== 'number';
+    const ty = tpl.variables[k]!;
+    if (typeof v !== 'string' && typeof v !== 'number') return true;
+    const def = (COMMS_VARIABLE_TYPES as Record<string, { pattern: string }>)[ty];
+    return !def || !new RegExp(def.pattern).test(String(v));
   });
   return bad.length ? { code: 'TEMPLATE_VARIABLE_NOT_ALLOWED', paths: bad.map(([k]) => `/variables/${k}`) } : { paths: [] };
 }

@@ -4631,6 +4631,9 @@ model CommsProductConfig {
   lookupBaseUrl     String?
   hubKeyId          String?
   hubKeySecretEnc   String?
+  /// secret REFERENCES set by ops (aws-sm:/..., huawei-csms:/..., env:NAME); never a value. They win over the encrypted dev values above.
+  callbackSecretRef String?
+  hubKeySecretRef   String?
   updatedAt         DateTime @default(now()) @updatedAt
 }
 

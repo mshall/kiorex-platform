@@ -9,3 +9,4 @@ export { runtimeChannelEnv, orderOf, founderValues } from './channel-config';
 export type { ChannelConfigDoc, ChannelEntry } from './channel-config';
 export { defaultSecretResolver, loadChannelConfigDoc } from './boot';
 export { SecretResolver, parseSecretRef } from './secret-ref';
+export { looksLikeSecretValue } from './secret-ref';

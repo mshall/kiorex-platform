@@ -1,11 +1,13 @@
 import { Injectable } from '@nestjs/common';
-import { COMMS_PURPOSES } from '@kiorex/contracts';
+import { COMMS_PURPOSES, COMMS_VARIABLE_TYPES } from '@kiorex/contracts';
 import { PhiGuard } from '@kiorex/contracts/notify';
 import { ApiError } from '../common/errors';
 import { PrismaService } from '../prisma/prisma.service';
+import { cfg } from '../common/config';
+import { looksLikeSecretValue, parseSecretRef } from '../channel-config/channel-config-public';
 import { COMMS_TEMPLATES, templateOf, type CommsTemplate, type CommsVarType } from './comms-templates';
 
-const VAR_TYPES: readonly CommsVarType[] = ['date', 'time', 'datetime', 'money', 'orgName', 'professionalName', 'code', 'linkToken', 'count'];
+const VAR_TYPES = Object.keys(COMMS_VARIABLE_TYPES) as CommsVarType[];
 /** Same refusal as the CommunicationRequested schema: a variable key that looks personal or clinical can never be declared. */
 const FORBIDDEN_KEY = /([Nn]ame|[Pp]hone|[Ee]mail|[Aa]ddress|[Dd]iagnos|[Rr]esult|[Ff]inding|[Mm]edication|[Dd]rug|[Nn]otes?|[Tt]ext|[Bb]ody)/;
 const KEY = /^(kiorex|clinic|pharmacy|lab|radiology|dental)(\.[a-z0-9_]+){1,4}$/;
@@ -116,6 +118,35 @@ export class CommsAdminService {
 
   activeSender(orgId: string, market: string) { return this.prisma.commsSenderProfile.findFirst({ where: { orgId, market, status: 'ACTIVE' } }); }
   listSenders(q: { orgId?: string; status?: string }) { return this.prisma.commsSenderProfile.findMany({ where: { ...(q.orgId ? { orgId: q.orgId } : {}), ...(q.status ? { status: q.status } : {}) }, orderBy: { createdAt: 'desc' }, take: 200 }); }
+
+  // ─────────────── product configuration (callbacks, lookup, allow-lists) ───────────────
+
+  static readonly PRODUCTS = ['kiorly-clinic', 'kiorly-pharmacy', 'kiorly-lab', 'kiorly-radiology', 'kiorly-dental'] as const;
+  private urlOk(u: unknown) {
+    if (typeof u !== 'string' || u.length > 300) return false;
+    try { const x = new URL(u); return x.protocol === 'https:' || (!cfg().isProd && x.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(x.hostname)); } catch { return false; }
+  }
+  private refOk(r: unknown) { return typeof r === 'string' && !!parseSecretRef(r) && !looksLikeSecretValue(r); }
+  /** Sets where the hub calls a product back and which organisations it may send for. Secrets by reference only (a value is refused, names only in the error). Audited without values. */
+  async setProductConfig(actor: string, product: string, b: Record<string, any>) {
+    if (!(CommsAdminService.PRODUCTS as readonly string[]).includes(product)) throw new ApiError(404, 'UNKNOWN_PRODUCT', 'Not a product that sends through the hub');
+    const errs: string[] = [];
+    const data: Record<string, unknown> = {};
+    if (b.callbackUrl !== undefined) { if (b.callbackUrl === null || this.urlOk(b.callbackUrl)) data.callbackUrl = b.callbackUrl; else errs.push('/callbackUrl'); }
+    if (b.lookupBaseUrl !== undefined) { if (b.lookupBaseUrl === null || this.urlOk(b.lookupBaseUrl)) data.lookupBaseUrl = b.lookupBaseUrl; else errs.push('/lookupBaseUrl'); }
+    for (const f of ['callbackSecretRef', 'hubKeySecretRef'] as const) if (b[f] !== undefined) { if (b[f] === null || this.refOk(b[f])) data[f] = b[f]; else errs.push(`/${f}`); }
+    if (b.hubKeyId !== undefined) { if (b.hubKeyId === null || (typeof b.hubKeyId === 'string' && /^[A-Za-z0-9_.-]{3,80}$/.test(b.hubKeyId))) data.hubKeyId = b.hubKeyId; else errs.push('/hubKeyId'); }
+    if (b.orgIds !== undefined) { if (Array.isArray(b.orgIds) && b.orgIds.length <= 5000 && b.orgIds.every((x: unknown) => typeof x === 'string' && x.length > 0 && x.length <= 128)) data.orgIds = [...new Set(b.orgIds as string[])]; else errs.push('/orgIds'); }
+    if (b.allowedIps !== undefined) { if (Array.isArray(b.allowedIps) && b.allowedIps.length <= 50 && b.allowedIps.every((x: unknown) => typeof x === 'string' && /^[0-9a-fA-F:.]{3,45}$/.test(x))) data.allowedIps = b.allowedIps; else errs.push('/allowedIps'); }
+    if (errs.length) throw bad('VALIDATION_FAILED', 'Product configuration refused (secrets by reference only: aws-sm:/..., huawei-csms:/..., env:NAME)', errs);
+    const row = await this.prisma.commsProductConfig.upsert({ where: { product }, create: { product, ...data }, update: data });
+    await this.audit(actor, 'product_config', product, { fields: Object.keys(data), orgCount: row.orgIds.length });
+    return this.presentConfig(row);
+  }
+  presentConfig(r: { product: string; callbackUrl: string | null; lookupBaseUrl: string | null; hubKeyId: string | null; callbackSecretRef: string | null; hubKeySecretRef: string | null; callbackSecretEnc: string | null; hubKeySecretEnc: string | null; orgIds: string[]; allowedIps: string[]; updatedAt: Date }) {
+    return { product: r.product, callbackUrl: r.callbackUrl, lookupBaseUrl: r.lookupBaseUrl, hubKeyId: r.hubKeyId, callbackSecretRef: r.callbackSecretRef, hubKeySecretRef: r.hubKeySecretRef, callbackSecretSet: !!(r.callbackSecretRef || r.callbackSecretEnc), hubKeySecretSet: !!(r.hubKeySecretRef || r.hubKeySecretEnc), orgIds: r.orgIds, allowedIps: r.allowedIps, updatedAt: r.updatedAt.toISOString() };
+  }
+  async productConfigs() { return (await this.prisma.commsProductConfig.findMany({ orderBy: { product: 'asc' } })).map((r) => this.presentConfig(r)); }
 
   // ─────────────── ops view ───────────────
 

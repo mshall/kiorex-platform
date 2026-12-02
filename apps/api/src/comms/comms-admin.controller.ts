@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, Param, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, Post, Put, Query } from '@nestjs/common';
 import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { ApiError } from '../common/errors';
 import { AuthUser, CurrentUser, Roles } from '../common/auth';
@@ -26,6 +26,11 @@ export class CommsAdminController {
   proposeSender(@CurrentUser() u: AuthUser, @Body() b: Record<string, unknown>) { return this.svc.proposeSender(u.sub, b ?? {}); }
   @Roles('super_admin') @Post('senders/:id/decision') @HttpCode(200) @ApiOkResponse(OBJ) @ApiOperation({ summary: 'APPROVE or REJECT a pending sender profile; two-person rule' })
   decideSender(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body() b: { decision?: string; note?: string }) { return this.svc.decideSender(u.sub, id, b?.decision, b?.note); }
+
+  @Roles('ops_admin', 'super_admin') @Get('products') @ApiOkResponse(LIST) @ApiOperation({ summary: 'Per-product hub settings: callback and lookup URLs, secret REFERENCES (never values; presence flags only), bound organisations, IP allow-list' })
+  products() { return this.svc.productConfigs(); }
+  @Roles('super_admin') @Put('products/:product') @ApiOkResponse(OBJ) @ApiOperation({ summary: 'Set a product\'s callbackUrl, callbackSecretRef, lookupBaseUrl, hubKeyId, hubKeySecretRef, orgIds or allowedIps (partial update; secret values refused; audited without values)' })
+  setProduct(@CurrentUser() u: AuthUser, @Param('product') product: string, @Body() b: Record<string, unknown>) { return this.svc.setProductConfig(u.sub, product, b ?? {}); }
 
   @Roles('ops_admin', 'super_admin') @Get('communications') @ApiOkResponse(LIST) @ApiOperation({ summary: 'Communications: ids, codes, states and attempts only (no contact points, variables or text)' })
   communications(@Query('product') product?: string, @Query('orgId') orgId?: string, @Query('state') state?: string) { return this.svc.communications({ product, orgId, state }); }
