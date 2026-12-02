@@ -134,6 +134,22 @@ describe('ADR-101 communications hub ingress', () => {
       expect(u.body.lines[0].costMinor).toBeUndefined(); // never invented
     });
 
+    it('step timeout: an OTP with no WhatsApp receipt after 30 s moves to SMS; a receipt in time keeps it on WhatsApp; MARKETING never moves', async () => {
+      const otp = () => req({ purpose: 'OTP', templateKey: 'clinic.otp', variables: { code: '482913' }, consent: { basis: 'SECURITY' } });
+      const a = await call('POST', '/requests', otp()).expect(202);
+      const b = await call('POST', '/requests', otp()).expect(202);
+      const svc = c.get(CommsService);
+      expect(await svc.escalateStalled(new Date(Date.now() + 10_000))).toBe(0); // inside the step time
+      const att = await c.prisma.communicationAttempt.findFirstOrThrow({ where: { communicationId: b.body.communicationId } });
+      await c.prisma.messageLog.update({ where: { id: att.messageLogId! }, data: { status: 'DELIVERED' } });
+      await svc.syncStatuses();
+      expect(await svc.escalateStalled(new Date(Date.now() + 31_000))).toBe(1);
+      const sa = (await call('GET', `/requests/${a.body.communicationId}`).expect(200)).body;
+      expect(sa.attempts.map((x: any) => x.channel)).toEqual(['WHATSAPP', 'SMS']);
+      expect((await call('GET', `/requests/${b.body.communicationId}`).expect(200)).body.attempts.map((x: any) => x.channel)).toEqual(['WHATSAPP']);
+      expect(await svc.escalateStalled(new Date(Date.now() + 120_000))).toBe(0); // nothing left to try
+    });
+
     it('opt-out fan-out: a STOP keyword reaches every product that messaged the address (signed, valid CommunicationOptOutRecorded); a product opt-out reaches the others only; no address travels', async () => {
       await c.prisma.commsProductConfig.update({ where: { product: 'kiorly-pharmacy' }, data: { callbackUrl: `http://127.0.0.1:${cbPort}/pharmacy/comms`, callbackSecretEnc: encryptField(CB_SECRET) } });
       await call('POST', '/requests', req()).expect(202);

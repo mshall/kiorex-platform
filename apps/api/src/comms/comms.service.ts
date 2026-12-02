@@ -48,6 +48,7 @@ export class CommsService implements OnModuleInit, OnModuleDestroy {
     const due = await this.prisma.communication.findMany({ where: { state: 'SCHEDULED', notBefore: { lte: now } }, take: 200 });
     for (const c of due) await this.dispatch(c.id, now).catch((e) => this.log.warn(`dispatch ${c.id}: ${(e as Error).message}`));
     await this.syncStatuses();
+    await this.escalateStalled(now);
     await this.prisma.commsNonce.deleteMany({ where: { seenAt: { lt: new Date(now.getTime() - 10 * 60_000) } } });
     await this.prisma.communication.updateMany({ where: { finalAt: { lt: new Date(now.getTime() - 7 * 86400_000) }, purgedAt: null }, data: { contactEnc: null, variablesEnc: null, purgedAt: now } });
   }
@@ -147,13 +148,18 @@ export class CommsService implements OnModuleInit, OnModuleDestroy {
     const c = await this.prisma.communication.findUniqueOrThrow({ where: { id } });
     if (c.expiresAt && c.expiresAt <= now) return this.finish(c.id, 'EXPIRED', 'EXPIRED');
     if (c.dryRun) { await this.prisma.communication.update({ where: { id }, data: { state: 'SENT', finalAt: now } }); await this.audit('system:comms', 'dry_run', id, { chain: c.plannedChannels }); return; }
+    await this.walk(c, c.plannedChannels as CommsChannel[], 0);
+  }
+
+  /** Sends on `channels` in order from attempt number n0+1: the first channel a provider accepts wins (SENT); none = FAILED ALL_CHANNELS_FAILED. */
+  private async walk(c: NonNullable<Awaited<ReturnType<PrismaService['communication']['findUnique']>>>, channels: CommsChannel[], n0: number, failIfNone = true) {
     const contact = JSON.parse(decryptField(c.contactEnc!)) as Contact;
     const vars = JSON.parse(decryptField(c.variablesEnc!)) as Record<string, string | number>;
     const tpl = templateOf(c.templateKey)!;
     const r = render(tpl, c.locale === 'en' ? 'en' : 'ar', vars);
     const cls = purposeClass(c.purpose);
-    let n = 0;
-    for (const channel of c.plannedChannels as CommsChannel[]) {
+    let n = n0;
+    for (const channel of channels) {
       const targets = channel === 'PUSH' ? (contact.push ?? []).map((p) => p.token) : [channel === 'EMAIL' ? contact.email : contact.phone].filter(Boolean) as string[];
       for (const to of targets) {
         n++;
@@ -164,7 +170,31 @@ export class CommsService implements OnModuleInit, OnModuleDestroy {
       }
       if (cls === 'MARKETING') break;
     }
-    await this.finish(c.id, 'FAILED', 'ALL_CHANNELS_FAILED');
+    if (failIfNone) await this.finish(c.id, 'FAILED', 'ALL_CHANNELS_FAILED');
+    else await this.prisma.communication.update({ where: { id: c.id }, data: { state: 'SENT' } }); // the earlier channel may still deliver
+  }
+
+  /**
+   * Step 8, the time part: a SENT communication with no delivery receipt within its purpose's step time (OTP 30 s, SAFETY_ALERT 60 s, others 10 min) moves on
+   * to the next channel of its chain. MARKETING never moves on; an expired one stops. The earlier channel's late receipt still counts (first DELIVERED wins).
+   */
+  async escalateStalled(now = new Date()) {
+    let moved = 0;
+    const open = await this.prisma.communication.findMany({ where: { state: 'SENT', dryRun: false, purpose: { not: 'MARKETING' } }, include: { attempts: { orderBy: { attemptNo: 'asc' } } }, take: 500 });
+    for (const c of open) {
+      const last = c.attempts.at(-1); if (!last) continue;
+      if (now.getTime() - last.at.getTime() < stepTimeoutMs(c.purpose)) continue;
+      if (purposeClass(c.purpose) === 'MARKETING' || (c.expiresAt && c.expiresAt <= now)) continue;
+      const tried = new Set(c.attempts.map((a) => a.channel));
+      const rest = (c.plannedChannels as CommsChannel[]).filter((ch) => !tried.has(ch));
+      if (!rest.length) continue;
+      const claimed = await this.prisma.communication.updateMany({ where: { id: c.id, state: 'SENT', updatedAt: c.updatedAt }, data: { state: 'IN_PROGRESS' } });
+      if (!claimed.count) continue;
+      await this.audit('system:comms', 'step_timeout', c.id, { from: last.channel, next: rest[0] });
+      await this.walk(c, rest, c.attempts.length, false);
+      moved++;
+    }
+    return moved;
   }
 
   private async finish(id: string, state: 'DELIVERED' | 'READ' | 'FAILED' | 'EXPIRED' | 'CANCELLED', failureCode?: string, channel?: string) {
@@ -285,6 +315,9 @@ export class CommsService implements OnModuleInit, OnModuleDestroy {
   /** In-process callers (Passport OTP, platform notifications) use the same pipeline as product kiorex (brief A part 7). */
   requestInProcess(body: Body) { return this.request('kiorex', body.idempotencyKey, body); }
 }
+
+/** Step timeouts per purpose (ADR-101 routing step 8). */
+export function stepTimeoutMs(purpose: string): number { return purpose === 'OTP' ? 30_000 : purpose === 'SAFETY_ALERT' ? 60_000 : 10 * 60_000; }
 
 function httpOf(code: string): number {
   return ({ VALIDATION_FAILED: 400, PURPOSE_NOT_ALLOWED: 403, CHANNEL_NOT_ALLOWED: 403, CONSENT_REQUIRED: 422, RECIPIENT_UNREACHABLE: 422, EXPIRED: 422 } as Record<string, number>)[code] ?? 400;
