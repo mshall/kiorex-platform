@@ -134,6 +134,17 @@ describe('ADR-101 communications hub ingress', () => {
       expect(u.body.lines[0].costMinor).toBeUndefined(); // never invented
     });
 
+    it('Radiology and Dental have their own product keys: each sends only its own templates for its bound organisations', async () => {
+      await c.prisma.commsProductConfig.create({ data: { product: 'kiorly-radiology', orgIds: ['org_r'] } });
+      await c.prisma.commsProductConfig.create({ data: { product: 'kiorly-dental', orgIds: ['org_d'] } });
+      const r = await call('POST', '/requests', req({ orgId: 'org_r', purpose: 'RESULT_READY', templateKey: 'radiology.result_ready', variables: { orgName: 'Nile Imaging' }, recipient: { ref: 'pat_r', kind: 'PATIENT', phone: '+201000005555' } }), { product: 'kiorly-radiology' }).expect(202);
+      expect(r.body.status).toBe('ACCEPTED');
+      const d = await call('POST', '/requests', req({ orgId: 'org_d', templateKey: 'dental.appointment_reminder' }), { product: 'kiorly-dental' }).expect(202);
+      expect(d.body.status).toBe('ACCEPTED');
+      expect((await call('POST', '/requests', req({ orgId: 'org_d', templateKey: 'clinic.appointment_reminder' }), { product: 'kiorly-dental' }).expect(404)).body.code).toBe('TEMPLATE_UNKNOWN');
+      expect((await call('POST', '/requests', req({ orgId: 'org_1', templateKey: 'dental.appointment_reminder' }), { product: 'kiorly-dental' }).expect(403)).body.code).toBe('ORG_NOT_ALLOWED');
+    });
+
     it('all channels failing ends FAILED with a signed CommunicationFailed; the purpose catalogue is readable', async () => {
       const r = await call('POST', '/requests', req({ recipient: { ref: 'pat_2', kind: 'PATIENT', phone: '+201000000000' } })).expect(202); // mock bounce on every phone channel
       expect((await call('GET', `/requests/${r.body.communicationId}`).expect(200)).body).toMatchObject({ state: 'FAILED', failureCode: 'ALL_CHANNELS_FAILED' });

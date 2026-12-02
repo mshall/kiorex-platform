@@ -191,7 +191,8 @@ export const FLAG_CATALOGUE: FlagDef[] = [
   g('market.eg.live', 'all', 'LAUNCH_LOCKED', ['GLOBAL'], [], 'Country hidden from sign-up and search; existing tenants unaffected', { launchLocked: true, gateHint: 'Market pack certification + local counsel' }),
 ];
 
-export const PRODUCTS: Exclude<FlagProduct, 'all'>[] = ['kiorly-clinic', 'kiorex', 'kiorex-account', 'kiorly-pharmacy', 'kiorly-lab'];
+/** Products with a registration (product key, dev secret outside production). kiorly-radiology and kiorly-dental (ADR-101) send through the communications hub with their own keys. */
+export const PRODUCTS: Exclude<FlagProduct, 'all'>[] = ['kiorly-clinic', 'kiorex', 'kiorex-account', 'kiorly-pharmacy', 'kiorly-lab', 'kiorly-radiology', 'kiorly-dental'];
 
 /** Keys evaluated by Kiorex's own modules (flag-OFF contract tests iterate over these). */
 /** Flags Kiorex itself enforces: its own product plus `dental.marketplace` (a `kiorly-dental` key in the contracts whose category switch lives in Kiorex search). */

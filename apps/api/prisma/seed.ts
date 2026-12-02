@@ -22,6 +22,7 @@ async function main() {
     const { encryptField } = await import('../src/common/crypto');
     const cb: Record<string, string> = { 'kiorly-clinic': 'http://localhost:3010', 'kiorly-pharmacy': 'http://localhost:3100', 'kiorly-lab': 'http://localhost:3200' };
     for (const [product, base] of Object.entries(cb)) await prisma.commsProductConfig.upsert({ where: { product }, create: { product, callbackUrl: `${base}/api/v1/webhooks/kiorex/communications`, callbackSecretEnc: encryptField('comms_dev_secret_change_me') }, update: {} });
+    for (const product of ['kiorly-radiology', 'kiorly-dental']) await prisma.commsProductConfig.upsert({ where: { product }, create: { product }, update: {} }); // callback URL set by ops (their dev ports are not fixed here)
   }
   if (process.env.NODE_ENV !== 'production' && process.env.SEED_DEV_GATES !== 'false') {
     // DEV ONLY — NOT A REAL GATE. Lets local development and QA use Egypt. Real gate evidence is recorded by a human in the
