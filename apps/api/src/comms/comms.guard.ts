@@ -3,8 +3,11 @@ import { ApiError } from '../common/errors';
 import { verifyControlPlaneRequest } from '../common/hmac';
 import { FlagsService } from '../control-plane/control-plane-public';
 import { PrismaService } from '../prisma/prisma.service';
+import { PgRateLimiter } from '../common/rate-limit';
 
 export const COMMS_MAX_BODY = 32 * 1024;
+/** Ingress budget per product key (requests per minute, all operations). Over it: 429 RATE_LIMITED with Retry-After; the product's outbox retries. */
+export const commsProductRatePerMin = () => { const n = Number(process.env.COMMS_INGRESS_RATE_PER_MIN); return Number.isInteger(n) && n > 0 ? n : 600; };
 
 /**
  * ADR-101 ingress guard: the product-key HMAC scheme of ProductKeyGuard (same canonical string, 5-minute window), with the nonce kept in a SHARED store
@@ -12,7 +15,8 @@ export const COMMS_MAX_BODY = 32 * 1024;
  */
 @Injectable()
 export class CommsProductGuard implements CanActivate {
-  constructor(private readonly flags: FlagsService, private readonly prisma: PrismaService) {}
+  private readonly limiter: PgRateLimiter;
+  constructor(private readonly flags: FlagsService, private readonly prisma: PrismaService) { this.limiter = new PgRateLimiter(prisma as never); }
   async canActivate(ctx: ExecutionContext): Promise<boolean> {
     const req = ctx.switchToHttp().getRequest();
     const raw: Buffer = req.rawBody ?? Buffer.alloc(0);
@@ -34,6 +38,8 @@ export class CommsProductGuard implements CanActivate {
       const ip = String(req.ip ?? '').replace(/^::ffff:/, '');
       if (!cfg.allowedIps.includes(ip)) throw new ApiError(403, 'SOURCE_NOT_ALLOWED', 'Source address not allowed for this product key');
     }
+    const lim = await this.limiter.hit(`comms:product:${reg.product}`, commsProductRatePerMin(), 60_000);
+    if (!lim.ok) { ctx.switchToHttp().getResponse().setHeader('Retry-After', String(lim.retryAfterSec)); throw new ApiError(429, 'RATE_LIMITED', 'Ingress budget for this product key exceeded', { retryable: true, retryAfterSeconds: lim.retryAfterSec }); }
     req.product = reg.product;
     return true;
   }

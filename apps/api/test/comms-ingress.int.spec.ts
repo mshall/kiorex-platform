@@ -134,6 +134,22 @@ describe('ADR-101 communications hub ingress', () => {
       expect(u.body.lines[0].costMinor).toBeUndefined(); // never invented
     });
 
+    it('rate budgets: over the per-product ingress budget is 429 RATE_LIMITED with Retry-After; one organisation cannot use the whole product share', async () => {
+      process.env.COMMS_INGRESS_RATE_PER_MIN = '3';
+      try {
+        for (let i = 0; i < 3; i++) await call('GET', '/purposes').expect(200);
+        const r = await call('GET', '/purposes').expect(429);
+        expect(r.body).toMatchObject({ code: 'RATE_LIMITED', retryable: true }); expect(Number(r.headers['retry-after'])).toBeGreaterThan(0);
+        await call('GET', '/purposes', undefined, { product: 'kiorly-pharmacy' }).expect(200); // another product's budget is its own
+      } finally { delete process.env.COMMS_INGRESS_RATE_PER_MIN; }
+      await c.prisma.$executeRawUnsafe('DELETE FROM "RateLimitBucket"');
+      process.env.COMMS_ORG_RATE_PER_MIN = '1';
+      try {
+        await call('POST', '/requests', req()).expect(202);
+        expect((await call('POST', '/requests', req()).expect(429)).body.code).toBe('RATE_LIMITED');
+      } finally { delete process.env.COMMS_ORG_RATE_PER_MIN; }
+    });
+
     it('step timeout: an OTP with no WhatsApp receipt after 30 s moves to SMS; a receipt in time keeps it on WhatsApp; MARKETING never moves', async () => {
       const otp = () => req({ purpose: 'OTP', templateKey: 'clinic.otp', variables: { code: '482913' }, consent: { basis: 'SECURITY' } });
       const a = await call('POST', '/requests', otp()).expect(202);

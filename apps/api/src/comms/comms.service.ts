@@ -12,6 +12,7 @@ import { FlagsService } from '../control-plane/control-plane-public';
 import { MessagingHub } from '../messaging/messaging-public';
 import { OutboxService } from '../outbox/outbox-public';
 import { PrismaService } from '../prisma/prisma.service';
+import { PgRateLimiter } from '../common/rate-limit';
 import { checkVariables, render, templateOf, TEMPLATE_PREFIX } from './comms-templates';
 import { purposeClass, route, type Suppression } from './comms-routing';
 
@@ -34,7 +35,8 @@ type Body = Record<string, any>;
 export class CommsService implements OnModuleInit, OnModuleDestroy {
   private readonly log = new Logger('comms');
   private timer?: NodeJS.Timeout;
-  constructor(private readonly prisma: PrismaService, private readonly hub: MessagingHub, private readonly flags: FlagsService, private readonly outbox: OutboxService) {}
+  private readonly limiter: PgRateLimiter;
+  constructor(private readonly prisma: PrismaService, private readonly hub: MessagingHub, private readonly flags: FlagsService, private readonly outbox: OutboxService) { this.limiter = new PgRateLimiter(prisma as never); }
 
   onModuleInit() {
     this.outbox.register(CALLBACK, (e) => this.deliverCallback(e.payload));
@@ -68,6 +70,8 @@ export class CommsService implements OnModuleInit, OnModuleDestroy {
       if (!binding || !binding.orgIds.includes(body.orgId)) throw err(403, 'ORG_NOT_ALLOWED', 'This product key may not send for this organisation');
     }
     const market = body.market ?? 'EG';
+    const orgLim = await this.limiter.hit(`comms:org:${product}:${body.orgId}`, commsOrgRatePerMin(), 60_000); // per organisation inside the product budget: one tenant cannot use the whole product's share
+    if (!orgLim.ok) throw err(429, 'RATE_LIMITED', 'Budget for this organisation exceeded', { retryable: true, retryAfterSeconds: orgLim.retryAfterSec });
     if (!(await this.flags.isEnabled('kiorex.comms_ingress', { market, orgId: body.orgId }))) throw err(403, 'COMMS_DISABLED', 'The communications ingress is off for this organisation', { retryable: false });
     const tpl = templateOf(body.templateKey);
     if (!tpl || !tpl.key.startsWith(`${TEMPLATE_PREFIX[product] ?? '\u0000'}.`)) throw err(404, 'TEMPLATE_UNKNOWN', 'Unknown template for this product');
@@ -315,6 +319,9 @@ export class CommsService implements OnModuleInit, OnModuleDestroy {
   /** In-process callers (Passport OTP, platform notifications) use the same pipeline as product kiorex (brief A part 7). */
   requestInProcess(body: Body) { return this.request('kiorex', body.idempotencyKey, body); }
 }
+
+/** Requests per minute per (product, organisation) at ingress. */
+export const commsOrgRatePerMin = () => { const n = Number(process.env.COMMS_ORG_RATE_PER_MIN); return Number.isInteger(n) && n > 0 ? n : 300; };
 
 /** Step timeouts per purpose (ADR-101 routing step 8). */
 export function stepTimeoutMs(purpose: string): number { return purpose === 'OTP' ? 30_000 : purpose === 'SAFETY_ALERT' ? 60_000 : 10 * 60_000; }
