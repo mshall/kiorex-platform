@@ -134,6 +134,26 @@ describe('ADR-101 communications hub ingress', () => {
       expect(u.body.lines[0].costMinor).toBeUndefined(); // never invented
     });
 
+    it('opt-out fan-out: a STOP keyword reaches every product that messaged the address (signed, valid CommunicationOptOutRecorded); a product opt-out reaches the others only; no address travels', async () => {
+      await c.prisma.commsProductConfig.update({ where: { product: 'kiorly-pharmacy' }, data: { callbackUrl: `http://127.0.0.1:${cbPort}/pharmacy/comms`, callbackSecretEnc: encryptField(CB_SECRET) } });
+      await call('POST', '/requests', req()).expect(202);
+      await call('POST', '/requests', req({ orgId: 'org_2', templateKey: 'pharmacy.order_update', purpose: 'ORDER_UPDATE', variables: { orgName: 'Nile Pharmacy' }, recipient: { ref: 'cust_9', kind: 'PATIENT', phone: '+201000001234' } }), { product: 'kiorly-pharmacy' }).expect(202);
+      await call('POST', '/requests', req({ recipient: { ref: 'pat_x', kind: 'PATIENT', phone: '+201000007777' } })).expect(202); // another address: never told
+      received.length = 0;
+      await c.get(MessagingHub).receive({ channel: 'WHATSAPP', from: '+201000001234', text: 'STOP', providerRef: 'wamid.stop1' } as any);
+      await c.get(OutboxService).processBatch();
+      const evs = received.map((r) => ({ path: r.headers.host && r.raw ? JSON.parse(r.raw) : null, raw: r.raw })).map((x) => x.path).filter((e) => e?.type === 'CommunicationOptOutRecorded');
+      expect(evs.map((e: any) => [e.data.orgId, e.data.recipientRef, e.data.source]).sort()).toEqual([['org_1', 'pat_1', 'STOP_KEYWORD'], ['org_2', 'cust_9', 'STOP_KEYWORD']]);
+      for (const e of evs) expect(validateEvent('CommunicationOptOutRecorded', e)).toMatchObject({ valid: true });
+      expect(received.map((r) => r.raw).join('')).not.toContain('+20100');
+      for (const r of received) expect(verifyWebhook({ secret: CB_SECRET, body: r.raw, timestamp: r.headers['x-kiorly-timestamp'], signature: r.headers['x-kiorly-signature'] }).ok).toBe(true);
+      received.length = 0;
+      await call('POST', '/opt-outs', { orgId: 'org_1', recipient: { ref: 'pat_1', phone: '+201000001234' }, channel: 'SMS', scope: 'MARKETING', source: 'PRODUCT' }).expect(204);
+      await c.get(OutboxService).processBatch();
+      const prod = received.map((r) => JSON.parse(r.raw)).filter((e) => e.type === 'CommunicationOptOutRecorded');
+      expect(prod.map((e: any) => [e.data.orgId, e.data.source, e.data.channel])).toEqual([['org_2', 'PRODUCT', 'SMS']]); // the clinic that asked is not told about its own opt-out
+    });
+
     it('Radiology and Dental have their own product keys: each sends only its own templates for its bound organisations', async () => {
       await c.prisma.commsProductConfig.create({ data: { product: 'kiorly-radiology', orgIds: ['org_r'] } });
       await c.prisma.commsProductConfig.create({ data: { product: 'kiorly-dental', orgIds: ['org_d'] } });

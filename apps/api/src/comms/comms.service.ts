@@ -38,6 +38,7 @@ export class CommsService implements OnModuleInit, OnModuleDestroy {
 
   onModuleInit() {
     this.outbox.register(CALLBACK, (e) => this.deliverCallback(e.payload));
+    this.hub.onSuppressed((e) => this.fanOutOptOut({ ...e, lifted: false }));
     if (cfg().jobsEnabled) { this.timer = setInterval(() => void this.tick().catch((e) => this.log.warn((e as Error).message)), 30_000); this.timer.unref(); }
   }
   onModuleDestroy() { if (this.timer) clearInterval(this.timer); }
@@ -104,7 +105,7 @@ export class CommsService implements OnModuleInit, OnModuleDestroy {
     try {
       await this.prisma.communication.create({ data: {
         id, product, orgId: body.orgId, branchId: body.branchId, market, purpose: body.purpose, templateKey: tpl.key, templateVersion: tpl.version, locale, recipientRef: body.recipient.ref, recipientKind: body.recipient.kind, subjectRef: body.recipient.subjectRef,
-        contactEnc: encryptField(JSON.stringify(contact)), variablesEnc: encryptField(JSON.stringify(vars)), consentBasis: body.consent.basis, consentRef: body.consent.consentRef, idempotencyKey: body.idempotencyKey, bodyHash,
+        contactEnc: encryptField(JSON.stringify(contact)), contactHashes: [contact.phone, contact.email].filter(Boolean).map((a) => addressHash(a!)), variablesEnc: encryptField(JSON.stringify(vars)), consentBasis: body.consent.basis, consentRef: body.consent.consentRef, idempotencyKey: body.idempotencyKey, bodyHash,
         state: decision.kind === 'SCHEDULED' ? 'SCHEDULED' : 'ACCEPTED', plannedChannels: decision.chain, notBefore: decision.kind === 'SCHEDULED' ? new Date(decision.at) : null, expiresAt, dryRun: !!body.dryRun, correlationId: body.correlationId,
       } });
     } catch (e) {
@@ -196,13 +197,34 @@ export class CommsService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
-  private async deliverCallback(p: { product: string; eventId: string; type: string; data: Record<string, unknown> }) {
+  private async deliverCallback(p: { product: string; eventId: string; type: string; data: Record<string, unknown>; aggregateType?: string; aggregateId?: string }) {
     const conf = await this.prisma.commsProductConfig.findUnique({ where: { product: p.product } });
     if (!conf?.callbackUrl || !conf.callbackSecretEnc) return; // no callback configured: the product polls GET /requests (nothing to retry)
-    const raw = JSON.stringify({ eventId: p.eventId, type: p.type, aggregateType: 'Communication', aggregateId: p.data.communicationId, occurredAt: new Date().toISOString(), data: p.data });
+    const raw = JSON.stringify({ eventId: p.eventId, type: p.type, aggregateType: p.aggregateType ?? 'Communication', aggregateId: p.aggregateId ?? p.data.communicationId, occurredAt: new Date().toISOString(), data: p.data });
     const s = signWebhook({ secret: decryptField(conf.callbackSecretEnc), body: raw, eventType: p.type });
     const res = await fetch(conf.callbackUrl, { method: 'POST', headers: { ...s.headers, 'X-Kiorly-Event-Id': p.eventId }, body: raw, signal: AbortSignal.timeout(5000) });
     if (!res.ok) throw new Error(`callback ${res.status}`); // the outbox retries with backoff, DEAD after 8
+  }
+
+  // ─────────────── step 4: opt-out fan-out (E19) ───────────────
+
+  /**
+   * An opt-out recorded in the hub (STOP keyword, one-click unsubscribe, SES bounce or complaint, a product or ops) reaches every OTHER product that messaged
+   * that address in the last 13 months, per (product, organisation, recipient), as CommunicationOptOutRecorded over the signed callback, so the product updates
+   * its consent record. Only the keyed hash is matched; no address travels.
+   */
+  async fanOutOptOut(e: { addressHash: string; channel: string; reason: 'STOP' | 'BOUNCE' | 'COMPLAINT'; source: string; market: string; lifted: boolean; scope?: string }) {
+    const origin = e.source.startsWith('product:') ? e.source.slice('product:'.length) : null;
+    const since = new Date(Date.now() - 395 * 86400_000);
+    const rows = await this.prisma.communication.findMany({ where: { contactHashes: { has: e.addressHash }, createdAt: { gte: since }, product: { notIn: ['kiorex', ...(origin ? [origin] : [])] }, dryRun: false }, select: { product: true, orgId: true, recipientRef: true, market: true }, distinct: ['product', 'orgId', 'recipientRef'] });
+    const source = e.source.startsWith('product:') ? 'PRODUCT' : /inbound$/.test(e.source) ? 'STOP_KEYWORD' : e.source === 'one-click-unsubscribe' ? 'UNSUBSCRIBE_LINK' : e.reason === 'BOUNCE' ? 'BOUNCE' : e.reason === 'COMPLAINT' ? 'COMPLAINT' : 'OPS';
+    const scope = e.scope === 'MARKETING' || source === 'UNSUBSCRIBE_LINK' ? 'MARKETING' : 'ALL_NON_ESSENTIAL';
+    const at = new Date();
+    for (const r of rows) {
+      const data = { orgId: r.orgId, market: e.market, recipientRef: r.recipientRef, channel: e.channel, scope, source, lifted: e.lifted, recordedAt: at.toISOString(), eventVersion: 1 };
+      await this.outbox.enqueue(this.prisma, { type: CALLBACK, aggregateType: 'CommunicationPreference', aggregateId: r.recipientRef, target: `PRODUCT:${r.product}`, payload: { product: r.product, eventId: randomUUID(), type: 'CommunicationOptOutRecorded', aggregateType: 'CommunicationPreference', aggregateId: r.recipientRef, data }, dedupeKey: `optout:${e.addressHash.slice(0, 16)}:${e.channel}:${r.product}:${r.orgId}:${r.recipientRef}:${e.lifted ? 1 : 0}:${at.getTime()}`.slice(0, 190) });
+    }
+    if (rows.length) await this.audit('system:comms', e.lifted ? 'opt_out_lift_fanned_out' : 'opt_out_fanned_out', e.addressHash.slice(0, 16), { products: [...new Set(rows.map((r) => r.product))], channel: e.channel, source });
   }
 
   // ─────────────── reads, cancel, opt-outs, purposes, usage ───────────────
@@ -238,8 +260,10 @@ export class CommsService implements OnModuleInit, OnModuleDestroy {
     if (body.recipient.phone) for (const ch of body.channel === 'ALL' ? ['ALL'] : [body.channel]) if (ch !== 'EMAIL') targets.push([body.recipient.phone, ch]);
     if (body.recipient.email && (body.channel === 'EMAIL' || body.channel === 'ALL')) targets.push([body.recipient.email, 'EMAIL']);
     for (const [addr, ch] of targets) {
-      if (body.lifted) await this.prisma.communicationSuppression.updateMany({ where: { market, channel: ch, addressHash: addressHash(addr) }, data: { liftedAt: new Date() } });
-      else await this.hub.suppress(addr, ch, reason as never, `product:${product}`, market);
+      if (body.lifted) {
+        await this.prisma.communicationSuppression.updateMany({ where: { market, channel: ch, addressHash: addressHash(addr) }, data: { liftedAt: new Date() } });
+        await this.fanOutOptOut({ addressHash: addressHash(addr), channel: ch, reason: reason as never, source: `product:${product}`, market, lifted: true, scope: body.scope });
+      } else await this.hub.suppress(addr, ch, reason as never, `product:${product}`, market); // the listener fans it out to the other products
     }
     await this.audit(product, body.lifted ? 'opt_out_lifted' : 'opt_out', body.recipient.ref, { orgId: body.orgId, channel: body.channel, scope: body.scope, source: body.source });
   }

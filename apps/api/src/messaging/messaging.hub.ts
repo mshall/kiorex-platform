@@ -212,12 +212,15 @@ export class MessagingHub implements OnModuleInit, OnModuleDestroy {
 
   /** Opt-out by keyed hash (STOP keywords, SES bounces and complaints, one-click unsubscribe). Idempotent; a repeat after a lift suppresses again. */
   async suppress(address: string, channel: string, reason: 'STOP' | 'BOUNCE' | 'COMPLAINT', source: string, market = 'EG') {
-    const h = addressHash(address);
-    await this.prisma.communicationSuppression.upsert({ where: { market_channel_addressHash: { market, channel, addressHash: h } }, create: { market, channel, addressHash: h, reason, source }, update: { liftedAt: null, reason, source } });
+    await this.suppressHash(addressHash(address), channel, reason, source, market);
   }
   async suppressHash(h: string, channel: string, reason: 'STOP' | 'BOUNCE' | 'COMPLAINT', source: string, market = 'EG') {
     await this.prisma.communicationSuppression.upsert({ where: { market_channel_addressHash: { market, channel, addressHash: h } }, create: { market, channel, addressHash: h, reason, source }, update: { liftedAt: null, reason, source } });
+    for (const fn of this.suppressionListeners) await fn({ addressHash: h, channel, reason, source, market }).catch((e: Error) => this.log.warn(`suppression listener failed: ${e.message}`)); // ADR-101: the hub tells every product that messaged this address (never fails the opt-out)
   }
+  /** ADR-101 brief A step 4: listeners told about every opt-out (keyed hash only). The communications hub registers one to emit CommunicationOptOutRecorded. */
+  private readonly suppressionListeners: Array<(e: { addressHash: string; channel: string; reason: 'STOP' | 'BOUNCE' | 'COMPLAINT'; source: string; market: string }) => Promise<void>> = [];
+  onSuppressed(fn: (e: { addressHash: string; channel: string; reason: 'STOP' | 'BOUNCE' | 'COMPLAINT'; source: string; market: string }) => Promise<void>) { this.suppressionListeners.push(fn); }
 
   /**
    * Simulated patient message (dev inbox) or, in real mode, the verified provider webhook payload. Replay-safe: the same provider message id is stored once

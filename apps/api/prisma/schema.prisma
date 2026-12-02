@@ -4557,6 +4557,8 @@ model Communication {
   recipientKind   String
   subjectRef      String?
   contactEnc      String?
+  /// keyed hashes (addressHash) of the phone and e-mail used: lets an opt-out reach every product that messaged the address (ADR-101 step 4)
+  contactHashes   String[]               @default([])
   variablesEnc    String?
   consentBasis    String
   consentRef      String?
@@ -4578,6 +4580,7 @@ model Communication {
   @@unique([product, orgId, idempotencyKey])
   @@index([state, notBefore])
   @@index([orgId, createdAt])
+  @@index([contactHashes], type: Gin)
 }
 
 model CommunicationAttempt {
