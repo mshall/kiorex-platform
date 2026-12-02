@@ -327,7 +327,7 @@ describe('public site SSR (GRW-P1-E)', () => {
       expect(idx.headers['content-type']).toContain('application/xml');
       expect(idx.text).toContain('<sitemapindex');
       for (const name of ['doctor-eg-ar-1.xml', 'doctor-eg-en-1.xml', 'clinic-eg-en-1.xml', 'city-eg-ar-1.xml', 'hub-eg-en-1.xml', 'home-eg-en-1.xml']) expect(idx.text).toContain(`${HOST}/sitemaps/${name}`);
-      expect(idx.text).toMatch(/<lastmod>2026-11-\d\dT/);
+      expect(idx.text).toMatch(/<lastmod>\d{4}-\d\d-\d\dT/); // any ISO instant: the index lastmod follows the newest listing, not a fixed month
       const shard = await get('/sitemaps/doctor-eg-en-1.xml').expect(200);
       expect(shard.text).toContain('xmlns:xhtml="http://www.w3.org/1999/xhtml"');
       expect(shard.text).toContain(`<loc>${HOST}/en/eg/doctor/sara-hassan</loc><lastmod>${when}</lastmod>`);
