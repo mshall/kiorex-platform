@@ -201,6 +201,11 @@ export class WebhooksService implements OnModuleInit {
         await this.lab.forwardToClinic(type, data, (env as any).eventId); // the doctor's copy is withdrawn too
         return o === 'APPLIED' ? 'APPLIED' : o === 'UNMAPPED_PATIENT' ? 'UNKNOWN_BOOKING' : 'IGNORED';
       }
+      case 'LabReportCorrected': { // G-P0-01 / G-XP-02: a corrected version (new report id, higher version) of an order: older wallet copies stop being current; the ordering Clinic hears it (ids and version only)
+        const o = await this.wallet.onReportCorrected(data);
+        const f = await this.lab.forwardToClinic(type, data, (env as any).eventId);
+        return o === 'APPLIED' || f === 'APPLIED' ? 'APPLIED' : 'IGNORED';
+      }
       case 'LabOrderStatusChanged': {
         const nurse = await this.nurseLab.onStatusChanged({ orderId: data.orderId, sourceRef: data.sourceRef, nextStatus: data.nextStatus }, ctx);
         if (nurse !== 'UNKNOWN_ORDER') return nurse; // a Nurse hand-off: never also a Kiorex booking

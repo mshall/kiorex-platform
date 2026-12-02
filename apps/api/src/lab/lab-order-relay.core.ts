@@ -18,7 +18,7 @@ export function issuedDataFor(o: RelayOrder, consentToken: string): Record<strin
 }
 
 /** Lab event types the ordering Clinic must hear about (contracts 1.17/1.18). Anything else is never forwarded. */
-export const CLINIC_FORWARDED = ['LabOrderStatusChanged', 'LabResultReleased', 'LabStructuredResultsShared', 'LabCriticalEscalated', 'LabReportRevoked'] as const;
+export const CLINIC_FORWARDED = ['LabOrderStatusChanged', 'LabResultReleased', 'LabStructuredResultsShared', 'LabCriticalEscalated', 'LabReportRevoked', 'LabReportCorrected'] as const; // LabReportCorrected: the Clinic accepts it since G-P0-01 (lab-results.service)
 export type ClinicForwarded = (typeof CLINIC_FORWARDED)[number];
 
 /**

@@ -65,15 +65,55 @@ export class WalletService {
       const order = booking?.labOrderId ? await this.prisma.labOrder.findFirst({ where: { id: booking.labOrderId }, select: { dependantId: true } }) : null;
       const existing = await this.prisma.sharedRecord.findUnique({ where: { sub_kind_sourceRef: { sub: t.sub, kind: 'LAB_STRUCTURED', sourceRef: d.reportId } } });
       if (existing && (existing.reportVersion ?? 0) >= d.reportVersion) continue; // idempotent re-delivery, an older version, or a version the lab already withdrew: only a NEWER version changes the record
+      if (existing?.verifyStatus === 'SUPERSEDED') continue; // a correction (newer report id of the same order) already replaced this report
       const id = existing?.id ?? newId('kx_rec');
       const results = resultsFromEvent({ reportId: d.reportId, reportVersion: d.reportVersion, verifyRef: d.verifyRef, performingLab: d.performingLab, collectedAt: d.collectedAt, releasedAt: d.releasedAt, items: d.items }, id);
       if (!results.length) continue;
       const payload = { reportId: d.reportId, orderId: d.orderId, reportVersion: d.reportVersion, verifyRef: d.verifyRef ?? null, performingLab: d.performingLab, collectedAt: d.collectedAt ?? null, releasedAt: d.releasedAt ?? null, results: results.map(({ recordId: _r, ...x }) => x) };
       const fields = { clinicId: d.performingLab.labId, kiorlyPatientId: t.kiorlyPatientId ?? '', dependantId: order?.dependantId ?? t.dependantId, title: 'Lab results', payloadEnc: encryptField(JSON.stringify(payload)), signedAt: d.releasedAt ? new Date(d.releasedAt) : null, status: 'ACTIVE', revokedAt: null, revokedReason: null, verifyStatus: 'VERIFIED', verifyRef: d.verifyRef ?? null, reportVersion: d.reportVersion, withdrawnAt: null, withdrawnReason: null };
+      const newer = await this.newerCorrectionOf(t.sub, String(d.orderId), d.reportVersion, d.reportId);
+      if (newer) { fields.verifyStatus = 'SUPERSEDED'; } // an old version delivered after its correction is kept as history, never current
       if (existing) await this.prisma.sharedRecord.update({ where: { id }, data: fields }); else await this.prisma.sharedRecord.create({ data: { id, sub: t.sub, kind: 'LAB_STRUCTURED', sourceRef: d.reportId, ...fields } });
+      if (!newer) await this.supersedeOlder(t.sub, String(d.orderId), d.reportVersion, d.reportId);
       applied = true;
     }
     return applied ? 'APPLIED' : 'IGNORED';
+  }
+
+  // ───────────── corrections (G-XP-02, G-P0-01 Kiorex side) ─────────────
+
+  /** VERIFIED structured records of the same order and an older version (other report ids) become SUPERSEDED: history, never current. Order id lives in the encrypted payload. */
+  private async supersedeOlder(sub: string, orderId: string, version: number, keepReportId: string): Promise<number> {
+    if (!orderId || version <= 1) return 0;
+    const rows = await this.prisma.sharedRecord.findMany({ where: { sub, kind: 'LAB_STRUCTURED', verifyStatus: 'VERIFIED', sourceRef: { not: keepReportId }, reportVersion: { lt: version } } });
+    let n = 0;
+    for (const r of rows) {
+      let p: { orderId?: unknown } = {}; try { p = JSON.parse(decryptField(r.payloadEnc!)); } catch { continue; }
+      if (String(p.orderId) !== orderId) continue;
+      await this.prisma.sharedRecord.update({ where: { id: r.id }, data: { verifyStatus: 'SUPERSEDED' } });
+      await this.prisma.auditLog.create({ data: { actor: 'lab', action: 'wallet.report_superseded', resource: 'SharedRecord', resourceId: r.id, metadata: { byVersion: version } } });
+      n++;
+    }
+    return n;
+  }
+  /** True when a correction with a higher version is already known for this order (stored row or a received LabReportCorrected). */
+  private async newerCorrectionOf(sub: string, orderId: string, version: number, reportId: string): Promise<boolean> {
+    const rec = await this.prisma.webhookReceipt.findFirst({ where: { type: 'LabReportCorrected', payload: { path: ['data', 'orderId'], equals: orderId } }, orderBy: { receivedAt: 'desc' } });
+    const v = (rec?.payload as { data?: { reportVersion?: number; reportId?: string } } | null)?.data;
+    if (v && Number(v.reportVersion) > version && v.reportId !== reportId) return true;
+    const rows = await this.prisma.sharedRecord.findMany({ where: { sub, kind: 'LAB_STRUCTURED', sourceRef: { not: reportId }, reportVersion: { gt: version } } });
+    for (const r of rows) { try { if (String(JSON.parse(decryptField(r.payloadEnc!)).orderId) === orderId) return true; } catch { /* unreadable: ignore */ } }
+    return false;
+  }
+
+  /** LabReportCorrected (contracts: ids and version only, no values): retire the older versions of that order for every patient who holds them. */
+  async onReportCorrected(d: any): Promise<Outcome> {
+    if (!d || typeof d.reportId !== 'string' || !d.orderId || !Number.isInteger(d.reportVersion)) return 'IGNORED';
+    const subs = (await this.prisma.labBooking.findMany({ where: { OR: [{ partnerOrderId: String(d.orderId) }, { id: String(d.orderId) }] }, select: { sub: true } })).map((b) => b.sub);
+    const holders = subs.length ? subs : (await this.prisma.sharedRecord.findMany({ where: { kind: 'LAB_STRUCTURED', verifyStatus: 'VERIFIED', reportVersion: { lt: d.reportVersion } }, select: { sub: true }, distinct: ['sub'], take: 500 })).map((r) => r.sub);
+    let n = 0;
+    for (const sub of new Set(holders)) n += await this.supersedeOlder(sub, String(d.orderId), d.reportVersion, d.reportId);
+    return n ? 'APPLIED' : 'IGNORED';
   }
 
   // ───────────── LabReportRevoked ─────────────
