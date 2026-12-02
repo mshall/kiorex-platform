@@ -651,6 +651,413 @@
         ]
       }
     },
+    "/api/v1/admin/channels": {
+      "get": {
+        "operationId": "ChannelConfigController_overview",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "CHANNEL-CFG status of the five channels: configured mode and provider, test-mode state, config problems, secret presence (SET / MISSING, never values), runtime readiness, checklist, dead-letter counts",
+        "tags": [
+          "ops"
+        ]
+      }
+    },
+    "/api/v1/admin/channels/catalogue": {
+      "get": {
+        "operationId": "ChannelConfigController_catalogue",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Every candidate provider per channel with the founder-supplied values (names, purposes and what to bring; no values)",
+        "tags": [
+          "ops"
+        ]
+      }
+    },
+    "/api/v1/admin/channels/{channel}/{provider}/checklist": {
+      "get": {
+        "operationId": "ChannelConfigController_checklist",
+        "parameters": [
+          {
+            "name": "channel",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "provider",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Go-live checklist of one provider (generic template; the overview carries the live-evaluated one)",
+        "tags": [
+          "ops"
+        ]
+      }
+    },
+    "/api/v1/admin/channels/validate": {
+      "post": {
+        "operationId": "ChannelConfigController_validate",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChannelValidateBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Validate a proposed per-environment document (nothing is stored or applied); returns paths and reasons only",
+        "tags": [
+          "ops"
+        ]
+      }
+    },
+    "/api/v1/admin/channels/{channel}/test": {
+      "post": {
+        "operationId": "ChannelConfigController_test",
+        "parameters": [
+          {
+            "name": "channel",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChannelTestBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Safe test: messaging = allow-listed test send (mock mode: dev inbox); payments = local signature self-test, no vendor call and no payment",
+        "tags": [
+          "ops"
+        ]
+      }
+    },
+    "/api/v1/admin/channels/dead-letters/list": {
+      "get": {
+        "operationId": "ChannelConfigController_deadLetters",
+        "parameters": [
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": true
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "Dead-letter and retry ledger (no recipient, no body)",
+        "tags": [
+          "ops"
+        ]
+      }
+    },
+    "/api/v1/admin/channels/dead-letters/{id}": {
+      "post": {
+        "operationId": "ChannelConfigController_decide",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeadLetterDecisionBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Requeue (back through consent, quiet hours and templates) or discard one dead letter",
+        "tags": [
+          "ops"
+        ]
+      }
+    },
+    "/api/v1/admin/provider-adapters": {
+      "get": {
+        "operationId": "ProvidersController_overview",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "PROVIDER-ADAPTERS: every provider family per environment: configured and effective mode, adapter, fidelity (FIXTURE_TESTED), health, last error, breaker state, flag; the bridged payments and messaging channels",
+        "tags": [
+          "ops"
+        ]
+      }
+    },
+    "/api/v1/admin/provider-adapters/{family}/health": {
+      "post": {
+        "operationId": "ProvidersController_health",
+        "parameters": [
+          {
+            "name": "family",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Run the adapter health check now (no side effect at the vendor) and store the result",
+        "tags": [
+          "ops"
+        ]
+      }
+    },
+    "/api/v1/admin/provider-adapters/{family}/test": {
+      "post": {
+        "operationId": "ProvidersController_test",
+        "parameters": [
+          {
+            "name": "family",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Run the family probe through the full runtime in simulated or sandbox mode (refused in live mode); the answer says SIMULATED or SANDBOX, never live",
+        "tags": [
+          "ops"
+        ]
+      }
+    },
+    "/api/v1/admin/provider-adapters/{family}/flip": {
+      "post": {
+        "operationId": "ProvidersController_flip",
+        "parameters": [
+          {
+            "name": "family",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FlipBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Guarded, audited mode flip within what the per-environment document allows; OFF unless PROVIDERS_FLIP_ENABLED; in prod only the kill switch to simulated unless PROVIDERS_ALLOW_PROD_FLIP",
+        "tags": [
+          "ops"
+        ]
+      }
+    },
+    "/api/v1/admin/provider-adapters/webhooks/{family}/{adapter}": {
+      "post": {
+        "operationId": "ProvidersController_webhook",
+        "parameters": [
+          {
+            "name": "family",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "adapter",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Signed vendor webhook receiver (signature verified, replay protected, audited)",
+        "tags": [
+          "ops"
+        ]
+      }
+    },
     "/api/v1/markets": {
       "get": {
         "operationId": "MarketController_list",
@@ -3996,6 +4403,39 @@
         ]
       }
     },
+    "/api/v1/admin/payments/settlement/bank-feed": {
+      "post": {
+        "operationId": "PayOpsController_bankFeed",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BankFeedBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "E32: pull a bank statement through the provider layer and import its incoming lines as PAYOUT settlement lines (flag KX_WIRE_BANK_FEED, default OFF; idempotent on the content hash)",
+        "tags": [
+          "ops"
+        ]
+      }
+    },
     "/api/v1/admin/payments/settlement/files": {
       "get": {
         "operationId": "PayOpsController_files",
@@ -6368,7 +6808,7 @@
           }
         ],
         "requestBody": {
-          "required": true,
+          "required": false,
           "content": {
             "application/json": {
               "schema": {
@@ -6816,6 +7256,61 @@
           }
         },
         "summary": "Kiorly Lab outbox webhook (LabResultReleased): same signature scheme, KIORLY_LAB_WEBHOOK_SECRET",
+        "tags": [
+          "webhooks"
+        ]
+      }
+    },
+    "/api/v1/webhooks/radiology": {
+      "post": {
+        "operationId": "WebhooksController_radiology",
+        "parameters": [
+          {
+            "name": "x-kiorly-signature",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-kiorly-timestamp",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-kiorly-event-id",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-kiorly-client-key",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebhookAckDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Kiorly Radiology outbox webhook (RadiologyReportReleased, RadiologyCriticalFindingEscalated only): per-registration secret selected by X-Kiorly-Client-Key (PartnerRegistration kind RADIOLOGY, no env default), same signature scheme",
         "tags": [
           "webhooks"
         ]
@@ -7758,6 +8253,47 @@
           }
         },
         "summary": "OP: record the licence verification reference",
+        "tags": [
+          "ops-onboarding"
+        ]
+      }
+    },
+    "/api/v1/admin/onboarding/partners/{id}/licence-advice": {
+      "post": {
+        "operationId": "PartnerOnboardingController_licAdvice",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LicenceAdviceBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LicenceAdviceDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "OP: advisory licence lookup through the provider layer (flag KX_WIRE_KYC_LICENCE); a person still verifies the licence",
         "tags": [
           "ops-onboarding"
         ]
@@ -13103,8 +13639,9 @@
         "parameters": [
           {
             "name": "x-kx-continuity",
-            "required": true,
             "in": "header",
+            "description": "Optional continuity prompt id (GRW-P4-A)",
+            "required": false,
             "schema": {
               "type": "string"
             }
@@ -13483,8 +14020,9 @@
         "parameters": [
           {
             "name": "x-kx-continuity",
-            "required": true,
             "in": "header",
+            "description": "Optional continuity prompt id (GRW-P4-A)",
+            "required": false,
             "schema": {
               "type": "string"
             }
@@ -13822,6 +14360,834 @@
         "summary": "OP: withdraw a pending proposal",
         "tags": [
           "diagnostics"
+        ]
+      }
+    },
+    "/api/v1/imaging/facilities": {
+      "get": {
+        "operationId": "ImagingController_facilities",
+        "parameters": [
+          {
+            "name": "modality",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "governorate",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Verified imaging centres (?modality&governorate)",
+        "tags": [
+          "imaging"
+        ]
+      }
+    },
+    "/api/v1/imaging/facilities/{facilityId}/services": {
+      "get": {
+        "operationId": "ImagingController_services",
+        "parameters": [
+          {
+            "name": "facilityId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "modality",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Services of a verified centre that currently accept marketplace bookings at every switch level",
+        "tags": [
+          "imaging"
+        ]
+      }
+    },
+    "/api/v1/imaging/facilities/{facilityId}/services/{serviceId}/slots": {
+      "get": {
+        "operationId": "ImagingController_slots",
+        "parameters": [
+          {
+            "name": "facilityId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "serviceId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Slots from the centre",
+        "tags": [
+          "imaging"
+        ]
+      }
+    },
+    "/api/v1/me/imaging/referrals": {
+      "get": {
+        "operationId": "ImagingController_referrals",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "My radiology referrals (from the issuing clinic)",
+        "tags": [
+          "imaging"
+        ]
+      }
+    },
+    "/api/v1/me/imaging/reports": {
+      "get": {
+        "operationId": "ImagingController_reports",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "My released imaging reports across my centres (nothing stored here)",
+        "tags": [
+          "imaging"
+        ]
+      }
+    },
+    "/api/v1/me/imaging/reports/{facilityId}/{reportId}": {
+      "get": {
+        "operationId": "ImagingController_report",
+        "parameters": [
+          {
+            "name": "facilityId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "reportId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "One released report (sealed document as data)",
+        "tags": [
+          "imaging"
+        ]
+      }
+    },
+    "/api/v1/me/imaging/reports/{facilityId}/{reportId}/images": {
+      "post": {
+        "operationId": "ImagingController_reportImages",
+        "parameters": [
+          {
+            "name": "facilityId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "reportId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Short-lived viewer link (only when the centre offers images in the app; for review, not primary diagnosis)",
+        "tags": [
+          "imaging"
+        ]
+      }
+    },
+    "/api/v1/me/imaging/reports/{facilityId}/{reportId}/share": {
+      "post": {
+        "operationId": "ImagingController_shareReport",
+        "parameters": [
+          {
+            "name": "facilityId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "reportId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImagingShareBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Share my released report with a referrer or another party (consent recorded by the centre; expires in 1-168 h)",
+        "tags": [
+          "imaging"
+        ]
+      }
+    },
+    "/api/v1/imaging/bookings": {
+      "post": {
+        "operationId": "ImagingController_book",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImagingBookBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Book an imaging service against a referral (self-booking is blocked for every modality)",
+        "tags": [
+          "imaging"
+        ]
+      },
+      "get": {
+        "operationId": "ImagingController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "imaging"
+        ]
+      }
+    },
+    "/api/v1/imaging/bookings/{id}": {
+      "get": {
+        "operationId": "ImagingController_get",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "imaging"
+        ]
+      }
+    },
+    "/api/v1/imaging/bookings/{id}/cancel": {
+      "post": {
+        "operationId": "ImagingController_cancel",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "imaging"
+        ]
+      }
+    },
+    "/api/v1/admin/imaging/bookings": {
+      "get": {
+        "operationId": "ImagingController_opsBookings",
+        "parameters": [
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "OP: imaging bookings (status filter)",
+        "tags": [
+          "imaging"
+        ]
+      }
+    },
+    "/api/v1/admin/imaging/facilities": {
+      "get": {
+        "operationId": "ImagingController_opsFacilities",
+        "parameters": [
+          {
+            "name": "verification",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "OP: imaging centres with verification state (?verification)",
+        "tags": [
+          "imaging"
+        ]
+      }
+    },
+    "/api/v1/admin/imaging/facilities/sync": {
+      "post": {
+        "operationId": "ImagingController_sync",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "OP: pull the centres the radiology product reports (never verifies)",
+        "tags": [
+          "imaging"
+        ]
+      }
+    },
+    "/api/v1/admin/imaging/facility-review/proposals": {
+      "get": {
+        "operationId": "ImagingController_proposals",
+        "parameters": [
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "OP: decision proposals (?status)",
+        "tags": [
+          "imaging"
+        ]
+      }
+    },
+    "/api/v1/admin/imaging/facility-review/{facilityId}/proposals": {
+      "post": {
+        "operationId": "ImagingController_propose",
+        "parameters": [
+          {
+            "name": "facilityId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImagingDecisionBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "OP (maker): propose APPROVE | REJECT | SUSPEND | REINSTATE | REVOKE",
+        "tags": [
+          "imaging"
+        ]
+      }
+    },
+    "/api/v1/admin/imaging/facility-review/proposals/{id}/confirm": {
+      "post": {
+        "operationId": "ImagingController_confirm",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "OP (checker, a different person): apply the decision",
+        "tags": [
+          "imaging"
+        ]
+      }
+    },
+    "/api/v1/admin/imaging/facility-review/proposals/{id}/cancel": {
+      "post": {
+        "operationId": "ImagingController_cancelProposal",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "OP: withdraw a pending proposal",
+        "tags": [
+          "imaging"
+        ]
+      }
+    },
+    "/api/v1/me/dental/links": {
+      "post": {
+        "operationId": "DentalCareController_link",
+        "parameters": [
+          {
+            "name": "idempotency-key",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DentalLinkBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Link my account to my dental clinic record with the one-time code the clinic gave me",
+        "tags": [
+          "dental-care"
+        ]
+      },
+      "get": {
+        "operationId": "DentalCareController_links",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "My linked dental clinics",
+        "tags": [
+          "dental-care"
+        ]
+      }
+    },
+    "/api/v1/me/dental": {
+      "get": {
+        "operationId": "DentalCareController_home",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "My dental care: plan, visits and recalls from each linked clinic (read live, never stored)",
+        "tags": [
+          "dental-care"
+        ]
+      }
+    },
+    "/api/v1/me/dental/links/{id}/appointment-request": {
+      "post": {
+        "operationId": "DentalCareController_request",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "idempotency-key",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DentalRequestBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Ask the clinic for a visit (the clinic books it; nothing is booked by the app)",
+        "tags": [
+          "dental-care"
+        ]
+      }
+    },
+    "/api/v1/me/dental/links/{id}": {
+      "delete": {
+        "operationId": "DentalCareController_revoke",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "idempotency-key",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Unlink a clinic (always allowed)",
+        "tags": [
+          "dental-care"
         ]
       }
     },
@@ -15195,8 +16561,9 @@
         "parameters": [
           {
             "name": "x-kx-continuity",
-            "required": true,
             "in": "header",
+            "description": "Optional continuity prompt id (GRW-P4-A)",
+            "required": false,
             "schema": {
               "type": "string"
             }
@@ -25860,6 +27227,64 @@
           }
         }
       },
+      "ChannelValidateBody": {
+        "type": "object",
+        "properties": {
+          "document": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        },
+        "required": [
+          "document"
+        ]
+      },
+      "ChannelTestBody": {
+        "type": "object",
+        "properties": {
+          "to": {
+            "type": "string",
+            "maxLength": 300
+          }
+        }
+      },
+      "DeadLetterDecisionBody": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "requeue",
+              "discard"
+            ]
+          }
+        },
+        "required": [
+          "action"
+        ]
+      },
+      "FlipBody": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "simulated",
+              "sandbox",
+              "live"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 300
+          }
+        },
+        "required": [
+          "mode",
+          "reason"
+        ]
+      },
       "MarketDto": {
         "type": "object",
         "properties": {
@@ -27197,6 +28622,7 @@
               "kiorex-account",
               "kiorly-pharmacy",
               "kiorly-lab",
+              "kiorly-dental",
               "all"
             ]
           },
@@ -29732,7 +31158,9 @@
               "fawry",
               "instapay",
               "card",
-              "bank_ipn"
+              "bank_ipn",
+              "stripe",
+              "kiorex_pay"
             ]
           },
           "filename": {
@@ -29757,6 +31185,40 @@
           "psp",
           "filename",
           "content"
+        ]
+      },
+      "BankFeedBody": {
+        "type": "object",
+        "properties": {
+          "psp": {
+            "type": "string",
+            "enum": [
+              "paymob",
+              "fawry",
+              "instapay",
+              "card",
+              "bank_ipn",
+              "stripe",
+              "kiorex_pay"
+            ]
+          },
+          "accountRef": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 80
+          },
+          "from": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "psp",
+          "accountRef",
+          "from",
+          "to"
         ]
       },
       "DisputeBody": {
@@ -31841,6 +33303,67 @@
         },
         "required": [
           "reference"
+        ]
+      },
+      "LicenceAdviceBody": {
+        "type": "object",
+        "properties": {
+          "registry": {
+            "type": "string",
+            "enum": [
+              "EMS",
+              "EDA",
+              "MOH"
+            ]
+          },
+          "licenceNumber": {
+            "type": "string",
+            "maxLength": 60
+          },
+          "fullName": {
+            "type": "string",
+            "maxLength": 120
+          }
+        },
+        "required": [
+          "registry",
+          "licenceNumber"
+        ]
+      },
+      "LicenceAdviceDto": {
+        "type": "object",
+        "properties": {
+          "advisory": {
+            "type": "boolean",
+            "example": true
+          },
+          "decisionRequired": {
+            "type": "boolean",
+            "example": true,
+            "description": "A person always decides; this never verifies the licence step"
+          },
+          "provenance": {
+            "type": "string",
+            "description": "SIMULATED | SANDBOX | LIVE"
+          },
+          "result": {
+            "type": "string"
+          },
+          "recommendation": {
+            "type": "string",
+            "description": "CLEAR | REVIEW | REJECT"
+          },
+          "validUntil": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "advisory",
+          "decisionRequired",
+          "provenance",
+          "result",
+          "recommendation"
         ]
       },
       "FeesBody": {
@@ -35452,7 +36975,15 @@
           "bookingId": {
             "type": "string",
             "nullable": true,
-            "description": "Held booking created on accept; confirm it with POST /bookings/{id}/confirm"
+            "description": "Held booking created on accept; confirm it with POST /bookings/{id}/confirm. For a CLINIC offer the booking is already CONFIRMED"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "KIOREX",
+              "CLINIC"
+            ],
+            "description": "G-P0-03: KIOREX = the Kiorex autofill; CLINIC = the Clinic offered it (WAITLIST_OFFER) and holds the slot"
           }
         },
         "required": [
@@ -35461,7 +36992,8 @@
           "endsAt",
           "status",
           "expiresAt",
-          "bookingId"
+          "bookingId",
+          "source"
         ]
       },
       "WaitlistEntryDto": {
@@ -36574,6 +38106,83 @@
           "payment",
           "createdAt"
         ]
+      },
+      "ImagingShareBody": {
+        "type": "object",
+        "properties": {
+          "audience": {
+            "type": "string",
+            "maxLength": 20
+          },
+          "expiresInHours": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 168
+          }
+        }
+      },
+      "ImagingBookBody": {
+        "type": "object",
+        "properties": {
+          "facilityId": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "serviceId": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "slotStartsAt": {
+            "type": "string"
+          },
+          "referralId": {
+            "type": "string",
+            "maxLength": 100
+          }
+        },
+        "required": [
+          "facilityId",
+          "serviceId",
+          "slotStartsAt"
+        ]
+      },
+      "ImagingDecisionBody": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 500
+          }
+        }
+      },
+      "DentalLinkBody": {
+        "type": "object",
+        "properties": {
+          "orgRef": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "code": {
+            "type": "string",
+            "maxLength": 20
+          }
+        },
+        "required": [
+          "orgRef",
+          "code"
+        ]
+      },
+      "DentalRequestBody": {
+        "type": "object",
+        "properties": {
+          "note": {
+            "type": "string",
+            "maxLength": 200
+          }
+        }
       },
       "PartnerDto": {
         "type": "object",

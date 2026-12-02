@@ -103,7 +103,7 @@ export const FLAG_CATALOGUE: FlagDef[] = [
   g('dental.ai', 'kiorly-dental', 'LAUNCH_LOCKED', GMO, ['dental.enabled', 'ai_assistant'], 'Dental AI suggestions hidden; signed dental records unaffected', { launchLocked: true, gateIds: ['GDN1'], gateHint: 'GDN1: dental clinical safety review by a credentialed dentist (NEEDS_HUMAN)' }),
   g('dental.marketplace', 'kiorly-dental', 'LAUNCH_LOCKED', GM, [], 'Dental category not shown; dentists stay in general search', { launchLocked: true, gateHint: 'Kiorly Dental pilot sign-off (no evidence recorded yet)' }),
   g('kiorex.visit_tracking', 'kiorex', 'MODULE', GM, ['kiorex.home_visits'], 'Status timeline without on-the-way updates'),
-  // Patient identity programme (contracts 1.21.0; ships ON per ADR-023). Served to the Clinic; Kiorex only receives the Patient* events (acknowledged, no behaviour).
+  // Patient identity programme (contracts 1.21.0; ships ON per ADR-023). Served to the Clinic; Kiorex acts on PatientIdentityMerged and PatientConsentRevoked/Granted (ADR-102) and acknowledges the other Patient* events.
   g('patients.identity_match', 'kiorly-clinic', 'MODULE', GMO, [], 'No match suggestions on new registrations; staff search and manual merge review remain; existing identities and drafts unchanged'),
   g('patients.self_registration', 'kiorly-clinic', 'MODULE', GMO, [], 'QR self-registration links stop accepting new drafts; front-desk registration unaffected; submitted drafts stay reviewable'),
   g('patients.voice_draft', 'kiorly-clinic', 'AI', GMO, [], 'Voice-to-draft hidden; staff type the registration; saved drafts stay reviewable'),

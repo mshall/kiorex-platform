@@ -1,5 +1,5 @@
 import { Body, Controller, Get, Header, HttpCode, Param, Post, Query, Req } from '@nestjs/common';
-import { ApiCreatedResponse, ApiHeader, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { ApiBody, ApiCreatedResponse, ApiHeader, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { IsBoolean, IsDateString, IsIn, IsOptional, IsString, Matches, MaxLength } from 'class-validator';
 import { AuthUser, CurrentUser } from '../common/auth';
 import { RequiresFlag } from '../control-plane/control-plane-public';
@@ -79,6 +79,7 @@ export class BookingController {
   @ApiOkResponse({ type: DepositCheckoutDto })
 
   @Post('bookings/:id/deposit-checkout') @HttpCode(200) @RequiresFlag('kiorex.pay_deposits') @ApiOperation({ summary: 'KXM-PAY-01 start hosted deposit checkout (flag kiorex.pay_deposits)' })
+  @ApiBody({ type: DepositCheckoutBody, required: false })
   deposit(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body() b: DepositCheckoutBody) { return this.svc.depositCheckout(u.sub, id, b ?? {}); }
 
   @ApiOkResponse({ type: BookingDto, isArray: true })

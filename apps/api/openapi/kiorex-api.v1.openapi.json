@@ -6808,7 +6808,7 @@
           }
         ],
         "requestBody": {
-          "required": true,
+          "required": false,
           "content": {
             "application/json": {
               "schema": {
@@ -13639,8 +13639,9 @@
         "parameters": [
           {
             "name": "x-kx-continuity",
-            "required": true,
             "in": "header",
+            "description": "Optional continuity prompt id (GRW-P4-A)",
+            "required": false,
             "schema": {
               "type": "string"
             }
@@ -14019,8 +14020,9 @@
         "parameters": [
           {
             "name": "x-kx-continuity",
-            "required": true,
             "in": "header",
+            "description": "Optional continuity prompt id (GRW-P4-A)",
+            "required": false,
             "schema": {
               "type": "string"
             }
@@ -16559,8 +16561,9 @@
         "parameters": [
           {
             "name": "x-kx-continuity",
-            "required": true,
             "in": "header",
+            "description": "Optional continuity prompt id (GRW-P4-A)",
+            "required": false,
             "schema": {
               "type": "string"
             }
