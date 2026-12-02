@@ -159,6 +159,22 @@ describe('ADR-101 communications hub ingress', () => {
       } finally { await new Promise((r) => prod.close(r)); }
     });
 
+    it('reply routing: a WhatsApp reply to a product message goes to that product signed and encrypted at rest, Kiorex does not handle it; an unknown sender stays with Kiorex', async () => {
+      const r = await call('POST', '/requests', req()).expect(202);
+      received.length = 0;
+      const hub = c.get(MessagingHub); let kiorexHandled = 0; hub.onInbound('WHATSAPP', async () => { kiorexHandled++; });
+      await hub.receive({ channel: 'WHATSAPP', from: '+201000001234', buttonPayload: 'CONFIRM', text: 'Yes', providerRef: 'wamid.reply1' } as any);
+      expect(kiorexHandled).toBe(0);
+      const row = await c.prisma.outboxEvent.findFirstOrThrow({ where: { type: 'comms.status_callback' }, orderBy: { createdAt: 'desc' } });
+      expect(JSON.stringify(row.payload)).not.toContain('+20100'); expect(JSON.stringify(row.payload)).not.toContain('Yes');
+      await c.get(OutboxService).processBatch();
+      const got = received.find((x) => x.headers['x-kiorly-event'] === 'CommunicationReply')!;
+      expect(got.raw && JSON.parse(got.raw)).toMatchObject({ communicationId: r.body.communicationId, orgId: 'org_1', channel: 'WHATSAPP', buttonPayload: 'CONFIRM', text: 'Yes' });
+      expect(verifyWebhook({ secret: CB_SECRET, body: got.raw, timestamp: got.headers['x-kiorly-timestamp'], signature: got.headers['x-kiorly-signature'] }).ok).toBe(true);
+      await hub.receive({ channel: 'WHATSAPP', from: '+201000006666', text: 'hello', providerRef: 'wamid.reply2' } as any);
+      expect(kiorexHandled).toBe(1);
+    });
+
     it('rate budgets: over the per-product ingress budget is 429 RATE_LIMITED with Retry-After; one organisation cannot use the whole product share', async () => {
       process.env.COMMS_INGRESS_RATE_PER_MIN = '3';
       try {
@@ -202,7 +218,7 @@ describe('ADR-101 communications hub ingress', () => {
       const evs = received.map((r) => ({ path: r.headers.host && r.raw ? JSON.parse(r.raw) : null, raw: r.raw })).map((x) => x.path).filter((e) => e?.type === 'CommunicationOptOutRecorded');
       expect(evs.map((e: any) => [e.data.orgId, e.data.recipientRef, e.data.source]).sort()).toEqual([['org_1', 'pat_1', 'STOP_KEYWORD'], ['org_2', 'cust_9', 'STOP_KEYWORD']]);
       for (const e of evs) expect(validateEvent('CommunicationOptOutRecorded', e)).toMatchObject({ valid: true });
-      expect(received.map((r) => r.raw).join('')).not.toContain('+20100');
+      expect(JSON.stringify(evs)).not.toContain('+20100'); // the events carry no address (the reply forward of the STOP text is signed REST to the sending product, by contract)
       for (const r of received) expect(verifyWebhook({ secret: CB_SECRET, body: r.raw, timestamp: r.headers['x-kiorly-timestamp'], signature: r.headers['x-kiorly-signature'] }).ok).toBe(true);
       received.length = 0;
       await call('POST', '/opt-outs', { orgId: 'org_1', recipient: { ref: 'pat_1', phone: '+201000001234' }, channel: 'SMS', scope: 'MARKETING', source: 'PRODUCT' }).expect(204);

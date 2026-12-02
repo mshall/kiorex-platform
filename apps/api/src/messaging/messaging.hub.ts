@@ -243,10 +243,17 @@ export class MessagingHub implements OnModuleInit, OnModuleDestroy {
     }
     if (m.channel === 'WHATSAPP') await this.windows.touch(m.from, Math.min(m.occurredAtMs ?? Date.now(), Date.now()), market).catch(() => undefined);
     if ((m.channel === 'WHATSAPP' || m.channel === 'SMS') && isStopKeyword(m.text)) await this.suppress(m.from, m.channel, 'STOP', `${m.channel.toLowerCase()}-inbound`, market).catch(() => undefined);
+    for (const fn of this.replyRouters) { // ADR-101 step 5: a reply to a product's message goes to that product (STOP above is handled first and still forwarded)
+      const claimed = await fn(m).catch((e: Error) => { this.log.warn(`reply router failed: ${e.message}`); return false; });
+      if (claimed) return row;
+    }
     const h = this.inbound.get(m.channel);
     if (h) await h({ ...m, logId: row.id });
     return row;
   }
+  /** ADR-101 brief A step 5: routers that may claim an inbound message (the communications hub forwards replies to the product that sent the message). */
+  private readonly replyRouters: Array<(m: InboundMessage) => Promise<boolean>> = [];
+  onReply(fn: (m: InboundMessage) => Promise<boolean>) { this.replyRouters.push(fn); }
 
   /** Meta GET handshake token: env WHATSAPP_VERIFY_TOKEN, or the secretRef `channels.WHATSAPP.secretRefs.verifyToken` of the configuration. */
   async whatsappVerifyToken(): Promise<string> {

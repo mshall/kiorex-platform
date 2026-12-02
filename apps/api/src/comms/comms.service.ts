@@ -41,6 +41,7 @@ export class CommsService implements OnModuleInit, OnModuleDestroy {
   onModuleInit() {
     this.outbox.register(CALLBACK, (e) => this.deliverCallback(e.payload));
     this.hub.onSuppressed((e) => this.fanOutOptOut({ ...e, lifted: false }));
+    this.hub.onReply((m) => this.routeReply(m as never));
     if (cfg().jobsEnabled) { this.timer = setInterval(() => void this.tick().catch((e) => this.log.warn((e as Error).message)), 30_000); this.timer.unref(); }
   }
   onModuleDestroy() { if (this.timer) clearInterval(this.timer); }
@@ -231,9 +232,16 @@ export class CommsService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
-  private async deliverCallback(p: { product: string; eventId: string; type: string; data: Record<string, unknown>; aggregateType?: string; aggregateId?: string }) {
+  private async deliverCallback(p: { product: string; eventId: string; type: string; data: Record<string, unknown>; dataEnc?: string; aggregateType?: string; aggregateId?: string; pathSuffix?: string }) {
     const conf = await this.prisma.commsProductConfig.findUnique({ where: { product: p.product } });
     if (!conf?.callbackUrl || !conf.callbackSecretEnc) return; // no callback configured: the product polls GET /requests (nothing to retry)
+    if (p.type === 'CommunicationReply') { // the reply webhook body is the InboundReply object itself (contract communicationReply), not an event envelope
+      const body = p.dataEnc ? decryptField(p.dataEnc) : JSON.stringify(p.data);
+      const sr = signWebhook({ secret: decryptField(conf.callbackSecretEnc), body, eventType: p.type });
+      const rr = await fetch(`${conf.callbackUrl}${p.pathSuffix ?? '/replies'}`, { method: 'POST', headers: { ...sr.headers, 'X-Kiorly-Event-Id': p.eventId }, body, signal: AbortSignal.timeout(5000) });
+      if (!rr.ok) throw new Error(`reply callback ${rr.status}`);
+      return;
+    }
     const raw = JSON.stringify({ eventId: p.eventId, type: p.type, aggregateType: p.aggregateType ?? 'Communication', aggregateId: p.aggregateId ?? p.data.communicationId, occurredAt: new Date().toISOString(), data: p.data });
     const s = signWebhook({ secret: decryptField(conf.callbackSecretEnc), body: raw, eventType: p.type });
     const res = await fetch(conf.callbackUrl, { method: 'POST', headers: { ...s.headers, 'X-Kiorly-Event-Id': p.eventId }, body: raw, signal: AbortSignal.timeout(5000) });
@@ -293,6 +301,27 @@ export class CommsService implements OnModuleInit, OnModuleDestroy {
     } catch (e) { if ((e as { code?: string }).code === 'P2002') return; throw e; } // already decided for this key
     await this.audit(product, 'refused_async', id, { failureCode });
     await this.finish(id, 'FAILED', failureCode);
+  }
+
+  // ─────────────── step 5: inbound reply routing ───────────────
+
+  /**
+   * An inbound WhatsApp or SMS from an address a PRODUCT messaged in the last 24 hours (the WhatsApp session window) belongs to that product's conversation:
+   * it is forwarded to the product's reply endpoint (signed REST through the platform outbox, never an event: it contains contact data and text) and Kiorex's
+   * own inbound handler is skipped. The latest product communication to that address wins. Anything else stays with Kiorex.
+   */
+  async routeReply(m: { channel: string; from: string; text?: string; buttonPayload?: string; providerRef?: string }): Promise<boolean> {
+    if (m.channel !== 'WHATSAPP' && m.channel !== 'SMS') return false;
+    const since = new Date(Date.now() - 24 * 3600_000);
+    const c = await this.prisma.communication.findFirst({ where: { contactHashes: { has: addressHash(m.from) }, product: { not: 'kiorex' }, dryRun: false, attempts: { some: { channel: m.channel, status: { not: 'FAILED' }, at: { gte: since } } } }, orderBy: { createdAt: 'desc' } });
+    if (!c) return false;
+    const conf = await this.prisma.commsProductConfig.findUnique({ where: { product: c.product } });
+    if (!conf?.callbackUrl) return false; // nowhere to send it: Kiorex keeps it
+    const data = { communicationId: c.id, orgId: c.orgId, recipientRef: c.recipientRef, channel: m.channel, ...(m.buttonPayload ? { buttonPayload: m.buttonPayload.slice(0, 256) } : {}), ...(m.text ? { text: m.text.slice(0, 4096) } : {}), from: m.from, receivedAt: new Date().toISOString() };
+    await this.outbox.enqueue(this.prisma, { type: CALLBACK, aggregateType: 'Communication', aggregateId: c.id, target: `PRODUCT:${c.product}`, payload: { product: c.product, eventId: randomUUID(), type: 'CommunicationReply', data: {}, dataEnc: encryptField(JSON.stringify(data)), pathSuffix: '/replies' }, dedupeKey: `reply:${c.id}:${m.providerRef ?? randomUUID()}`.slice(0, 190) });
+    // contact data and text travel encrypted in the outbox row (dataEnc), decrypted only when signed and sent
+    await this.audit('system:comms', 'reply_routed', c.id, { product: c.product, channel: m.channel });
+    return true;
   }
 
   // ─────────────── step 4: opt-out fan-out (E19) ───────────────
