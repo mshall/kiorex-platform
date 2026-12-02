@@ -4627,5 +4627,9 @@ model CommsProductConfig {
   callbackSecretEnc String?
   allowedIps        String[] @default([])
   orgIds            String[] @default([])
+  /// async path (CommunicationRequested): the product's base URL for GET /api/v1/comms/recipients/{contactRef}, signed with the hub's key AT the product
+  lookupBaseUrl     String?
+  hubKeyId          String?
+  hubKeySecretEnc   String?
   updatedAt         DateTime @default(now()) @updatedAt
 }

@@ -20,6 +20,7 @@ import { RxRelayService } from '../rx-relay/rx-relay-public';
 import { isPatientIdentityEvent, patientIdentityReceiptPayload } from './patient-identity-events';
 import { PrismaService } from '../prisma/prisma.service';
 import { IdentityLinkEventsService } from '../patient/patient-public';
+import { CommsService } from '../comms/comms-public';
 import { CommissionClaimsService } from '../commissions/commissions-public';
 import { TrustService } from '../trust/trust-public';
 import { PublicSiteCache } from '../public-site/public-site-public';
@@ -33,7 +34,7 @@ const BOOKING_EVENTS = new Set(['APPOINTMENT_CONFIRMED', 'RESCHEDULED', 'APPOINT
 
 /** Kiorly → Kiorex webhooks: HMAC-verified, de-duplicated on eventId, drive the KX-03 §05 transitions. */
 /** The only event types the signed `radiology` webhook source may send (R-P0-10). */
-export const RADIOLOGY_SOURCE_EVENTS: ReadonlySet<string> = new Set(['RadiologyReportReleased', 'RadiologyCriticalFindingEscalated']);
+export const RADIOLOGY_SOURCE_EVENTS: ReadonlySet<string> = new Set(['RadiologyReportReleased', 'RadiologyCriticalFindingEscalated', 'CommunicationRequested']);
 
 @Injectable()
 export class WebhooksService implements OnModuleInit {
@@ -41,7 +42,7 @@ export class WebhooksService implements OnModuleInit {
   /** G-P1-05: the shared E46 inbox runner over Postgres (InboundEventInbox). Used only while KX_INBOUND_DLQ_ENABLED is on. */
   private runner!: inboxRunner.InboxRunner<undefined>;
   static readonly CONSUMER = 'kiorex.webhooks';
-  constructor(private readonly prisma: PrismaService, private readonly commissionClaims: CommissionClaimsService, private readonly booking: BookingService, private readonly catalog: CatalogService, private readonly engagement: EngagementService, private readonly trust: TrustService, private readonly records: RecordsService, private readonly rxRelay: RxRelayService, private readonly waitlist: WaitlistService, private readonly pharmacy: PharmacyService, private readonly lab: LabService, private readonly imaging: ImagingService, private readonly wallet: WalletService, private readonly partners: PartnerRegistry, private readonly safety: SafetyService, private readonly carePlans: CarePlanService, private readonly nurseLab: NurseLabRelayService, private readonly publicSite: PublicSiteCache, private readonly widgets: WidgetRegistrationService, @Inject(GROWTH_REVENUE) private readonly revenue: GrowthRevenuePort, @Inject(LINK_REGISTRY) private readonly linkRegistry: LinkRegistryPort, private readonly verificationUpdates: VerificationUpdateService, private readonly promotionProjection: PromotionProjectionService, private readonly promotionReviews: PromotionReviewService, private readonly sponsoredDiscounts: SponsoredDiscountService, private readonly corporateLeads: B2bReferralService, private readonly identityLinks: IdentityLinkEventsService, @Optional() @Inject(CROSS_PRODUCT_EVENTS) private readonly crossProduct?: CrossProductEventPort, @Optional() @Inject(SEO_TRIGGER) private readonly seoTrigger?: SeoTriggerPort) {}
+  constructor(private readonly prisma: PrismaService, private readonly commissionClaims: CommissionClaimsService, private readonly booking: BookingService, private readonly catalog: CatalogService, private readonly engagement: EngagementService, private readonly trust: TrustService, private readonly records: RecordsService, private readonly rxRelay: RxRelayService, private readonly waitlist: WaitlistService, private readonly pharmacy: PharmacyService, private readonly lab: LabService, private readonly imaging: ImagingService, private readonly wallet: WalletService, private readonly partners: PartnerRegistry, private readonly safety: SafetyService, private readonly carePlans: CarePlanService, private readonly nurseLab: NurseLabRelayService, private readonly publicSite: PublicSiteCache, private readonly widgets: WidgetRegistrationService, @Inject(GROWTH_REVENUE) private readonly revenue: GrowthRevenuePort, @Inject(LINK_REGISTRY) private readonly linkRegistry: LinkRegistryPort, private readonly verificationUpdates: VerificationUpdateService, private readonly promotionProjection: PromotionProjectionService, private readonly promotionReviews: PromotionReviewService, private readonly sponsoredDiscounts: SponsoredDiscountService, private readonly corporateLeads: B2bReferralService, private readonly identityLinks: IdentityLinkEventsService, private readonly comms: CommsService, @Optional() @Inject(CROSS_PRODUCT_EVENTS) private readonly crossProduct?: CrossProductEventPort, @Optional() @Inject(SEO_TRIGGER) private readonly seoTrigger?: SeoTriggerPort) {}
 
   onModuleInit() {
     this.runner = new inboxRunner.InboxRunner(new WebhookInboxStore(this.prisma));
@@ -274,6 +275,12 @@ export class WebhooksService implements OnModuleInit {
         return ctx.identityValid ? this.identityLinks.onConsent(type, env as any) : 'IGNORED';
       // The other 11 identity events are not consumed by Kiorex (workspace ADR, G-P1-07): they fall to the default below, acknowledged and stored
       // minimal by patientIdentityReceiptPayload. The Passport keeps its own consented registration; Kiorex never mirrors Clinic identity details.
+      case 'CommunicationRequested': { // ADR-101 step 6: a product's outbox asks the hub to send; only a contract-valid event from a signed product source is acted on
+        const v = validateEvent(type, env);
+        if (!v.valid) { this.log.warn(`CommunicationRequested failed contract schema: ${((v as { errors?: string[] }).errors ?? []).slice(0, 2).join('; ')}`); return 'IGNORED'; }
+        const product = ({ kiorly: 'kiorly-clinic', pharmacy: 'kiorly-pharmacy', lab: 'kiorly-lab', radiology: 'kiorly-radiology' } as Record<string, string>)[ctx.source ?? 'kiorly'];
+        return product ? this.comms.requestFromEvent(product, data) : 'IGNORED';
+      }
       case 'WAITLIST_OFFER': // G-P0-03: a Clinic FS-03 offer for a Kiorex-sourced entry (KIORLY_WAITLIST_OFFERS_INBOUND, default off = acknowledged and ignored)
       case 'WAITLIST_OFFER_CREATED': // GRW-GC-2: same payload as WAITLIST_OFFER; deduped on the Clinic offerId, so whichever arrives first creates the offer and notifies once
         return this.waitlist.onClinicOffer(env as any);

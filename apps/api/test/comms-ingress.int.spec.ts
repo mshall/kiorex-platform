@@ -1,5 +1,5 @@
 import { createServer, Server } from 'node:http';
-import { signControlPlaneRequest, validateEvent, verifyWebhook } from '@kiorex/contracts';
+import { signControlPlaneRequest, validateEvent, verifyControlPlaneRequest, verifyWebhook } from '@kiorex/contracts';
 import { createCtx, TestCtx } from './harness';
 import { CommsService } from '../src/comms/comms-public';
 import { MessagingHub } from '../src/messaging/messaging-public';
@@ -29,7 +29,7 @@ describe('ADR-101 communications hub ingress', () => {
     if (o.idem !== '' && method === 'POST' && path === '/requests') r = r.set('Idempotency-Key', o.idem ?? (body as any).idempotencyKey);
     return raw ? r.set('content-type', 'application/json').send(raw) : r;
   };
-  const req = (over: Record<string, unknown> = {}) => ({ idempotencyKey: `appt_1:reminder:${Math.random().toString(36).slice(2, 8)}`, orgId: 'org_1', purpose: 'APPOINTMENT_REMINDER', templateKey: 'clinic.appointment_reminder', locale: 'en', recipient: { ref: 'pat_1', kind: 'PATIENT', phone: '+201000001234' }, variables: { orgName: 'Nile Clinic', date: '12 Jan', time: '10:00' }, consent: { basis: 'TRANSACTIONAL' }, ...over });
+  const req = (over: Record<string, unknown> = {}) => ({ idempotencyKey: `appt_1:reminder:${Math.random().toString(36).slice(2, 8)}`, orgId: 'org_1', purpose: 'APPOINTMENT_REMINDER', templateKey: 'clinic.appointment_reminder', locale: 'en', recipient: { ref: 'pat_1', kind: 'PATIENT', phone: '+201000001234' }, variables: { org: 'Nile Clinic', date: '12 Jan', time: '10:00' }, consent: { basis: 'TRANSACTIONAL' }, ...over });
 
   it('flag OFF (default): 403 COMMS_DISABLED, nothing stored or sent', async () => {
     const r = await call('POST', '/requests', req()); expect(r.status).toBe(403);
@@ -77,10 +77,10 @@ describe('ADR-101 communications hub ingress', () => {
       expect((await call('POST', '/requests', req({ orgId: 'org_9' })).expect(403)).body.code).toBe('ORG_NOT_ALLOWED');
       expect((await call('POST', '/requests', req({ templateKey: 'clinic.nope' })).expect(404)).body.code).toBe('TEMPLATE_UNKNOWN');
       expect((await call('POST', '/requests', req({ templateKey: 'lab.appointment_reminder' })).expect(404)).body.code).toBe('TEMPLATE_UNKNOWN'); // a product only uses its own templates
-      expect((await call('POST', '/requests', req({ variables: { orgName: 'Nile Clinic', date: '12 Jan' } })).expect(422)).body.code).toBe('TEMPLATE_VARIABLE_MISSING');
-      expect((await call('POST', '/requests', req({ variables: { orgName: 'Nile Clinic', date: '12 Jan', time: '10:00', professionalName: 'HbA1c 9.1 mg/dl diabetes' } })).expect(422)).body.code).toBe('PHI_NOT_ALLOWED');
+      expect((await call('POST', '/requests', req({ variables: { org: 'Nile Clinic', date: '12 Jan' } })).expect(422)).body.code).toBe('TEMPLATE_VARIABLE_MISSING');
+      expect((await call('POST', '/requests', req({ variables: { org: 'Nile Clinic', date: '12 Jan', time: '10:00', clinician: 'HbA1c 9.1 mg/dl diabetes' } })).expect(422)).body.code).toBe('PHI_NOT_ALLOWED');
       const bad = await call('POST', '/requests', { ...req(), body: 'free text is not allowed' }).expect(400); expect(bad.body.code).toBe('VALIDATION_FAILED'); expect(JSON.stringify(bad.body)).not.toContain('free text');
-      expect((await call('POST', '/requests', req({ purpose: 'RECALL_REMINDER', templateKey: 'clinic.recall_reminder', variables: { orgName: 'x' } })).expect(422)).body.code).toBe('CONSENT_REQUIRED'); // opt-in purpose
+      expect((await call('POST', '/requests', req({ purpose: 'RECALL_REMINDER', templateKey: 'clinic.recall_reminder', variables: { org: 'x' } })).expect(422)).body.code).toBe('CONSENT_REQUIRED'); // opt-in purpose
       expect(await c.prisma.messageLog.count()).toBe(0);
     });
 
@@ -134,6 +134,31 @@ describe('ADR-101 communications hub ingress', () => {
       expect(u.body.lines[0].costMinor).toBeUndefined(); // never invented
     });
 
+    it('async path: a Clinic CommunicationRequested looks the contact up at the product (signed with the hub key there) and sends; 404 fails it with NO_ROUTE and a callback; an off-contract event is ignored', async () => {
+      const looked: string[] = []; let verified = 0;
+      const prod = createServer((rq, rs) => { let raw = ''; rq.on('data', (d) => (raw += d)); rq.on('end', () => {
+        const u = new URL(rq.url!, 'http://x'); looked.push(u.pathname);
+        if (verifyControlPlaneRequest({ headers: rq.headers as any, method: 'GET', path: u.pathname, body: Buffer.alloc(0), secret: 'hub_key_secret_at_clinic_xx' } as any).ok) verified++;
+        if (u.pathname.endsWith('/gone_1')) { rs.statusCode = 404; return void rs.end('{}'); }
+        rs.setHeader('content-type', 'application/json'); rs.end(JSON.stringify({ ref: 'pat_7', phone: '+201000008888', locale: 'en' }));
+      }); });
+      await new Promise<void>((r) => prod.listen(0, '127.0.0.1', r));
+      try {
+        await c.prisma.commsProductConfig.update({ where: { product: 'kiorly-clinic' }, data: { lookupBaseUrl: `http://127.0.0.1:${(prod.address() as any).port}`, hubKeyId: 'kp_hub_at_clinic', hubKeySecretEnc: encryptField('hub_key_secret_at_clinic_xx') } });
+        const ev = (key: string, contactRef: string, extra: Record<string, unknown> = {}) => c.webhook('CommunicationRequested', { idempotencyKey: key, orgId: 'org_1', purpose: 'APPOINTMENT_REMINDER', templateKey: 'clinic.appointment_reminder', recipientRef: 'pat_7', recipientKind: 'PATIENT', contactRef, variables: { org: 'Nile Clinic', date: '12 Jan', time: '10:00' }, consentBasis: 'TRANSACTIONAL', eventVersion: 1, ...extra }, { aggregateType: 'CommunicationRequest', aggregateId: key });
+        const ok = await ev('appt_7:reminder:24h', 'ct_7'); expect(ok.body.status).toBe('APPLIED');
+        const cm = await c.prisma.communication.findFirstOrThrow({ where: { idempotencyKey: 'appt_7:reminder:24h' }, include: { attempts: true } });
+        expect(cm).toMatchObject({ product: 'kiorly-clinic', state: 'SENT', locale: 'en' }); expect(cm.attempts[0]).toMatchObject({ channel: 'WHATSAPP', status: 'SENT' });
+        expect(looked).toContain('/api/v1/comms/recipients/ct_7'); expect(verified).toBe(looked.length);
+        await ev('appt_8:reminder:24h', 'gone_1');
+        expect(await c.prisma.communication.findFirstOrThrow({ where: { idempotencyKey: 'appt_8:reminder:24h' } })).toMatchObject({ state: 'FAILED', failureCode: 'NO_ROUTE' });
+        await c.get(OutboxService).processBatch();
+        expect(received.map((r) => JSON.parse(r.raw)).find((e) => e.type === 'CommunicationFailed' && e.data.idempotencyKey === 'appt_8:reminder:24h')?.data.failureCode).toBe('NO_ROUTE');
+        expect((await ev('appt_9:reminder:24h', 'ct_9', { phone: '+201000009999' })).body.status).toBe('IGNORED'); // off-contract (a contact point in the event): never acted on
+        expect(await c.prisma.communication.count({ where: { idempotencyKey: 'appt_9:reminder:24h' } })).toBe(0);
+      } finally { await new Promise((r) => prod.close(r)); }
+    });
+
     it('rate budgets: over the per-product ingress budget is 429 RATE_LIMITED with Retry-After; one organisation cannot use the whole product share', async () => {
       process.env.COMMS_INGRESS_RATE_PER_MIN = '3';
       try {
@@ -169,7 +194,7 @@ describe('ADR-101 communications hub ingress', () => {
     it('opt-out fan-out: a STOP keyword reaches every product that messaged the address (signed, valid CommunicationOptOutRecorded); a product opt-out reaches the others only; no address travels', async () => {
       await c.prisma.commsProductConfig.update({ where: { product: 'kiorly-pharmacy' }, data: { callbackUrl: `http://127.0.0.1:${cbPort}/pharmacy/comms`, callbackSecretEnc: encryptField(CB_SECRET) } });
       await call('POST', '/requests', req()).expect(202);
-      await call('POST', '/requests', req({ orgId: 'org_2', templateKey: 'pharmacy.order_update', purpose: 'ORDER_UPDATE', variables: { orgName: 'Nile Pharmacy' }, recipient: { ref: 'cust_9', kind: 'PATIENT', phone: '+201000001234' } }), { product: 'kiorly-pharmacy' }).expect(202);
+      await call('POST', '/requests', req({ orgId: 'org_2', templateKey: 'pharmacy.order_update', purpose: 'ORDER_UPDATE', variables: { org: 'Nile Pharmacy' }, recipient: { ref: 'cust_9', kind: 'PATIENT', phone: '+201000001234' } }), { product: 'kiorly-pharmacy' }).expect(202);
       await call('POST', '/requests', req({ recipient: { ref: 'pat_x', kind: 'PATIENT', phone: '+201000007777' } })).expect(202); // another address: never told
       received.length = 0;
       await c.get(MessagingHub).receive({ channel: 'WHATSAPP', from: '+201000001234', text: 'STOP', providerRef: 'wamid.stop1' } as any);
@@ -189,7 +214,7 @@ describe('ADR-101 communications hub ingress', () => {
     it('Radiology and Dental have their own product keys: each sends only its own templates for its bound organisations', async () => {
       await c.prisma.commsProductConfig.create({ data: { product: 'kiorly-radiology', orgIds: ['org_r'] } });
       await c.prisma.commsProductConfig.create({ data: { product: 'kiorly-dental', orgIds: ['org_d'] } });
-      const r = await call('POST', '/requests', req({ orgId: 'org_r', purpose: 'RESULT_READY', templateKey: 'radiology.result_ready', variables: { orgName: 'Nile Imaging' }, recipient: { ref: 'pat_r', kind: 'PATIENT', phone: '+201000005555' } }), { product: 'kiorly-radiology' }).expect(202);
+      const r = await call('POST', '/requests', req({ orgId: 'org_r', purpose: 'RESULT_READY', templateKey: 'radiology.result_ready', variables: { org: 'Nile Imaging' }, recipient: { ref: 'pat_r', kind: 'PATIENT', phone: '+201000005555' } }), { product: 'kiorly-radiology' }).expect(202);
       expect(r.body.status).toBe('ACCEPTED');
       const d = await call('POST', '/requests', req({ orgId: 'org_d', templateKey: 'dental.appointment_reminder' }), { product: 'kiorly-dental' }).expect(202);
       expect(d.body.status).toBe('ACCEPTED');

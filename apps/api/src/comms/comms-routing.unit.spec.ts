@@ -37,11 +37,11 @@ describe('ADR-101 routing engine (pure)', () => {
 describe('ADR-101 template registry', () => {
   it('renders EN and AR with optional parts, refuses missing, undeclared and mistyped variables', () => {
     const t = templateOf('clinic.appointment_reminder')!;
-    expect(render(t, 'en', { orgName: 'Nile Clinic', date: '12 Jan', time: '10:00' }).text).toBe('Reminder: your appointment at Nile Clinic is on 12 Jan at 10:00.');
-    expect(render(t, 'en', { orgName: 'Nile Clinic', professionalName: 'Dr Sara', date: '12 Jan', time: '10:00' }).text).toContain('with Dr Sara');
-    expect(render(t, 'ar', { orgName: 'عيادة النيل', date: '12 يناير', time: '10:00' }).text).toContain('عيادة النيل');
-    expect(checkVariables(t, { orgName: 'x', date: 'd' })).toMatchObject({ code: 'TEMPLATE_VARIABLE_MISSING' });
-    expect(checkVariables(t, { orgName: 'x', date: 'd', time: 't', diagnosis: 'y' })).toMatchObject({ code: 'TEMPLATE_VARIABLE_NOT_ALLOWED' });
+    expect(render(t, 'en', { org: 'Nile Clinic', date: '12 Jan', time: '10:00' }).text).toBe('Reminder: your appointment at Nile Clinic is on 12 Jan at 10:00.');
+    expect(render(t, 'en', { org: 'Nile Clinic', clinician: 'Dr Sara', date: '12 Jan', time: '10:00' }).text).toContain('with Dr Sara');
+    expect(render(t, 'ar', { org: 'عيادة النيل', date: '12 يناير', time: '10:00' }).text).toContain('عيادة النيل');
+    expect(checkVariables(t, { org: 'x', date: 'd' })).toMatchObject({ code: 'TEMPLATE_VARIABLE_MISSING' });
+    expect(checkVariables(t, { org: 'x', date: 'd', time: 't', diagnosis: 'y' })).toMatchObject({ code: 'TEMPLATE_VARIABLE_NOT_ALLOWED' });
     expect(checkVariables(templateOf('kiorex.otp')!, { code: '12 34' })).toMatchObject({ code: 'TEMPLATE_VARIABLE_NOT_ALLOWED' });
     expect(templateOf('lab.result_ready')!.text.en).not.toMatch(/\{(value|test|result)/);
   });

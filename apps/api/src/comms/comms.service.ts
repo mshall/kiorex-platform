@@ -1,6 +1,6 @@
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { createHash, randomUUID } from 'node:crypto';
-import { COMMS_PURPOSES, validateCommunicationRequest, validateOptOutRequest, purposeOf, type CommsChannel } from '@kiorex/contracts';
+import { COMMS_PURPOSES, signControlPlaneRequest, validateCommunicationRequest, validateOptOutRequest, purposeOf, type CommsChannel } from '@kiorex/contracts';
 import { PhiGuard } from '@kiorex/contracts/notify';
 import { cfg } from '../common/config';
 import { decryptField, encryptField } from '../common/crypto';
@@ -238,6 +238,61 @@ export class CommsService implements OnModuleInit, OnModuleDestroy {
     const s = signWebhook({ secret: decryptField(conf.callbackSecretEnc), body: raw, eventType: p.type });
     const res = await fetch(conf.callbackUrl, { method: 'POST', headers: { ...s.headers, 'X-Kiorly-Event-Id': p.eventId }, body: raw, signal: AbortSignal.timeout(5000) });
     if (!res.ok) throw new Error(`callback ${res.status}`); // the outbox retries with backoff, DEAD after 8
+  }
+
+  // ─────────────── step 6: async path (CommunicationRequested) ───────────────
+
+  /**
+   * A product's outbox event CommunicationRequested (signed partner webhook, contract-validated and de-duplicated on eventId by the route) runs the same pipeline
+   * as POST /requests. Contact points come from the product through the signed recipientLookup when the event carries a contactRef; 404 there (gone or consent
+   * withdrawn) fails the communication with NO_ROUTE. Every refusal becomes a FAILED communication with a CommunicationFailed callback, so the product learns
+   * the outcome (an event has no synchronous answer).
+   */
+  async requestFromEvent(product: string, d: Record<string, any>): Promise<'APPLIED' | 'IGNORED'> {
+    const body: Body = Object.fromEntries(Object.entries({
+      idempotencyKey: d.idempotencyKey, orgId: d.orgId, branchId: d.branchId, market: d.market, purpose: d.purpose, templateKey: d.templateKey, templateVersion: d.templateVersion, locale: d.locale,
+      recipient: Object.fromEntries(Object.entries({ ref: d.recipientRef, kind: d.recipientKind, subjectRef: d.subjectRef, contactRef: d.contactRef }).filter(([, v]) => v !== undefined)),
+      variables: d.variables, consent: Object.fromEntries(Object.entries({ basis: d.consentBasis, consentRef: d.consentRef }).filter(([, v]) => v !== undefined)),
+      channels: d.channels, notBefore: d.notBefore, expiresAt: d.expiresAt, dedupe: d.dedupeKey ? { key: d.dedupeKey, windowSeconds: d.dedupeWindowSeconds ?? 3600 } : undefined,
+      deepLink: d.deepLinkKind && d.deepLinkRef ? { kind: d.deepLinkKind, ref: d.deepLinkRef } : undefined, correlationId: d.correlationId, dryRun: d.dryRun,
+    }).filter(([, v]) => v !== undefined));
+    if (d.contactRef) {
+      const found = await this.lookupRecipient(product, String(d.contactRef), String(d.purpose));
+      if (found === 'GONE' || found === 'UNAVAILABLE') { await this.recordFailed(product, body, 'NO_ROUTE'); return 'APPLIED'; }
+      Object.assign(body.recipient, Object.fromEntries(Object.entries({ phone: found.phone, email: found.email, push: found.push, firstName: found.firstName, preferredChannels: found.preferredChannels }).filter(([, v]) => v !== undefined)));
+      if (!body.locale && found.locale) body.locale = found.locale;
+    }
+    try { await this.request(product, body.idempotencyKey, body); return 'APPLIED'; }
+    catch (e) {
+      if (!(e instanceof ApiError) || e.getStatus() >= 500) throw e; // transient: the product re-delivers the event
+      const code = (e as ApiError).code;
+      if (code === 'IDEMPOTENCY_KEY_REUSED' || code === 'NONCE_REUSED') return 'IGNORED';
+      await this.recordFailed(product, body, code === 'CONSENT_REQUIRED' ? 'NO_CONSENT' : code === 'RECIPIENT_UNREACHABLE' ? 'ADDRESS_INVALID' : code === 'EXPIRED' ? 'EXPIRED' : code === 'RATE_LIMITED' ? 'RATE_LIMITED_EXHAUSTED' : 'NO_ROUTE');
+      return 'APPLIED';
+    }
+  }
+
+  private async lookupRecipient(product: string, contactRef: string, purpose: string): Promise<'GONE' | 'UNAVAILABLE' | { phone?: string; email?: string; push?: Contact['push']; firstName?: string; locale?: string; preferredChannels?: string[] }> {
+    const conf = await this.prisma.commsProductConfig.findUnique({ where: { product } });
+    if (!conf?.lookupBaseUrl || !conf.hubKeyId || !conf.hubKeySecretEnc) return 'UNAVAILABLE';
+    const path = `/api/v1/comms/recipients/${encodeURIComponent(contactRef)}`;
+    const s = signControlPlaneRequest({ productKey: conf.hubKeyId, productSecret: decryptField(conf.hubKeySecretEnc), method: 'GET', path, body: '' } as never) as { headers: Record<string, string> };
+    const res = await fetch(`${conf.lookupBaseUrl.replace(/\/$/, '')}${path}?purpose=${encodeURIComponent(purpose)}`, { headers: s.headers, signal: AbortSignal.timeout(5000) });
+    if (res.status === 404) return 'GONE';
+    if (!res.ok) throw new Error(`recipient lookup ${res.status}`); // transient: the event is re-delivered
+    const j = await res.json() as Record<string, any>;
+    return { phone: typeof j.phone === 'string' ? j.phone : undefined, email: typeof j.email === 'string' ? j.email : undefined, push: Array.isArray(j.push) ? j.push : undefined, firstName: typeof j.firstName === 'string' ? j.firstName : undefined, locale: j.locale === 'en' || j.locale === 'ar' ? j.locale : undefined, preferredChannels: Array.isArray(j.preferredChannels) ? j.preferredChannels : undefined };
+  }
+
+  /** A communication refused before routing (async path): stored FAILED with its code and reported through CommunicationFailed. */
+  private async recordFailed(product: string, body: Body, failureCode: string) {
+    const id = newId('kx_cm');
+    const bodyHash = createHash('sha256').update(stable(body)).digest('hex');
+    try {
+      await this.prisma.communication.create({ data: { id, product, orgId: String(body.orgId), market: body.market ?? 'EG', purpose: String(body.purpose), templateKey: String(body.templateKey), locale: body.locale === 'en' ? 'en' : 'ar', recipientRef: String(body.recipient?.ref ?? ''), recipientKind: String(body.recipient?.kind ?? 'PATIENT'), consentBasis: String(body.consent?.basis ?? 'TRANSACTIONAL'), idempotencyKey: String(body.idempotencyKey), bodyHash, state: 'IN_PROGRESS', dryRun: !!body.dryRun } });
+    } catch (e) { if ((e as { code?: string }).code === 'P2002') return; throw e; } // already decided for this key
+    await this.audit(product, 'refused_async', id, { failureCode });
+    await this.finish(id, 'FAILED', failureCode);
   }
 
   // ─────────────── step 4: opt-out fan-out (E19) ───────────────
