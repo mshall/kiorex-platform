@@ -528,7 +528,10 @@
     "offerExpired": "This offer has expired.",
     "slotTaken": "Sorry, that time was just taken.",
     "leave": "Leave waitlist",
-    "viewAppointments": "View appointments"
+    "viewAppointments": "View appointments",
+    "offerBodyClinic": "{{day}} at {{time}}. The clinic is holding it for you until {{until}}; accepting books it.",
+    "acceptClinic": "Accept and book",
+    "clinicBusy": "The clinic system is busy. Your offer is still open; try again in a moment."
   },
   "records": {
     "title": "Records",

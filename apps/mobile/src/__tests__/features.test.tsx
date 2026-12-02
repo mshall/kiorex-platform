@@ -104,6 +104,14 @@ describe("offline mock mirrors the real wire for the new endpoints", () => {
     expect(r.status).toBe(200);
     expect((await r.json()).status).toBe("HELD");
   });
+  it("G-P0-03: accepting a Clinic-held waitlist offer returns a CONFIRMED booking (no hold to confirm)", async () => {
+    const wl = await (await call("GET", "/waitlist")).json();
+    const offer = wl.flatMap((e: { offers: Array<{ id: string; source?: string }> }) => e.offers).find((o: { source?: string }) => o.source === "CLINIC");
+    expect(offer).toBeTruthy();
+    const r = await call("POST", `/waitlist/offers/${offer.id}/accept`);
+    expect(r.status).toBe(200);
+    expect((await r.json()).status).toBe("CONFIRMED");
+  });
 });
 
 describe("push registration stub (no API endpoint yet)", () => {

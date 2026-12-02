@@ -23,8 +23,9 @@ function EntryCard({ e, onMessage }: { e: Entry; onMessage: (m: string) => void 
   const live = e.offers.filter((o) => o.status === "OFFERED" && new Date(o.expiresAt).getTime() > Date.now());
   const name = e.doctor ? pick(e.doctor, "name", lang) : "…"; // doctor summary ships with the entry: no per-entry profile fetch
   const onAccept = (offerId: string) => accept.mutate(offerId, {
-    onSuccess: (b) => router.push(`/checkout/${b.id}`), // normal 5-minute hold → confirm
-    onError: (err) => onMessage(err instanceof ApiError && err.status === 410 ? t("waitlist.offerExpired") : err instanceof ApiError && err.code === "SLOT_TAKEN" ? t("waitlist.slotTaken") : t("states.errorBody")),
+    // a Kiorex offer is the normal 5-minute hold → confirm; a CLINIC offer (G-P0-03) comes back already CONFIRMED by the Clinic → the appointment
+    onSuccess: (b) => router.push(b.status === "HELD" ? `/checkout/${b.id}` : `/appointment/${b.id}`),
+    onError: (err) => onMessage(err instanceof ApiError && err.status === 410 ? t("waitlist.offerExpired") : err instanceof ApiError && err.code === "SLOT_TAKEN" ? t("waitlist.slotTaken") : err instanceof ApiError && err.status === 503 ? t("waitlist.clinicBusy") : t("states.errorBody")),
   });
   return (
     <Card testID={`waitlist-${e.id}`} style={{ gap: 10 }}>
@@ -34,8 +35,8 @@ function EntryCard({ e, onMessage }: { e: Entry; onMessage: (m: string) => void 
         <Badge testID={`waitlist-status-${e.id}`} tone={TONE[e.status]} label={t(`waitlist.status.${e.status}`)} />
       </Row>
       {live.map((o) => (
-        <Banner key={o.id} tone="warning" testID={`offer-${o.id}`} title={t("waitlist.offerTitle")} body={t("waitlist.offerBody", { day: formatDayLong(o.startsAt, lang), time: formatTime(o.startsAt, lang), until: formatTime(o.expiresAt, lang) })}>
-          <Row gap={8}><Button testID={`accept-${o.id}`} small style={{ flex: 1 }} loading={accept.isPending} title={t("waitlist.accept")} onPress={() => onAccept(o.id)} />
+        <Banner key={o.id} tone="warning" testID={`offer-${o.id}`} title={t("waitlist.offerTitle")} body={t(o.source === "CLINIC" ? "waitlist.offerBodyClinic" : "waitlist.offerBody", { day: formatDayLong(o.startsAt, lang), time: formatTime(o.startsAt, lang), until: formatTime(o.expiresAt, lang) })}>
+          <Row gap={8}><Button testID={`accept-${o.id}`} small style={{ flex: 1 }} loading={accept.isPending} title={t(o.source === "CLINIC" ? "waitlist.acceptClinic" : "waitlist.accept")} onPress={() => onAccept(o.id)} />
             <Button testID={`decline-${o.id}`} small style={{ flex: 1 }} variant="secondary" loading={decline.isPending} title={t("waitlist.decline")} onPress={() => decline.mutate(o.id)} /></Row>
         </Banner>
       ))}

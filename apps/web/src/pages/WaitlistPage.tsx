@@ -22,9 +22,11 @@ function OfferRow({ offer, entryId }: { offer: WaitlistOffer; entryId: string })
   const live = offer.status === "OFFERED" && !cd.expired;
   const onAccept = () =>
     accept.mutate(offer.id, {
-      onSuccess: (b) => nav(`/checkout/${b.id}`),
+      // a Kiorex offer is the normal hold → checkout; a CLINIC offer (G-P0-03) is already CONFIRMED by the Clinic → the appointment
+      onSuccess: (b) => { if (b.status === "HELD") nav(`/checkout/${b.id}`); else { toast.success(t("waitlist.booked")); nav(`/appointments/${b.id}`); } },
       onError: (e) => {
         if (e instanceof ApiError && e.code === "SLOT_TAKEN") toast.error(t("waitlist.errors.taken"));
+        else if (e instanceof ApiError && e.status === 503) toast.error(t("waitlist.errors.busy"));
         else if (e instanceof ApiError && (e.status === 410 || e.code === "OFFER_EXPIRED")) toast.error(t("waitlist.errors.expired"));
         else toast.error(e instanceof ApiError && e.isFeatureDisabled ? t("unavailable.title") : t("waitlist.errors.generic"));
       },
@@ -42,13 +44,14 @@ function OfferRow({ offer, entryId }: { offer: WaitlistOffer; entryId: string })
         <div className="space-y-1">
           <p className="flex items-center gap-2 font-semibold"><BellRing className="h-4 w-4 text-pulse motion-safe:animate-pulse" aria-hidden="true" />{t("waitlist.offerTitle")}</p>
           <p className="text-lg font-semibold" data-testid="offer-slot">{formatDateTime(offer.startsAt, i18n.language)}</p>
+          {live && offer.source === "CLINIC" && <p className="text-sm text-muted-foreground" data-testid="offer-clinic-holds">{t("waitlist.clinicHolds")}</p>}
           {live && <p className="inline-flex items-center gap-1.5 text-sm text-muted-foreground" aria-live="polite"><Clock className="h-4 w-4" aria-hidden="true" />{t("waitlist.expiresIn")} <b dir="ltr" className="kx-label-num text-foreground">{formatCountdown(cd.remainingMs ?? 0)}</b></p>}
           {offer.status !== "OFFERED" && <StatusChip tone="neutral">{t(`waitlist.offerStatus.${offer.status}`)}</StatusChip>}
           {offer.status === "OFFERED" && cd.expired && <StatusChip tone="neutral">{t("waitlist.offerStatus.EXPIRED")}</StatusChip>}
         </div>
         {live && (
           <div className="flex gap-2">
-            <Button onClick={onAccept} disabled={accept.isPending} data-testid="offer-accept">{accept.isPending ? t("states.loading") : t("waitlist.accept")}</Button>
+            <Button onClick={onAccept} disabled={accept.isPending} data-testid="offer-accept">{accept.isPending ? t("states.loading") : t(offer.source === "CLINIC" ? "waitlist.acceptClinic" : "waitlist.accept")}</Button>
             <Button variant="outline" onClick={() => decline.mutate(offer.id, { onError: () => toast.error(t("waitlist.errors.generic")) })} disabled={decline.isPending} data-testid="offer-decline">{t("waitlist.decline")}</Button>
           </div>
         )}

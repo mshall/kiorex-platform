@@ -59,7 +59,8 @@ const feat = {
   ] as Any[],
   sharing: { VISIT_SUMMARY: true, PRESCRIPTIONS: true, LAB_RESULTS: false, SHARE_WITH_OTHER_CLINICS: false } as Record<string, boolean>,
   followUps: [{ id: "fu1", recordId: "rec_visit", clinicId: "c1", dueAt: iso(9 * 86_400_000), source: "DOCTOR", status: "SCHEDULED" }] as Any[],
-  waitlist: [{ id: "wl1", providerId: "d2", doctor: { id: "d2", nameEn: "Dr. Mock", nameAr: "د. تجريبي", specialty: "paediatrics", photoUrl: null }, clinicNameEn: null, clinicNameAr: null, typeId: "d2-first", preferredFrom: null, preferredTo: null, status: "OFFERED", expiresAt: iso(20 * 86_400_000), offers: [{ id: "wo1", startsAt: iso(2 * 86_400_000), endsAt: iso(2 * 86_400_000 + 20 * 60_000), status: "OFFERED", expiresAt: iso(15 * 60_000), bookingId: null }] }] as Any[],
+  waitlist: [{ id: "wl1", providerId: "d2", doctor: { id: "d2", nameEn: "Dr. Mock", nameAr: "د. تجريبي", specialty: "paediatrics", photoUrl: null }, clinicNameEn: null, clinicNameAr: null, typeId: "d2-first", preferredFrom: null, preferredTo: null, status: "OFFERED", expiresAt: iso(20 * 86_400_000), offers: [{ id: "wo1", startsAt: iso(2 * 86_400_000), endsAt: iso(2 * 86_400_000 + 20 * 60_000), status: "OFFERED", expiresAt: iso(15 * 60_000), bookingId: null, source: "KIOREX" }] },
+    { id: "wl2", providerId: "d2", doctor: { id: "d2", nameEn: "Dr. Mock", nameAr: "د. تجريبي", specialty: "paediatrics", photoUrl: null }, clinicNameEn: null, clinicNameAr: null, typeId: "d2-first", preferredFrom: null, preferredTo: null, status: "OFFERED", expiresAt: iso(20 * 86_400_000), offers: [{ id: "wo2", startsAt: iso(3 * 86_400_000), endsAt: iso(3 * 86_400_000 + 20 * 60_000), status: "OFFERED", expiresAt: iso(15 * 60_000), bookingId: null, source: "CLINIC" }] }] as Any[],
   cart: { pharmacyId: null as string | null, items: [] as Any[], deliveryMethod: null as string | null, prescriptionRecordId: null as string | null },
   pOrders: [] as Any[], lab: [] as Any[], tele: [] as Any[],
   imagingReferrals: [
@@ -243,8 +244,8 @@ async function route(method: string, path: string, url: URL, body: Any): Promise
       if (!w || !o) return err(404, "OFFER_NOT_FOUND", "Offer not found");
       if (new Date(o.expiresAt) < new Date()) return err(410, "OFFER_EXPIRED", "Offer expired");
       if (m[2] === "decline") { o.status = "DECLINED"; w.status = "WAITING"; return json(200, { ok: true }); }
-      const d = doc(w.providerId)!; const id = nid("kx_bk");
-      const b: Any = { id, status: "HELD", providerId: d.id, clinicId: d.clinic, typeId: w.typeId, startsAt: o.startsAt, endsAt: o.endsAt, dependantId: null, holdExpiresAt: iso(5 * 60_000), confirmationDueAt: null, cancelledBy: null, cancellationReason: null, failureCode: null, depositStatus: "NONE", depositAmountMinor: 0, currency: "EGP", manual: false, callState: "NONE", createdAt: new Date().toISOString(), timeline: [{ status: "HELD", at: new Date().toISOString() }] };
+      const d = doc(w.providerId)!; const id = nid("kx_bk"); const clinic = o.source === "CLINIC"; // G-P0-03: the Clinic holds the slot and books it on accept
+      const b: Any = { id, status: clinic ? "CONFIRMED" : "HELD", providerId: d.id, clinicId: d.clinic, typeId: w.typeId, startsAt: o.startsAt, endsAt: o.endsAt, dependantId: null, holdExpiresAt: clinic ? null : iso(5 * 60_000), confirmationDueAt: null, cancelledBy: null, cancellationReason: null, failureCode: null, depositStatus: "NONE", depositAmountMinor: 0, currency: "EGP", manual: false, callState: "NONE", createdAt: new Date().toISOString(), timeline: [{ status: clinic ? "CONFIRMED" : "HELD", at: new Date().toISOString() }] };
       state.bookings.set(id, b); o.status = "ACCEPTED"; o.bookingId = id; w.status = "BOOKED"; return json(200, present(b));
     }
   }

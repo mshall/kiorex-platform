@@ -627,11 +627,15 @@
     "errors": {
       "taken": "Someone else just took that slot. We will keep you on the waitlist.",
       "expired": "This offer has expired.",
-      "generic": "Something went wrong. Please try again."
+      "generic": "Something went wrong. Please try again.",
+      "busy": "The clinic system is busy. Your offer is still open; try again in a moment."
     },
     "slotsAvailableTitle": "This doctor has open slots",
     "slotsAvailableBody": "There is no need to wait: book one of these times directly.",
-    "bookDirectly": "Show slots and book"
+    "bookDirectly": "Show slots and book",
+    "clinicHolds": "The clinic is holding this time for you. Accepting books it straight away.",
+    "acceptClinic": "Accept and book",
+    "booked": "Booked. You can see it in your appointments."
   },
   "records": {
     "title": "Records",
