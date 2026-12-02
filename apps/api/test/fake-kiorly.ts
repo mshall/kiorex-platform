@@ -53,6 +53,8 @@ export class FakeKiorly {
   /** Kiorly admin plans: the Clinic's public catalogue (GET /api/v1/public/plans, unsigned) and its signed /plans routes, simulated in memory. 'down' = the Clinic answers 503 to both. */
   plansPublic: any = { market: { code: 'EG', currency: 'EGP' }, plans: [] }; planWrites: { method: string; path: string; body: any }[] = []; publicPlanHits = 0;
   plansAdmin: { markets: any[]; plans: any[] } = { markets: [], plans: [] }; plansMode: undefined | 'down' | 'scope';
+  /** G-P0-03: answer of POST /waitlist/offers/:offerId/accept|decline. undefined = BOOKED (appointment apt_wl_<offerId>), 'unavailable' = outcome UNAVAILABLE, '5xx' = the Clinic is down. */
+  waitlistOfferMode: undefined | 'unavailable' | '5xx';
   getBookingMode: Mode;
   cancelMode: Mode;
   autoConfirm = true;
@@ -74,7 +76,7 @@ export class FakeKiorly {
     this.plansPublic = { market: { code: 'EG', currency: 'EGP' }, plans: [] }; this.planWrites = []; this.publicPlanHits = 0; this.plansAdmin = { markets: [], plans: [] }; this.plansMode = undefined;
     this.slotsMode = undefined; this.carePlanMode = undefined; this.carePlanRequests.clear(); this.addresses.clear(); this.labStatusPushes = []; this.labStatusMode = undefined; this.labDocEvents = []; this.labEventMode = undefined; this.erxEvents = []; this.referralLinks.clear();
     this.promotionMode = undefined; this.promotionReservations.clear(); this.promotionReviews = [];
-    this.bookingMode = this.holdMode = this.getBookingMode = this.cancelMode = undefined; this.autoConfirm = true; this.exclusiveHolds = false; this.rejectReviews = []; this.depositRefundable = true; this.bad = 0;
+    this.bookingMode = this.holdMode = this.getBookingMode = this.cancelMode = undefined; this.waitlistOfferMode = undefined; this.autoConfirm = true; this.exclusiveHolds = false; this.rejectReviews = []; this.depositRefundable = true; this.bad = 0;
   }
   callsTo(method: string, pathPart: string) { return this.calls.filter((c) => c.method === method && c.path.includes(pathPart)); }
 
@@ -194,6 +196,12 @@ export class FakeKiorly {
       return send(201, h);
     }
     if (m === 'DELETE' && path.startsWith('/holds/')) return send(200, { ok: true });
+    const wo = path.match(/^\/waitlist\/offers\/([^/]+)\/(accept|decline)$/);
+    if (m === 'POST' && wo) { // Clinic marketplace-waitlist.service acceptOffer / declineOffer
+      if (this.waitlistOfferMode === '5xx') return send(503, { message: 'down' });
+      if (wo[2] === 'decline') return send(200, { offerId: wo[1], outcome: 'DECLINED', appointmentId: null });
+      return send(200, this.waitlistOfferMode === 'unavailable' ? { offerId: wo[1], outcome: 'UNAVAILABLE', appointmentId: null } : { offerId: wo[1], outcome: 'BOOKED', appointmentId: `apt_wl_${wo[1]}` });
+    }
     const pm = path.match(/^\/promotions\/([^/]+)\/(reserve|release|review-decision)$/);
     if (m === 'POST' && pm) {
       const [, pid, action] = pm;

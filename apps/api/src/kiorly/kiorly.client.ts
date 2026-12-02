@@ -126,6 +126,10 @@ export class KiorlyClient {
   waitlistLeave(externalRef: string, clinicId?: string) {
     return this.request<any>({ method: 'DELETE', path: `/waitlist/${encodeURIComponent(externalRef)}`, clinicId });
   }
+  /** G-P0-03: the patient answers a Clinic-originated WAITLIST_OFFER (the Clinic holds the slot for it). outcome BOOKED carries the appointment id. */
+  waitlistOfferRespond(offerId: string, answer: 'accept' | 'decline', clinicId?: string) {
+    return this.request<{ offerId: string; outcome: 'BOOKED' | 'UNAVAILABLE' | string; appointmentId: string | null }>({ method: 'POST', path: `/waitlist/offers/${encodeURIComponent(offerId)}/${answer}`, body: {}, clinicId });
+  }
   /** RF_PROVIDER_COLLUSION (contracts 1.13.0): keyed staff-phone hashes in, one boolean out. */
   staffPhoneMatch(clinicId: string, hashes: readonly string[]) {
     return this.request<{ match: boolean }>({ method: 'GET', path: '/growth/staff-phone-match', query: { clinicId, hashes: hashes.join(',') }, clinicId });

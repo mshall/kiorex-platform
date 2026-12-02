@@ -69,6 +69,8 @@ export const cfg = () => ({
   kiorlyAcceptsWhatsappChannel: bool('KIORLY_ACCEPTS_WHATSAPP_CHANNEL', false),
   /** Wave 9: mirror waitlist join and leave to the Clinic (`POST/DELETE /marketplace/v1/waitlist`, GC-2). Default false until the deploy order with the Clinic is agreed. */
   kiorlyWaitlistMirror: bool('KIORLY_WAITLIST_MIRROR', false),
+  /** G-P0-03: act on Clinic-originated WAITLIST_OFFER (record the offer, notify the patient, accept/decline through the Clinic). Default false: acknowledged and ignored as before. */
+  kiorlyWaitlistOffersInbound: bool('KIORLY_WAITLIST_OFFERS_INBOUND', false),
   whatsappSessionMinutes: num('WHATSAPP_SESSION_MINUTES', 30),
   waitlistOfferMinutes: num('WAITLIST_OFFER_MINUTES', 15),
   waitlistHorizonDays: num('WAITLIST_HORIZON_DAYS', 30),

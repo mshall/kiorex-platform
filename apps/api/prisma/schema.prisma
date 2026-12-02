@@ -985,6 +985,10 @@ model WaitlistOffer {
   bookingId   String?
   createdAt   DateTime      @default(now())
   respondedAt DateTime?
+  /// G-P0-03: KIOREX (own autofill scan) | CLINIC (the Clinic's FS-03 autofill, WAITLIST_OFFER). A CLINIC offer's slot is held by the Clinic: accept/decline go to it.
+  source        String  @default("KIOREX")
+  /// The Clinic's offer id (WAITLIST_OFFER data.offerId); dedupes WAITLIST_OFFER and WAITLIST_OFFER_CREATED.
+  clinicOfferId String? @unique
 
   @@unique([entryId, startsAt])
   @@index([status, expiresAt])

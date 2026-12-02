@@ -36972,7 +36972,15 @@
           "bookingId": {
             "type": "string",
             "nullable": true,
-            "description": "Held booking created on accept; confirm it with POST /bookings/{id}/confirm"
+            "description": "Held booking created on accept; confirm it with POST /bookings/{id}/confirm. For a CLINIC offer the booking is already CONFIRMED"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "KIOREX",
+              "CLINIC"
+            ],
+            "description": "G-P0-03: KIOREX = the Kiorex autofill; CLINIC = the Clinic offered it (WAITLIST_OFFER) and holds the slot"
           }
         },
         "required": [
@@ -36981,7 +36989,8 @@
           "endsAt",
           "status",
           "expiresAt",
-          "bookingId"
+          "bookingId",
+          "source"
         ]
       },
       "WaitlistEntryDto": {

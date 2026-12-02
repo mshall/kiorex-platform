@@ -68,7 +68,7 @@ export class WebhooksService {
     try {
       const outcome = await this.route(env, { registrationId, source });
       if (source === 'kiorly' && (outcome === 'APPLIED' || outcome === 'IGNORED')) await this.crossProduct?.onKiorlyEvent({ type: env.type, data: env.data }).catch(() => undefined); // GRW-P4-A: type and ids only; never fails the webhook
-      await this.prisma.webhookReceipt.update({ where: { eventId }, data: { status: outcome === 'IGNORED' || outcome === 'UNKNOWN_BOOKING' ? 'IGNORED' : 'PROCESSED', processedAt: new Date(), error: outcome === 'UNKNOWN_BOOKING' ? 'no matching Kiorex booking or linked patient' : null } });
+      await this.prisma.webhookReceipt.update({ where: { eventId }, data: { status: outcome === 'IGNORED' || outcome === 'UNKNOWN_BOOKING' || outcome === 'SCOPE_MISMATCH' ? 'IGNORED' : 'PROCESSED', processedAt: new Date(), error: outcome === 'UNKNOWN_BOOKING' ? 'no matching Kiorex booking or linked patient' : outcome === 'SCOPE_MISMATCH' ? 'waitlist offer outside the entry scope' : null } });
       return { status: outcome };
     } catch (e) {
       // allow Kiorly's retry to re-deliver: drop the receipt so the next attempt is processed
@@ -205,9 +205,11 @@ export class WebhooksService {
       case 'PatientIdentityCreated': case 'PatientIdentityVerified': case 'PatientIdentityMatched': case 'PatientIdentityConflictDetected': case 'PatientIdentityMerged':
       case 'PatientProfileUpdated': case 'PatientRecordLinked': case 'PatientConsentGranted': case 'PatientConsentRevoked': case 'PatientRelationshipCreated': case 'PatientMigrationCompleted':
         return 'IGNORED'; // contracts 1.21.0: Clinic patient identity events, acknowledged and stored minimal in the receipt; Kiorex has no behaviour on them (the Passport has its own consented flow)
-      case 'WAITLIST_OFFER_CREATED': // GRW-GC-2: same payload as WAITLIST_OFFER (which stays the delivered event); acknowledged, no second notification
-      case 'WAITLIST_OFFER_EXPIRED': // the offer lapsed or was withdrawn: nothing to deliver, the patient's offer view reads the Clinic
-        return 'IGNORED';
+      case 'WAITLIST_OFFER': // G-P0-03: a Clinic FS-03 offer for a Kiorex-sourced entry (KIORLY_WAITLIST_OFFERS_INBOUND, default off = acknowledged and ignored)
+      case 'WAITLIST_OFFER_CREATED': // GRW-GC-2: same payload as WAITLIST_OFFER; deduped on the Clinic offerId, so whichever arrives first creates the offer and notifies once
+        return this.waitlist.onClinicOffer(env as any);
+      case 'WAITLIST_OFFER_EXPIRED': // the offer lapsed or was withdrawn: the open offer is closed and the patient keeps waiting
+        return this.waitlist.onClinicOfferExpired(env as any);
       default:
         return 'IGNORED'; // unknown / v2 events: acknowledge for forward compatibility
     }

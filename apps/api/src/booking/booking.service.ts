@@ -822,6 +822,22 @@ export class BookingService implements OnModuleInit, OnModuleDestroy {
     return b;
   }
 
+  /**
+   * G-P0-03: the Clinic booked a Clinic-originated waitlist offer the patient accepted (the Clinic held the slot for the offer, so there was no Kiorex hold).
+   * The appointment becomes an ordinary CONFIRMED in-clinic booking so every later Clinic event (APPOINTMENT_CONFIRMED, CHECKED_IN, COMPLETED, cancellations)
+   * reaches it through the normal pipeline. Idempotent per appointment. No deposit: the Clinic took the booking on its own terms (an unset price is never invented).
+   */
+  async createConfirmedFromWaitlist(i: { sub: string; dependantId?: string | null; providerId: string; typeId: string; appointmentId: string; startsAt: Date; endsAt: Date; offerId: string }): Promise<BookingIntent> {
+    const dup = await this.prisma.bookingIntent.findFirst({ where: { kiorlyAppointmentId: i.appointmentId } });
+    if (dup) return dup;
+    const p = await this.prisma.provider.findUniqueOrThrow({ where: { id: i.providerId } });
+    const id = newId('kx_bk');
+    const b = await this.prisma.bookingIntent.create({ data: { id, sub: i.sub, dependantId: i.dependantId ?? undefined, providerId: p.id, clinicId: p.clinicId, clinicianId: p.clinicianId, tenantId: p.tenantId, typeId: i.typeId, startsAt: i.startsAt, endsAt: i.endsAt, status: 'CONFIRMED', channel: 'MARKETPLACE', currency: p.currency, feeMinor: this.catalog.feeFor(p, i.typeId), depositStatus: 'NONE', kiorlyAppointmentId: i.appointmentId, serviceLocation: 'IN_CLINIC', careType: p.careType } });
+    await this.ev(id, 'STATE', { waitlistOffer: i.offerId, via: 'CLINIC_WAITLIST_OFFER' }, 'INTENT', 'CONFIRMED');
+    await this.engagement.scheduleBookingReminders({ id: b.id, sub: b.sub, startsAt: b.startsAt }, this.doctorParams(p, b)).catch(() => undefined);
+    return b;
+  }
+
   /** KXMOP12: unsafe-aborted home visits (district only) with the state of their deposit. */
   async opsUnsafeAborts(limit = 100) {
     const rows = await this.prisma.bookingIntent.findMany({ where: { homeState: 'ABORTED_UNSAFE' }, orderBy: { abortedAt: 'desc' }, take: limit });

@@ -1,8 +1,8 @@
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit, Optional } from '@nestjs/common';
-import { KiorlyClient } from '../kiorly/kiorly-public';
+import { KiorlyClient, KiorlyHttpError, KiorlyTransientError } from '../kiorly/kiorly-public';
 import { Provider, WaitlistEntry, WaitlistOffer } from '../prisma/generated/client';
 import { cfg } from '../common/config';
-import { ApiError, badRequest, conflict, notFound } from '../common/errors';
+import { ApiError, badRequest, conflict, notFound, unavailable } from '../common/errors';
 import { newId } from '../common/ids';
 import { BookingService } from '../booking/booking-public';
 import { CatalogService } from '../catalog/catalog-public';
@@ -11,6 +11,10 @@ import { EngagementService } from '../engagement/engagement-public';
 import { MarketService } from '../market/market-public';
 import { PatientService } from '../patient/patient-public';
 import { PrismaService } from '../prisma/prisma.service';
+
+/** G-P0-03: the `data` of a Clinic WAITLIST_OFFER / WAITLIST_OFFER_CREATED / WAITLIST_OFFER_EXPIRED (contracts 1.1.0 and 1.12.0). */
+export interface ClinicOfferEnvelope { eventId?: string; tenantId?: string; data?: Record<string, any> }
+export type ClinicOfferOutcome = 'APPLIED' | 'IGNORED' | 'UNKNOWN_BOOKING' | 'SCOPE_MISMATCH';
 
 export interface JoinInput { providerId: string; typeId: string; preferredFrom?: string; preferredTo?: string; dependantId?: string }
 
@@ -37,7 +41,7 @@ export class WaitlistService implements OnModuleInit, OnModuleDestroy {
   onModuleDestroy() { if (this.timer) clearInterval(this.timer); }
 
   private presentOffer(o: WaitlistOffer) {
-    return { id: o.id, startsAt: o.startsAt.toISOString(), endsAt: o.endsAt.toISOString(), status: o.status, expiresAt: o.expiresAt.toISOString(), bookingId: o.bookingId };
+    return { id: o.id, startsAt: o.startsAt.toISOString(), endsAt: o.endsAt.toISOString(), status: o.status, expiresAt: o.expiresAt.toISOString(), bookingId: o.bookingId, source: o.source };
   }
   private presentEntry(e: WaitlistEntry & { offers: WaitlistOffer[] }, p?: Provider | null) {
     const raw: any = p?.raw ?? {};
@@ -165,6 +169,7 @@ export class WaitlistService implements OnModuleInit, OnModuleDestroy {
     if (!o || o.sub !== sub) throw notFound('OFFER_NOT_FOUND', 'Offer not found');
     if (o.status !== 'OFFERED') throw conflict('OFFER_NOT_OPEN', `Offer is ${o.status}`, { status: o.status });
     if (o.expiresAt < new Date()) { await this.scan(); throw new ApiError(410, 'OFFER_EXPIRED', 'This offer expired; the slot was offered onward'); }
+    if (o.source === 'CLINIC') return this.acceptClinicOffer(o);
     try {
       const b = await this.booking.createIntent(sub, { providerId: o.providerId, typeId: o.entry.typeId, startsAt: o.startsAt.toISOString(), endsAt: o.endsAt.toISOString(), dependantId: o.entry.dependantId ?? undefined });
       await this.prisma.waitlistOffer.update({ where: { id: o.id }, data: { status: 'ACCEPTED', bookingId: b.id, respondedAt: new Date() } });
@@ -184,8 +189,110 @@ export class WaitlistService implements OnModuleInit, OnModuleDestroy {
     if (!o || o.sub !== sub) throw notFound('OFFER_NOT_FOUND', 'Offer not found');
     if (o.status !== 'OFFERED') throw conflict('OFFER_NOT_OPEN', `Offer is ${o.status}`, { status: o.status });
     await this.prisma.waitlistOffer.update({ where: { id: o.id }, data: { status: 'DECLINED', respondedAt: new Date() } });
-    await this.prisma.waitlistEntry.updateMany({ where: { id: o.entryId, status: 'OFFERED' }, data: { status: 'WAITING' } });
+    await this.reopenEntry(o.entryId);
+    if (o.source === 'CLINIC' && o.clinicOfferId && this.kiorly) { // the Clinic holds the slot: tell it so the slot goes to the next person (best effort; its own hold expiry is the backstop)
+      const entry = await this.prisma.waitlistEntry.findUnique({ where: { id: o.entryId }, select: { clinicId: true } });
+      await this.kiorly.waitlistOfferRespond(o.clinicOfferId, 'decline', entry?.clinicId).catch((e: Error) => this.log.warn(`clinic waitlist decline failed for ${o.id}: ${e.message}`));
+    }
     return { ok: true };
+  }
+
+  /** The entry goes back to WAITING only when no other offer of it is still open. */
+  private async reopenEntry(entryId: string) {
+    if (await this.prisma.waitlistOffer.count({ where: { entryId, status: 'OFFERED' } })) return;
+    await this.prisma.waitlistEntry.updateMany({ where: { id: entryId, status: 'OFFERED' }, data: { status: 'WAITING' } });
+  }
+
+  // ───────────── G-P0-03: Clinic-originated offers ─────────────
+
+  /**
+   * WAITLIST_OFFER and WAITLIST_OFFER_CREATED (same payload): the Clinic's FS-03 autofill offered a slot to the Kiorex entry named by `waitlistRef`
+   * (the Kiorex entry id, sent as externalRef by the mirror). The signature and the eventId receipt are checked by the webhook route before this.
+   * Here: flag, scope (clinic, clinician and organisation of the entry), offerId dedupe (whichever of the two names arrives first creates the offer;
+   * the other is IGNORED), out-of-order EXPIRED tombstone, late arrival kept as EXPIRED, then one E38 notification. Never throws for business reasons.
+   */
+  async onClinicOffer(env: ClinicOfferEnvelope): Promise<ClinicOfferOutcome> {
+    if (!cfg().kiorlyWaitlistOffersInbound) return 'IGNORED'; // default: acknowledged as before (Kiorex's own scan keeps offering)
+    const d = env.data ?? {};
+    const offerId = typeof d.offerId === 'string' ? d.offerId : '';
+    const startsAt = new Date(d.startsAt); const expiresAt = new Date(d.expiresAt);
+    if (!offerId || typeof d.waitlistRef !== 'string' || Number.isNaN(startsAt.getTime()) || Number.isNaN(expiresAt.getTime())) return 'IGNORED'; // schema drift: logged by the route, nothing to act on
+    if (await this.prisma.waitlistOffer.findUnique({ where: { clinicOfferId: offerId } })) return 'IGNORED'; // the twin event already created it
+    const e = await this.prisma.waitlistEntry.findUnique({ where: { id: d.waitlistRef } });
+    if (!e) return 'UNKNOWN_BOOKING';
+    if (!this.inScope(e, d, env.tenantId) || (d.clinicianId && e.clinicianId !== d.clinicianId)) { this.log.warn(`clinic waitlist offer ${offerId} outside the scope of entry ${e.id}`); return 'SCOPE_MISMATCH'; }
+    if (e.status !== 'WAITING' && e.status !== 'OFFERED') return 'IGNORED'; // the patient left, booked or the entry lapsed (the mirror told the Clinic)
+    const endsAt = d.endsAt && !Number.isNaN(new Date(d.endsAt).getTime()) ? new Date(d.endsAt) : new Date(startsAt.getTime() + 30 * 60_000);
+    const withdrawnFirst = await this.prisma.webhookReceipt.findFirst({ where: { type: 'WAITLIST_OFFER_EXPIRED', OR: [{ aggregateId: offerId }, { payload: { path: ['data', 'offerId'], equals: offerId } }] }, select: { eventId: true } });
+    const lapsed = !!withdrawnFirst || expiresAt <= new Date() || startsAt <= new Date();
+    const now = new Date();
+    // The same slot may already have been offered to this entry by the Kiorex scan: that offer becomes the Clinic's (the Clinic holds the slot now), no second notice.
+    const same = await this.prisma.waitlistOffer.findUnique({ where: { entryId_startsAt: { entryId: e.id, startsAt } } });
+    if (same) {
+      await this.prisma.waitlistOffer.update({ where: { id: same.id }, data: { source: 'CLINIC', clinicOfferId: offerId, expiresAt, ...(lapsed && same.status === 'OFFERED' ? { status: 'EXPIRED', respondedAt: now } : {}) } }).catch(() => undefined);
+      if (lapsed) await this.reopenEntry(e.id);
+      return 'APPLIED';
+    }
+    let o: WaitlistOffer;
+    try {
+      o = await this.prisma.waitlistOffer.create({ data: { id: newId('kx_wo'), entryId: e.id, sub: e.sub, providerId: e.providerId, startsAt, endsAt, expiresAt, source: 'CLINIC', clinicOfferId: offerId, ...(lapsed ? { status: 'EXPIRED', respondedAt: now } : {}) } });
+    } catch (err) {
+      if ((err as { code?: string }).code === 'P2002') return 'IGNORED'; // the twin event won a concurrent race
+      throw err;
+    }
+    if (lapsed) return 'APPLIED'; // recorded for the patient's history; a delayed or withdrawn offer is never announced
+    await this.prisma.waitlistEntry.updateMany({ where: { id: e.id, status: { in: ['WAITING', 'OFFERED'] } }, data: { status: 'OFFERED' } });
+    const p = await this.prisma.provider.findUnique({ where: { id: e.providerId } });
+    await this.engagement.notify(e.sub, { kind: 'WAITLIST_OFFER', params: { doctor: p?.nameAr ?? p?.nameEn ?? '', time: startsAt.toISOString(), until: expiresAt.toISOString() }, dedupeKey: `WAITLIST_OFFER:${o.id}` });
+    return 'APPLIED';
+  }
+
+  /** WAITLIST_OFFER_EXPIRED: the Clinic's offer lapsed, was withdrawn or the slot was taken. Closes the open offer (scope checked); the entry keeps waiting. */
+  async onClinicOfferExpired(env: ClinicOfferEnvelope): Promise<ClinicOfferOutcome> {
+    if (!cfg().kiorlyWaitlistOffersInbound) return 'IGNORED';
+    const d = env.data ?? {};
+    if (typeof d.offerId !== 'string' || !d.offerId) return 'IGNORED';
+    const o = await this.prisma.waitlistOffer.findUnique({ where: { clinicOfferId: d.offerId }, include: { entry: true } });
+    if (!o) return 'IGNORED'; // not seen yet (out of order): the receipt is the tombstone onClinicOffer reads
+    if ((d.waitlistRef && d.waitlistRef !== o.entryId) || !this.inScope(o.entry, d, env.tenantId)) { this.log.warn(`clinic waitlist expiry ${d.offerId} outside the scope of entry ${o.entryId}`); return 'SCOPE_MISMATCH'; }
+    const c = await this.prisma.waitlistOffer.updateMany({ where: { id: o.id, status: 'OFFERED' }, data: { status: 'EXPIRED', respondedAt: new Date() } });
+    if (!c.count) return 'IGNORED';
+    await this.reopenEntry(o.entryId);
+    return 'APPLIED';
+  }
+
+  private inScope(e: WaitlistEntry, d: Record<string, any>, tenantId?: string) {
+    if (d.clinicId !== e.clinicId) return false;
+    if (tenantId && e.tenantId && tenantId !== e.tenantId) return false;
+    return true;
+  }
+
+  /** Accept of a CLINIC offer: the Clinic holds the slot, so the answer goes to it (never a second Kiorex hold); BOOKED becomes a CONFIRMED Kiorex booking. */
+  private async acceptClinicOffer(o: WaitlistOffer & { entry: WaitlistEntry }) {
+    if (!this.kiorly || !o.clinicOfferId) throw unavailable('CLINIC_SYSTEM_BUSY', 'Clinic system unavailable', { retryable: true });
+    const claimed = await this.prisma.waitlistOffer.updateMany({ where: { id: o.id, status: 'OFFERED' }, data: { status: 'ACCEPTED', respondedAt: new Date() } }); // the claim is the lock: a double tap answers 409
+    if (!claimed.count) throw conflict('OFFER_NOT_OPEN', 'Offer is no longer open');
+    let res: { outcome: string; appointmentId: string | null };
+    try {
+      res = (await this.kiorly.waitlistOfferRespond(o.clinicOfferId, 'accept', o.entry.clinicId)).data;
+    } catch (e) {
+      if (e instanceof KiorlyHttpError && e.status < 500) res = { outcome: 'UNAVAILABLE', appointmentId: null }; // the Clinic no longer knows the offer
+      else {
+        await this.prisma.waitlistOffer.updateMany({ where: { id: o.id, status: 'ACCEPTED', bookingId: null }, data: { status: 'OFFERED', respondedAt: null } }); // the patient may retry while the offer lives
+        if (e instanceof KiorlyTransientError || e instanceof KiorlyHttpError) throw unavailable('CLINIC_SYSTEM_BUSY', 'Clinic system busy, try again shortly', { retryable: true });
+        throw e;
+      }
+    }
+    if (res.outcome !== 'BOOKED' || !res.appointmentId) {
+      await this.prisma.waitlistOffer.update({ where: { id: o.id }, data: { status: 'EXPIRED' } });
+      await this.reopenEntry(o.entryId);
+      throw new ApiError(409, 'SLOT_TAKEN', 'Slot taken', { alternatives: [] });
+    }
+    const b = await this.booking.createConfirmedFromWaitlist({ sub: o.sub, dependantId: o.entry.dependantId, providerId: o.providerId, typeId: o.entry.typeId, appointmentId: res.appointmentId, startsAt: o.startsAt, endsAt: o.endsAt, offerId: o.id });
+    await this.prisma.waitlistOffer.update({ where: { id: o.id }, data: { bookingId: b.id } });
+    await this.prisma.waitlistEntry.update({ where: { id: o.entryId }, data: { status: 'BOOKED' } });
+    await this.prisma.waitlistOffer.updateMany({ where: { entryId: o.entryId, status: 'OFFERED' }, data: { status: 'EXPIRED', respondedAt: new Date() } }); // any sibling offer is void now
+    return this.booking.present(b);
   }
 
   /** SLOTS_CHANGED (aggregateId = clinicianId) and cancellations free capacity: try to fill from the waitlist. Never fails the webhook. */
