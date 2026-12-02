@@ -19,7 +19,7 @@ export function mappingFor(kind: MessagingKind, e: ProviderEnv): MessagingMappin
 export const messagingMapping = (kind: MessagingKind, env: Record<string, string | undefined> = process.env): MessagingMapping => mappingFor(kind, providerEnv(kind, env));
 export const messagingKindOf = (channel: string): MessagingKind | undefined => (channel === 'SMS' || channel === 'EMAIL' || channel === 'WHATSAPP' ? channel : undefined);
 
-export interface RealSend { to: string; body: string; reference: string; templateId: string; locale: string; variables?: Record<string, string>; subject?: string; html?: string; unsubscribeUrl?: string; unsubscribeMailto?: string; senderId?: string }
+export interface RealSend { to: string; body: string; reference: string; templateId: string; locale: string; variables?: Record<string, string>; subject?: string; html?: string; unsubscribeUrl?: string; unsubscribeMailto?: string; senderId?: string; replyTo?: string }
 export interface RealSendResult { ok: boolean; providerRef: string; error?: string }
 
 /** Real HTTP messaging transport for one kind, driven only by env + the mapping. Never logs bodies, recipients or keys. */
@@ -28,7 +28,7 @@ export class HttpMessagingTransport {
   constructor(readonly kind: MessagingKind, private readonly env: ProviderEnv = providerEnv(kind), private readonly deps: HttpDeps = {}, private readonly mapping: MessagingMapping = mappingFor(kind, env)) {}
   async send(m: RealSend): Promise<RealSendResult> {
     try {
-      const wire = this.mapping.buildSend({ to: m.to, body: m.body, senderId: m.senderId || this.env.senderId, reference: m.reference, templateId: m.templateId, locale: m.locale, variables: m.variables, subject: m.subject, html: m.html, unsubscribeUrl: m.unsubscribeUrl, unsubscribeMailto: m.unsubscribeMailto, apiUrl: this.env.apiUrl, apiKey: this.env.apiKey, publicWebhookUrl: this.env.publicWebhookUrl || undefined });
+      const wire = this.mapping.buildSend({ to: m.to, body: m.body, senderId: m.senderId || this.env.senderId, reference: m.reference, templateId: m.templateId, locale: m.locale, variables: m.variables, subject: m.subject, html: m.html, unsubscribeUrl: m.unsubscribeUrl, unsubscribeMailto: m.unsubscribeMailto, ...(m.replyTo ? { replyTo: m.replyTo } : {}), apiUrl: this.env.apiUrl, apiKey: this.env.apiKey, publicWebhookUrl: this.env.publicWebhookUrl || undefined });
       const r = await providerRequest(this.env, { path: wire.path, body: wire.body, form: wire.form, sign: wire.sign, headers: wire.headers, idempotencyKey: m.reference }, this.deps, this.mapping.authHeaders(this.env.apiKey));
       return { ok: true, providerRef: this.mapping.parseSend(r.json, m.reference).providerRef };
     } catch (e) {

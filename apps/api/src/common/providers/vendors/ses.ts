@@ -20,9 +20,9 @@ export function listUnsubscribeHeaders(i: { url?: string; mailto?: string }): Ar
   return [{ Name: 'List-Unsubscribe', Value: parts.join(', ') }, ...(i.url ? [{ Name: 'List-Unsubscribe-Post', Value: 'List-Unsubscribe=One-Click' }] : [])];
 }
 
-export function sesSendBody(i: { from: string; to: string; subject: string; text: string; html?: string; configurationSet?: string; reference?: string; headers?: Array<{ Name: string; Value: string }> }) {
+export function sesSendBody(i: { from: string; to: string; subject: string; text: string; html?: string; configurationSet?: string; reference?: string; headers?: Array<{ Name: string; Value: string }>; replyTo?: string }) {
   return {
-    FromEmailAddress: i.from, Destination: { ToAddresses: [i.to] },
+    FromEmailAddress: i.from, Destination: { ToAddresses: [i.to] }, ...(i.replyTo ? { ReplyToAddresses: [i.replyTo] } : {}),
     Content: { Simple: { Subject: { Data: i.subject, Charset: 'UTF-8' }, Body: { Text: { Data: i.text, Charset: 'UTF-8' }, ...(i.html ? { Html: { Data: i.html, Charset: 'UTF-8' } } : {}) }, ...(i.headers?.length ? { Headers: i.headers } : {}) } },
     ...(i.configurationSet ? { ConfigurationSetName: i.configurationSet } : {}),
     ...(i.reference ? { EmailTags: [{ Name: 'ref', Value: i.reference.replace(/[^A-Za-z0-9_.@-]/g, '_').slice(0, 256) }] } : {}),

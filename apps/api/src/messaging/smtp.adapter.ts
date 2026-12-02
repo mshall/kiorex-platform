@@ -1,6 +1,7 @@
 import { providerEnv } from '../common/providers/env';
 import { newMessageId, smtpConfigFromEnv, smtpSend, SmtpError, type SmtpConfig, type SmtpMessage } from '../common/providers/vendors/smtp';
 import { effectiveMessagingConfig } from './messaging-config';
+import { senderFor } from './sender';
 import type { MessagingAdapter, OutboundMessage, SendContext, SendResult } from './messaging.types';
 
 export interface SmtpAdapterDeps { env?: Record<string, string | undefined>; send?: (c: SmtpConfig, m: SmtpMessage) => Promise<{ providerRef: string }> }
@@ -21,10 +22,10 @@ export class SmtpEmailAdapter implements MessagingAdapter {
     if (cfg.channels?.EMAIL?.enabled === false) return fail('CHANNEL_DISABLED', { retryable: false });
     const marketing = m.messageClass === 'MARKETING';
     if (marketing && !m.unsubscribeUrl) return fail('EMAIL_UNSUBSCRIBE_MISSING', { retryable: false });
-    const from = (cfg.channels?.EMAIL?.senderId || providerEnv('EMAIL', env).senderId).trim();
+    const from = senderFor('EMAIL', (cfg.channels?.EMAIL?.senderId || providerEnv('EMAIL', env).senderId).trim(), m.sender);
     const domain = from.split('@')[1]?.replace(/[>\s].*$/, '') ?? 'localhost';
     const unsub = cfg.channels?.EMAIL?.unsubscribe;
-    const headers: Record<string, string> = marketing ? { 'List-Unsubscribe': `<${m.unsubscribeUrl}>${unsub?.mailto ? `, <mailto:${unsub.mailto}>` : ''}`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' } : {};
+    const headers: Record<string, string> = { ...(m.sender?.replyTo ? { 'Reply-To': m.sender.replyTo } : {}), ...(marketing ? { 'List-Unsubscribe': `<${m.unsubscribeUrl}>${unsub?.mailto ? `, <mailto:${unsub.mailto}>` : ''}`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' } : {}) };
     const msg: SmtpMessage = { from, to: m.to, subject: m.subject ?? 'Kiorex', text: m.body, ...(m.html ? { html: m.html } : {}), messageId: newMessageId(domain), headers };
     try {
       const r = await (this.deps.send ?? smtpSend)(smtpConfigFromEnv(env), msg);

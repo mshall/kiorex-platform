@@ -24,6 +24,8 @@ export interface OutboundMessage {
   messageClass?: 'TRANSACTIONAL' | 'SECURITY' | 'REMINDER' | 'MARKETING';
   /** A conversational reply inside an open WhatsApp session (assistant, booking state machine): free-form is preferred over a template while the 24 h window is open. */
   conversational?: boolean;
+  /** ADR-101 step 7: the organisation's ACTIVE sender profile (maker-checker). E-mail: display name on the platform's verified address and Reply-To; SMS: the approved sender id. Never set by a request. */
+  sender?: { emailFromName?: string | null; replyTo?: string | null; smsSenderId?: string | null };
   /** EMAIL: one-click unsubscribe URL for MARKETING mail (List-Unsubscribe + List-Unsubscribe-Post). */
   unsubscribeUrl?: string;
   /** EMAIL: optional HTML alternative of `body`. */

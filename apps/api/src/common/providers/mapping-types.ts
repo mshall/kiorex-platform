@@ -20,7 +20,7 @@ export interface InboundParsed { from: string; text?: string; buttonPayload?: st
 export interface MessagingMapping {
   /** Auth headers from the API key (default: `Authorization: Bearer <key>`). */
   authHeaders(apiKey: string): Record<string, string>;
-  buildSend(i: { to: string; body: string; senderId: string; reference: string; templateId: string; locale: string; variables?: Record<string, string>; subject?: string; html?: string; unsubscribeUrl?: string; unsubscribeMailto?: string; apiUrl?: string; apiKey?: string; publicWebhookUrl?: string }): OutboundWire;
+  buildSend(i: { to: string; body: string; senderId: string; reference: string; templateId: string; locale: string; variables?: Record<string, string>; subject?: string; html?: string; unsubscribeUrl?: string; unsubscribeMailto?: string; replyTo?: string; apiUrl?: string; apiKey?: string; publicWebhookUrl?: string }): OutboundWire;
   /** Extract the vendor message id from a 2xx response. Throw if absent. */
   parseSend(json: any, reference?: string): { providerRef: string };
   /** Parse a (signature-verified) status webhook body into events. */

@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { COMMS_PURPOSES, COMMS_VARIABLE_TYPES } from '@kiorex/contracts';
+import { COMMS_OPS_REGISTERED_PURPOSES, COMMS_PURPOSES, COMMS_VARIABLE_TYPES, templateOfKey } from '@kiorex/contracts';
 import { PhiGuard } from '@kiorex/contracts/notify';
 import { ApiError } from '../common/errors';
 import { PrismaService } from '../prisma/prisma.service';
@@ -47,6 +47,14 @@ export class CommsAdminService {
     for (const r of required) if (!(r in vars)) errs.push(`/required/${r}`);
     for (const f of ['textEn', 'textAr', 'subjectEn', 'subjectAr']) if (typeof b[f] !== 'string' || !b[f].trim() || b[f].length > (f.startsWith('text') ? 1000 : 120)) errs.push(`/${f}`);
     if (errs.length) throw bad('VALIDATION_FAILED', 'Template refused', errs);
+    // contracts 1.33.0: one key per purpose per product. The table carries new WORDING of a catalogue key (same purpose, variables and required list),
+    // or a key for an ops-registered purpose (MARKETING, CONVERSATIONAL_REPLY). A product's ad-hoc key is refused.
+    const cat = templateOfKey(b.key) as { purpose: string; variables: Record<string, string>; required: readonly string[] } | undefined;
+    const opsOnly = purposes.every((p) => (COMMS_OPS_REGISTERED_PURPOSES as readonly string[]).includes(p));
+    if (cat) {
+      const same = purposes.length === 1 && purposes[0] === cat.purpose && JSON.stringify(Object.entries(vars).sort()) === JSON.stringify(Object.entries(cat.variables).sort()) && JSON.stringify([...required].sort()) === JSON.stringify([...cat.required].sort());
+      if (!same) throw bad('TEMPLATE_VARIABLE_NOT_ALLOWED', 'A catalogue key keeps its purpose, variables and required list (contracts COMMS_TEMPLATE_CATALOGUE); only the wording changes', ['/purposes', '/variables', '/required']);
+    } else if (!opsOnly) throw bad('TEMPLATE_UNKNOWN', 'Not a catalogue key: products use templateKeyFor(product, purpose); only MARKETING and CONVERSATIONAL_REPLY templates are registered by ops', ['/key']);
     for (const f of ['textEn', 'textAr']) for (const m of String(b[f]).matchAll(/\{(\w+)\??/g)) if (!(m[1]! in vars)) errs.push(`/${f} {${m[1]}} is not declared`);
     if (errs.length) throw bad('TEMPLATE_VARIABLE_NOT_ALLOWED', 'Placeholders must be declared variables', errs);
     const hits = [...phi.scan('SMS', { text: `${b.textEn}\n${b.textAr}` } as never)];

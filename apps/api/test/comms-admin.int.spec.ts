@@ -2,6 +2,7 @@ import { createServer } from 'node:http';
 import { signControlPlaneRequest, verifyWebhook } from '@kiorex/contracts';
 import { CommsService } from '../src/comms/comms-public';
 import { OutboxService } from '../src/outbox/outbox-public';
+import { MessagingHub } from '../src/messaging/messaging-public';
 import { createCtx, TestCtx } from './harness';
 
 /** ADR-101 step 7: template and sender-profile maker-checker; a product's own template key becomes usable once approved; the ops views never show contact data. */
@@ -16,16 +17,18 @@ describe('ADR-101 comms admin: templates, sender profiles, ops view', () => {
     await c.prisma.flagGateEvidence.create({ data: { flagKey: 'kiorex.comms_ingress', gateId: 'TEST-FIXTURE', approver: 'test fixture', approvedOn: new Date(), documentUrl: 'https://dev.invalid/fixture', recordedBy: 'TEST_FIXTURE' } }); c.flags.invalidate();
   });
   const BASE = '/api/v1/admin/comms';
-  const tpl = (over: Record<string, unknown> = {}) => ({ key: 'dental.appointment_reminder', purposes: ['APPOINTMENT_REMINDER'], variables: { appointmentId: 'linkToken', time: 'time' }, required: ['time'], textEn: 'Your dental visit is at {time}. Details in the app.', textAr: 'موعد الأسنان الساعة {time}. التفاصيل في التطبيق.', subjectEn: 'Dental visit', subjectAr: 'موعد الأسنان', ...over });
+  const tpl = (over: Record<string, unknown> = {}) => ({ key: 'dental.appointment_reminder', purposes: ['APPOINTMENT_REMINDER'], variables: { org: 'orgName', clinician: 'professionalName', date: 'date', time: 'time' }, required: ['org', 'date', 'time'], textEn: 'Your dental visit at {org} is on {date} at {time}. Details in the app.', textAr: 'موعد الأسنان في {org} يوم {date} الساعة {time}. التفاصيل في التطبيق.', subjectEn: 'Dental visit', subjectAr: 'موعد الأسنان', ...over });
   const send = (body: Record<string, unknown>) => {
     const path = '/api/v1/comms/v1/requests'; const raw = JSON.stringify(body);
     const s = signControlPlaneRequest({ productKey: 'ff_kiorly-dental_dev', productSecret: 'ff_dev_secret_change_me', method: 'POST', path, body: raw } as any);
     return c.http().post(path).set(s.headers).set('Idempotency-Key', String(body.idempotencyKey)).set('content-type', 'application/json').send(raw);
   };
-  const req = { idempotencyKey: 'dental:rem:apt_1', orgId: 'org_d', purpose: 'APPOINTMENT_REMINDER', templateKey: 'dental.appointment_reminder', locale: 'en', recipient: { ref: 'pat_d', kind: 'PATIENT', phone: '+201000004444' }, variables: { appointmentId: 'apt_00000001', time: '10:00' }, consent: { basis: 'TRANSACTIONAL' } };
+  const req = { idempotencyKey: 'dental:rem:apt_1', orgId: 'org_d', purpose: 'APPOINTMENT_REMINDER', templateKey: 'dental.appointment_reminder', locale: 'en', recipient: { ref: 'pat_d', kind: 'PATIENT', phone: '+201000004444' }, variables: { org: 'Nile Dental', date: '12 Jan', time: '10:00' }, deepLink: { kind: 'APPOINTMENT', ref: 'apt_00000001' }, consent: { basis: 'TRANSACTIONAL' } };
 
-  it('a product template is proposed, refused when invalid, approved only by a different super admin, and then used for real sends', async () => {
-    expect((await send(req).expect(422)).body.code).toBe('TEMPLATE_VARIABLE_NOT_ALLOWED'); // the built-in template has other variables
+  it('new wording of a catalogue key is proposed, refused when invalid or ad hoc, approved only by a different super admin, and then used for real sends', async () => {
+    expect((await send(req).expect(202)).body.status).toBe('ACCEPTED'); // the built-in wording first
+    expect((await c.http().post(`${BASE}/templates`).set(A).send(tpl({ key: 'dental.reminder_whatsapp' })).expect(422)).body.code).toBe('TEMPLATE_UNKNOWN'); // ad-hoc key (contracts 1.33.0)
+    expect((await c.http().post(`${BASE}/templates`).set(A).send(tpl({ variables: { time: 'time' }, required: ['time'], textEn: 'At {time}', textAr: 'الساعة {time}' })).expect(422)).body.code).toBe('TEMPLATE_VARIABLE_NOT_ALLOWED'); // catalogue variables are fixed
     await c.http().post(`${BASE}/templates`).set(ops).send(tpl()).expect(403);
     expect((await c.http().post(`${BASE}/templates`).set(A).send(tpl({ variables: { patientName: 'orgName' } })).expect(422)).body.code).toBe('VALIDATION_FAILED'); // personal-looking key
     expect((await c.http().post(`${BASE}/templates`).set(A).send(tpl({ textEn: 'At {time} with {doctor}' })).expect(422)).body.code).toBe('TEMPLATE_VARIABLE_NOT_ALLOWED');
@@ -33,11 +36,10 @@ describe('ADR-101 comms admin: templates, sender profiles, ops view', () => {
     const p = (await c.http().post(`${BASE}/templates`).set(A).send(tpl()).expect(201)).body;
     expect(p).toMatchObject({ status: 'PENDING', version: 2 });
     expect((await c.http().post(`${BASE}/templates/${p.id}/decision`).set(A).send({ decision: 'APPROVE' }).expect(403)).body.code).toBe('TWO_PERSON_RULE');
-    expect((await send(req).expect(422)).body.code).toBe('TEMPLATE_VARIABLE_NOT_ALLOWED'); // still pending
     await c.http().post(`${BASE}/templates/${p.id}/decision`).set(B).send({ decision: 'APPROVE' }).expect(200);
-    expect((await send(req).expect(202)).body.status).toBe('ACCEPTED');
-    const log = await c.prisma.messageLog.findFirstOrThrow({ where: { templateId: 'dental.appointment_reminder' } });
-    expect(log.body).toBe('Your dental visit is at 10:00. Details in the app.'); // mock mode keeps the rendered body
+    expect((await send({ ...req, idempotencyKey: 'dental:rem:apt_2' }).expect(202)).body.status).toBe('ACCEPTED');
+    const logs = await c.prisma.messageLog.findMany({ where: { templateId: 'dental.appointment_reminder' }, orderBy: { createdAt: 'asc' } });
+    expect(logs.at(-1)!.body).toBe('Your dental visit at Nile Dental is on 12 Jan at 10:00. Details in the app.'); // the approved wording (mock mode keeps the rendered body)
     const p2 = (await c.http().post(`${BASE}/templates`).set(A).send(tpl({ textEn: 'Visit at {time}.' })).expect(201)).body;
     await c.http().post(`${BASE}/templates/${p2.id}/decision`).set(B).send({ decision: 'REJECT' }).expect(400); // reason required
     await c.http().post(`${BASE}/templates/${p2.id}/decision`).set(B).send({ decision: 'REJECT', note: 'wording' }).expect(200);
@@ -54,6 +56,13 @@ describe('ADR-101 comms admin: templates, sender profiles, ops view', () => {
     await c.http().post(`${BASE}/senders/${s2.id}/decision`).set(A).send({ decision: 'APPROVE' }).expect(200);
     const all = (await c.http().get(`${BASE}/senders?orgId=org_d`).set(ops).expect(200)).body;
     expect(all.filter((x: any) => x.status === 'ACTIVE')).toHaveLength(1);
+    // the ACTIVE profile reaches the adapters with every send for that organisation
+    const hub = c.get(MessagingHub); const seen: any[] = []; const orig = hub.send.bind(hub);
+    const spy = jest.spyOn(hub, 'send').mockImplementation(async (m: any) => { seen.push(m); return orig(m); });
+    try {
+      expect((await send({ ...req, idempotencyKey: 'dental:sender:1', purpose: 'APPOINTMENT_CONFIRMATION', templateKey: 'dental.appointment_confirmation', recipient: { ref: 'pat_d', kind: 'PATIENT', email: 'p@nile.test' } }).expect(202)).body.status).toBe('ACCEPTED');
+      expect(seen.at(-1)).toMatchObject({ channel: 'EMAIL', sender: { emailFromName: 'Nile Dental', replyTo: null, smsSenderId: null } });
+    } finally { spy.mockRestore(); }
   });
 
   it('ops view lists communications without contact data; shadow parity counts what would be sent and what is suppressed', async () => {
@@ -84,7 +93,7 @@ describe('ADR-101 comms admin: templates, sender profiles, ops view', () => {
       expect(set).toMatchObject({ product: 'kiorly-dental', callbackUrl: url, callbackSecretRef: 'env:KX_TEST_COMMS_CB_SECRET', callbackSecretSet: true, orgIds: ['org_d'] });
       const listed = JSON.stringify((await c.http().get(`${BASE}/products`).set(ops).expect(200)).body);
       expect(listed).not.toContain('cb_secret_from_the_store');
-      const r = await send({ ...req, idempotencyKey: 'dental:cb:1', templateKey: 'dental.appointment_reminder', variables: { org: 'Nile Dental', date: '12 Jan', time: '10:00' } }).expect(202);
+      const r = await send({ ...req, idempotencyKey: 'dental:cb:1' }).expect(202);
       const att = await c.prisma.communicationAttempt.findFirstOrThrow({ where: { communicationId: r.body.communicationId } });
       await c.prisma.messageLog.update({ where: { id: att.messageLogId! }, data: { status: 'DELIVERED' } });
       await c.get(CommsService).syncStatuses(); await c.get(OutboxService).processBatch();

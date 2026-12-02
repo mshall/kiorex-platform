@@ -165,12 +165,14 @@ export class CommsService implements OnModuleInit, OnModuleDestroy {
     const tpl = (await this.admin.resolve(c.templateKey))!;
     const r = render(tpl, c.locale === 'en' ? 'en' : 'ar', vars);
     const cls = purposeClass(c.purpose);
+    const prof = await this.admin.activeSender(c.orgId, c.market); // ADR-101 step 7: the approved sender identity of the organisation
+    const sender = prof ? { emailFromName: prof.emailFromName, replyTo: prof.replyTo, smsSenderId: prof.smsSenderId } : undefined;
     let n = n0;
     for (const channel of channels) {
       const targets = channel === 'PUSH' ? (contact.push ?? []).map((p) => p.token) : [channel === 'EMAIL' ? contact.email : contact.phone].filter(Boolean) as string[];
       for (const to of targets) {
         n++;
-        const res = await this.hub.send({ messageId: `${c.id}:${n}`, channel: channel as never, to, templateId: c.templateKey, locale: c.locale, body: r.text, subject: r.subject, market: c.market, variables: Object.fromEntries(Object.entries(vars).map(([k, v]) => [k, String(v)])), messageClass: cls === 'SAFETY' ? 'SECURITY' : (cls as never) });
+        const res = await this.hub.send({ messageId: `${c.id}:${n}`, channel: channel as never, to, templateId: c.templateKey, locale: c.locale, body: r.text, subject: r.subject, market: c.market, variables: Object.fromEntries(Object.entries(vars).map(([k, v]) => [k, String(v)])), messageClass: cls === 'SAFETY' ? 'SECURITY' : (cls as never), ...(sender ? { sender } : {}) });
         await this.prisma.communicationAttempt.create({ data: { communicationId: c.id, attemptNo: n, channel, provider: (res as { provider?: string }).provider ?? null, messageLogId: (res as { id?: string }).id, status: res.ok ? 'SENT' : 'FAILED', failureCode: res.ok ? null : mapFailure((res as { error?: string }).error) } });
         await this.audit('system:comms', 'attempt', c.id, { channel, attemptNo: n, ok: res.ok });
         if (res.ok) { await this.prisma.communication.update({ where: { id: c.id }, data: { state: 'SENT' } }); return; }

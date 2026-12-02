@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { senderFor } from './sender';
 import { outboundFetch } from '../common/outbound-http';
 import { providerEnv } from '../common/providers/env';
 import { HttpMessagingTransport, messagingKindOf, type MessagingKind } from '../common/providers/real-adapters';
@@ -68,7 +69,7 @@ export class HttpMessagingAdapter implements MessagingAdapter {
     const transport = new HttpMessagingTransport(kind, env, this.deps);
     const r = await transport.send({
       to: m.to, body: m.body, reference: m.messageId ?? `${m.channel}:${m.templateId}:${m.to}`, templateId: m.templateId, locale: m.locale, subject: m.subject, variables: m.variables, html: m.html,
-      senderId: env.senderId, ...(marketingMail ? { unsubscribeUrl: m.unsubscribeUrl, unsubscribeMailto: unsub?.mailto } : {}),
+      senderId: senderFor(this.channel, env.senderId, m.sender), ...(this.channel === 'EMAIL' && m.sender?.replyTo ? { replyTo: m.sender.replyTo } : {}), ...(marketingMail ? { unsubscribeUrl: m.unsubscribeUrl, unsubscribeMailto: unsub?.mailto } : {}),
     });
     if (r.ok) return { ok: true, providerRef: r.providerRef };
     if (/RATE_LIMITED/.test(r.error ?? '')) this.gate.trip();
