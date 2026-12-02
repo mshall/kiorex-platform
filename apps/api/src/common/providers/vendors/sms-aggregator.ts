@@ -1,4 +1,5 @@
-import { createHmac, timingSafeEqual } from 'node:crypto';
+import { providers } from '@kiorex/engines';
+import { createHmac } from 'node:crypto';
 
 /**
  * Generic Egyptian SMS aggregator adapter (SMS_PROVIDER=aggregator). Egyptian bulk-SMS aggregators (Vodafone / Orange / Etisalat / WE resellers: SMS Misr,
@@ -96,7 +97,7 @@ export function aggregatorParseSend(c: AggregatorConfig, json: any, reference: s
   return { providerRef: String(id) };
 }
 
-const eq = (a: string, b: string) => { const x = Buffer.from(a); const y = Buffer.from(b); return x.length === y.length && timingSafeEqual(x, y); };
+const eq = providers.safeEqual; // constant-time compare from @kiorex/engines
 const hv = (h: Record<string, unknown>, n: string) => { const v = h[n.toLowerCase()]; return Array.isArray(v) ? String(v[0] ?? '') : String(v ?? ''); };
 
 /** DLR verification. `token`: shared secret as query parameter (or `x-dlr-token` header); `hmac`: sha256 of the raw body in a header; `basic`: HTTP basic password. Unsigned callbacks are refused. */
