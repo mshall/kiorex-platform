@@ -2,6 +2,7 @@ import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/commo
 import { Prisma } from '../prisma/generated/client';
 import { cfg } from '../common/config';
 import { PrismaService, Tx } from '../prisma/prisma.service';
+import { INTERNAL_CONTRACT_EVENTS } from './internal-events';
 
 export const OUTBOX_MAX_ATTEMPTS = 8;
 export type OutboxHandler = (event: { id: string; type: string; aggregateId: string; target: string; payload: any; attempts: number }) => Promise<void>;
@@ -26,7 +27,9 @@ export class OutboxService implements OnModuleInit, OnModuleDestroy {
   private readonly log = new Logger('outbox');
   private handlers = new Map<string, OutboxHandler>();
   private timer?: NodeJS.Timeout;
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService) {
+    for (const t of INTERNAL_CONTRACT_EVENTS) this.handlers.set(t, async () => undefined); // G-P1-02: record-only, no subscriber yet (see internal-events.ts)
+  }
 
   register(type: string, handler: OutboxHandler) {
     this.handlers.set(type, handler);

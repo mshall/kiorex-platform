@@ -1,4 +1,5 @@
 import { PHONE, buttonsOf, createCtx, say, setupAssistant, TestCtx } from './assistant-helpers';
+import { internalEvents } from './internal-events-assert';
 import { AssistantModelFactory } from '../src/ai-gateway/ai-gateway-public';
 
 const confirmBody = (r: string[]) => r.find((b) => /\[(?:Confirm|تأكيد)\]/.test(b)) ?? '';
@@ -179,6 +180,7 @@ describe('GRW-P2-D WhatsApp assistant (mock model, mock messaging, real database
       expect(h[0]).toContain('passed your request'); expect(h[0]).toContain('30 minutes');
       const e = await c.prisma.assistantEscalation.findFirstOrThrow({}); expect(e.status).toBe('OPEN'); expect(e.slaDueAt.getTime()).toBeGreaterThan(Date.now());
       expect(JSON.stringify(e.transcript)).not.toMatch(/\+20|@/);
+      expect(await internalEvents(c, 'AssistantConversationEscalated')).toEqual([expect.objectContaining({ sessionRef: e.sessionId, reasonCode: 'USER_REQUEST' })]); // G-P1-02: reason code only
       expect(await say(c, 'hello?')).toEqual([]); // silent
       const admin = await c.as('adm1', { roles: ['support', 'ops_admin'] });
       await c.http().post(`/api/v1/admin/growth/assistant/escalations/${e.id}/ack`).set(admin).expect(200);

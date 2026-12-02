@@ -1,4 +1,5 @@
 import { createCtx, TestCtx } from './harness';
+import { internalEvents } from './internal-events-assert';
 import { DAY, unlockFlag } from './growth-helpers';
 import { checkAggregateOnly } from '../src/growth/recommendations/assert-aggregate-only';
 import { AiSummaryService, MockSummaryModel, type SummaryModel } from '../src/growth/recommendations/ai-summary.service';
@@ -48,6 +49,8 @@ describe('growth AI-assisted recommendations (GRW-P3-E)', () => {
       const before = { campaigns: await c.prisma.growthCampaign.findMany({ orderBy: { key: 'asc' } }), spend: await c.prisma.growthSpendEntry.count(), msgs: await c.prisma.message.count(), outbox: await c.prisma.outboxEvent.count() };
       const r1 = (await run()).body;
       expect(r1).toMatchObject({ created: 2, existing: 0, mode: 'mock' });
+      expect(await internalEvents(c, 'GrowthRecommendationProposed')).toHaveLength(2); // G-P1-02 (INTERNAL, aggregate-only)
+      before.outbox += 2;
       const rows = await list();
       expect(rows.map((x) => x.kind).sort()).toEqual(['PAUSE_CAMPAIGN', 'REALLOCATE_BUDGET']);
       for (const x of rows) { expect(x.status).toBe('PROPOSED'); expect(x.rationale.en.length).toBeGreaterThan(20); expect(x.rationale.ar).toMatch(/[؀-ۿ]/); expect(x.aiAssisted).toBe(true); expect(x.modelMode).toBe('mock'); }
@@ -123,6 +126,7 @@ describe('growth AI-assisted recommendations (GRW-P3-E)', () => {
       await c.http().post(`${BASE}/${x!.id}/decision`).set(A).send({ decision: 'APPLY' }).expect(400);
       expect((await c.http().post(`${BASE}/${x!.id}/decision`).set(A).send({ decision: 'REJECT', note: 'we ran this already' }).expect(200)).body).toMatchObject({ status: 'REJECTED', decisionNote: 'we ran this already' });
       expect((await c.http().post(`${BASE}/${x!.id}/decision`).set(B).send({ decision: 'APPROVE' }).expect(409)).body.code).toBe('RECOMMENDATION_NOT_PROPOSED');
+      expect(await internalEvents(c, 'GrowthRecommendationDecided')).toEqual([expect.objectContaining({ recommendationId: x!.id, decision: 'DISMISSED' })]); // G-P1-02: one decision, never the note
       expect(y).toBeDefined();
     });
 

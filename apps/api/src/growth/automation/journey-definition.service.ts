@@ -3,6 +3,7 @@ import { ApiError, conflict, forbidden, notFound } from '../../common/errors';
 import { FlagsService } from '../../control-plane/control-plane-public';
 import { Prisma } from '../../prisma/generated/client';
 import { PrismaService } from '../../prisma/prisma.service';
+import { emitInternalEvent } from '../../outbox/outbox-public';
 import { GROWTH_DEFAULT_MARKET, GROWTH_FLAG } from '../growth-flags';
 import { AUTOMATION_FLAG } from './automation-flags';
 import { compileGraph, type CompiledJourney } from './journey.compiler';
@@ -126,6 +127,7 @@ export class JourneyDefinitionService {
       await tx.lifecycleJourneyDefinition.updateMany({ where: { market: cur.market, key: cur.key, status: 'PUBLISHED' }, data: { status: 'RETIRED', retiredAt: now } });
       const r = await tx.lifecycleJourneyDefinition.update({ where: { id }, data: { status: 'PUBLISHED', approvedBy: actor.sub, publishedAt: now } });
       await this.audit(tx, actor, 'publish', id, { key: cur.key, version: cur.version, checksum: cur.checksum, marketingFlagEffective: status.marketingLicence.effective });
+      await emitInternalEvent(tx, { type: 'GrowthJourneyPublished', aggregateType: 'GrowthJourney', aggregateId: id, dedupeKey: id, data: { journeyId: id, version: cur.version, market: cur.market, checksum: cur.checksum, at: now.toISOString() } }); // G-P1-02: id, version, checksum only
       return r;
     });
     return { ...this.present(row), warnings: hasMarketing && !status.marketingLicence.effective ? ['MARKETING_FLAG_OFF'] : [] };
@@ -143,7 +145,7 @@ export class JourneyDefinitionService {
     const cur = await this.must(id);
     if (cur.status !== 'PUBLISHED') throw conflict('JOURNEY_INVALID_TRANSITION', 'Only a published journey can be killed');
     if (!reason || reason.trim().length < 3) throw new ApiError(400, 'JOURNEY_REASON_REQUIRED', 'A reason is required');
-    const row = await this.prisma.$transaction(async (tx) => { const r = await tx.lifecycleJourneyDefinition.update({ where: { id }, data: { killedAt: now, killedBy: actor.sub, killReason: reason.trim().slice(0, 300) } }); await this.audit(tx, actor, 'kill', id, { reason: reason.slice(0, 300) }); return r; });
+    const row = await this.prisma.$transaction(async (tx) => { const r = await tx.lifecycleJourneyDefinition.update({ where: { id }, data: { killedAt: now, killedBy: actor.sub, killReason: reason.trim().slice(0, 300) } }); await this.audit(tx, actor, 'kill', id, { reason: reason.slice(0, 300) }); await emitInternalEvent(tx, { type: 'GrowthJourneyKilled', aggregateType: 'GrowthJourney', aggregateId: id, dedupeKey: id, data: { journeyId: id, version: cur.version, market: cur.market, checksum: cur.checksum, at: now.toISOString() } }); return r; }); // G-P1-02: the free-text reason stays in the audit log only
     return this.present(row);
   }
 

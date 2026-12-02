@@ -2,6 +2,10 @@ import { Injectable } from '@nestjs/common';
 import { ApiError } from '../../common/errors';
 import { subRefOf } from '../../common/privacy-hash';
 import { PrismaService } from '../../prisma/prisma.service';
+import { emitInternalEvent, emitInternalEventSafe } from '../../outbox/outbox-public';
+
+/** FraudCase.kind -> the contract `surface` (FraudCaseOpened / FraudCaseResolved, contracts 1.13.0). */
+const SURFACE: Record<string, string> = { REFERRAL: 'REFERRAL_CLAIM', REWARD: 'REWARD', TOUCH: 'TOUCH', WIDGET: 'WIDGET', PROVIDER: 'PROVIDER_REVIEW' };
 import type { Evaluation } from './engine';
 import type { FraudRulesConfig } from './fraud-config';
 import { relationshipIdsOf, FraudHoldService } from './fraud-hold.service';
@@ -52,6 +56,7 @@ export class FraudCaseService {
         existing = await this.prisma.fraudCase.create({ data: { market: i.market, subjectHash, kind: ev.kind, score: ev.shadow.score, band: dbBand(ev.shadow.band), mode: enforced ? 'ENFORCE' : 'SHADOW', slaDueAt: new Date(Date.now() + i.cfg.reviewSlaHours * 3_600_000) } });
         created = true;
         await this.prisma.fraudDecisionLog.create({ data: { caseId: existing.id, action: 'OPENED', toStatus: 'OPEN', actor: 'system:fraud', note: `${ev.shadow.band} ${ev.shadow.score}${ev.wouldHaveBeenHeld ? ` shadow-would:${ev.shadowAction}` : ''}` } });
+        await emitInternalEventSafe(this.prisma, { type: 'FraudCaseOpened', aggregateType: 'FraudCase', aggregateId: existing.id, dedupeKey: existing.id, data: { caseId: existing.id, market: existing.market, surface: SURFACE[existing.kind], band: existing.band, ruleIds: [...new Set(ev.signals.map((s) => s.ruleId))].slice(0, 20), enforced, at: existing.createdAt.toISOString() } }); // G-P1-02: ids, surface and band only
       } catch (e) { if ((e as { code?: string }).code !== 'P2002') throw e; existing = await find(); if (!existing) throw e; }
     }
     const contribution = new Map(ev.shadow.contributions.map((c) => [c.ruleId, Math.round(c.contribution)]));
@@ -109,7 +114,11 @@ export class FraudCaseService {
     await this.prisma.$transaction(async (tx) => {
       const r = await tx.fraudCase.updateMany({ where: { id, status: from }, data: { status: to, updatedAt: new Date(), ...data } });
       if (r.count !== 1) throw new ApiError(409, 'FRAUD_CASE_STATE_CHANGED', 'The case changed while you were deciding; reload it');
-      await tx.fraudDecisionLog.create({ data: { caseId: id, action, fromStatus: from, toStatus: to, actor, note: note?.slice(0, 300) } });
+      const log = await tx.fraudDecisionLog.create({ data: { caseId: id, action, fromStatus: from, toStatus: to, actor, note: note?.slice(0, 300) } });
+      if (to === 'CONFIRMED' || to === 'DISMISSED') { // G-P1-02: FraudCaseResolved in the deciding transaction (ids, surface, band, resolution only)
+        const c = await tx.fraudCase.findUniqueOrThrow({ where: { id } });
+        await emitInternalEvent(tx, { type: 'FraudCaseResolved', aggregateType: 'FraudCase', aggregateId: id, dedupeKey: log.id, data: { caseId: id, market: c.market, surface: SURFACE[c.kind], band: c.band, enforced: c.mode === 'ENFORCE', resolution: to === 'DISMISSED' && from === 'APPEALED' ? 'UPHELD_APPEAL' : to, at: new Date().toISOString() } });
+      }
     });
   }
 

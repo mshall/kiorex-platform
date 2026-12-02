@@ -3,6 +3,7 @@ import { badRequest, conflict, notFound, unprocessable } from '../../common/erro
 import { FlagsService } from '../../control-plane/control-plane-public';
 import { CODE_PROFILES, MarketProfileService, validateMarketProfile } from '../../market/market-core-public';
 import { PrismaService } from '../../prisma/prisma.service';
+import { emitInternalEventSafe } from '../../outbox/outbox-public';
 import { SPECIALTY_CODES, SPECIALTY_LABELS } from '../../safety/safety-public';
 import { GrowthConfigService, validateGrowthConfig, type ConfigActor } from '../config/growth-config.service';
 import { buildBundle, type Steps } from './config-bundle';
@@ -24,6 +25,8 @@ export interface CsvInput { text?: string; base64?: string; encoding?: string }
 export class MarketOnboardingService {
   constructor(private readonly prisma: PrismaService, private readonly config: GrowthConfigService, private readonly flags: FlagsService, private readonly profiles: MarketProfileService) {}
 
+  /** G-P1-02: MarketOnboardingStateChanged records the step only; `market.<cc>.live` stays the human gate and is never touched here. */
+  private async stateChanged(cc: string, from: string, to: string) { if (from === to) return; const at = new Date(); await emitInternalEventSafe(this.prisma, { type: 'MarketOnboardingStateChanged', aggregateType: 'MarketOnboarding', aggregateId: cc, dedupeKey: `${cc}:${from}:${to}:${at.getTime()}`, data: { market: cc, from, to, at: at.toISOString() } }); }
   private async audit(actor: string, action: string, cc: string, metadata: Record<string, unknown> = {}) { await this.prisma.auditLog.create({ data: { actor, action: `growth.market_onboarding.${action}`, resource: 'MarketOnboardingPlan', resourceId: cc, metadata: metadata as never } }); }
   private assertCc(cc: string) { if (!CC.test(cc)) throw badRequest('GROWTH_INVALID_REQUEST', 'A market code is two capital letters (ISO 3166-1 alpha-2)'); }
   private async plan(cc: string) { this.assertCc(cc); const p = await this.prisma.marketOnboardingPlan.findUnique({ where: { cc } }); if (!p) throw notFound('MARKET_PLAN_NOT_FOUND', `No onboarding plan for ${cc}`); return p; }
@@ -38,7 +41,7 @@ export class MarketOnboardingService {
     if (CODE_PROFILES[cc]) throw conflict('MARKET_EXISTS', `${cc} is already a market of the code fallback; change it through its configuration versions`);
     if (await this.prisma.marketOnboardingPlan.findUnique({ where: { cc } })) throw conflict('MARKET_PLAN_EXISTS', `An onboarding plan for ${cc} already exists`);
     const row = await this.prisma.marketOnboardingPlan.create({ data: { cc, createdBy: actor.sub } });
-    await this.audit(actor.sub, 'create', cc); return this.present(row);
+    await this.audit(actor.sub, 'create', cc); await this.stateChanged(cc, 'NONE', row.status); return this.present(row);
   }
 
   async setStep(actor: ConfigActor, cc: string, step: string, payload: unknown) {
@@ -49,7 +52,7 @@ export class MarketOnboardingService {
     if (step === 'residency') { /* validated against the cells list above */ }
     const steps = { ...(p.steps as Record<string, unknown>), [step]: payload };
     const row = await this.prisma.marketOnboardingPlan.update({ where: { cc }, data: { steps: steps as never, status: 'DRAFT', readyAt: null } });
-    await this.audit(actor.sub, 'step', cc, { step }); return this.present(row);
+    await this.audit(actor.sub, 'step', cc, { step }); await this.stateChanged(cc, p.status, row.status); return this.present(row);
   }
 
   previewGeography(input: CsvInput) {
@@ -112,8 +115,9 @@ export class MarketOnboardingService {
     await this.flags.registerDefinition(actor.sub, { key: flagKey(cc), product: 'all', class: 'LAUNCH_LOCKED', scopes: ['GLOBAL'], dependsOn: [], launchLocked: true, description: `Market ${cc} is live (human gate)`, whenOff: 'Country hidden from sign-up and search; existing tenants unaffected', gateHint: 'NEEDS_HUMAN: market pack certification and local counsel; recorded by a person in the super admin' });
     await this.prisma.marketOnboardingPlan.update({ where: { cc }, data: { status: 'PUBLISHED', publishedAt: new Date() } });
     await this.audit(actor.sub, 'publish', cc, { kinds: Object.keys(drafted) });
+    await this.stateChanged(cc, p.status, 'PUBLISHED');
     return { cc, drafted, flag: flagKey(cc), next: 'A second super admin approves the three versions in Growth configuration; the market gate stays a human decision.' };
   }
 
-  async cancel(actor: ConfigActor, cc: string) { const p = await this.plan(cc); if (p.status === 'PUBLISHED') throw conflict('MARKET_PLAN_LOCKED', 'A published plan cannot be cancelled'); await this.prisma.marketOnboardingPlan.update({ where: { cc }, data: { status: 'CANCELLED' } }); await this.audit(actor.sub, 'cancel', cc); return { cc, status: 'CANCELLED' }; }
+  async cancel(actor: ConfigActor, cc: string) { const p = await this.plan(cc); if (p.status === 'PUBLISHED') throw conflict('MARKET_PLAN_LOCKED', 'A published plan cannot be cancelled'); await this.prisma.marketOnboardingPlan.update({ where: { cc }, data: { status: 'CANCELLED' } }); await this.audit(actor.sub, 'cancel', cc); await this.stateChanged(cc, p.status, 'CANCELLED'); return { cc, status: 'CANCELLED' }; }
 }

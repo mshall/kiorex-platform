@@ -3,6 +3,7 @@ import { ApiError, conflict, forbidden, notFound } from '../../common/errors';
 import { FlagsService } from '../../control-plane/control-plane-public';
 import { Prisma } from '../../prisma/generated/client';
 import { PrismaService } from '../../prisma/prisma.service';
+import { emitInternalEventSafe } from '../../outbox/outbox-public';
 import { AI_RECOMMENDATIONS_FLAG } from '../automation/automation-flags';
 import { CampaignService } from '../campaigns/campaign.service';
 import { GrowthConfigService } from '../config/growth-config.service';
@@ -61,6 +62,7 @@ export class RecommendationService {
           confidence: p.confidence, modelMode: ai ? ai.mode : 'rules', aiSummary: ai ? ({ en: ai.en, ar: ai.ar, label: ai.label, model: ai.model } as Prisma.InputJsonValue) : Prisma.DbNull, expiresAt: new Date(now.getTime() + P.expiryDays * DAY),
         } });
         created++;
+        await emitInternalEventSafe(this.prisma, { type: 'GrowthRecommendationProposed', aggregateType: 'GrowthRecommendation', aggregateId: row.id, dedupeKey: row.id, data: { recommendationId: row.id, market, kind: p.kind, at: row.createdAt.toISOString() } }); // G-P1-02: aggregate-only (id, kind, market)
         await this.audit(actor, 'propose', row.id, { kind: p.kind, fingerprint: p.fingerprint, confidence: p.confidence, modelMode: row.modelMode });
       } catch (e) { if ((e as { code?: string }).code === 'P2002') { existing++; continue; } throw e; }
     }
@@ -68,10 +70,13 @@ export class RecommendationService {
   }
 
   async expireDue(now = new Date()) {
-    const due = await this.prisma.growthRecommendation.findMany({ where: { status: 'PROPOSED', expiresAt: { lte: now } }, select: { id: true } });
+    const due = await this.prisma.growthRecommendation.findMany({ where: { status: 'PROPOSED', expiresAt: { lte: now } }, select: { id: true, market: true, kind: true } });
     if (!due.length) return 0;
     const r = await this.prisma.growthRecommendation.updateMany({ where: { id: { in: due.map((d) => d.id) }, status: 'PROPOSED' }, data: { status: 'EXPIRED' } });
-    for (const d of due) await this.audit(SYSTEM, 'expire', d.id, {});
+    for (const d of due) {
+      await this.audit(SYSTEM, 'expire', d.id, {});
+      await emitInternalEventSafe(this.prisma, { type: 'GrowthRecommendationDecided', aggregateType: 'GrowthRecommendation', aggregateId: d.id, dedupeKey: `${d.id}:EXPIRED`, data: { recommendationId: d.id, market: d.market, kind: d.kind, decision: 'EXPIRED', at: now.toISOString() } });
+    }
     return r.count;
   }
 
@@ -117,6 +122,7 @@ export class RecommendationService {
     const won = await this.prisma.growthRecommendation.updateMany({ where: { id, status: 'PROPOSED' }, data: { status: decision === 'APPROVE' ? 'APPROVED' : 'REJECTED', decidedBy: actor.sub, decidedAt: now, decisionNote: text || null } });
     if (won.count !== 1) throw conflict('RECOMMENDATION_NOT_PROPOSED', 'Someone else decided this recommendation first');
     await this.audit(actor, decision === 'APPROVE' ? 'approve' : 'reject', id, { kind: cur.kind });
+    await emitInternalEventSafe(this.prisma, { type: 'GrowthRecommendationDecided', aggregateType: 'GrowthRecommendation', aggregateId: id, dedupeKey: `${id}:DECIDED`, data: { recommendationId: id, market: cur.market, kind: cur.kind, decision: decision === 'APPROVE' ? 'ACCEPTED' : 'DISMISSED', at: now.toISOString() } }); // G-P1-02: never the person or the note
     let conversionError: string | null = null;
     if (decision === 'APPROVE') {
       try { await this.convert(actor, cur); } catch (e) { conversionError = (e as { response?: { code?: string } }).response?.code ?? (e as Error).message.slice(0, 120); this.log.warn(`recommendation ${id} approved, draft not created: ${conversionError}`); await this.audit(actor, 'convert-failed', id, { error: conversionError }); }

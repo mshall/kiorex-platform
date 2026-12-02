@@ -1,4 +1,5 @@
 import { createCtx, TestCtx } from './harness';
+import { internalEvents } from './internal-events-assert';
 import { AttributionService } from '../src/growth/growth-public';
 import { LifecyclePolicyService } from '../src/growth/lifecycle/lifecycle-policy.service';
 import { PreferenceCentreService } from '../src/patient/consent/preference-centre.service';
@@ -109,6 +110,8 @@ describe('market ZY through the wizard (no code change)', () => {
       await c.http().post(`${BASE}/plans/ZY/publish`).set(ops).expect(403);
       const pub = (await c.http().post(`${BASE}/plans/ZY/publish`).set(A).expect(200)).body;
       expect(Object.keys(pub.drafted).sort()).toEqual(['CONSENT_DEFAULTS', 'MARKET_GROWTH', 'MARKET_PROFILE']); expect(pub.drafted.MARKET_PROFILE.status).toBe('PENDING_APPROVAL');
+      const states = await internalEvents(c, 'MarketOnboardingStateChanged'); // G-P1-02: the step only; the live gate is never touched
+      expect(states[0]).toMatchObject({ market: 'ZY', from: 'NONE', to: 'DRAFT' }); expect(states.at(-1)).toMatchObject({ market: 'ZY', to: 'PUBLISHED' });
       await c.http().post(`${CFG}/${pub.drafted.MARKET_PROFILE.id}/approve`).set(A).expect(403); // maker-checker
       expect(marketProfile('ZY')).toBeUndefined(); expect(marketTimezone('ZY')).toBe('UTC'); // nothing resolves before approval
       

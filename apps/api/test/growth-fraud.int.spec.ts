@@ -1,4 +1,5 @@
 import { createCtx, futureSlot, seedProvider, TestCtx } from './harness';
+import { internalEvents } from './internal-events-assert';
 import { seedBooking } from './growth-helpers';
 import { DAY, setReferralRules, setRewardRules, uid, unlockAll } from './growth-rewards-helpers';
 import { FraudCaseService, FraudScoringService, FraudCalibrationService, FraudJob, FraudReviewQueueService } from '../src/growth/fraud/fraud-public-test';
@@ -69,6 +70,7 @@ describe('growth fraud detection v2 (GRW-P3-D)', () => {
       expect(rows[0]).toMatchObject({ kind: 'REFERRAL', band: 'HIGH', mode: 'SHADOW', status: 'OPEN' });
       const log = await c.prisma.fraudDecisionLog.findMany({ where: { caseId: rows[0]!.id } }); expect(log[0]!.action).toBe('OPENED'); expect(log[0]!.note).toContain('shadow-would:REJECT_CLAIM');
       expect(await c.prisma.fraudCaseSignal.count({ where: { caseId: rows[0]!.id, ruleId: 'r_self' } })).toBe(1);
+      expect(await internalEvents(c, 'FraudCaseOpened')).toEqual([expect.objectContaining({ caseId: rows[0]!.id, surface: 'REFERRAL_CLAIM', band: 'HIGH', enforced: false, ruleIds: expect.arrayContaining(['r_self']) })]); // G-P1-02
     });
 
     it('with the P2-B1 enforcement OFF, a shadow case changes nothing at all: the claim goes through and no reward is held', async () => {
@@ -114,6 +116,7 @@ describe('growth fraud detection v2 (GRW-P3-D)', () => {
       await c.http().post(`${BASE}/cases/${k.id}/assign`).set(sup1).send({ assignTo: 'sup_1' }).expect(200);
       await c.http().post(`${BASE}/cases/${k.id}/decision`).set(sup1).send({ decision: 'DISMISS' }).expect(400); // a reason is required
       await c.http().post(`${BASE}/cases/${k.id}/decision`).set(sup1).send({ decision: 'DISMISS', note: 'Legitimate family, verified by phone' }).expect(200);
+      expect(await internalEvents(c, 'FraudCaseResolved')).toEqual([expect.objectContaining({ caseId: k.id, surface: 'REWARD', resolution: 'DISMISSED', enforced: true })]); // G-P1-02: the note never travels
       expect(await c.get(RewardLedgerService).balance(c.prisma, lot)).toMatchObject({ available: 4000, held: 0 });
     });
 

@@ -1,4 +1,5 @@
 import { createCtx, TestCtx } from './harness';
+import { internalEvents } from './internal-events-assert';
 import { DAY, unlockFlag } from './growth-helpers';
 import { JourneyRunnerService } from '../src/growth/lifecycle/journey-runner.service';
 import { LifecycleStateService } from '../src/growth/lifecycle/lifecycle-state.service';
@@ -98,6 +99,9 @@ describe('growth marketing automation (GRW-P3-E)', () => {
       expect((await c.http().post(`${BASE}/journeys/${d.id}/approve`).set(A).expect(403)).body.code).toBe('JOURNEY_TWO_PERSON_RULE');
       const ok = await c.http().post(`${BASE}/journeys/${d.id}/approve`).set(B).expect(200);
       expect(ok.body).toMatchObject({ status: 'PUBLISHED', approvedBy: 'adm_b', createdBy: 'adm_a', warnings: ['MARKETING_FLAG_OFF'] });
+      expect(await internalEvents(c, 'GrowthJourneyPublished')).toEqual([expect.objectContaining({ journeyId: d.id, version: ok.body.version, checksum: ok.body.checksum })]); // G-P1-02
+      await c.http().post(`${BASE}/journeys/${d.id}/kill`).set(A).send({ reason: 'stop it now' }).expect(200);
+      expect(await internalEvents(c, 'GrowthJourneyKilled')).toEqual([expect.objectContaining({ journeyId: d.id })]); // the free-text reason stays in the audit log
       expect((await c.http().patch(`${BASE}/journeys/${d.id}`).set(A).send({ name: 'x' }).expect(409)).body.code).toBe('JOURNEY_NOT_EDITABLE');
     });
     it('a reject by a different person returns the draft; the author edits only their own draft', async () => {

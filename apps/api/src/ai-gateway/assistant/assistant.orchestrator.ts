@@ -5,6 +5,7 @@ import { BookingService } from '../../booking/booking-public';
 import { CatalogService } from '../../catalog/catalog-public';
 import { MessagingHub } from '../../messaging/messaging-public';
 import { PrismaService } from '../../prisma/prisma.service';
+import { emitInternalEventSafe } from '../../outbox/outbox-public';
 import { detectEmergency } from '../../safety/safety-public';
 import { AssistantAudit, redactToolArgs, sha } from './assistant.audit';
 import { AssistantPolicyService, type AssistantPolicy } from './assistant.config';
@@ -252,7 +253,9 @@ export class AssistantOrchestrator {
     const { session, sub, ctx, policy } = b;
     await this.dropHold(session.id, sub, ctx);
     await this.escalations.open({ sessionId: session.id, reason, slaMinutes: policy.escalationSlaMinutes, now: b.now });
-    await this.sessions.save(session.id, { state: 'HANDOFF', escalatedAt: new Date() });
+    const at = new Date();
+    await this.sessions.save(session.id, { state: 'HANDOFF', escalatedAt: at });
+    await emitInternalEventSafe(this.prisma, { type: 'AssistantConversationEscalated', aggregateType: 'AssistantSession', aggregateId: session.id, dedupeKey: `${session.id}:${at.getTime()}`, data: { sessionRef: session.id, market: session.market, reasonCode: reason, slaDueAt: new Date(at.getTime() + policy.escalationSlaMinutes * 60_000).toISOString(), at: at.toISOString() } }); // G-P1-02: reason code only, never message text or a phone
     return finish(R.handoff(b.dialect, policy.escalationSlaMinutes), { state: 'HANDOFF', intent: 'handoff', outcome: 'HANDOFF' });
   }
 
