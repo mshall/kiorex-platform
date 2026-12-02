@@ -90,6 +90,12 @@ describe('growth cohorts and LTV (GRW-P3-C)', () => {
     await c.http().get(`${BASE}?dimension=NOPE&value=ar`).set(ops).expect(400);
     expect(await svc.reconcile('EG', NOW, 6)).toMatchObject({ ok: true });
   });
+  it('six rollups at the same moment never collide on the cell key (the scheduler, an ops call and a trigger can overlap)', async () => {
+    await seedFixture();
+    const rs = await Promise.allSettled(Array.from({ length: 6 }, () => svc.rollup({ market: 'EG', now: NOW, months: 6, basis: 'FIRST_COMPLETED' })));
+    expect(rs.filter((r) => r.status === 'rejected').map((r) => String((r as PromiseRejectedResult).reason).slice(0, 120))).toEqual([]);
+    expect(await svc.reconcile('EG', NOW, 6)).toMatchObject({ ok: true, patientsStored: 200 });
+  });
   it('is idempotent: a second and parallel rollups leave the same cells and estimates', async () => {
     await seedFixture();
     const snap = async () => JSON.stringify([(await c.prisma.growthCohortMonthly.findMany({ orderBy: [{ cohortMonth: 'asc' }, { sourceKind: 'asc' }, { campaignId: 'asc' }, { platform: 'asc' }, { monthIndex: 'asc' }] })).map(({ id, updatedAt, ...r }) => ({ ...r, revenueMinor: String(r.revenueMinor), rewardCostMinor: String(r.rewardCostMinor) })), (await c.prisma.growthLtvEstimate.findMany({ orderBy: { cohortKey: 'asc' } })).map(({ id, computedAt, ...r }) => ({ ...r, estimateMinor: String(r.estimateMinor), lowMinor: String(r.lowMinor), highMinor: String(r.highMinor) }))]);

@@ -51,6 +51,8 @@ export class CohortService {
       const cells = buildCohorts(records, { basis, zone, asOf: now.getTime(), k: policy.minCohortPatients });
       const first = monthStart(addMonths(monthOf(now.getTime(), zone), -(months - 1)));
       await this.prisma.$transaction(async (tx) => {
+        // replace-all of one (market, basis) is serialised: two overlapping rollups (scheduler, ops call, trigger) otherwise both delete, then the second insert hits GrowthCohortMonthly_key
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`growth-cohort:${i.market}:${basis}`}))`;
         await tx.growthCohortMonthly.deleteMany({ where: { market: i.market, cohortBasis: basis, cohortMonth: { gte: new Date(`${first}T00:00:00Z`) } } });
         for (let o = 0; o < cells.length; o += 2000) await tx.growthCohortMonthly.createMany({ data: cells.slice(o, o + 2000).map((c) => ({ market: i.market, cohortMonth: new Date(`${c.cohortMonth}T00:00:00Z`), cohortBasis: c.basis, sourceKind: c.sourceKind, campaignId: c.campaignId, platform: c.platform, language: c.language, monthIndex: c.monthIndex, patients: c.patients, retainedPatients: c.retainedPatients, completedBookings: c.completedBookings, revenueMinor: BigInt(c.revenueMinor), rewardCostMinor: BigInt(c.rewardCostMinor), k: c.k, suppressed: c.suppressed })) });
       }, { timeout: 120_000 });
