@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { assessControlled } from '@kiorex/erx-core';
 /**
  * eRx relay, pure rules (no I/O). Kiorex receives the Clinic's prescription lifecycle events on the signed Kiorly webhook and forwards each one to the
  * pharmacy that holds, or was chosen for, that prescription. Everything here is a function of its arguments so the unit tests need no database.
@@ -36,6 +37,8 @@ export function parseRxEvent(env: { eventId?: unknown; type?: unknown; aggregate
   const d = env.data;
   if (!d || typeof d !== 'object' || Array.isArray(d)) return { ok: false, code: 'DATA_REQUIRED' };
   const data = d as Record<string, unknown>;
+  // E16 safety P0: a prescription with a controlled medicine is never relayed to a pharmacy (always on; no flag or policy lifts it).
+  if (env.type === 'PrescriptionIssued' && Array.isArray(data.items) && data.items.some((i) => i && typeof i === 'object' && assessControlled(i as { controlled?: boolean; schedule?: string }).blocked)) return { ok: false, code: 'CONTROLLED_NOT_PERMITTED' };
   if (!ID(data.clinicId)) return { ok: false, code: 'CLINIC_ID_REQUIRED' };
   if (!ID(data.prescriptionId)) return { ok: false, code: 'PRESCRIPTION_ID_REQUIRED' };
   const split = splitPrescriptionId(data.prescriptionId);
