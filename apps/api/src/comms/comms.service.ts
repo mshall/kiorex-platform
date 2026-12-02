@@ -13,7 +13,8 @@ import { MessagingHub } from '../messaging/messaging-public';
 import { OutboxService } from '../outbox/outbox-public';
 import { PrismaService } from '../prisma/prisma.service';
 import { PgRateLimiter } from '../common/rate-limit';
-import { checkVariables, render, templateOf, TEMPLATE_PREFIX } from './comms-templates';
+import { checkVariables, render, TEMPLATE_PREFIX } from './comms-templates';
+import { CommsAdminService } from './comms-admin.service';
 import { purposeClass, route, type Suppression } from './comms-routing';
 
 const CALLBACK = 'comms.status_callback';
@@ -36,7 +37,7 @@ export class CommsService implements OnModuleInit, OnModuleDestroy {
   private readonly log = new Logger('comms');
   private timer?: NodeJS.Timeout;
   private readonly limiter: PgRateLimiter;
-  constructor(private readonly prisma: PrismaService, private readonly hub: MessagingHub, private readonly flags: FlagsService, private readonly outbox: OutboxService) { this.limiter = new PgRateLimiter(prisma as never); }
+  constructor(private readonly prisma: PrismaService, private readonly hub: MessagingHub, private readonly flags: FlagsService, private readonly outbox: OutboxService, private readonly admin: CommsAdminService) { this.limiter = new PgRateLimiter(prisma as never); }
 
   onModuleInit() {
     this.outbox.register(CALLBACK, (e) => this.deliverCallback(e.payload));
@@ -74,7 +75,7 @@ export class CommsService implements OnModuleInit, OnModuleDestroy {
     const orgLim = await this.limiter.hit(`comms:org:${product}:${body.orgId}`, commsOrgRatePerMin(), 60_000); // per organisation inside the product budget: one tenant cannot use the whole product's share
     if (!orgLim.ok) throw err(429, 'RATE_LIMITED', 'Budget for this organisation exceeded', { retryable: true, retryAfterSeconds: orgLim.retryAfterSec });
     if (!(await this.flags.isEnabled('kiorex.comms_ingress', { market, orgId: body.orgId }))) throw err(403, 'COMMS_DISABLED', 'The communications ingress is off for this organisation', { retryable: false });
-    const tpl = templateOf(body.templateKey);
+    const tpl = await this.admin.resolve(body.templateKey);
     if (!tpl || !tpl.key.startsWith(`${TEMPLATE_PREFIX[product] ?? '\u0000'}.`)) throw err(404, 'TEMPLATE_UNKNOWN', 'Unknown template for this product');
     if (!tpl.purposes.includes(body.purpose)) throw err(422, 'TEMPLATE_VARIABLE_NOT_ALLOWED', 'Template not usable for this purpose', { details: ['/templateKey'] });
     const vars = (body.variables ?? {}) as Record<string, string | number>;
@@ -160,7 +161,7 @@ export class CommsService implements OnModuleInit, OnModuleDestroy {
   private async walk(c: NonNullable<Awaited<ReturnType<PrismaService['communication']['findUnique']>>>, channels: CommsChannel[], n0: number, failIfNone = true) {
     const contact = JSON.parse(decryptField(c.contactEnc!)) as Contact;
     const vars = JSON.parse(decryptField(c.variablesEnc!)) as Record<string, string | number>;
-    const tpl = templateOf(c.templateKey)!;
+    const tpl = (await this.admin.resolve(c.templateKey))!;
     const r = render(tpl, c.locale === 'en' ? 'en' : 'ar', vars);
     const cls = purposeClass(c.purpose);
     let n = n0;

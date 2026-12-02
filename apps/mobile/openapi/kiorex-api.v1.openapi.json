@@ -8801,6 +8801,297 @@
         ]
       }
     },
+    "/api/v1/admin/comms/templates": {
+      "get": {
+        "operationId": "CommsAdminController_templates",
+        "parameters": [
+          {
+            "name": "key",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": true
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "ADR-101 hub template versions (DB); the built-in registry applies where no ACTIVE version exists",
+        "tags": [
+          "ops"
+        ]
+      },
+      "post": {
+        "operationId": "CommsAdminController_propose",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Propose a template version (EN/AR, declared typed variables; PENDING until a different super admin approves)",
+        "tags": [
+          "ops"
+        ]
+      }
+    },
+    "/api/v1/admin/comms/templates/{id}/decision": {
+      "post": {
+        "operationId": "CommsAdminController_decide",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "APPROVE (the previous ACTIVE version retires) or REJECT (reason) a pending template version; two-person rule",
+        "tags": [
+          "ops"
+        ]
+      }
+    },
+    "/api/v1/admin/comms/senders": {
+      "get": {
+        "operationId": "CommsAdminController_senders",
+        "parameters": [
+          {
+            "name": "orgId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": true
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "Sender profiles per organisation",
+        "tags": [
+          "ops"
+        ]
+      },
+      "post": {
+        "operationId": "CommsAdminController_proposeSender",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Propose a sender profile (e-mail display name, reply-to, SMS sender id; WhatsApp shared number); PENDING until approved",
+        "tags": [
+          "ops"
+        ]
+      }
+    },
+    "/api/v1/admin/comms/senders/{id}/decision": {
+      "post": {
+        "operationId": "CommsAdminController_decideSender",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "APPROVE or REJECT a pending sender profile; two-person rule",
+        "tags": [
+          "ops"
+        ]
+      }
+    },
+    "/api/v1/admin/comms/communications": {
+      "get": {
+        "operationId": "CommsAdminController_communications",
+        "parameters": [
+          {
+            "name": "product",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "orgId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "state",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": true
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "Communications: ids, codes, states and attempts only (no contact points, variables or text)",
+        "tags": [
+          "ops"
+        ]
+      }
+    },
+    "/api/v1/admin/comms/shadow-parity": {
+      "get": {
+        "operationId": "CommsAdminController_parity",
+        "parameters": [
+          {
+            "name": "product",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Shadow mode (dryRun) report per purpose: would send vs suppressed by reason, for the cut-over decision",
+        "tags": [
+          "ops"
+        ]
+      }
+    },
     "/api/v1/admin/providers": {
       "get": {
         "operationId": "OpsController_providers",

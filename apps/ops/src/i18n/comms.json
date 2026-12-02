@@ -1,0 +1,36 @@
+{
+ "en": {
+  "nav": { "comms": "Communications" },
+  "comms": {
+   "title": "Communications",
+   "hint": "Messages the products sent through the Kiorex hub: purpose, state and the channels tried. This screen never shows a phone number, an e-mail address, variables or message text.",
+   "tabs": { "messages": "Messages", "templates": "Templates", "senders": "Sender profiles" },
+   "filters": { "product": "Product", "state": "State", "all": "All" },
+   "cols": { "created": "Created", "product": "Product", "org": "Organisation", "purpose": "Purpose", "state": "State", "channels": "Channels tried", "template": "Template", "version": "Version", "status": "Status", "maker": "Proposed by", "checker": "Decided by", "from": "E-mail name", "sms": "SMS sender", "actions": "Decision" },
+   "shadow": "shadow",
+   "empty": "Nothing to show yet.",
+   "approve": "Approve",
+   "reject": "Reject",
+   "reasonPrompt": "Why is this rejected? (at least 3 characters)",
+   "twoPerson": "A different super admin must decide.",
+   "done": "Decision recorded."
+  }
+ },
+ "ar": {
+  "nav": { "comms": "الاتصالات" },
+  "comms": {
+   "title": "الاتصالات",
+   "hint": "الرسائل التي أرسلتها المنتجات عبر مركز كيوريكس: الغرض والحالة والقنوات التي جُرّبت. لا تعرض هذه الشاشة أي رقم هاتف أو بريد إلكتروني أو متغيرات أو نص رسالة.",
+   "tabs": { "messages": "الرسائل", "templates": "القوالب", "senders": "ملفات المُرسِل" },
+   "filters": { "product": "المنتج", "state": "الحالة", "all": "الكل" },
+   "cols": { "created": "الإنشاء", "product": "المنتج", "org": "المؤسسة", "purpose": "الغرض", "state": "الحالة", "channels": "القنوات المجرَّبة", "template": "القالب", "version": "الإصدار", "status": "الحالة", "maker": "اقترحه", "checker": "قرّره", "from": "اسم البريد", "sms": "مُرسِل الرسائل", "actions": "القرار" },
+   "shadow": "تجريبي",
+   "empty": "لا يوجد ما يُعرض بعد.",
+   "approve": "اعتماد",
+   "reject": "رفض",
+   "reasonPrompt": "سبب الرفض؟ (3 أحرف على الأقل)",
+   "twoPerson": "يجب أن يقرر مشرف أعلى آخر.",
+   "done": "تم تسجيل القرار."
+  }
+ }
+}

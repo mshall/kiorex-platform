@@ -4633,3 +4633,45 @@ model CommsProductConfig {
   hubKeySecretEnc   String?
   updatedAt         DateTime @default(now()) @updatedAt
 }
+
+/// ADR-101 step 7: a hub template version. DRAFT -> PENDING (submitted) -> ACTIVE (a DIFFERENT super admin approves; the previous ACTIVE version of the key retires) | REJECTED. ACTIVE rows win over the built-in registry.
+model CommsTemplate {
+  id           String   @id @default(cuid())
+  key          String
+  version      Int
+  purposes     String[] @default([])
+  variables    Json
+  required     String[] @default([])
+  textEn       String
+  textAr       String
+  subjectEn    String
+  subjectAr    String
+  status       String   @default("DRAFT")
+  createdBy    String
+  approvedBy   String?
+  decisionNote String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @default(now()) @updatedAt
+
+  @@unique([key, version])
+  @@index([key, status])
+}
+
+/// ADR-101 step 7: per-organisation sender identity on the platform's verified sender (maker-checker). A request can never set a display name.
+model CommsSenderProfile {
+  id            String   @id @default(cuid())
+  orgId         String
+  market        String   @default("EG")
+  emailFromName String?
+  replyTo       String?
+  smsSenderId   String?
+  whatsappMode  String   @default("SHARED") // SHARED (Kiorly number, clinic name as a variable) | OWN (one WABA per organisation, later)
+  status        String   @default("PENDING") // PENDING ACTIVE REJECTED RETIRED
+  createdBy     String
+  approvedBy    String?
+  decisionNote  String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @default(now()) @updatedAt
+
+  @@index([orgId, market, status])
+}

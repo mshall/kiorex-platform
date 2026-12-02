@@ -1,0 +1,140 @@
+import { Injectable } from '@nestjs/common';
+import { COMMS_PURPOSES } from '@kiorex/contracts';
+import { PhiGuard } from '@kiorex/contracts/notify';
+import { ApiError } from '../common/errors';
+import { PrismaService } from '../prisma/prisma.service';
+import { COMMS_TEMPLATES, templateOf, type CommsTemplate, type CommsVarType } from './comms-templates';
+
+const VAR_TYPES: readonly CommsVarType[] = ['date', 'time', 'datetime', 'money', 'orgName', 'professionalName', 'code', 'linkToken', 'count'];
+/** Same refusal as the CommunicationRequested schema: a variable key that looks personal or clinical can never be declared. */
+const FORBIDDEN_KEY = /([Nn]ame|[Pp]hone|[Ee]mail|[Aa]ddress|[Dd]iagnos|[Rr]esult|[Ff]inding|[Mm]edication|[Dd]rug|[Nn]otes?|[Tt]ext|[Bb]ody)/;
+const KEY = /^(kiorex|clinic|pharmacy|lab|radiology|dental)(\.[a-z0-9_]+){1,4}$/;
+const phi = new PhiGuard();
+const bad = (code: string, message: string, details: string[] = []) => new ApiError(422, code, message, { details });
+const PURPOSE_CODES = new Set<string>(COMMS_PURPOSES.map((p) => p.code));
+
+/**
+ * ADR-101 step 7: hub templates and sender profiles, maker-checker (a super admin proposes, a DIFFERENT super admin approves; every step audited).
+ * An ACTIVE template version wins over the built-in registry for its key; products register their own keys and variables here.
+ */
+@Injectable()
+export class CommsAdminService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  private audit(actor: string, action: string, id: string, metadata: Record<string, unknown> = {}) {
+    return this.prisma.auditLog.create({ data: { actor, action: `comms.${action}`, resource: 'Comms', resourceId: id, metadata: metadata as never } });
+  }
+
+  /** The template in force for a key: the ACTIVE table version, else the built-in registry. */
+  async resolve(key: string): Promise<CommsTemplate | undefined> {
+    const row = await this.prisma.commsTemplate.findFirst({ where: { key, status: 'ACTIVE' }, orderBy: { version: 'desc' } });
+    if (!row) return templateOf(key);
+    return { key: row.key, version: row.version, purposes: row.purposes, variables: row.variables as Record<string, CommsVarType>, required: row.required, text: { en: row.textEn, ar: row.textAr }, subject: { en: row.subjectEn, ar: row.subjectAr } };
+  }
+
+  // ─────────────── templates ───────────────
+
+  async proposeTemplate(actor: string, b: Record<string, any>) {
+    const errs: string[] = [];
+    if (typeof b.key !== 'string' || !KEY.test(b.key)) errs.push('/key');
+    const purposes: string[] = Array.isArray(b.purposes) ? b.purposes : [];
+    if (!purposes.length || purposes.some((p) => !PURPOSE_CODES.has(p))) errs.push('/purposes');
+    const vars = b.variables && typeof b.variables === 'object' && !Array.isArray(b.variables) ? b.variables as Record<string, string> : {};
+    for (const [k, t] of Object.entries(vars)) if (!/^[a-zA-Z][a-zA-Z0-9_]{0,39}$/.test(k) || FORBIDDEN_KEY.test(k) || !VAR_TYPES.includes(t as CommsVarType)) errs.push(`/variables/${k}`);
+    const required: string[] = Array.isArray(b.required) ? b.required : [];
+    for (const r of required) if (!(r in vars)) errs.push(`/required/${r}`);
+    for (const f of ['textEn', 'textAr', 'subjectEn', 'subjectAr']) if (typeof b[f] !== 'string' || !b[f].trim() || b[f].length > (f.startsWith('text') ? 1000 : 120)) errs.push(`/${f}`);
+    if (errs.length) throw bad('VALIDATION_FAILED', 'Template refused', errs);
+    for (const f of ['textEn', 'textAr']) for (const m of String(b[f]).matchAll(/\{(\w+)\??/g)) if (!(m[1]! in vars)) errs.push(`/${f} {${m[1]}} is not declared`);
+    if (errs.length) throw bad('TEMPLATE_VARIABLE_NOT_ALLOWED', 'Placeholders must be declared variables', errs);
+    const hits = [...phi.scan('SMS', { text: `${b.textEn}\n${b.textAr}` } as never)];
+    if (hits.length) throw bad('PHI_NOT_ALLOWED', 'Template text looks clinical or identifying', hits);
+    const last = await this.prisma.commsTemplate.findFirst({ where: { key: b.key }, orderBy: { version: 'desc' } });
+    const builtin = COMMS_TEMPLATES.find((x) => x.key === b.key);
+    const version = Math.max(last?.version ?? 0, builtin?.version ?? 0) + 1;
+    const row = await this.prisma.commsTemplate.create({ data: { key: b.key, version, purposes, variables: vars, required, textEn: b.textEn.trim(), textAr: b.textAr.trim(), subjectEn: b.subjectEn.trim(), subjectAr: b.subjectAr.trim(), status: 'PENDING', createdBy: actor } });
+    await this.audit(actor, 'template_proposed', row.id, { key: row.key, version });
+    return row;
+  }
+
+  async decideTemplate(actor: string, id: string, decision: unknown, note?: unknown) {
+    const row = await this.prisma.commsTemplate.findUnique({ where: { id } });
+    if (!row) throw new ApiError(404, 'TEMPLATE_UNKNOWN', 'No such template version');
+    if (row.status !== 'PENDING') throw new ApiError(409, 'TEMPLATE_NOT_PENDING', `This version is ${row.status}`);
+    if (decision !== 'APPROVE' && decision !== 'REJECT') throw new ApiError(400, 'VALIDATION_FAILED', 'decision is APPROVE or REJECT');
+    if (row.createdBy === actor) throw new ApiError(403, 'TWO_PERSON_RULE', 'A different super admin must decide');
+    const text = typeof note === 'string' ? note.trim().slice(0, 300) : null;
+    if (decision === 'REJECT') {
+      if (!text || text.length < 3) throw new ApiError(400, 'VALIDATION_FAILED', 'A reason is required to reject');
+      const r = await this.prisma.commsTemplate.update({ where: { id }, data: { status: 'REJECTED', approvedBy: actor, decisionNote: text } });
+      await this.audit(actor, 'template_rejected', id, { key: row.key, version: row.version });
+      return r;
+    }
+    const r = await this.prisma.$transaction(async (tx) => {
+      await tx.commsTemplate.updateMany({ where: { key: row.key, status: 'ACTIVE' }, data: { status: 'RETIRED' } });
+      return tx.commsTemplate.update({ where: { id }, data: { status: 'ACTIVE', approvedBy: actor, decisionNote: text } });
+    });
+    await this.audit(actor, 'template_approved', id, { key: row.key, version: row.version });
+    return r;
+  }
+
+  listTemplates(q: { key?: string; status?: string }) {
+    return this.prisma.commsTemplate.findMany({ where: { ...(q.key ? { key: q.key } : {}), ...(q.status ? { status: q.status } : {}) }, orderBy: [{ key: 'asc' }, { version: 'desc' }], take: 200 });
+  }
+
+  // ─────────────── sender profiles ───────────────
+
+  async proposeSender(actor: string, b: Record<string, any>) {
+    const errs: string[] = [];
+    if (typeof b.orgId !== 'string' || !b.orgId || b.orgId.length > 128) errs.push('/orgId');
+    if (b.market !== undefined && !/^[A-Z]{2}$/.test(String(b.market))) errs.push('/market');
+    if (b.emailFromName !== undefined && (typeof b.emailFromName !== 'string' || !b.emailFromName.trim() || b.emailFromName.length > 60 || /[<>@"\r\n]/.test(b.emailFromName))) errs.push('/emailFromName');
+    if (b.replyTo !== undefined && (typeof b.replyTo !== 'string' || !/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(b.replyTo) || b.replyTo.length > 254)) errs.push('/replyTo');
+    if (b.smsSenderId !== undefined && !/^[A-Za-z0-9 ]{3,11}$/.test(String(b.smsSenderId))) errs.push('/smsSenderId');
+    if (b.whatsappMode !== undefined && b.whatsappMode !== 'SHARED') errs.push('/whatsappMode'); // OWN (one WABA per organisation) is a later option
+    if (errs.length) throw bad('VALIDATION_FAILED', 'Sender profile refused', errs);
+    const row = await this.prisma.commsSenderProfile.create({ data: { orgId: b.orgId, market: b.market ?? 'EG', emailFromName: b.emailFromName?.trim(), replyTo: b.replyTo, smsSenderId: b.smsSenderId, whatsappMode: 'SHARED', status: 'PENDING', createdBy: actor } });
+    await this.audit(actor, 'sender_proposed', row.id, { orgId: row.orgId, market: row.market });
+    return row;
+  }
+
+  async decideSender(actor: string, id: string, decision: unknown, note?: unknown) {
+    const row = await this.prisma.commsSenderProfile.findUnique({ where: { id } });
+    if (!row) throw new ApiError(404, 'SENDER_PROFILE_UNKNOWN', 'No such sender profile');
+    if (row.status !== 'PENDING') throw new ApiError(409, 'SENDER_PROFILE_NOT_PENDING', `This profile is ${row.status}`);
+    if (decision !== 'APPROVE' && decision !== 'REJECT') throw new ApiError(400, 'VALIDATION_FAILED', 'decision is APPROVE or REJECT');
+    if (row.createdBy === actor) throw new ApiError(403, 'TWO_PERSON_RULE', 'A different super admin must decide');
+    const text = typeof note === 'string' ? note.trim().slice(0, 300) : null;
+    if (decision === 'REJECT') { const r = await this.prisma.commsSenderProfile.update({ where: { id }, data: { status: 'REJECTED', approvedBy: actor, decisionNote: text } }); await this.audit(actor, 'sender_rejected', id); return r; }
+    const r = await this.prisma.$transaction(async (tx) => {
+      await tx.commsSenderProfile.updateMany({ where: { orgId: row.orgId, market: row.market, status: 'ACTIVE' }, data: { status: 'RETIRED' } });
+      return tx.commsSenderProfile.update({ where: { id }, data: { status: 'ACTIVE', approvedBy: actor, decisionNote: text } });
+    });
+    await this.audit(actor, 'sender_approved', id, { orgId: row.orgId });
+    return r;
+  }
+
+  activeSender(orgId: string, market: string) { return this.prisma.commsSenderProfile.findFirst({ where: { orgId, market, status: 'ACTIVE' } }); }
+  listSenders(q: { orgId?: string; status?: string }) { return this.prisma.commsSenderProfile.findMany({ where: { ...(q.orgId ? { orgId: q.orgId } : {}), ...(q.status ? { status: q.status } : {}) }, orderBy: { createdAt: 'desc' }, take: 200 }); }
+
+  // ─────────────── ops view ───────────────
+
+  /** Communications for the ops page: ids, codes, states and attempt channels only; never contact points, variables or text. */
+  async communications(q: { product?: string; orgId?: string; state?: string; take?: number }) {
+    const rows = await this.prisma.communication.findMany({ where: { ...(q.product ? { product: q.product } : {}), ...(q.orgId ? { orgId: q.orgId } : {}), ...(q.state ? { state: q.state } : {}) }, include: { attempts: { orderBy: { attemptNo: 'asc' } } }, orderBy: { createdAt: 'desc' }, take: Math.min(q.take ?? 100, 500) });
+    return rows.map((c) => ({ id: c.id, product: c.product, orgId: c.orgId, purpose: c.purpose, templateKey: c.templateKey, state: c.state, failureCode: c.failureCode, dryRun: c.dryRun, plannedChannels: c.plannedChannels, attempts: c.attempts.map((a) => ({ channel: a.channel, status: a.status, provider: a.provider, failureCode: a.failureCode, at: a.at.toISOString() })), createdAt: c.createdAt.toISOString() }));
+  }
+
+  /** Shadow mode parity (dryRun): what the hub would have done per product and purpose, to compare with the product's legacy sender before cut-over. */
+  async shadowParity(q: { product: string; from: Date; to: Date }) {
+    const rows = await this.prisma.communication.groupBy({ by: ['purpose', 'state', 'failureCode'], where: { product: q.product, dryRun: true, createdAt: { gte: q.from, lt: q.to } }, _count: { _all: true } });
+    const out = new Map<string, { purpose: string; total: number; wouldSend: number; suppressed: Record<string, number> }>();
+    for (const r of rows) {
+      const o = out.get(r.purpose) ?? { purpose: r.purpose, total: 0, wouldSend: 0, suppressed: {} };
+      o.total += r._count._all;
+      if (r.state === 'SUPPRESSED') o.suppressed[r.failureCode ?? 'DEDUPED'] = (o.suppressed[r.failureCode ?? 'DEDUPED'] ?? 0) + r._count._all; else o.wouldSend += r._count._all;
+      out.set(r.purpose, o);
+    }
+    return { product: q.product, from: q.from.toISOString(), to: q.to.toISOString(), purposes: [...out.values()] };
+  }
+}

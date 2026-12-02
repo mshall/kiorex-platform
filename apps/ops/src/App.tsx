@@ -48,6 +48,7 @@ const KiorlyPlansPage = lazy(() => import("@/pages/KiorlyPlansPage"));
 const ReferenceCataloguesPage = lazy(() => import("@/pages/ReferenceCataloguesPage"));
 const LabFacilitiesPage = lazy(() => import("@/pages/LabFacilitiesPage"));
 const RxRelayPage = lazy(() => import("@/pages/RxRelayPage"));
+const CommsPage = lazy(() => import("@/pages/CommsPage"));
 const PartnerOnboardingDetailPage = lazy(() => import("@/pages/PartnerOnboardingDetailPage"));
 const GrowthAnalyticsV1Page = lazy(() => import("@/pages/growth-analytics/GrowthAnalyticsPage"));
 const AcquisitionPage = lazy(() => import("@/pages/growth-analytics/AcquisitionPage"));
@@ -158,6 +159,7 @@ export function AppRoutes() {
           <Route path="reference-catalogues" element={<ReferenceCataloguesPage />} />
           <Route path="lab-facilities" element={<LabFacilitiesPage />} />
           <Route path="rx-relay" element={<RxRelayPage />} />
+          <Route path="comms" element={<CommsPage />} />
           <Route path="growth-analytics" element={<GrowthAnalyticsV1Page />} />
           <Route path="acquisition" element={<AcquisitionPage />} />
           <Route path="growth" element={<GrowthExecutivePage />} />

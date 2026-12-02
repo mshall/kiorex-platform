@@ -772,6 +772,14 @@
 | GET | `/api/v1/admin/commissions/policy/{market}` | One market: counsel sign-off in force and pending, disclosure texts, every real-mode gate with its reason, history of both records |
 | POST | `/api/v1/admin/commissions/policy/{market}/propose` | Propose a new counsel sign-off or disclosure version for a market (maker). A different super admin must approve. |
 | POST | `/api/v1/admin/commissions/policy/versions/{id}/decide` | Approve or reject a proposal (checker: never its author). An approved change in force is pushed to the products. |
+| GET | `/api/v1/admin/comms/templates` | ADR-101 hub template versions (DB); the built-in registry applies where no ACTIVE version exists |
+| POST | `/api/v1/admin/comms/templates` | Propose a template version (EN/AR, declared typed variables; PENDING until a different super admin approves) |
+| POST | `/api/v1/admin/comms/templates/{id}/decision` | APPROVE (the previous ACTIVE version retires) or REJECT (reason) a pending template version; two-person rule |
+| GET | `/api/v1/admin/comms/senders` | Sender profiles per organisation |
+| POST | `/api/v1/admin/comms/senders` | Propose a sender profile (e-mail display name, reply-to, SMS sender id; WhatsApp shared number); PENDING until approved |
+| POST | `/api/v1/admin/comms/senders/{id}/decision` | APPROVE or REJECT a pending sender profile; two-person rule |
+| GET | `/api/v1/admin/comms/communications` | Communications: ids, codes, states and attempts only (no contact points, variables or text) |
+| GET | `/api/v1/admin/comms/shadow-parity` | Shadow mode (dryRun) report per purpose: would send vs suppressed by reason, for the cut-over decision |
 | GET | `/api/v1/admin/providers` | KXM-OP-01 provider directory |
 | POST | `/api/v1/admin/providers/sync` |  |
 | GET | `/api/v1/admin/bookings` | KXM-OP-02 bookings |
