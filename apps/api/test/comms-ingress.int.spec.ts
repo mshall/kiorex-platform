@@ -191,6 +191,18 @@ describe('ADR-101 communications hub ingress', () => {
       } finally { delete process.env.COMMS_ORG_RATE_PER_MIN; }
     });
 
+    it('a provider FAILED receipt moves an OTP to the next channel at once (WhatsApp fails at the provider, SMS goes); the receipt on the last channel ends it FAILED', async () => {
+      const r = await call('POST', '/requests', req({ purpose: 'OTP', templateKey: 'clinic.otp', variables: { code: '482913' }, consent: { basis: 'SECURITY' } })).expect(202);
+      const wa = await c.prisma.communicationAttempt.findFirstOrThrow({ where: { communicationId: r.body.communicationId, channel: 'WHATSAPP' } });
+      await c.get(MessagingHub).simulate(wa.messageLogId!, 'FAILED' as any); // the dev path of a signed provider FAILED status
+      const s1 = (await call('GET', `/requests/${r.body.communicationId}`).expect(200)).body;
+      expect(s1.state).toBe('SENT');
+      expect(s1.attempts.map((a: any) => [a.channel, a.status])).toEqual([['WHATSAPP', 'FAILED'], ['SMS', 'SENT']]);
+      const sms = await c.prisma.communicationAttempt.findFirstOrThrow({ where: { communicationId: r.body.communicationId, channel: 'SMS' } });
+      await c.get(MessagingHub).simulate(sms.messageLogId!, 'FAILED' as any);
+      expect((await call('GET', `/requests/${r.body.communicationId}`).expect(200)).body).toMatchObject({ state: 'FAILED', failureCode: 'ALL_CHANNELS_FAILED' });
+    });
+
     it('step timeout: an OTP with no WhatsApp receipt after 30 s moves to SMS; a receipt in time keeps it on WhatsApp; MARKETING never moves', async () => {
       const otp = () => req({ purpose: 'OTP', templateKey: 'clinic.otp', variables: { code: '482913' }, consent: { basis: 'SECURITY' } });
       const a = await call('POST', '/requests', otp()).expect(202);

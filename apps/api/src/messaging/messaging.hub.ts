@@ -254,6 +254,10 @@ export class MessagingHub implements OnModuleInit, OnModuleDestroy {
   /** ADR-101 brief A step 5: routers that may claim an inbound message (the communications hub forwards replies to the product that sent the message). */
   private readonly replyRouters: Array<(m: InboundMessage) => Promise<boolean>> = [];
   onReply(fn: (m: InboundMessage) => Promise<boolean>) { this.replyRouters.push(fn); }
+  /** ADR-101: listeners told when a provider status (webhook or dev simulation) changed a message row; the hub moves a failed communication to its next channel. */
+  private readonly statusListeners: Array<(messageLogId: string, status: string) => Promise<void>> = [];
+  onStatusChanged(fn: (messageLogId: string, status: string) => Promise<void>) { this.statusListeners.push(fn); }
+  private async statusChanged(id: string, status: string) { for (const fn of this.statusListeners) await fn(id, status).catch((e: Error) => this.log.warn(`status listener failed: ${e.message}`)); }
 
   /** Meta GET handshake token: env WHATSAPP_VERIFY_TOKEN, or the secretRef `channels.WHATSAPP.secretRefs.verifyToken` of the configuration. */
   async whatsappVerifyToken(): Promise<string> {
@@ -277,7 +281,9 @@ export class MessagingHub implements OnModuleInit, OnModuleDestroy {
     const now = new Date();
     if (state !== 'FAILED' && ORDER.indexOf(row.status as MsgStatus) >= ORDER.indexOf(state)) return row; // states only move forward
     const data = state === 'FAILED' ? { status: 'FAILED', failedAt: now, error: 'SIMULATED_FAILURE' } : state === 'DELIVERED' ? { status: 'DELIVERED', deliveredAt: now } : { status: 'READ', readAt: now, deliveredAt: row.deliveredAt ?? now };
-    return this.prisma.messageLog.update({ where: { id }, data });
+    const updated = await this.prisma.messageLog.update({ where: { id }, data });
+    await this.statusChanged(id, updated.status);
+    return updated;
   }
 
   /** Expo receipts (the only reliable "dead token" signal for Expo tokens): revoke what came back DeviceNotRegistered. */
@@ -330,11 +336,13 @@ export class MessagingHub implements OnModuleInit, OnModuleDestroy {
         if (row.status === 'FAILED' || row.status === 'READ') { ignored++; continue; }
         await this.prisma.messageLog.update({ where: { id: row.id }, data: { status: 'FAILED', failedAt: at, error: ev.error ?? 'DELIVERY_FAILED' } });
         if (row.messageId) await this.prisma.message.updateMany({ where: { id: row.messageId }, data: { status: 'FAILED', reason: (ev.error ?? 'DELIVERY_FAILED').slice(0, 200) } });
+        await this.statusChanged(row.id, 'FAILED');
         applied++; continue;
       }
       if (mergeStatus(row.status as NotifyStatus, ev.status) === row.status) { ignored++; continue; } // forward-only: replays and out-of-order events are no-ops
       const data = ev.status === 'READ' ? { status: 'READ', readAt: at, deliveredAt: row.deliveredAt ?? at } : ev.status === 'DELIVERED' ? { status: 'DELIVERED', deliveredAt: at } : { status: ev.status, sentAt: row.sentAt ?? at };
       await this.prisma.messageLog.update({ where: { id: row.id }, data });
+      await this.statusChanged(row.id, ev.status);
       applied++;
     }
     return { applied, ignored, ...(suppressed ? { suppressed } : {}) };

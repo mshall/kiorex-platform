@@ -44,6 +44,7 @@ export class CommsService implements OnModuleInit, OnModuleDestroy {
     this.outbox.register(CALLBACK, (e) => this.deliverCallback(e.payload));
     this.hub.onSuppressed((e) => this.fanOutOptOut({ ...e, lifted: false }));
     this.hub.onReply((m) => this.routeReply(m as never));
+    this.hub.onStatusChanged((messageLogId) => this.onMessageStatus(messageLogId));
     if (cfg().jobsEnabled) { this.timer = setInterval(() => void this.tick().catch((e) => this.log.warn((e as Error).message)), 30_000); this.timer.unref(); }
   }
   onModuleDestroy() { if (this.timer) clearInterval(this.timer); }
@@ -222,18 +223,41 @@ export class CommsService implements OnModuleInit, OnModuleDestroy {
 
   /** MessageLog status (provider webhooks, the dev delivery tick) -> Communication state and the product callback. */
   async syncStatuses() {
-    const open = await this.prisma.communication.findMany({ where: { state: 'SENT', dryRun: false }, include: { attempts: { where: { status: 'SENT' } } }, take: 500 });
-    for (const c of open) {
-      const ids = c.attempts.map((a) => a.messageLogId).filter(Boolean) as string[];
-      if (!ids.length) continue;
-      const logs = await this.prisma.messageLog.findMany({ where: { id: { in: ids } } });
-      const read = logs.find((l) => l.status === 'READ'); const delivered = logs.find((l) => l.status === 'DELIVERED');
-      const done = read ?? delivered;
-      if (done) {
-        await this.prisma.communicationAttempt.updateMany({ where: { communicationId: c.id, messageLogId: done.id }, data: { status: done.status } });
-        await this.finish(c.id, done.status === 'READ' ? 'READ' : 'DELIVERED', undefined, done.channel);
-      } else if (logs.length && logs.every((l) => l.status === 'FAILED')) await this.finish(c.id, 'FAILED', 'ALL_CHANNELS_FAILED');
+    const open = await this.prisma.communication.findMany({ where: { state: 'SENT', dryRun: false }, select: { id: true }, take: 500 });
+    for (const c of open) await this.evaluate(c.id);
+  }
+
+  /** A provider status for one message (webhook or simulation) is applied to its communication at once. */
+  async onMessageStatus(messageLogId: string) {
+    const a = await this.prisma.communicationAttempt.findFirst({ where: { messageLogId }, select: { communicationId: true } });
+    if (a) await this.evaluate(a.communicationId);
+  }
+
+  /**
+   * Receipts of a SENT communication: DELIVERED or READ finishes it (first receipt wins). When every sent message FAILED at the provider (a signed
+   * FAILED receipt), the next untried channel of the chain is used at once (MARKETING never moves on, an expired one stops); none left = FAILED.
+   */
+  private async evaluate(id: string) {
+    const c = await this.prisma.communication.findUnique({ where: { id }, include: { attempts: { orderBy: { attemptNo: 'asc' } } } });
+    if (!c || c.state !== 'SENT' || c.dryRun) return;
+    const sent = c.attempts.filter((a) => a.status === 'SENT' && a.messageLogId);
+    if (!sent.length) return;
+    const logs = await this.prisma.messageLog.findMany({ where: { id: { in: sent.map((a) => a.messageLogId!) } } });
+    const done = logs.find((l) => l.status === 'READ') ?? logs.find((l) => l.status === 'DELIVERED');
+    if (done) {
+      await this.prisma.communicationAttempt.updateMany({ where: { communicationId: c.id, messageLogId: done.id }, data: { status: done.status } });
+      return this.finish(c.id, done.status === 'READ' ? 'READ' : 'DELIVERED', undefined, done.channel);
     }
+    if (!logs.length || !logs.every((l) => l.status === 'FAILED')) return;
+    await this.prisma.communicationAttempt.updateMany({ where: { communicationId: c.id, messageLogId: { in: logs.map((l) => l.id) } }, data: { status: 'FAILED', failureCode: 'PROVIDER_REJECTED' } });
+    const tried = new Set(c.attempts.map((a) => a.channel));
+    const rest = (c.plannedChannels as CommsChannel[]).filter((ch) => !tried.has(ch));
+    const now = new Date();
+    if (!rest.length || purposeClass(c.purpose) === 'MARKETING' || (c.expiresAt && c.expiresAt <= now)) return this.finish(c.id, c.expiresAt && c.expiresAt <= now ? 'EXPIRED' : 'FAILED', c.expiresAt && c.expiresAt <= now ? 'EXPIRED' : 'ALL_CHANNELS_FAILED');
+    const claimed = await this.prisma.communication.updateMany({ where: { id: c.id, state: 'SENT' }, data: { state: 'IN_PROGRESS' } });
+    if (!claimed.count) return;
+    await this.audit('system:comms', 'provider_failed_fallback', c.id, { next: rest[0] });
+    await this.walk(c, rest, c.attempts.length, true);
   }
 
   private async deliverCallback(p: { product: string; eventId: string; type: string; data: Record<string, unknown>; dataEnc?: string; aggregateType?: string; aggregateId?: string; pathSuffix?: string }) {
