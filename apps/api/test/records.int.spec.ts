@@ -176,11 +176,12 @@ describe('records & continuity — vault, record shares, prescriptions, follow-u
   }, 120_000); // a 4 MB JSON body, AES-GCM at rest and a signed webhook in one test: on a loaded machine (parallel suites, a docker build) it can pass the 30 s default; the assertions are unchanged
 
   it('RC-03 follow-up reminders: doctor interval from the share, patient-set, consent-gated delivery, cancel, revoked record cancels them', async () => {
-    await share(summary('enc_f', { followUp: { intervalDays: 14 } }));
+    const signedAt = new Date(Date.now() - 86400_000).toISOString(); // relative to today: a fixed date made this a time bomb (14 days after 18 Nov 2026 the follow-up was already DUE)
+    await share(summary('enc_f', { followUp: { intervalDays: 14 }, signedAt }));
     const fu = (await c.http().get('/api/v1/me/follow-ups').set(auth)).body;
     expect(fu).toHaveLength(1);
     expect(fu[0]).toMatchObject({ source: 'DOCTOR', status: 'SCHEDULED' });
-    expect(Math.round((new Date(fu[0].dueAt).getTime() - new Date('2026-11-18T10:00:00Z').getTime()) / 86400_000)).toBe(14);
+    expect(Math.round((new Date(fu[0].dueAt).getTime() - new Date(signedAt).getTime()) / 86400_000)).toBe(14);
     const recId = (await c.http().get('/api/v1/me/vault').set(auth)).body.items.find((i: any) => i.kind === 'VISIT_SUMMARY').id;
     const mine = await c.http().post('/api/v1/me/follow-ups').set(auth).send({ afterDays: 7, recordId: recId }).expect(201);
     expect(mine.body).toMatchObject({ source: 'PATIENT', recordId: recId });
