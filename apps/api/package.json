@@ -31,7 +31,8 @@
     "db:seed:demo:deployed:dist": "node dist-seed/prisma/demo/seed-deployed.js",
     "db:seed:dist": "node dist-seed/prisma/seed.js",
     "db:sync:providers": "DEMO_SEED_ALLOWED=true ts-node --transpile-only prisma/demo/provider-sync.ts",
-    "db:sync:providers:dist": "node dist-seed/prisma/demo/provider-sync.js"
+    "db:sync:providers:dist": "node dist-seed/prisma/demo/provider-sync.js",
+    "test:e2e:private": "NODE_OPTIONS='--experimental-vm-modules --max-old-space-size=8192' jest --selectProjects e2e --runInBand"
   },
   "dependencies": {
     "@kiorex/contracts": "file:../../vendor/kiorex-contracts-1.26.0.tgz",
