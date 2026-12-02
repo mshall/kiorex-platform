@@ -802,6 +802,8 @@
 | POST | `/api/v1/admin/messaging/log/{id}/simulate` | OP (mock mode): move a message to DELIVERED / READ / FAILED to exercise delivery handling |
 | POST | `/api/v1/admin/messaging/delivery-tick` |  |
 | GET | `/api/v1/admin/audit-log` |  |
+| POST | `/api/v1/admin/audit-integrity/seal` | E48 seal every audit row older than one minute into the next checkpoint (audited as audit.seal) |
+| GET | `/api/v1/admin/audit-integrity/verify` | E48 recompute every sealed segment; an edit, delete or back-dated insert inside a sealed range fails with the checkpoint number |
 | GET | `/api/v1/admin/kiorly-plans` | Plans overview: Clinic plans with every price version and the Clinic markets, the Pharmacy and Lab price versions, the site text with its version, the price proposals, the checks on the published catalogue, and what the caller may do |
 | PATCH | `/api/v1/admin/kiorly-plans/clinic/{planId}` | Super admin: change a Clinic plan name, public flag or order (forwarded to the Clinic, audited here) |
 | POST | `/api/v1/admin/kiorly-plans/clinic/{planId}/prices` | Kept for the earlier console: previews a Clinic price ({ preview: true }) and refuses a direct publish with 409 PROPOSAL_REQUIRED (a price is proposed, then approved by a second super admin) |
@@ -1092,6 +1094,8 @@
 | POST | `/api/v1/webhooks/pharmacy` | Kiorly Pharmacy outbox webhook (OrderReady / OrderOutForDelivery / DispenseCompleted / OrderRejected): same signature scheme, KIORLY_PHARMACY_WEBHOOK_SECRET |
 | POST | `/api/v1/webhooks/lab` | Kiorly Lab outbox webhook (LabResultReleased): same signature scheme, KIORLY_LAB_WEBHOOK_SECRET |
 | POST | `/api/v1/webhooks/radiology` | Kiorly Radiology outbox webhook (RadiologyReportReleased, RadiologyCriticalFindingEscalated only): per-registration secret selected by X-Kiorly-Client-Key (PartnerRegistration kind RADIOLOGY, no env default), same signature scheme |
+| GET | `/api/v1/webhooks/inbox` | G-P1-05 inbound dead letters (KX_INBOUND_DLQ_ENABLED): event id, type, sender scope, attempts, last error; never the envelope |
+| POST | `/api/v1/webhooks/inbox/replay` | G-P1-05 controlled replay: names the sender scope and up to 50 event ids; only DEAD rows of that scope are re-applied; audited with the reason |
 
 ## widget
 
