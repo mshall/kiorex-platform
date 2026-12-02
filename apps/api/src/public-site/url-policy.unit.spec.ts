@@ -80,10 +80,13 @@ describe('public site URL policy (canonical convention kiorex.com/{ar|en}/{cc}/{
     const app = readFileSync(resolve(__dirname, '../../../web/src/App.tsx'), 'utf8');
     const paths = [...app.matchAll(/<Route[^>]*\spath="([^"]+)"/g)].map((m) => `/${m[1]!.replace(/^\//, '')}`).filter((p) => p !== '/*' && !p.startsWith('/:locale/:cc/')); // namespace pass-throughs are checked by the web route snapshot
     expect(paths.length).toBeGreaterThan(20);
-    const allowed = new Set(['/doctors/:id', '/preferences']); // crawlable on purpose: 301 to the slug URL, otherwise the SPA shell (noindex)
+    const allowed = new Set(['/doctors/:id', '/preferences', '/:cc/preferences']); // crawlable on purpose: 301 to the slug URL, otherwise the SPA shell (noindex); the country-prefixed preferences page is the same shell
     const open = paths.filter((p) => !allowed.has(p) && !isPrivatePath(p.replace(/\/:.*$/, '')) && !isPrivatePath(p));
     expect(open).toEqual([]);
     for (const p of PRIVATE_PATH_PREFIXES) expect(isPrivatePath(p)).toBe(true);
     expect(isPrivatePath('/ar/eg/doctor/x')).toBe(false);
+    expect(isPrivatePath('/eg/invite/ABC123')).toBe(true); // a referral code page is never crawled
+    expect(isPrivatePath('/eg/doctor/x')).toBe(false);
+    expect(isPrivatePath('/account')).toBe(true); expect(isPrivatePath('/accountant-guide')).toBe(true); // prefix semantics unchanged
   });
 });

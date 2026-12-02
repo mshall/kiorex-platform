@@ -189,6 +189,9 @@ export function negotiateLocale(opts: { cookie?: string | null; acceptLanguage?:
 export const PRIVATE_PATH_PREFIXES = [
   '/api/', '/auth/', '/account', '/appointments', '/checkout/', '/care-plans', '/lab/', '/notifications', '/pharmacy', '/records', '/search',
   '/signin', '/join', '/welcome', '/telemedicine', '/visit-status/', '/waitlist', '/services', '/rx/', '/dev/', '/referral', '/corporate', '/loyalty', '/invite/', '/wallet', '/passport',
+  '/*/invite/', // the country-prefixed invite landing (/eg/invite/<code>): a referral code is never crawled. `*` is one path segment (robots wildcard, honoured by Google and Bing)
 ] as const;
 
-export const isPrivatePath = (pathname: string): boolean => PRIVATE_PATH_PREFIXES.some((p) => pathname === p.replace(/\/$/, '') || pathname.startsWith(p));
+const pattern = (p: string) => p.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '[^/]+');
+const MATCHERS = PRIVATE_PATH_PREFIXES.map((p) => ({ exact: new RegExp(`^${pattern(p.replace(/\/$/, ''))}$`), prefix: new RegExp(`^${pattern(p)}`) }));
+export const isPrivatePath = (pathname: string): boolean => MATCHERS.some((m) => m.exact.test(pathname) || m.prefix.test(pathname));
