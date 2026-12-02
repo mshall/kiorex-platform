@@ -17,6 +17,7 @@ import { RecordsService } from '../records/records-public';
 import { RxRelayService } from '../rx-relay/rx-relay-public';
 import { isPatientIdentityEvent, patientIdentityReceiptPayload } from './patient-identity-events';
 import { PrismaService } from '../prisma/prisma.service';
+import { IdentityLinkEventsService } from '../patient/patient-public';
 import { CommissionClaimsService } from '../commissions/commissions-public';
 import { TrustService } from '../trust/trust-public';
 import { PublicSiteCache } from '../public-site/public-site-public';
@@ -35,7 +36,7 @@ export const RADIOLOGY_SOURCE_EVENTS: ReadonlySet<string> = new Set(['RadiologyR
 @Injectable()
 export class WebhooksService {
   private readonly log = new Logger('webhooks');
-  constructor(private readonly prisma: PrismaService, private readonly commissionClaims: CommissionClaimsService, private readonly booking: BookingService, private readonly catalog: CatalogService, private readonly engagement: EngagementService, private readonly trust: TrustService, private readonly records: RecordsService, private readonly rxRelay: RxRelayService, private readonly waitlist: WaitlistService, private readonly pharmacy: PharmacyService, private readonly lab: LabService, private readonly imaging: ImagingService, private readonly wallet: WalletService, private readonly partners: PartnerRegistry, private readonly safety: SafetyService, private readonly carePlans: CarePlanService, private readonly nurseLab: NurseLabRelayService, private readonly publicSite: PublicSiteCache, private readonly widgets: WidgetRegistrationService, @Inject(GROWTH_REVENUE) private readonly revenue: GrowthRevenuePort, @Inject(LINK_REGISTRY) private readonly linkRegistry: LinkRegistryPort, private readonly verificationUpdates: VerificationUpdateService, private readonly promotionProjection: PromotionProjectionService, private readonly promotionReviews: PromotionReviewService, private readonly sponsoredDiscounts: SponsoredDiscountService, private readonly corporateLeads: B2bReferralService, @Optional() @Inject(CROSS_PRODUCT_EVENTS) private readonly crossProduct?: CrossProductEventPort, @Optional() @Inject(SEO_TRIGGER) private readonly seoTrigger?: SeoTriggerPort) {}
+  constructor(private readonly prisma: PrismaService, private readonly commissionClaims: CommissionClaimsService, private readonly booking: BookingService, private readonly catalog: CatalogService, private readonly engagement: EngagementService, private readonly trust: TrustService, private readonly records: RecordsService, private readonly rxRelay: RxRelayService, private readonly waitlist: WaitlistService, private readonly pharmacy: PharmacyService, private readonly lab: LabService, private readonly imaging: ImagingService, private readonly wallet: WalletService, private readonly partners: PartnerRegistry, private readonly safety: SafetyService, private readonly carePlans: CarePlanService, private readonly nurseLab: NurseLabRelayService, private readonly publicSite: PublicSiteCache, private readonly widgets: WidgetRegistrationService, @Inject(GROWTH_REVENUE) private readonly revenue: GrowthRevenuePort, @Inject(LINK_REGISTRY) private readonly linkRegistry: LinkRegistryPort, private readonly verificationUpdates: VerificationUpdateService, private readonly promotionProjection: PromotionProjectionService, private readonly promotionReviews: PromotionReviewService, private readonly sponsoredDiscounts: SponsoredDiscountService, private readonly corporateLeads: B2bReferralService, private readonly identityLinks: IdentityLinkEventsService, @Optional() @Inject(CROSS_PRODUCT_EVENTS) private readonly crossProduct?: CrossProductEventPort, @Optional() @Inject(SEO_TRIGGER) private readonly seoTrigger?: SeoTriggerPort) {}
 
   /** `source` selects the shared secret: kiorly (Clinic) | pharmacy | lab | radiology (registered RADIOLOGY client key, report events only). Same signature scheme (`sha256=HMAC(ts.rawBody)`) and eventId de-duplication for all. */
   async receive(raw: string, h: { signature?: string; timestamp?: string; eventIdHeader?: string; clientKey?: string }, source: 'kiorly' | 'pharmacy' | 'lab' | 'radiology' = 'kiorly') {
@@ -53,11 +54,11 @@ export class WebhooksService {
     if (env.data !== undefined && env.data !== null && (typeof env.data !== 'object' || Array.isArray(env.data))) throw new ApiError(400, 'INVALID_ENVELOPE', 'data must be an object');
     if (env.aggregateId !== undefined && env.aggregateId !== null && (typeof env.aggregateId !== 'string' || env.aggregateId.length > 200)) throw new ApiError(400, 'INVALID_ENVELOPE', 'aggregateId must be a string');
     if (source === 'radiology' && !RADIOLOGY_SOURCE_EVENTS.has(env.type)) throw new ApiError(403, 'EVENT_NOT_PERMITTED', 'This source may only send radiology report events'); // a signed radiology product can never speak for the Clinic, Lab or Pharmacy
-    let receiptPayload: unknown = null;
+    let receiptPayload: unknown = null; let identityValid = false;
     if (isPatientIdentityEvent(env.type)) { // contracts 1.21.0 patient identity events: validated against the contract (also in production), kept minimal, no business behaviour
       const p = patientIdentityReceiptPayload(env);
       if (!p.valid) this.log.warn(`event ${env.type} failed contract schema: ${p.errors?.join('; ')}`);
-      receiptPayload = p.payload;
+      receiptPayload = p.payload; identityValid = p.valid;
     } else if (!cfg().isProd) {
       const v = validateEvent(env.type, env); // schema drift is logged, never rejected (forward compatible)
       if (!v.valid) this.log.warn(`event ${env.type} failed contract schema: ${(v as any).errors?.slice(0, 2).join('; ')}`);
@@ -66,7 +67,7 @@ export class WebhooksService {
     const inserted = await this.prisma.webhookReceipt.createMany({ data: [{ eventId, source, type: env.type, aggregateId: env.aggregateId, payload: (receiptPayload ?? RecordsService.redactEnvelope(env)) as any }], skipDuplicates: true });
     if (!inserted.count) return { status: 'DUPLICATE' };
     try {
-      const outcome = await this.route(env, { registrationId, source });
+      const outcome = await this.route(env, { registrationId, source, identityValid });
       if (source === 'kiorly' && (outcome === 'APPLIED' || outcome === 'IGNORED')) await this.crossProduct?.onKiorlyEvent({ type: env.type, data: env.data }).catch(() => undefined); // GRW-P4-A: type and ids only; never fails the webhook
       await this.prisma.webhookReceipt.update({ where: { eventId }, data: { status: outcome === 'IGNORED' || outcome === 'UNKNOWN_BOOKING' || outcome === 'SCOPE_MISMATCH' ? 'IGNORED' : 'PROCESSED', processedAt: new Date(), error: outcome === 'UNKNOWN_BOOKING' ? 'no matching Kiorex booking or linked patient' : outcome === 'SCOPE_MISMATCH' ? 'waitlist offer outside the entry scope' : null } });
       return { status: outcome };
@@ -77,7 +78,7 @@ export class WebhooksService {
     }
   }
 
-  private async route(env: { type: string; aggregateId?: string; data?: Record<string, any> }, ctx: { registrationId: string | null; source?: string }): Promise<string> {
+  private async route(env: { type: string; aggregateId?: string; data?: Record<string, any> }, ctx: { registrationId: string | null; source?: string; identityValid?: boolean }): Promise<string> {
     const data = env.data ?? {};
     const type = env.type;
     if (BOOKING_EVENTS.has(type)) return this.booking.applyEvent({ type, aggregateId: env.aggregateId, data });
@@ -201,10 +202,13 @@ export class WebhooksService {
         return this.sponsoredDiscounts.applyClinicEvent(type, data);
       case 'CorporateLeadReferred': // GRW-P4-C: a provider referred a company; stored as an enterprise lead (company data only, no reward, works with growth.corporate OFF)
         return this.corporateLeads.ingestFromClinic({ ...data, orgRef: data.orgRef ?? (env as any).tenantId });
-      case 'PatientRegistrationStarted': case 'PatientRegistrationCompleted': case 'PatientRegistrationFailed':
-      case 'PatientIdentityCreated': case 'PatientIdentityVerified': case 'PatientIdentityMatched': case 'PatientIdentityConflictDetected': case 'PatientIdentityMerged':
-      case 'PatientProfileUpdated': case 'PatientRecordLinked': case 'PatientConsentGranted': case 'PatientConsentRevoked': case 'PatientRelationshipCreated': case 'PatientMigrationCompleted':
-        return 'IGNORED'; // contracts 1.21.0: Clinic patient identity events, acknowledged and stored minimal in the receipt; Kiorex has no behaviour on them (the Passport has its own consented flow)
+      // G-P1-07 (contracts 1.21.0): only an event that matched its contract is acted on (an off-contract one is acknowledged, its data never stored or used).
+      case 'PatientIdentityMerged': // link awareness: the merged patient's Kiorex links follow the survivor (never across two Kiorex accounts)
+        return ctx.identityValid ? this.identityLinks.onMerged(env as any) : 'IGNORED';
+      case 'PatientConsentRevoked': case 'PatientConsentGranted': // consent awareness: MARKETPLACE_SHARING switches every relay of the link off and on
+        return ctx.identityValid ? this.identityLinks.onConsent(type, env as any) : 'IGNORED';
+      // The other 11 identity events are not consumed by Kiorex (workspace ADR, G-P1-07): they fall to the default below, acknowledged and stored
+      // minimal by patientIdentityReceiptPayload. The Passport keeps its own consented registration; Kiorex never mirrors Clinic identity details.
       case 'WAITLIST_OFFER': // G-P0-03: a Clinic FS-03 offer for a Kiorex-sourced entry (KIORLY_WAITLIST_OFFERS_INBOUND, default off = acknowledged and ignored)
       case 'WAITLIST_OFFER_CREATED': // GRW-GC-2: same payload as WAITLIST_OFFER; deduped on the Clinic offerId, so whichever arrives first creates the offer and notifies once
         return this.waitlist.onClinicOffer(env as any);

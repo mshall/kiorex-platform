@@ -212,8 +212,10 @@ model KiorlyPatientLink {
   clinicId        String
   kiorlyPatientId String
   evidence        String // PHONE | NATIONAL_ID | PHONE_AND_NATIONAL_ID
-  status          String   @default("LINKED") // LINKED | CONFLICT_REVIEW | STALE (clinic answered 404: patient unknown there)
+  status          String   @default("LINKED") // LINKED | CONFLICT_REVIEW | STALE (clinic answered 404: patient unknown there) | CONSENT_REVOKED | MERGE_REVIEW (G-P1-07)
   createdAt       DateTime @default(now())
+  /// G-P1-07: occurredAt of the last Clinic identity event that changed the status (orders late deliveries)
+  statusChangedAt DateTime?
 
   @@unique([sub, clinicId, kiorlyPatientId])
   @@index([sub])

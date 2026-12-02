@@ -1,0 +1,74 @@
+import { Injectable, Logger } from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
+
+/** The Clinic consent purpose that governs Kiorex receiving the patient's records (Clinic consent-policy.constants CONSENT_PURPOSE_MARKETPLACE). */
+export const KIOREX_SHARING_PURPOSES: ReadonlySet<string> = new Set(['MARKETPLACE_SHARING']);
+
+export type IdentityLinkOutcome = 'APPLIED' | 'IGNORED';
+interface Env { tenantId?: string; occurredAt?: string; data?: Record<string, any> }
+
+/**
+ * G-P1-07: the Clinic identity events Kiorex genuinely needs. A Kiorex account reaches a Clinic patient only through KiorlyPatientLink, and every relay
+ * (records, eRx, lab, imaging, wallet, continuity) reads links in status LINKED only. So:
+ *  - PatientIdentityMerged re-points the merged patient's links to the survivor (link awareness), never across two Kiorex accounts (MERGE_REVIEW instead);
+ *  - PatientConsentRevoked / PatientConsentGranted for MARKETPLACE_SHARING switch a link between LINKED and CONSENT_REVOKED (consent awareness),
+ *    ordered by the event's occurredAt so a late, older event never undoes a newer decision.
+ * Scope: only links of clinics owned by the event's organisation (Provider.tenantId). Stored: opaque ids and codes only (audit metadata), never identity details.
+ */
+@Injectable()
+export class IdentityLinkEventsService {
+  private readonly log = new Logger('identity-links');
+  constructor(private readonly prisma: PrismaService) {}
+
+  private async clinicsOf(tenantId?: string): Promise<string[]> {
+    if (!tenantId) return [];
+    return [...new Set((await this.prisma.provider.findMany({ where: { tenantId }, select: { clinicId: true } })).map((p) => p.clinicId))];
+  }
+  private at(env: Env): Date { const d = new Date(env.occurredAt ?? ''); return Number.isNaN(d.getTime()) ? new Date() : d; }
+  private audit(action: string, linkId: string, metadata: Record<string, unknown>) {
+    return this.prisma.auditLog.create({ data: { actor: 'kiorly', action, resource: 'KiorlyPatientLink', resourceId: linkId, metadata: metadata as any } });
+  }
+
+  async onMerged(env: Env): Promise<IdentityLinkOutcome> {
+    const d = env.data ?? {}; const tenantId = env.tenantId ?? d.tenantId;
+    const survivor = String(d.survivorPatientId ?? ''); const mergedId = String(d.mergedPatientId ?? '');
+    if (!survivor || !mergedId || survivor === mergedId) return 'IGNORED';
+    const clinics = await this.clinicsOf(tenantId);
+    if (!clinics.length) return 'IGNORED'; // not an organisation Kiorex lists: nothing of ours can be affected
+    const links = await this.prisma.kiorlyPatientLink.findMany({ where: { kiorlyPatientId: mergedId, clinicId: { in: clinics } } });
+    if (!links.length) return 'IGNORED';
+    for (const l of links) {
+      const survivors = await this.prisma.kiorlyPatientLink.findMany({ where: { kiorlyPatientId: survivor, clinicId: l.clinicId } });
+      const same = survivors.find((s) => s.sub === l.sub && s.dependantId === l.dependantId);
+      const other = survivors.find((s) => s.sub !== l.sub || s.dependantId !== l.dependantId);
+      if (other) { // two Kiorex accounts now point at one Clinic person: never decided by a machine
+        await this.prisma.kiorlyPatientLink.update({ where: { id: l.id }, data: { status: 'MERGE_REVIEW', statusChangedAt: this.at(env) } });
+        await this.audit('identity.link_merge_review', l.id, { mergeId: d.mergeId, clinicId: l.clinicId });
+        this.log.warn(`merge ${d.mergeId}: survivor already linked to another account; link ${l.id} parked for review`);
+      } else if (same) {
+        await this.prisma.kiorlyPatientLink.delete({ where: { id: l.id } });
+        await this.audit('identity.link_merged', same.id, { mergeId: d.mergeId, clinicId: l.clinicId, removedLink: l.id });
+      } else {
+        await this.prisma.kiorlyPatientLink.update({ where: { id: l.id }, data: { kiorlyPatientId: survivor } });
+        await this.audit('identity.link_merged', l.id, { mergeId: d.mergeId, clinicId: l.clinicId });
+      }
+    }
+    return 'APPLIED';
+  }
+
+  async onConsent(type: 'PatientConsentRevoked' | 'PatientConsentGranted', env: Env): Promise<IdentityLinkOutcome> {
+    const d = env.data ?? {};
+    if (!KIOREX_SHARING_PURPOSES.has(String(d.purposeCode ?? ''))) return 'IGNORED';
+    const clinics = await this.clinicsOf(env.tenantId ?? d.tenantId);
+    if (!clinics.length || !d.patientId) return 'IGNORED';
+    const at = this.at(env);
+    const newer = { OR: [{ statusChangedAt: null }, { statusChangedAt: { lt: at } }] };
+    const where = { kiorlyPatientId: String(d.patientId), clinicId: { in: clinics }, ...newer };
+    const r = type === 'PatientConsentRevoked'
+      ? await this.prisma.kiorlyPatientLink.updateMany({ where: { ...where, status: { in: ['LINKED', 'CONSENT_REVOKED'] } }, data: { status: 'CONSENT_REVOKED', statusChangedAt: at } })
+      : await this.prisma.kiorlyPatientLink.updateMany({ where: { ...where, status: 'CONSENT_REVOKED' }, data: { status: 'LINKED', statusChangedAt: at } }); // never re-opens STALE, CONFLICT_REVIEW or MERGE_REVIEW
+    if (!r.count) return 'IGNORED';
+    await this.prisma.auditLog.create({ data: { actor: 'kiorly', action: type === 'PatientConsentRevoked' ? 'identity.link_consent_revoked' : 'identity.link_consent_granted', resource: 'KiorlyPatientLink', resourceId: String(d.consentId ?? ''), metadata: { links: r.count, purposeCode: d.purposeCode } } });
+    return 'APPLIED';
+  }
+}
