@@ -41,6 +41,42 @@ model WebhookReceipt {
   processedAt DateTime?
 }
 
+/// G-P1-05: inbox state of a signed inbound webhook under the shared inbox runner (@kiorex/engines inboxRunner). orgId is the SENDER scope
+/// (`kiorly`, `pharmacy:<registration>`, `lab:<registration>`, `radiology:<registration>`): a replay names it and touches nothing else.
+/// payloadEnc is the full envelope, AES-GCM encrypted (it may carry clinical values); it is never returned by an API.
+model InboundEventInbox {
+  id            String   @id @default(cuid())
+  orgId         String
+  consumer      String
+  eventId       String
+  eventType     String
+  state         String // PROCESSED | FAILED | DEAD
+  attempts      Int      @default(0)
+  nextAttemptAt DateTime @default(now())
+  lastError     String?
+  payloadEnc    String
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @default(now()) @updatedAt
+
+  @@unique([consumer, eventId])
+  @@index([orgId, state])
+}
+
+/// G-P1-04 / E48: a sealed segment of AuditLog (ordered by createdAt, id); verify recomputes it with the shared auditChain engine. orgId 'kiorex' (one log).
+model AuditChainCheckpoint {
+  id            String   @id @default(cuid())
+  orgId         String
+  seq           Int
+  upToAt        DateTime
+  upToId        String
+  rowCount      Int
+  chainHash     String
+  prevChainHash String
+  createdAt     DateTime @default(now())
+
+  @@unique([orgId, seq])
+}
+
 model AuditLog {
   id         String   @id @default(cuid())
   actor      String

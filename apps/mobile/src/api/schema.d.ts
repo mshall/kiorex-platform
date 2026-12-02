@@ -3196,6 +3196,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/webhooks/inbox": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** G-P1-05 inbound dead letters (KX_INBOUND_DLQ_ENABLED): event id, type, sender scope, attempts, last error; never the envelope */
+        get: operations["WebhooksController_inbox"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/webhooks/inbox/replay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** G-P1-05 controlled replay: names the sender scope and up to 50 event ids; only DEAD rows of that scope are re-applied; audited with the reason */
+        post: operations["WebhooksController_replay"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ops/growth/seo/overview": {
         parameters: {
             query?: never;
@@ -4331,6 +4365,40 @@ export interface paths {
             cookie?: never;
         };
         get: operations["OpsController_auditLog"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/audit-integrity/seal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** E48 seal every audit row older than one minute into the next checkpoint (audited as audit.seal) */
+        post: operations["AuditIntegrityController_seal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/audit-integrity/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** E48 recompute every sealed segment; an edit, delete or back-dated insert inside a sealed range fails with the checkpoint number */
+        get: operations["AuditIntegrityController_verify"];
         put?: never;
         post?: never;
         delete?: never;
@@ -13750,6 +13818,33 @@ export interface components {
             /** @description APPLIED | IGNORED | UNKNOWN_BOOKING | DUPLICATE (de-duplicated on eventId); other values are event-specific outcomes */
             status: string;
         };
+        InboundInboxItemDto: {
+            eventId: string;
+            type: string;
+            /** @description Sender scope: kiorly | pharmacy:<registration> | lab:<registration> | radiology:<registration> */
+            scope: string;
+            /** @enum {string} */
+            state: "PROCESSED" | "FAILED" | "DEAD";
+            attempts: number;
+            lastError: string | null;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        InboxReplayBody: {
+            scope: string;
+            eventIds: string[];
+            reason: string;
+        };
+        InboundReplayResultItemDto: {
+            eventId: string;
+            /** @enum {string} */
+            outcome: "APPLIED" | "DUPLICATE_IGNORED" | "RETRY_SCHEDULED" | "DEAD_LETTERED" | "NOT_DUE" | "NO_CONSUMER";
+        };
+        InboundReplayResultDto: {
+            /** @description DEAD rows of the named scope that were reset */
+            reset: number;
+            results: components["schemas"]["InboundReplayResultItemDto"][];
+        };
         SessionBody: {
             org: string;
             parentOrigin: string;
@@ -14468,6 +14563,30 @@ export interface components {
             actor: string;
             action: string;
             resource: string;
+        };
+        AuditSealResultDto: {
+            sealed: boolean;
+            seq: number;
+            rows?: number;
+            /** @enum {string} */
+            reason?: "NOTHING_TO_SEAL" | "CONFLICT";
+        };
+        AuditVerifyFailureDto: {
+            seq: number;
+            /** @enum {string} */
+            reason: "HASH_MISMATCH" | "ROW_COUNT_MISMATCH" | "CHECKPOINT_CHAIN_BROKEN" | "SEQ_GAP";
+        };
+        AuditVerifyResultDto: {
+            ok: boolean;
+            checkpoints: number;
+            sealedRows: number;
+            /** @description Rows newer than the last seal: reported, never counted as verified */
+            unsealedRows: number;
+            failures: components["schemas"]["AuditVerifyFailureDto"][];
+            /** Format: date-time */
+            lastSealedAt: string | null;
+            /** Format: date-time */
+            verifiedAt: string;
         };
         OnbCreateBatchBody: {
             orgId: string;
@@ -20833,6 +20952,51 @@ export interface operations {
             };
         };
     };
+    WebhooksController_inbox: {
+        parameters: {
+            query?: {
+                scope?: string;
+                state?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InboundInboxItemDto"][];
+                };
+            };
+        };
+    };
+    WebhooksController_replay: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InboxReplayBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InboundReplayResultDto"];
+                };
+            };
+        };
+    };
     SeoOpsController_overview: {
         parameters: {
             query?: {
@@ -22373,6 +22537,44 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AuditLogDto"][];
+                };
+            };
+        };
+    };
+    AuditIntegrityController_seal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuditSealResultDto"];
+                };
+            };
+        };
+    };
+    AuditIntegrityController_verify: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuditVerifyResultDto"];
                 };
             };
         };

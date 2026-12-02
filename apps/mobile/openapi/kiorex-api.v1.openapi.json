@@ -7316,6 +7316,80 @@
         ]
       }
     },
+    "/api/v1/webhooks/inbox": {
+      "get": {
+        "operationId": "WebhooksController_inbox",
+        "parameters": [
+          {
+            "name": "scope",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "state",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/InboundInboxItemDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "G-P1-05 inbound dead letters (KX_INBOUND_DLQ_ENABLED): event id, type, sender scope, attempts, last error; never the envelope",
+        "tags": [
+          "webhooks"
+        ]
+      }
+    },
+    "/api/v1/webhooks/inbox/replay": {
+      "post": {
+        "operationId": "WebhooksController_replay",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InboxReplayBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InboundReplayResultDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "G-P1-05 controlled replay: names the sender scope and up to 50 event ids; only DEAD rows of that scope are re-applied; audited with the reason",
+        "tags": [
+          "webhooks"
+        ]
+      }
+    },
     "/api/v1/ops/growth/seo/overview": {
       "get": {
         "operationId": "SeoOpsController_overview",
@@ -9678,6 +9752,50 @@
             }
           }
         },
+        "tags": [
+          "ops"
+        ]
+      }
+    },
+    "/api/v1/admin/audit-integrity/seal": {
+      "post": {
+        "operationId": "AuditIntegrityController_seal",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditSealResultDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "E48 seal every audit row older than one minute into the next checkpoint (audited as audit.seal)",
+        "tags": [
+          "ops"
+        ]
+      }
+    },
+    "/api/v1/admin/audit-integrity/verify": {
+      "get": {
+        "operationId": "AuditIntegrityController_verify",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditVerifyResultDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "E48 recompute every sealed segment; an edit, delete or back-dated insert inside a sealed range fails with the checkpoint number",
         "tags": [
           "ops"
         ]
@@ -32751,6 +32869,120 @@
           "status"
         ]
       },
+      "InboundInboxItemDto": {
+        "type": "object",
+        "properties": {
+          "eventId": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "scope": {
+            "type": "string",
+            "description": "Sender scope: kiorly | pharmacy:<registration> | lab:<registration> | radiology:<registration>"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "PROCESSED",
+              "FAILED",
+              "DEAD"
+            ]
+          },
+          "attempts": {
+            "type": "number"
+          },
+          "lastError": {
+            "type": "string",
+            "nullable": true
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "eventId",
+          "type",
+          "scope",
+          "state",
+          "attempts",
+          "lastError",
+          "updatedAt"
+        ]
+      },
+      "InboxReplayBody": {
+        "type": "object",
+        "properties": {
+          "scope": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 120
+          },
+          "eventIds": {
+            "minItems": 1,
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 200
+            }
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 5,
+            "maxLength": 300
+          }
+        },
+        "required": [
+          "scope",
+          "eventIds",
+          "reason"
+        ]
+      },
+      "InboundReplayResultItemDto": {
+        "type": "object",
+        "properties": {
+          "eventId": {
+            "type": "string"
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "APPLIED",
+              "DUPLICATE_IGNORED",
+              "RETRY_SCHEDULED",
+              "DEAD_LETTERED",
+              "NOT_DUE",
+              "NO_CONSUMER"
+            ]
+          }
+        },
+        "required": [
+          "eventId",
+          "outcome"
+        ]
+      },
+      "InboundReplayResultDto": {
+        "type": "object",
+        "properties": {
+          "reset": {
+            "type": "number",
+            "description": "DEAD rows of the named scope that were reset"
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InboundReplayResultItemDto"
+            }
+          }
+        },
+        "required": [
+          "reset",
+          "results"
+        ]
+      },
       "SessionBody": {
         "type": "object",
         "properties": {
@@ -35378,6 +35610,94 @@
           "actor",
           "action",
           "resource"
+        ]
+      },
+      "AuditSealResultDto": {
+        "type": "object",
+        "properties": {
+          "sealed": {
+            "type": "boolean"
+          },
+          "seq": {
+            "type": "number"
+          },
+          "rows": {
+            "type": "number"
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "NOTHING_TO_SEAL",
+              "CONFLICT"
+            ]
+          }
+        },
+        "required": [
+          "sealed",
+          "seq"
+        ]
+      },
+      "AuditVerifyFailureDto": {
+        "type": "object",
+        "properties": {
+          "seq": {
+            "type": "number"
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "HASH_MISMATCH",
+              "ROW_COUNT_MISMATCH",
+              "CHECKPOINT_CHAIN_BROKEN",
+              "SEQ_GAP"
+            ]
+          }
+        },
+        "required": [
+          "seq",
+          "reason"
+        ]
+      },
+      "AuditVerifyResultDto": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          },
+          "checkpoints": {
+            "type": "number"
+          },
+          "sealedRows": {
+            "type": "number"
+          },
+          "unsealedRows": {
+            "type": "number",
+            "description": "Rows newer than the last seal: reported, never counted as verified"
+          },
+          "failures": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AuditVerifyFailureDto"
+            }
+          },
+          "lastSealedAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
+          },
+          "verifiedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "ok",
+          "checkpoints",
+          "sealedRows",
+          "unsealedRows",
+          "failures",
+          "lastSealedAt",
+          "verifiedAt"
         ]
       },
       "OnbCreateBatchBody": {

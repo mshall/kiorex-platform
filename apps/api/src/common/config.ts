@@ -71,6 +71,9 @@ export const cfg = () => ({
   kiorlyWaitlistMirror: bool('KIORLY_WAITLIST_MIRROR', false),
   /** G-P0-03: act on Clinic-originated WAITLIST_OFFER (record the offer, notify the patient, accept/decline through the Clinic). Default false: acknowledged and ignored as before. */
   kiorlyWaitlistOffersInbound: bool('KIORLY_WAITLIST_OFFERS_INBOUND', false),
+  /** G-P1-05: inbound webhooks run through the shared inbox runner: attempts counted, a poison event dead-lettered (answered 200 DEAD_LETTERED so the sender stops) and replayed by an operator. Default false: the receipt-only behaviour. */
+  inboundDlqEnabled: bool('KX_INBOUND_DLQ_ENABLED', false),
+  inboundMaxAttempts: num('KX_INBOUND_MAX_ATTEMPTS', 5),
   whatsappSessionMinutes: num('WHATSAPP_SESSION_MINUTES', 30),
   waitlistOfferMinutes: num('WAITLIST_OFFER_MINUTES', 15),
   waitlistHorizonDays: num('WAITLIST_HORIZON_DAYS', 30),

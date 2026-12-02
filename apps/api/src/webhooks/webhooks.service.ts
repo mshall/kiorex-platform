@@ -1,4 +1,6 @@
-import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
+import { Inject, Injectable, Logger, OnModuleInit, Optional } from '@nestjs/common';
+import { inboxRunner } from '@kiorex/engines';
+import { WebhookInboxStore } from './webhook-inbox.store';
 import { validateEvent } from '@kiorex/contracts';
 import { cfg } from '../common/config';
 import { ApiError } from '../common/errors';
@@ -34,9 +36,66 @@ const BOOKING_EVENTS = new Set(['APPOINTMENT_CONFIRMED', 'RESCHEDULED', 'APPOINT
 export const RADIOLOGY_SOURCE_EVENTS: ReadonlySet<string> = new Set(['RadiologyReportReleased', 'RadiologyCriticalFindingEscalated']);
 
 @Injectable()
-export class WebhooksService {
+export class WebhooksService implements OnModuleInit {
   private readonly log = new Logger('webhooks');
+  /** G-P1-05: the shared E46 inbox runner over Postgres (InboundEventInbox). Used only while KX_INBOUND_DLQ_ENABLED is on. */
+  private runner!: inboxRunner.InboxRunner<undefined>;
+  static readonly CONSUMER = 'kiorex.webhooks';
   constructor(private readonly prisma: PrismaService, private readonly commissionClaims: CommissionClaimsService, private readonly booking: BookingService, private readonly catalog: CatalogService, private readonly engagement: EngagementService, private readonly trust: TrustService, private readonly records: RecordsService, private readonly rxRelay: RxRelayService, private readonly waitlist: WaitlistService, private readonly pharmacy: PharmacyService, private readonly lab: LabService, private readonly imaging: ImagingService, private readonly wallet: WalletService, private readonly partners: PartnerRegistry, private readonly safety: SafetyService, private readonly carePlans: CarePlanService, private readonly nurseLab: NurseLabRelayService, private readonly publicSite: PublicSiteCache, private readonly widgets: WidgetRegistrationService, @Inject(GROWTH_REVENUE) private readonly revenue: GrowthRevenuePort, @Inject(LINK_REGISTRY) private readonly linkRegistry: LinkRegistryPort, private readonly verificationUpdates: VerificationUpdateService, private readonly promotionProjection: PromotionProjectionService, private readonly promotionReviews: PromotionReviewService, private readonly sponsoredDiscounts: SponsoredDiscountService, private readonly corporateLeads: B2bReferralService, private readonly identityLinks: IdentityLinkEventsService, @Optional() @Inject(CROSS_PRODUCT_EVENTS) private readonly crossProduct?: CrossProductEventPort, @Optional() @Inject(SEO_TRIGGER) private readonly seoTrigger?: SeoTriggerPort) {}
+
+  onModuleInit() {
+    this.runner = new inboxRunner.InboxRunner(new WebhookInboxStore(this.prisma));
+    // operator replay re-applies a dead-lettered envelope through the same route (every effect is idempotent by its natural key)
+    this.runner.register(WebhooksService.CONSUMER, async (_scope, payload) => {
+      const { env, ctx } = payload as { env: any; ctx: { registrationId: string | null; source?: string; identityValid?: boolean } };
+      const outcome = await this.route(env, ctx);
+      await this.finishReceipt(env.eventId, outcome);
+      return outcome;
+    });
+  }
+
+  /** The sender scope of an inbound event: a replay names it and can only touch that sender's dead letters. */
+  static scopeOf(source: string, registrationId: string | null) { return source === 'kiorly' ? 'kiorly' : `${source}:${registrationId ?? 'unregistered'}`; }
+
+  private async finishReceipt(eventId: string, outcome: string) {
+    await this.prisma.webhookReceipt.update({ where: { eventId }, data: { status: outcome === 'IGNORED' || outcome === 'UNKNOWN_BOOKING' || outcome === 'SCOPE_MISMATCH' ? 'IGNORED' : 'PROCESSED', processedAt: new Date(), error: outcome === 'UNKNOWN_BOOKING' ? 'no matching Kiorex booking or linked patient' : outcome === 'SCOPE_MISMATCH' ? 'waitlist offer outside the entry scope' : null } });
+  }
+
+  /** G-P1-05: the route under the shared inbox runner. Transient failure: the receipt is dropped and the sender retries (attempts counted); after
+   *  KX_INBOUND_MAX_ATTEMPTS, or a permanent (4xx) rejection, the event is dead-lettered and answered 200 DEAD_LETTERED so the sender stops. */
+  private async receiveViaInbox(env: any, eventId: string, ctx: { registrationId: string | null; source: 'kiorly' | 'pharmacy' | 'lab' | 'radiology'; identityValid: boolean }) {
+    const scope = WebhooksService.scopeOf(ctx.source, ctx.registrationId);
+    const r = await this.runner.run({ orgId: scope, consumer: WebhooksService.CONSUMER, eventId, eventType: env.type, payload: { env, ctx } }, () => this.route(env, ctx), {
+      retry: { maxAttempts: Math.max(1, cfg().inboundMaxAttempts), baseMs: 0, capMs: 0, random: () => 0 }, // the sender's own retry cadence paces attempts; the runner counts them
+      permanent: (e) => e instanceof ApiError && e.getStatus() < 500, onPermanent: 'dead',
+      onDead: async (e, info) => { await this.prisma.auditLog.create({ data: { actor: 'system:webhooks', action: 'webhook.dead_lettered', resource: 'InboundEventInbox', resourceId: e.eventId, metadata: { scope, type: e.eventType, attempts: info.attempts, permanent: info.permanent } } }); },
+    });
+    if (r.outcome === 'APPLIED' || r.outcome === 'DUPLICATE_IGNORED') {
+      const outcome = (r.value as string | undefined) ?? 'IGNORED';
+      if (ctx.source === 'kiorly' && (outcome === 'APPLIED' || outcome === 'IGNORED')) await this.crossProduct?.onKiorlyEvent({ type: env.type, data: env.data }).catch(() => undefined);
+      await this.finishReceipt(eventId, outcome);
+      return { status: outcome };
+    }
+    if (r.outcome === 'DEAD_LETTERED') {
+      await this.prisma.webhookReceipt.update({ where: { eventId }, data: { status: 'DEAD', processedAt: new Date(), error: 'dead-lettered: operator replay required' } });
+      return { status: 'DEAD_LETTERED' };
+    }
+    await this.prisma.webhookReceipt.delete({ where: { eventId } }).catch(() => undefined); // RETRY_SCHEDULED / NOT_DUE: the sender re-delivers
+    throw new ApiError(500, 'WEBHOOK_PROCESSING_FAILED', 'processing failed; retry', { retryable: true });
+  }
+
+  /** G-P1-05 ops: dead letters of one sender scope (ids, type, attempts, error; never the envelope). */
+  async inbox(q: { scope?: string; state?: string; take?: number }) {
+    const rows = await this.prisma.inboundEventInbox.findMany({ where: { consumer: WebhooksService.CONSUMER, ...(q.scope ? { orgId: q.scope } : {}), state: q.state ?? 'DEAD' }, orderBy: { updatedAt: 'desc' }, take: Math.min(q.take ?? 50, 200), select: { eventId: true, eventType: true, orgId: true, state: true, attempts: true, lastError: true, updatedAt: true } });
+    return rows.map((r) => ({ eventId: r.eventId, type: r.eventType, scope: r.orgId, state: r.state, attempts: r.attempts, lastError: r.lastError, updatedAt: r.updatedAt.toISOString() }));
+  }
+
+  /** G-P1-05 ops: controlled replay. The operator names the sender scope and the event ids; only DEAD rows of that scope are reset and re-applied. Audited with the reason. */
+  async replay(actor: string, b: { scope: string; eventIds: string[]; reason: string }) {
+    const r = await this.runner.replayAndApply(b.scope, WebhooksService.CONSUMER, b.eventIds);
+    await this.prisma.auditLog.create({ data: { actor, action: 'webhook.replay', resource: 'InboundEventInbox', resourceId: b.scope, metadata: { eventIds: b.eventIds, reason: b.reason.slice(0, 300), reset: r.reset, results: r.results } as any } });
+    return r;
+  }
 
   /** `source` selects the shared secret: kiorly (Clinic) | pharmacy | lab | radiology (registered RADIOLOGY client key, report events only). Same signature scheme (`sha256=HMAC(ts.rawBody)`) and eventId de-duplication for all. */
   async receive(raw: string, h: { signature?: string; timestamp?: string; eventIdHeader?: string; clientKey?: string }, source: 'kiorly' | 'pharmacy' | 'lab' | 'radiology' = 'kiorly') {
@@ -66,10 +125,11 @@ export class WebhooksService {
     // dedupe on eventId (insert-or-ignore is the lock)
     const inserted = await this.prisma.webhookReceipt.createMany({ data: [{ eventId, source, type: env.type, aggregateId: env.aggregateId, payload: (receiptPayload ?? RecordsService.redactEnvelope(env)) as any }], skipDuplicates: true });
     if (!inserted.count) return { status: 'DUPLICATE' };
+    if (cfg().inboundDlqEnabled) return this.receiveViaInbox(env, eventId, { registrationId, source, identityValid });
     try {
       const outcome = await this.route(env, { registrationId, source, identityValid });
       if (source === 'kiorly' && (outcome === 'APPLIED' || outcome === 'IGNORED')) await this.crossProduct?.onKiorlyEvent({ type: env.type, data: env.data }).catch(() => undefined); // GRW-P4-A: type and ids only; never fails the webhook
-      await this.prisma.webhookReceipt.update({ where: { eventId }, data: { status: outcome === 'IGNORED' || outcome === 'UNKNOWN_BOOKING' || outcome === 'SCOPE_MISMATCH' ? 'IGNORED' : 'PROCESSED', processedAt: new Date(), error: outcome === 'UNKNOWN_BOOKING' ? 'no matching Kiorex booking or linked patient' : outcome === 'SCOPE_MISMATCH' ? 'waitlist offer outside the entry scope' : null } });
+      await this.finishReceipt(eventId, outcome);
       return { status: outcome };
     } catch (e) {
       // allow Kiorly's retry to re-deliver: drop the receipt so the next attempt is processed
