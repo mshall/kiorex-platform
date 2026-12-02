@@ -4539,3 +4539,90 @@ model ProviderOtp {
 
   @@unique([tenantId, refHash])
 }
+
+// ───────────────────────── single communication layer (ADR-101 brief A) ─────────────────────────
+
+/// One communication requested by a product (or by Kiorex itself) through the hub. Contact points and variables are AES-GCM encrypted and purged 7 days after final.
+model Communication {
+  id              String                 @id // kx_cm_<id>
+  product         String
+  orgId           String
+  branchId        String?
+  market          String                 @default("EG")
+  purpose         String
+  templateKey     String
+  templateVersion Int?
+  locale          String                 @default("ar")
+  recipientRef    String
+  recipientKind   String
+  subjectRef      String?
+  contactEnc      String?
+  variablesEnc    String?
+  consentBasis    String
+  consentRef      String?
+  idempotencyKey  String
+  bodyHash        String
+  state           String // ACCEPTED SCHEDULED IN_PROGRESS SENT DELIVERED READ FAILED SUPPRESSED CANCELLED EXPIRED
+  failureCode     String?
+  plannedChannels String[]               @default([])
+  notBefore       DateTime?
+  expiresAt       DateTime?
+  dryRun          Boolean                @default(false)
+  correlationId   String?
+  finalAt         DateTime?
+  purgedAt        DateTime?
+  createdAt       DateTime               @default(now())
+  updatedAt       DateTime               @default(now()) @updatedAt
+  attempts        CommunicationAttempt[]
+
+  @@unique([product, orgId, idempotencyKey])
+  @@index([state, notBefore])
+  @@index([orgId, createdAt])
+}
+
+model CommunicationAttempt {
+  id              String        @id @default(cuid())
+  communicationId String
+  communication   Communication @relation(fields: [communicationId], references: [id], onDelete: Cascade)
+  attemptNo       Int
+  channel         String
+  provider        String?
+  messageLogId    String?
+  status          String // SENT DELIVERED READ FAILED
+  failureCode     String?
+  at              DateTime      @default(now())
+
+  @@index([communicationId])
+  @@index([messageLogId])
+}
+
+model CommunicationDedupe {
+  id           String   @id @default(cuid())
+  orgId        String
+  recipientRef String
+  purpose      String
+  key          String
+  until        DateTime
+
+  @@unique([orgId, recipientRef, purpose, key])
+}
+
+/// Single-use request nonces of the comms ingress, shared by every hub instance (purged after 10 minutes).
+model CommsNonce {
+  keyId  String
+  nonce  String
+  seenAt DateTime @default(now())
+
+  @@id([keyId, nonce])
+  @@index([seenAt])
+}
+
+/// Per product: status callback URL and secret (encrypted; dev values only in code), source IP allow-list (empty = any) and the organisations it may send for.
+model CommsProductConfig {
+  product           String   @id
+  callbackUrl       String?
+  callbackSecretEnc String?
+  allowedIps        String[] @default([])
+  orgIds            String[] @default([])
+  updatedAt         DateTime @default(now()) @updatedAt
+}

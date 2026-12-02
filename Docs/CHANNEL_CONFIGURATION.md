@@ -163,6 +163,23 @@ The existing Integrations Control Center (mode proposal, drift, connection check
 
 The mocks live in `apps/api/test/provider-mocks/`. They model the documented wire format; they do not prove the vendor's production behaviour.
 
+## 11a. Products send through the hub (ADR-101, brief A)
+
+Every Kiorly product (and Kiorex in-process, `CommsService.requestInProcess`) asks the hub instead of holding provider accounts. Code: `apps/api/src/comms/`. Contract: `@kiorex/contracts` 1.28.0+ (`openapi/kiorex-communications.v1.openapi.json`), client `@kiorex/engines` 0.9.0 `commsClient`.
+
+| Piece | What it does |
+|---|---|
+| `POST /api/v1/comms/v1/requests` | product-key HMAC (`X-Kiorex-Product-Key`, same scheme as the control plane), nonce single-use in the shared `CommsNonce` table, optional source IP allow-list, 32 KiB limit; `Idempotency-Key` must equal the body key; organisation must be bound to the product (`CommsProductConfig.orgIds`); `kiorex.comms_ingress` (launch-locked, OFF) answers 403 `COMMS_DISABLED` |
+| Validation | contract schema and catalogue rules, template known for the product (`clinic.*`, `pharmacy.*`, `lab.*`, `radiology.*`, `dental.*`, `kiorex.*`), declared typed variables, PHI guard on the rendered text and variables (`PHI_NOT_ALLOWED`) |
+| Idempotency and dedupe | `(product, orgId, idempotencyKey)` unique with a body hash: same body 200 `DUPLICATE`, other body 409; `dedupe.key` inside its window = `SUPPRESSED DEDUPED` |
+| Routing (`comms-routing.ts`, pure) | purpose chain, request restriction, recipient preference; hard bounce or complaint removes e-mail for every class; STOP removes the channel except SECURITY and SAFETY; MARKETING one channel; quiet hours schedule RESPECT purposes |
+| Send | `MessagingHub.send` per attempt (MessageLog, adapters with their own provider order, real-mode gate, test-mode allow-list, suppression); next channel on failure; attempts recorded; audit rows `comms.*` |
+| Status | MessageLog DELIVERED/READ/FAILED -> `Communication` state -> `CommunicationDelivered`/`Read`/`Failed` signed with the product callback secret (`signWebhook`), delivered and retried by the platform outbox (`comms.status_callback`) |
+| Other operations | by id, by key (reconciliation), cancel before hand-off, opt-outs (into `CommunicationSuppression`), purposes, usage (messages and units; provider cost absent until reported) |
+| Retention | contact points and variables AES-GCM encrypted, purged 7 days after final; nonces purged after 10 minutes (`tick`) |
+
+Not built yet (tracked in the session hand-over): template maker-checker table and ops editing, sender profiles, per-product rate budgets at ingress (429), step timeouts with fallback on missing delivery receipt, `CommunicationOptOutRecorded` fan-out from STOP/bounce, inbound reply routing to the product, the async `CommunicationRequested` path with `recipientLookup`, the ops Communications page, Radiology and Dental product keys, hash-chained audit seal schedule (the `audit-integrity` seal covers `comms.*` rows when run).
+
 ## 12. Honest gaps
 
 * No live vendor was contacted. Items to verify on the first sandbox run: Paymob capture / void paths (already flagged in the adapter), Fawry hosted-fields signature order (flagged), Stripe event-to-payment mapping (it relies on the signed `client_reference_id` / metadata and on `checkout.session.*` events; confirm with a Stripe test-mode payment), CSMS secret name and response shape, the Egyptian aggregator's real request / response / DLR format (a configuration block, see `vendors/sms-aggregator.ts`).

@@ -1,0 +1,281 @@
+import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
+import { createHash, randomUUID } from 'node:crypto';
+import { COMMS_PURPOSES, validateCommunicationRequest, validateOptOutRequest, purposeOf, type CommsChannel } from '@kiorex/contracts';
+import { PhiGuard } from '@kiorex/contracts/notify';
+import { cfg } from '../common/config';
+import { decryptField, encryptField } from '../common/crypto';
+import { ApiError } from '../common/errors';
+import { signWebhook } from '@kiorex/contracts';
+import { newId } from '../common/ids';
+import { addressHash } from '../common/privacy-hash';
+import { FlagsService } from '../control-plane/control-plane-public';
+import { MessagingHub } from '../messaging/messaging-public';
+import { OutboxService } from '../outbox/outbox-public';
+import { PrismaService } from '../prisma/prisma.service';
+import { checkVariables, render, templateOf, TEMPLATE_PREFIX } from './comms-templates';
+import { purposeClass, route, type Suppression } from './comms-routing';
+
+const CALLBACK = 'comms.status_callback';
+const PRE_HANDOFF = new Set(['ACCEPTED', 'SCHEDULED']);
+const phi = new PhiGuard();
+const err = (http: number, code: string, message: string, extra: Record<string, unknown> = {}) => new ApiError(http, code, message, extra);
+
+interface Contact { phone?: string; email?: string; push?: Array<{ deviceRef: string; token: string }> }
+type Body = Record<string, any>;
+
+/**
+ * ADR-101 brief A: the single communication layer's ingress and routing engine. Every product (and Kiorex itself, in-process) asks the hub with a template key
+ * and typed variables; the hub authorises, validates, de-duplicates, applies consent and suppression, picks the purpose chain, respects quiet hours, sends
+ * through MessagingHub (which keeps MessageLog, the adapters, the real-mode gate, the test-mode allow-list and per-provider failover) with channel fallback,
+ * records attempts, audits, and reports Delivered/Failed back to the product over a signed callback (the platform outbox retries it).
+ * Behind kiorex.comms_ingress (launch-locked, OFF): OFF answers 403 COMMS_DISABLED and the products keep their own senders.
+ */
+@Injectable()
+export class CommsService implements OnModuleInit, OnModuleDestroy {
+  private readonly log = new Logger('comms');
+  private timer?: NodeJS.Timeout;
+  constructor(private readonly prisma: PrismaService, private readonly hub: MessagingHub, private readonly flags: FlagsService, private readonly outbox: OutboxService) {}
+
+  onModuleInit() {
+    this.outbox.register(CALLBACK, (e) => this.deliverCallback(e.payload));
+    if (cfg().jobsEnabled) { this.timer = setInterval(() => void this.tick().catch((e) => this.log.warn((e as Error).message)), 30_000); this.timer.unref(); }
+  }
+  onModuleDestroy() { if (this.timer) clearInterval(this.timer); }
+
+  /** Scheduled sends that are due, MessageLog status sync, nonce and retention purge. */
+  async tick(now = new Date()) {
+    const due = await this.prisma.communication.findMany({ where: { state: 'SCHEDULED', notBefore: { lte: now } }, take: 200 });
+    for (const c of due) await this.dispatch(c.id, now).catch((e) => this.log.warn(`dispatch ${c.id}: ${(e as Error).message}`));
+    await this.syncStatuses();
+    await this.prisma.commsNonce.deleteMany({ where: { seenAt: { lt: new Date(now.getTime() - 10 * 60_000) } } });
+    await this.prisma.communication.updateMany({ where: { finalAt: { lt: new Date(now.getTime() - 7 * 86400_000) }, purgedAt: null }, data: { contactEnc: null, variablesEnc: null, purgedAt: now } });
+  }
+
+  private async audit(actor: string, action: string, id: string, metadata: Record<string, unknown>) {
+    await this.prisma.auditLog.create({ data: { actor, action: `comms.${action}`, resource: 'Communication', resourceId: id, metadata: metadata as any } });
+  }
+
+  // ─────────────── 1-3: authorise, validate, idempotency ───────────────
+
+  async request(product: string, idemHeader: string | undefined, body: Body): Promise<{ status: number; body: Record<string, unknown> }> {
+    const v = validateCommunicationRequest(body, { product });
+    if (!v.valid) { const c = v.code ?? 'VALIDATION_FAILED'; throw err(httpOf(c), c, 'Request refused', { details: v.errors }); }
+    if (idemHeader !== undefined && idemHeader !== body.idempotencyKey) throw err(400, 'IDEMPOTENCY_KEY_MISMATCH', 'Idempotency-Key header and body differ');
+    if (product !== 'kiorex') {
+      const binding = await this.prisma.commsProductConfig.findUnique({ where: { product } });
+      if (!binding || !binding.orgIds.includes(body.orgId)) throw err(403, 'ORG_NOT_ALLOWED', 'This product key may not send for this organisation');
+    }
+    const market = body.market ?? 'EG';
+    if (!(await this.flags.isEnabled('kiorex.comms_ingress', { market, orgId: body.orgId }))) throw err(403, 'COMMS_DISABLED', 'The communications ingress is off for this organisation', { retryable: false });
+    const tpl = templateOf(body.templateKey);
+    if (!tpl || !tpl.key.startsWith(`${TEMPLATE_PREFIX[product] ?? '\u0000'}.`)) throw err(404, 'TEMPLATE_UNKNOWN', 'Unknown template for this product');
+    if (!tpl.purposes.includes(body.purpose)) throw err(422, 'TEMPLATE_VARIABLE_NOT_ALLOWED', 'Template not usable for this purpose', { details: ['/templateKey'] });
+    const vars = (body.variables ?? {}) as Record<string, string | number>;
+    const vc = checkVariables(tpl, vars);
+    if (vc.code) throw err(422, vc.code, 'Template variables refused', { details: vc.paths });
+    const locale = body.locale === 'en' ? 'en' : 'ar';
+    const rendered = render(tpl, locale, vars);
+    const hits = [...phi.scan('SMS', { text: rendered.text } as any), ...phi.scan('SMS', { text: Object.values(vars).join(' ') } as any)];
+    if (hits.length) throw err(422, 'PHI_NOT_ALLOWED', 'Clinical content or identifiers are not allowed in variables', { details: [...new Set(hits)] });
+
+    const bodyHash = createHash('sha256').update(stable(body)).digest('hex');
+    const existing = await this.prisma.communication.findUnique({ where: { product_orgId_idempotencyKey: { product, orgId: body.orgId, idempotencyKey: body.idempotencyKey } } });
+    if (existing) {
+      if (existing.bodyHash !== bodyHash) throw err(409, 'IDEMPOTENCY_KEY_REUSED', 'Idempotency key reused with another body');
+      return { status: 200, body: { communicationId: existing.id, idempotencyKey: existing.idempotencyKey, status: 'DUPLICATE', plannedChannels: existing.plannedChannels, dryRun: existing.dryRun } };
+    }
+
+    // dedupe window per (organisation, recipient, purpose)
+    if (body.dedupe?.key) {
+      const until = new Date(Date.now() + Number(body.dedupe.windowSeconds ?? 3600) * 1000);
+      const hit = await this.prisma.communicationDedupe.findUnique({ where: { orgId_recipientRef_purpose_key: { orgId: body.orgId, recipientRef: body.recipient.ref, purpose: body.purpose, key: body.dedupe.key } } });
+      if (hit && hit.until > new Date()) return this.recordSuppressed(product, body, bodyHash, 'DEDUPED');
+      await this.prisma.communicationDedupe.upsert({ where: { orgId_recipientRef_purpose_key: { orgId: body.orgId, recipientRef: body.recipient.ref, purpose: body.purpose, key: body.dedupe.key } }, create: { orgId: body.orgId, recipientRef: body.recipient.ref, purpose: body.purpose, key: body.dedupe.key, until }, update: { until } });
+    }
+
+    // 4-6: consent and suppression, chain, quiet hours
+    const contact: Contact = { phone: body.recipient.phone, email: body.recipient.email, push: body.recipient.push };
+    const decision = await this.decide(body, contact, market);
+    if (decision.kind === 'SUPPRESSED') return this.recordSuppressed(product, body, bodyHash, decision.reason);
+
+    const id = newId('kx_cm');
+    const p = purposeOf(body.purpose)!;
+    const expiresAt = body.expiresAt ? new Date(body.expiresAt) : new Date(Date.now() + p.ttlSeconds * 1000);
+    try {
+      await this.prisma.communication.create({ data: {
+        id, product, orgId: body.orgId, branchId: body.branchId, market, purpose: body.purpose, templateKey: tpl.key, templateVersion: tpl.version, locale, recipientRef: body.recipient.ref, recipientKind: body.recipient.kind, subjectRef: body.recipient.subjectRef,
+        contactEnc: encryptField(JSON.stringify(contact)), variablesEnc: encryptField(JSON.stringify(vars)), consentBasis: body.consent.basis, consentRef: body.consent.consentRef, idempotencyKey: body.idempotencyKey, bodyHash,
+        state: decision.kind === 'SCHEDULED' ? 'SCHEDULED' : 'ACCEPTED', plannedChannels: decision.chain, notBefore: decision.kind === 'SCHEDULED' ? new Date(decision.at) : null, expiresAt, dryRun: !!body.dryRun, correlationId: body.correlationId,
+      } });
+    } catch (e) {
+      if ((e as { code?: string }).code === 'P2002') return this.request(product, idemHeader, body); // a concurrent identical request won: answer as its duplicate
+      throw e;
+    }
+    await this.audit(product, 'accepted', id, { purpose: body.purpose, orgId: body.orgId, chain: decision.chain, scheduled: decision.kind === 'SCHEDULED', dryRun: !!body.dryRun });
+    if (decision.kind === 'SEND') await this.dispatch(id);
+    return { status: 202, body: { communicationId: id, idempotencyKey: body.idempotencyKey, status: decision.kind === 'SCHEDULED' ? 'SCHEDULED' : 'ACCEPTED', plannedChannels: decision.chain, ...(decision.kind === 'SCHEDULED' ? { scheduledFor: new Date(decision.at).toISOString() } : {}), dryRun: !!body.dryRun, contractVersion: '1.28.0' } };
+  }
+
+  private async decide(body: Body, contact: Contact, market: string) {
+    const addresses: Partial<Record<CommsChannel, boolean>> = { SMS: !!contact.phone, WHATSAPP: !!contact.phone, EMAIL: !!contact.email, PUSH: !!contact.push?.length };
+    const hashes = [contact.phone, contact.email].filter(Boolean).map((a) => addressHash(a!));
+    const rows = hashes.length ? await this.prisma.communicationSuppression.findMany({ where: { market, addressHash: { in: hashes }, liftedAt: null } }) : [];
+    const suppressions: Suppression[] = rows.map((r) => {
+      const ch = r.channel as Suppression['channel'];
+      // a phone STOP covers the phone channels it was recorded on; a suppression keyed on the e-mail hash only ever affects EMAIL
+      return { channel: r.addressHash === (contact.email ? addressHash(contact.email) : '') && ch !== 'ALL' ? 'EMAIL' : ch, reason: r.reason as Suppression['reason'] };
+    });
+    const quiet = new Map<CommsChannel, number | null>();
+    for (const c of ['WHATSAPP', 'SMS', 'EMAIL', 'PUSH'] as CommsChannel[]) quiet.set(c, await this.hub.quietUntil(c as never, market));
+    return route({ purpose: body.purpose, restriction: body.channels, preferred: body.recipient.preferredChannels, addresses, suppressions, quietUntil: (c) => quiet.get(c) ?? null, notBefore: body.notBefore ? Date.parse(body.notBefore) : undefined, now: Date.now() });
+  }
+
+  private async recordSuppressed(product: string, body: Body, bodyHash: string, reason: string) {
+    const id = newId('kx_cm');
+    await this.prisma.communication.create({ data: { id, product, orgId: body.orgId, market: body.market ?? 'EG', purpose: body.purpose, templateKey: body.templateKey, locale: body.locale === 'en' ? 'en' : 'ar', recipientRef: body.recipient.ref, recipientKind: body.recipient.kind, consentBasis: body.consent.basis, idempotencyKey: body.idempotencyKey, bodyHash, state: 'SUPPRESSED', failureCode: reason === 'DEDUPED' ? null : reason, dryRun: !!body.dryRun, finalAt: new Date() } }).catch(() => undefined);
+    await this.audit(product, 'suppressed', id, { purpose: body.purpose, reason });
+    return { status: 202, body: { communicationId: id, idempotencyKey: body.idempotencyKey, status: 'SUPPRESSED', suppressedReason: reason, dryRun: !!body.dryRun, contractVersion: '1.28.0' } };
+  }
+
+  // ─────────────── 7-8: send with fallback ───────────────
+
+  /** Walks the planned chain: the first channel the provider ACCEPTS wins; a failure moves to the next channel (MARKETING never falls back). dryRun records the decision and sends nothing. */
+  async dispatch(id: string, now = new Date()) {
+    const claimed = await this.prisma.communication.updateMany({ where: { id, state: { in: ['ACCEPTED', 'SCHEDULED'] } }, data: { state: 'IN_PROGRESS' } });
+    if (!claimed.count) return;
+    const c = await this.prisma.communication.findUniqueOrThrow({ where: { id } });
+    if (c.expiresAt && c.expiresAt <= now) return this.finish(c.id, 'EXPIRED', 'EXPIRED');
+    if (c.dryRun) { await this.prisma.communication.update({ where: { id }, data: { state: 'SENT', finalAt: now } }); await this.audit('system:comms', 'dry_run', id, { chain: c.plannedChannels }); return; }
+    const contact = JSON.parse(decryptField(c.contactEnc!)) as Contact;
+    const vars = JSON.parse(decryptField(c.variablesEnc!)) as Record<string, string | number>;
+    const tpl = templateOf(c.templateKey)!;
+    const r = render(tpl, c.locale === 'en' ? 'en' : 'ar', vars);
+    const cls = purposeClass(c.purpose);
+    let n = 0;
+    for (const channel of c.plannedChannels as CommsChannel[]) {
+      const targets = channel === 'PUSH' ? (contact.push ?? []).map((p) => p.token) : [channel === 'EMAIL' ? contact.email : contact.phone].filter(Boolean) as string[];
+      for (const to of targets) {
+        n++;
+        const res = await this.hub.send({ messageId: `${c.id}:${n}`, channel: channel as never, to, templateId: c.templateKey, locale: c.locale, body: r.text, subject: r.subject, market: c.market, variables: Object.fromEntries(Object.entries(vars).map(([k, v]) => [k, String(v)])), messageClass: cls === 'SAFETY' ? 'SECURITY' : (cls as never) });
+        await this.prisma.communicationAttempt.create({ data: { communicationId: c.id, attemptNo: n, channel, provider: (res as { provider?: string }).provider ?? null, messageLogId: (res as { id?: string }).id, status: res.ok ? 'SENT' : 'FAILED', failureCode: res.ok ? null : mapFailure((res as { error?: string }).error) } });
+        await this.audit('system:comms', 'attempt', c.id, { channel, attemptNo: n, ok: res.ok });
+        if (res.ok) { await this.prisma.communication.update({ where: { id: c.id }, data: { state: 'SENT' } }); return; }
+      }
+      if (cls === 'MARKETING') break;
+    }
+    await this.finish(c.id, 'FAILED', 'ALL_CHANNELS_FAILED');
+  }
+
+  private async finish(id: string, state: 'DELIVERED' | 'READ' | 'FAILED' | 'EXPIRED' | 'CANCELLED', failureCode?: string, channel?: string) {
+    const now = new Date();
+    const c = await this.prisma.communication.update({ where: { id }, data: { state, failureCode: failureCode ?? null, finalAt: now }, include: { attempts: { orderBy: { attemptNo: 'asc' } } } });
+    await this.audit('system:comms', 'final', id, { state, failureCode });
+    if (c.dryRun || c.product === 'kiorex') return; // in-process callers read the row
+    const base = { communicationId: c.id, idempotencyKey: c.idempotencyKey, orgId: c.orgId, recipientRef: c.recipientRef, purpose: c.purpose, eventVersion: 1 };
+    const tried = [...new Set(c.attempts.map((a) => a.channel))];
+    const env = state === 'DELIVERED'
+      ? { type: 'CommunicationDelivered', data: { ...base, channel: channel ?? tried.at(-1), attemptNo: c.attempts.length, fallbackUsed: tried.length > 1, deliveredAt: now.toISOString() } }
+      : state === 'READ' ? { type: 'CommunicationRead', data: { ...base, channel: channel ?? tried.at(-1), readAt: now.toISOString() } }
+      : { type: 'CommunicationFailed', data: { ...base, failureCode: failureCode ?? 'ALL_CHANNELS_FAILED', channelsTried: tried, ...(tried.length ? { lastChannel: tried.at(-1) } : {}), resubmittable: failureCode === 'ALL_CHANNELS_FAILED', deadDeviceRefs: [], failedAt: now.toISOString() } };
+    await this.outbox.enqueue(this.prisma, { type: CALLBACK, aggregateType: 'Communication', aggregateId: c.id, target: `PRODUCT:${c.product}`, payload: { product: c.product, eventId: randomUUID(), ...env }, dedupeKey: `${CALLBACK}:${c.id}:${state}` });
+  }
+
+  /** MessageLog status (provider webhooks, the dev delivery tick) -> Communication state and the product callback. */
+  async syncStatuses() {
+    const open = await this.prisma.communication.findMany({ where: { state: 'SENT', dryRun: false }, include: { attempts: { where: { status: 'SENT' } } }, take: 500 });
+    for (const c of open) {
+      const ids = c.attempts.map((a) => a.messageLogId).filter(Boolean) as string[];
+      if (!ids.length) continue;
+      const logs = await this.prisma.messageLog.findMany({ where: { id: { in: ids } } });
+      const read = logs.find((l) => l.status === 'READ'); const delivered = logs.find((l) => l.status === 'DELIVERED');
+      const done = read ?? delivered;
+      if (done) {
+        await this.prisma.communicationAttempt.updateMany({ where: { communicationId: c.id, messageLogId: done.id }, data: { status: done.status } });
+        await this.finish(c.id, done.status === 'READ' ? 'READ' : 'DELIVERED', undefined, done.channel);
+      } else if (logs.length && logs.every((l) => l.status === 'FAILED')) await this.finish(c.id, 'FAILED', 'ALL_CHANNELS_FAILED');
+    }
+  }
+
+  private async deliverCallback(p: { product: string; eventId: string; type: string; data: Record<string, unknown> }) {
+    const conf = await this.prisma.commsProductConfig.findUnique({ where: { product: p.product } });
+    if (!conf?.callbackUrl || !conf.callbackSecretEnc) return; // no callback configured: the product polls GET /requests (nothing to retry)
+    const raw = JSON.stringify({ eventId: p.eventId, type: p.type, aggregateType: 'Communication', aggregateId: p.data.communicationId, occurredAt: new Date().toISOString(), data: p.data });
+    const s = signWebhook({ secret: decryptField(conf.callbackSecretEnc), body: raw, eventType: p.type });
+    const res = await fetch(conf.callbackUrl, { method: 'POST', headers: { ...s.headers, 'X-Kiorly-Event-Id': p.eventId }, body: raw, signal: AbortSignal.timeout(5000) });
+    if (!res.ok) throw new Error(`callback ${res.status}`); // the outbox retries with backoff, DEAD after 8
+  }
+
+  // ─────────────── reads, cancel, opt-outs, purposes, usage ───────────────
+
+  private async own(product: string, id: string) {
+    const c = await this.prisma.communication.findUnique({ where: { id }, include: { attempts: { orderBy: { attemptNo: 'asc' } } } });
+    if (!c || c.product !== product) throw err(404, 'COMMUNICATION_NOT_FOUND', 'Communication not found'); // another product's id is indistinguishable from a missing one
+    return c;
+  }
+  present(c: Awaited<ReturnType<CommsService['own']>>) {
+    return { communicationId: c.id, idempotencyKey: c.idempotencyKey, orgId: c.orgId, purpose: c.purpose, state: c.state, ...(c.failureCode ? { failureCode: c.failureCode } : {}), attempts: c.attempts.map((a) => ({ channel: a.channel, ...(a.provider ? { provider: a.provider } : {}), status: a.status, at: a.at.toISOString(), ...(a.failureCode ? { failureCode: a.failureCode } : {}) })), updatedAt: c.updatedAt.toISOString() };
+  }
+  async get(product: string, id: string) { await this.syncStatuses(); return this.present(await this.own(product, id)); }
+  async byKey(product: string, key: string, orgId: string) {
+    const c = await this.prisma.communication.findUnique({ where: { product_orgId_idempotencyKey: { product, orgId, idempotencyKey: key } } });
+    if (!c) throw err(404, 'COMMUNICATION_NOT_FOUND', 'Communication not found');
+    return this.present(await this.own(product, c.id));
+  }
+  async cancel(product: string, id: string) {
+    const c = await this.own(product, id);
+    const r = await this.prisma.communication.updateMany({ where: { id: c.id, state: { in: [...PRE_HANDOFF] } }, data: { state: 'CANCELLED', failureCode: 'CANCELLED', finalAt: new Date() } });
+    if (!r.count) throw err(409, 'NOT_CANCELLABLE', `Communication is ${c.state}`);
+    await this.audit(product, 'cancelled', c.id, {});
+    return this.present(await this.own(product, id));
+  }
+  async optOut(product: string, body: Body) {
+    const v = validateOptOutRequest(body);
+    if (!v.valid) throw err(400, 'VALIDATION_FAILED', 'Request refused', { details: v.errors });
+    if (product !== 'kiorex') { const b = await this.prisma.commsProductConfig.findUnique({ where: { product } }); if (!b?.orgIds.includes(body.orgId)) throw err(403, 'ORG_NOT_ALLOWED', 'Organisation not allowed'); }
+    const market = body.market ?? 'EG';
+    const reason = body.source === 'BOUNCE' ? 'BOUNCE' : body.source === 'COMPLAINT' ? 'COMPLAINT' : 'STOP';
+    const targets: Array<[string, string]> = [];
+    if (body.recipient.phone) for (const ch of body.channel === 'ALL' ? ['ALL'] : [body.channel]) if (ch !== 'EMAIL') targets.push([body.recipient.phone, ch]);
+    if (body.recipient.email && (body.channel === 'EMAIL' || body.channel === 'ALL')) targets.push([body.recipient.email, 'EMAIL']);
+    for (const [addr, ch] of targets) {
+      if (body.lifted) await this.prisma.communicationSuppression.updateMany({ where: { market, channel: ch, addressHash: addressHash(addr) }, data: { liftedAt: new Date() } });
+      else await this.hub.suppress(addr, ch, reason as never, `product:${product}`, market);
+    }
+    await this.audit(product, body.lifted ? 'opt_out_lifted' : 'opt_out', body.recipient.ref, { orgId: body.orgId, channel: body.channel, scope: body.scope, source: body.source });
+  }
+  purposes() {
+    return { version: '1.28.0', purposes: COMMS_PURPOSES.map((p) => ({ code: p.code, class: p.class, chain: p.chain, quietHours: p.quietHours, ttlSeconds: p.ttlSeconds, consent: p.consent, localFallbackRequired: p.localFallbackRequired })) };
+  }
+  /** Messages and billable units per channel and purpose from the attempts. Provider cost is absent until a provider reports it (never invented). */
+  async usage(product: string, orgId: string, from: Date, to: Date) {
+    const rows = await this.prisma.communicationAttempt.findMany({ where: { status: { not: 'FAILED' }, at: { gte: from, lt: to }, communication: { product, orgId, dryRun: false } }, include: { communication: { select: { purpose: true } } } });
+    const lines = new Map<string, { channel: string; purpose: string; provider?: string; messages: number; units: number }>();
+    for (const a of rows) {
+      const k = `${a.channel}|${a.communication.purpose}|${a.provider ?? ''}`;
+      const l = lines.get(k) ?? { channel: a.channel, purpose: a.communication.purpose, ...(a.provider ? { provider: a.provider } : {}), messages: 0, units: 0 };
+      l.messages++; l.units++; lines.set(k, l);
+    }
+    return { orgId, from: from.toISOString(), to: to.toISOString(), lines: [...lines.values()] };
+  }
+
+  /** In-process callers (Passport OTP, platform notifications) use the same pipeline as product kiorex (brief A part 7). */
+  requestInProcess(body: Body) { return this.request('kiorex', body.idempotencyKey, body); }
+}
+
+function httpOf(code: string): number {
+  return ({ VALIDATION_FAILED: 400, PURPOSE_NOT_ALLOWED: 403, CHANNEL_NOT_ALLOWED: 403, CONSENT_REQUIRED: 422, RECIPIENT_UNREACHABLE: 422, EXPIRED: 422 } as Record<string, number>)[code] ?? 400;
+}
+function mapFailure(e?: string): string {
+  if (!e) return 'PROVIDER_REJECTED';
+  if (/SUPPRESS/.test(e)) return 'ADDRESS_SUPPRESSED';
+  if (/TEMPLATE/.test(e)) return 'TEMPLATE_NOT_APPROVED';
+  if (/WINDOW/.test(e)) return 'WHATSAPP_WINDOW_CLOSED';
+  if (/TEST_MODE|ALLOWLIST/i.test(e)) return 'TEST_MODE_RECIPIENT_BLOCKED';
+  if (/REAL_MODE/.test(e)) return 'REAL_MODE_NOT_APPROVED';
+  return 'PROVIDER_REJECTED';
+}
+function stable(v: unknown): string {
+  if (Array.isArray(v)) return `[${v.map(stable).join(',')}]`;
+  if (v && typeof v === 'object') return `{${Object.keys(v as object).sort().map((k) => `${JSON.stringify(k)}:${stable((v as Record<string, unknown>)[k])}`).join(',')}}`;
+  return JSON.stringify(v);
+}

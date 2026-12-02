@@ -1,0 +1,146 @@
+import { createServer, Server } from 'node:http';
+import { signControlPlaneRequest, validateEvent, verifyWebhook } from '@kiorex/contracts';
+import { createCtx, TestCtx } from './harness';
+import { CommsService } from '../src/comms/comms-public';
+import { MessagingHub } from '../src/messaging/messaging-public';
+import { OutboxService } from '../src/outbox/outbox-public';
+import { encryptField } from '../src/common/crypto';
+
+/** ADR-101 brief A: the communications hub ingress on the real app and database (mock messaging adapters, no provider, no credentials). */
+describe('ADR-101 communications hub ingress', () => {
+  let c: TestCtx; let cb: Server; let cbPort = 0; const received: Array<{ headers: any; raw: string }> = [];
+  const CB_SECRET = 'comms_dev_callback_secret_change_me';
+  beforeAll(async () => {
+    c = await createCtx();
+    cb = createServer((req, res) => { let raw = ''; req.on('data', (d) => (raw += d)); req.on('end', () => { received.push({ headers: req.headers, raw }); res.end('{}'); }); });
+    await new Promise<void>((r) => cb.listen(0, '127.0.0.1', r)); cbPort = (cb.address() as any).port;
+  });
+  afterAll(async () => { await c.close(); await new Promise((r) => cb.close(r)); });
+  beforeEach(async () => {
+    await c.reset(); received.length = 0;
+    await c.prisma.commsProductConfig.create({ data: { product: 'kiorly-clinic', orgIds: ['org_1'], callbackUrl: `http://127.0.0.1:${cbPort}/api/v1/webhooks/kiorex/communications`, callbackSecretEnc: encryptField(CB_SECRET) } });
+    await c.prisma.commsProductConfig.create({ data: { product: 'kiorly-pharmacy', orgIds: ['org_2'] } });
+  });
+  const gate = () => c.prisma.flagGateEvidence.create({ data: { flagKey: 'kiorex.comms_ingress', gateId: 'TEST-FIXTURE', approver: 'test fixture', approvedOn: new Date(), documentUrl: 'https://dev.invalid/fixture', recordedBy: 'TEST_FIXTURE' } }).then(() => c.flags.invalidate());
+  const call = (method: string, path: string, body?: unknown, o: { product?: string; key?: string; secret?: string; idem?: string; nonce?: string } = {}) => {
+    const full = `/api/v1/comms/v1${path}`; const raw = body === undefined ? '' : JSON.stringify(body);
+    const s = signControlPlaneRequest({ productKey: o.key ?? `ff_${o.product ?? 'kiorly-clinic'}_dev`, productSecret: o.secret ?? 'ff_dev_secret_change_me', method, path: full, body: raw, ...(o.nonce ? { nonce: o.nonce } : {}) } as any);
+    let r = c.http()[method.toLowerCase() as 'get'](full).set(s.headers);
+    if (o.idem !== '' && method === 'POST' && path === '/requests') r = r.set('Idempotency-Key', o.idem ?? (body as any).idempotencyKey);
+    return raw ? r.set('content-type', 'application/json').send(raw) : r;
+  };
+  const req = (over: Record<string, unknown> = {}) => ({ idempotencyKey: `appt_1:reminder:${Math.random().toString(36).slice(2, 8)}`, orgId: 'org_1', purpose: 'APPOINTMENT_REMINDER', templateKey: 'clinic.appointment_reminder', locale: 'en', recipient: { ref: 'pat_1', kind: 'PATIENT', phone: '+201000001234' }, variables: { orgName: 'Nile Clinic', date: '12 Jan', time: '10:00' }, consent: { basis: 'TRANSACTIONAL' }, ...over });
+
+  it('flag OFF (default): 403 COMMS_DISABLED, nothing stored or sent', async () => {
+    const r = await call('POST', '/requests', req()); expect(r.status).toBe(403);
+    expect(r.body.code).toBe('COMMS_DISABLED');
+    expect(await c.prisma.communication.count()).toBe(0); expect(await c.prisma.messageLog.count()).toBe(0);
+  });
+
+  describe('with gate evidence (test fixture)', () => {
+    beforeEach(gate);
+
+    it('signature and replay: no key, unknown key, bad signature and a reused nonce are 401', async () => {
+      expect((await c.http().post('/api/v1/comms/v1/requests').send(req()).expect(401)).body.code).toBe('PRODUCT_KEY_REQUIRED');
+      expect((await call('POST', '/requests', req(), { key: 'ff_nobody_dev' }).expect(401)).body.code).toBe('UNKNOWN_PRODUCT_KEY');
+      expect((await call('POST', '/requests', req(), { secret: 'wrong_secret_wrong' }).expect(401)).body.code).toBe('HMAC_BAD_SIGNATURE');
+      const b = req(); await call('POST', '/requests', b, { nonce: 'n_fixed_1' }).expect(202);
+      expect((await call('POST', '/requests', b, { nonce: 'n_fixed_1' }).expect(401)).body.code).toBe('NONCE_REUSED');
+    });
+
+    it('accepts, sends on the first channel of the purpose chain through MessagingHub, records the attempt and audits; status is readable by the owner only', async () => {
+      const r = await call('POST', '/requests', req()).expect(202);
+      expect(r.body).toMatchObject({ status: 'ACCEPTED', plannedChannels: ['WHATSAPP', 'SMS'], dryRun: false });
+      const logs = await c.prisma.messageLog.findMany(); expect(logs).toHaveLength(1); expect(logs[0]).toMatchObject({ channel: 'WHATSAPP', status: 'SENT', templateId: 'clinic.appointment_reminder' });
+      const s = await call('GET', `/requests/${r.body.communicationId}`).expect(200);
+      expect(s.body).toMatchObject({ state: 'SENT', attempts: [{ channel: 'WHATSAPP', status: 'SENT' }] });
+      await call('GET', `/requests/${r.body.communicationId}`, undefined, { product: 'kiorly-pharmacy' }).expect(404); // another product's communication
+      expect((await call('GET', `/requests/by-key/${encodeURIComponent(r.body.idempotencyKey)}?orgId=org_1`).expect(200)).body.communicationId).toBe(r.body.communicationId);
+      expect(await c.prisma.auditLog.count({ where: { action: { startsWith: 'comms.' }, resourceId: r.body.communicationId } })).toBeGreaterThanOrEqual(2);
+      const row = await c.prisma.communication.findUniqueOrThrow({ where: { id: r.body.communicationId } });
+      expect(row.contactEnc).toMatch(/^v1\./); expect(row.contactEnc).not.toContain('+20100');
+    });
+
+    it('idempotency: same key and body = 200 DUPLICATE (one row, one send), another body = 409, header mismatch = 400; concurrent identical requests make one row', async () => {
+      const b = req();
+      const first = await call('POST', '/requests', b).expect(202);
+      const dup = await call('POST', '/requests', b).expect(200); expect(dup.body).toMatchObject({ status: 'DUPLICATE', communicationId: first.body.communicationId });
+      expect((await call('POST', '/requests', { ...b, variables: { ...b.variables, time: '11:00' } }).expect(409)).body.code).toBe('IDEMPOTENCY_KEY_REUSED');
+      expect((await call('POST', '/requests', req(), { idem: 'another_key_123' }).expect(400)).body.code).toBe('IDEMPOTENCY_KEY_MISMATCH');
+      const p = req(); const rs = await Promise.all(Array.from({ length: 5 }, () => call('POST', '/requests', p)));
+      expect(rs.every((x) => x.status === 202 || x.status === 200)).toBe(true);
+      expect(await c.prisma.communication.count({ where: { idempotencyKey: p.idempotencyKey } })).toBe(1);
+      expect(await c.prisma.messageLog.count()).toBe(2);
+    });
+
+    it('refusals: organisation not bound, purpose not allowed for the product, unknown template, missing and clinical variables, schema', async () => {
+      expect((await call('POST', '/requests', req({ orgId: 'org_9' })).expect(403)).body.code).toBe('ORG_NOT_ALLOWED');
+      expect((await call('POST', '/requests', req({ templateKey: 'clinic.nope' })).expect(404)).body.code).toBe('TEMPLATE_UNKNOWN');
+      expect((await call('POST', '/requests', req({ templateKey: 'lab.appointment_reminder' })).expect(404)).body.code).toBe('TEMPLATE_UNKNOWN'); // a product only uses its own templates
+      expect((await call('POST', '/requests', req({ variables: { orgName: 'Nile Clinic', date: '12 Jan' } })).expect(422)).body.code).toBe('TEMPLATE_VARIABLE_MISSING');
+      expect((await call('POST', '/requests', req({ variables: { orgName: 'Nile Clinic', date: '12 Jan', time: '10:00', professionalName: 'HbA1c 9.1 mg/dl diabetes' } })).expect(422)).body.code).toBe('PHI_NOT_ALLOWED');
+      const bad = await call('POST', '/requests', { ...req(), body: 'free text is not allowed' }).expect(400); expect(bad.body.code).toBe('VALIDATION_FAILED'); expect(JSON.stringify(bad.body)).not.toContain('free text');
+      expect((await call('POST', '/requests', req({ purpose: 'RECALL_REMINDER', templateKey: 'clinic.recall_reminder', variables: { orgName: 'x' } })).expect(422)).body.code).toBe('CONSENT_REQUIRED'); // opt-in purpose
+      expect(await c.prisma.messageLog.count()).toBe(0);
+    });
+
+    it('fallback: OTP goes WhatsApp then SMS when WhatsApp fails; MARKETING never falls back', async () => {
+      const hub = c.get(MessagingHub); const orig = hub.send.bind(hub);
+      const spy = jest.spyOn(hub, 'send').mockImplementation(async (m: any) => (m.channel === 'WHATSAPP' ? { ok: false, error: 'PROVIDER_ERROR', retryable: true } as any : orig(m)));
+      try {
+        const r = await call('POST', '/requests', req({ purpose: 'OTP', templateKey: 'clinic.otp', variables: { code: '482913' }, consent: { basis: 'SECURITY' } })).expect(202);
+        const s = (await call('GET', `/requests/${r.body.communicationId}`).expect(200)).body;
+        expect(s.attempts.map((a: any) => [a.channel, a.status])).toEqual([['WHATSAPP', 'FAILED'], ['SMS', 'SENT']]);
+      } finally { spy.mockRestore(); }
+    });
+
+    it('consent and suppression: a product opt-out (STOP) suppresses reminders but never OTP; lifting it restores', async () => {
+      await call('POST', '/opt-outs', { orgId: 'org_1', recipient: { ref: 'pat_1', phone: '+201000001234' }, channel: 'ALL', scope: 'ALL_NON_ESSENTIAL', source: 'PRODUCT' }).expect(204);
+      expect((await call('POST', '/requests', req()).expect(202)).body).toMatchObject({ status: 'SUPPRESSED', suppressedReason: 'RECIPIENT_OPTED_OUT' });
+      expect((await call('POST', '/requests', req({ purpose: 'OTP', templateKey: 'clinic.otp', variables: { code: '482913' }, consent: { basis: 'SECURITY' } })).expect(202)).body.status).toBe('ACCEPTED');
+      await call('POST', '/opt-outs', { orgId: 'org_1', recipient: { ref: 'pat_1', phone: '+201000001234' }, channel: 'ALL', scope: 'ALL_NON_ESSENTIAL', source: 'PRODUCT', lifted: true }).expect(204);
+      expect((await call('POST', '/requests', req()).expect(202)).body.status).toBe('ACCEPTED');
+    });
+
+    it('dedupe window, dry run (decision recorded, nothing sent), scheduled then cancelled, cancel after hand-off is 409', async () => {
+      const d = { key: 'appt_1:reminder', windowSeconds: 3600 };
+      expect((await call('POST', '/requests', req({ dedupe: d })).expect(202)).body.status).toBe('ACCEPTED');
+      expect((await call('POST', '/requests', req({ dedupe: d })).expect(202)).body).toMatchObject({ status: 'SUPPRESSED', suppressedReason: 'DEDUPED' });
+      const before = await c.prisma.messageLog.count();
+      const dry = await call('POST', '/requests', req({ dryRun: true })).expect(202); expect(dry.body.dryRun).toBe(true);
+      expect(await c.prisma.messageLog.count()).toBe(before);
+      const later = await call('POST', '/requests', req({ notBefore: new Date(Date.now() + 3600_000).toISOString() })).expect(202);
+      expect(later.body.status).toBe('SCHEDULED');
+      expect((await call('POST', `/requests/${later.body.communicationId}/cancel`).expect(200)).body.state).toBe('CANCELLED');
+      const sent = await call('POST', '/requests', req()).expect(202);
+      expect((await call('POST', `/requests/${sent.body.communicationId}/cancel`).expect(409)).body.code).toBe('NOT_CANCELLABLE');
+    });
+
+    it('delivery status: the provider receipt becomes CommunicationDelivered, signed with the product callback secret and valid against the 1.28.0 event schema; usage counts it', async () => {
+      const r = await call('POST', '/requests', req()).expect(202);
+      const att = await c.prisma.communicationAttempt.findFirstOrThrow({ where: { communicationId: r.body.communicationId } });
+      await c.prisma.messageLog.update({ where: { id: att.messageLogId! }, data: { status: 'DELIVERED' } });
+      await c.get(CommsService).syncStatuses();
+      await c.get(OutboxService).processBatch();
+      expect(received).toHaveLength(1);
+      const env = JSON.parse(received[0]!.raw);
+      expect(verifyWebhook({ secret: CB_SECRET, body: received[0]!.raw, timestamp: received[0]!.headers['x-kiorly-timestamp'], signature: received[0]!.headers['x-kiorly-signature'] }).ok).toBe(true);
+      expect(env).toMatchObject({ type: 'CommunicationDelivered', data: { communicationId: r.body.communicationId, channel: 'WHATSAPP', fallbackUsed: false } });
+      expect(validateEvent('CommunicationDelivered', env)).toMatchObject({ valid: true });
+      expect(JSON.stringify(env)).not.toContain('+20100');
+      const from = new Date(Date.now() - 3600_000).toISOString(); const to = new Date(Date.now() + 3600_000).toISOString();
+      const u = await call('GET', `/usage?orgId=org_1&from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`).expect(200);
+      expect(u.body.lines).toEqual([expect.objectContaining({ channel: 'WHATSAPP', purpose: 'APPOINTMENT_REMINDER', messages: 1 })]);
+      expect(u.body.lines[0].costMinor).toBeUndefined(); // never invented
+    });
+
+    it('all channels failing ends FAILED with a signed CommunicationFailed; the purpose catalogue is readable', async () => {
+      const r = await call('POST', '/requests', req({ recipient: { ref: 'pat_2', kind: 'PATIENT', phone: '+201000000000' } })).expect(202); // mock bounce on every phone channel
+      expect((await call('GET', `/requests/${r.body.communicationId}`).expect(200)).body).toMatchObject({ state: 'FAILED', failureCode: 'ALL_CHANNELS_FAILED' });
+      await c.get(OutboxService).processBatch();
+      const env = JSON.parse(received.at(-1)!.raw);
+      expect(env.type).toBe('CommunicationFailed'); expect(validateEvent('CommunicationFailed', env)).toMatchObject({ valid: true });
+      const p = await call('GET', '/purposes').expect(200); expect(p.body.purposes.find((x: any) => x.code === 'SAFETY_ALERT')).toMatchObject({ localFallbackRequired: true });
+    });
+  });
+});
