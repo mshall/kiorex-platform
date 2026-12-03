@@ -181,7 +181,7 @@ export class CommsService implements OnModuleInit, OnModuleDestroy {
       if (channel === 'WEB_PUSH') {
         for (const sub of contact.webPush ?? []) {
           n++;
-          const res = await this.webPush.send({ messageId: `${c.id}:${n}`, sub, templateId: c.templateKey, locale: c.locale, title: r.subject, body: r.text });
+          const res = await this.webPush.send({ messageId: `${c.id}:${n}`, sub, templateId: c.templateKey, locale: c.locale, title: r.subject, body: r.text, urgency: cls === 'SAFETY' || cls === 'SECURITY' ? 'high' : 'normal', ttlSeconds: c.expiresAt ? Math.max(0, Math.floor((c.expiresAt.getTime() - Date.now()) / 1000)) : undefined });
           await this.prisma.communicationAttempt.create({ data: { communicationId: c.id, attemptNo: n, channel, provider: res.provider, messageLogId: res.id, status: res.ok ? 'SENT' : 'FAILED', failureCode: res.ok ? null : mapFailure(res.error) } });
           await this.audit('system:comms', 'attempt', c.id, { channel, attemptNo: n, ok: res.ok });
           if (res.ok) { await this.prisma.communication.update({ where: { id: c.id }, data: { state: 'SENT' } }); return; }

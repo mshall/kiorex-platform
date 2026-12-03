@@ -84,12 +84,22 @@ describe('ADR-101 WEB_PUSH channel (simulated)', () => {
       noSecrets(received.at(-1)!.raw);
     });
 
-    it('WEB_PUSH_MODE other than simulated is refused (no real sender exists): REAL_MODE_NOT_APPROVED, nothing leaves, the chain falls back to e-mail', async () => {
-      process.env.WEB_PUSH_MODE = 'real';
+    it('an unknown WEB_PUSH_MODE is refused: REAL_MODE_NOT_APPROVED, nothing leaves, the chain falls back to e-mail', async () => {
+      process.env.WEB_PUSH_MODE = 'live';
       const r = await call(staff([sub('psub_1')])).expect(202);
       const a = await c.prisma.communicationAttempt.findMany({ where: { communicationId: r.body.communicationId }, orderBy: { attemptNo: 'asc' } });
       expect(a.map((x) => [x.channel, x.status, x.failureCode])).toEqual([['WEB_PUSH', 'FAILED', 'REAL_MODE_NOT_APPROVED'], ['EMAIL', 'SENT', null]]);
       expect(await c.prisma.messageLog.count({ where: { channel: 'WEB_PUSH' } })).toBe(0);
+    });
+
+    it('WEB_PUSH_MODE=real without a VAPID key reference fails closed before any network call (row records "not sent") and falls back to e-mail', async () => {
+      process.env.WEB_PUSH_MODE = 'real';
+      const r = await call(staff([sub('psub_1')])).expect(202);
+      const a = await c.prisma.communicationAttempt.findMany({ where: { communicationId: r.body.communicationId }, orderBy: { attemptNo: 'asc' } });
+      expect(a.map((x) => [x.channel, x.status])).toEqual([['WEB_PUSH', 'FAILED'], ['EMAIL', 'SENT']]);
+      const row = await c.prisma.messageLog.findFirstOrThrow({ where: { channel: 'WEB_PUSH' } });
+      expect(row).toMatchObject({ mode: 'real', status: 'FAILED', body: null, recipient: null });
+      expect(row.error).toBe('WEBPUSH_NOT_CONFIGURED (not sent)');
     });
 
     it('purposes outside the push chains never use WEB_PUSH; an http endpoint is refused by the contract', async () => {
