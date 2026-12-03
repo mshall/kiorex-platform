@@ -19,8 +19,8 @@ export const planProgress = (p: Pick<DentalPlan, "phases">) => { const items = p
 export const planRank = (state: string) => ({ PRESENTED: 0, IN_PROGRESS: 1, ACCEPTED: 2, COMPLETED: 3 } as Record<string, number>)[state] ?? 4;
 export const sortPlans = (plans: DentalPlan[]) => [...plans].sort((a, b) => planRank(a.state) - planRank(b.state) || b.version - a.version);
 export const nextVisit = (h: Pick<DentalClinicHome, "appointments">, now = Date.now()) => h.appointments.filter((a) => (a.state === "BOOKED" || a.state === "CONFIRMED") && Date.parse(a.start) > now).sort((a, b) => a.start.localeCompare(b.start))[0] ?? null;
-/** A code is 10 hex characters from the clinic; spaces and dashes typed by the patient are ignored. */
-export const cleanCode = (s: string) => s.toUpperCase().replace(/[^A-Z0-9]/g, "");
+/** The one-time code is sent exactly as the clinic gave it (dashes and letter case kept, e.g. `DENTAL-OK`); only surrounding spaces are trimmed. The API accepts up to 20 characters. */
+export const cleanCode = (s: string) => s.trim();
 export const linkFormValid = (orgRef: string, code: string) => /^[A-Za-z0-9_.:~-]{1,80}$/.test(orgRef.trim()) && cleanCode(code).length >= 4 && cleanCode(code).length <= 20;
 /** Prices are shown only when the clinic priced every item; otherwise the total is hidden, never shown as zero. */
 export const showTotal = (p: Pick<DentalPlan, "totalMinor">) => p.totalMinor !== null;

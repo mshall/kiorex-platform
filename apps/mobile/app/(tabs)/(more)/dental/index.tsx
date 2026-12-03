@@ -62,10 +62,10 @@ function Body() {
         )}
       </Screen>
       <Sheet visible={open} onClose={() => setOpen(false)} title={t("dentalCare.link")} testID="dental-link-sheet"
-        footer={<Button testID="dental-link-save" title={t("dentalCare.linkSave")} loading={link.isPending} disabled={!linkFormValid(orgRef, code)} onPress={() => link.mutate({ orgRef, code }, { onSuccess: () => { setOpen(false); setOrgRef(""); setCode(""); } })} />}>
+        footer={<Button testID="dental-link-save" title={t("dentalCare.linkSave")} loading={link.isPending} disabled={!linkFormValid(orgRef, code)} onPress={() => link.mutate({ orgRef, code: cleanCode(code) }, { onSuccess: () => { setOpen(false); setOrgRef(""); setCode(""); } })} />}>
         <T>{t("dentalCare.linkHelp")}</T>
         <Field label={t("dentalCare.clinicId")} value={orgRef} onChangeText={setOrgRef} autoCapitalize="none" testID="dental-orgref" />
-        <Field label={t("dentalCare.code")} value={code} onChangeText={(v) => setCode(cleanCode(v))} autoCapitalize="characters" testID="dental-code" />
+        <Field label={t("dentalCare.code")} value={code} onChangeText={setCode} autoCapitalize="characters" testID="dental-code" />
         {err ? <Banner tone="danger" body={t(`dentalCare.linkError.${linkErrorKey(err.code)}`)} testID="dental-link-error" /> : null}
       </Sheet>
       <Sheet visible={!!target} onClose={() => setTarget(null)} title={t("dentalCare.unlinkTitle")} testID="dental-unlink-sheet"

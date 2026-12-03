@@ -31,7 +31,7 @@ describe("helpers", () => {
     expect(nextVisit({ appointments: [ap("x", "2027-03-05T09:00:00Z"), ap("y", "2027-03-02T09:00:00Z"), ap("z", "2027-03-01T09:00:00Z", "CANCELLED"), ap("w", "2027-02-01T09:00:00Z")] }, now)!.id).toBe("y"); expect(nextVisit({ appointments: [] }, now)).toBeNull();
   });
   it("code and clinic validation; a total is shown only when every item was priced", () => {
-    expect(cleanCode(" ab-12 cd ")).toBe("AB12CD"); expect(linkFormValid("clinic-1", "A1B2C3D4E5")).toBe(true); expect(linkFormValid("", "A1B2C3D4E5")).toBe(false); expect(linkFormValid("clinic-1", "A1")).toBe(false); expect(linkFormValid("bad id", "A1B2C3D4E5")).toBe(false);
+    expect(cleanCode(" ab-12 cd ")).toBe("ab-12 cd"); expect(cleanCode("  DENTAL-OK ")).toBe("DENTAL-OK"); expect(linkFormValid("clinic-1", "DENTAL-OK")).toBe(true); expect(linkFormValid("clinic-1", " DENTAL-OK ")).toBe(true); expect(linkFormValid("clinic-1", "x".repeat(21))).toBe(false); expect(linkFormValid("clinic-1", "A1B2C3D4E5")).toBe(true); expect(linkFormValid("", "A1B2C3D4E5")).toBe(false); expect(linkFormValid("clinic-1", "A1")).toBe(false); expect(linkFormValid("bad id", "A1B2C3D4E5")).toBe(false);
     expect(showTotal({ totalMinor: 0 })).toBe(true); expect(showTotal({ totalMinor: null })).toBe(false);
     expect(linkErrorKey("LINK_CODE_INVALID")).toBe("LINK_CODE_INVALID"); expect(linkErrorKey("DENTAL_UNAVAILABLE")).toBe("UNAVAILABLE"); expect(linkErrorKey("WHATEVER")).toBe("GENERIC");
   });
@@ -70,8 +70,8 @@ describe("My dental care screen", () => {
   });
   it("linking needs a clinic and a valid code; a refused code shows a plain message", async () => {
     await setLang("en"); await wrap(<DentalCare />); await fireEvent.press(screen.getByTestId("dental-link-open")); expect(screen.getByTestId("dental-link-save").props.accessibilityState.disabled).toBe(true);
-    await fireEvent.changeText(screen.getByTestId("dental-orgref"), "clinic-1"); await fireEvent.changeText(screen.getByTestId("dental-code"), "a1b2-c3d4e5"); expect(screen.getByTestId("dental-link-save").props.accessibilityState.disabled).toBe(false);
-    await fireEvent.press(screen.getByTestId("dental-link-save")); expect(mockLink.mutate).toHaveBeenCalledWith({ orgRef: "clinic-1", code: "A1B2C3D4E5" }, expect.anything());
+    await fireEvent.changeText(screen.getByTestId("dental-orgref"), "clinic-1"); await fireEvent.changeText(screen.getByTestId("dental-code"), " DENTAL-OK "); expect(screen.getByTestId("dental-link-save").props.accessibilityState.disabled).toBe(false);
+    await fireEvent.press(screen.getByTestId("dental-link-save")); expect(mockLink.mutate).toHaveBeenCalledWith({ orgRef: "clinic-1", code: "DENTAL-OK" }, expect.anything()); // dashes and case kept, only the outer spaces trimmed
   });
   it("unlinking asks first and then sends the link id", async () => {
     await setLang("en"); await wrap(<DentalCare />); await fireEvent.press(screen.getByTestId("dental-unlink")); expect(mockUnlink.mutate).not.toHaveBeenCalled(); expect(await screen.findByText(/will no longer be shown here/)).toBeTruthy(); await fireEvent.press(screen.getByTestId("dental-unlink-confirm")); expect(mockUnlink.mutate).toHaveBeenCalledWith("l1", expect.anything());
