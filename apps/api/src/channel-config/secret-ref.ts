@@ -5,7 +5,8 @@ import { signV4 } from '../common/providers/vendors/sigv4';
  *   aws-sm:/kiorex/prod/stripe-secret-key            AWS Secrets Manager (secret id = the path; optional `#jsonKey` picks a key of a JSON secret)
  *   huawei-csms:/kiorex/prod/stripe-secret-key       Huawei Cloud CSMS (secret name = the path with `/` replaced by `-`; `#jsonKey` likewise)
  *   env:STRIPE_SECRET_KEY                            an environment variable the platform injected (ECS / CCE secret injection; also the local-dev route)
- *   /kiorex/prod/stripe-secret-key                   legacy bare path = aws-sm
+ *   secret:/kiorex/prod/stripe-secret-key            the store this DEPLOYMENT binds (SECRET_STORE = aws-sm | huawei-csms), same grammar as @kiorex/engines secretStore
+ *   /kiorex/prod/stripe-secret-key                   a bare path is REFUSED (scenario J, J-OPEN-1, 3 Dec 2026): the store must be named, never an implied AWS
  * Path convention `/{product}/{env}/{purpose}` (same as pay/psp-config.ts `secretRef`). The resolver is injected with backends, so tests use fakes and nothing here calls a real
  * vendor on its own. Values are returned to the caller that asked and never logged: `describeRef` / `redact` are what status pages and logs use.
  */
@@ -16,17 +17,22 @@ const PATH = /^\/[a-z0-9][a-z0-9_-]{0,63}\/[a-z0-9][a-z0-9_-]{0,63}\/[a-z0-9][a-
 const ENV = /^[A-Z][A-Z0-9_]{1,127}$/;
 const KEY = /^[A-Za-z0-9_.-]{1,64}$/;
 
-export function parseSecretRef(raw: unknown): ParsedSecretRef | null {
+/** The store `secret:` references go to, from deployment configuration only (SECRET_STORE). Undefined = none bound: a `secret:` reference then has no backend (fail closed). */
+export const boundSecretStore = (env: Record<string, string | undefined> = process.env): Exclude<SecretStore, 'env'> | undefined => (env.SECRET_STORE === 'aws-sm' || env.SECRET_STORE === 'huawei-csms' ? env.SECRET_STORE : undefined);
+
+export function parseSecretRef(raw: unknown, env: Record<string, string | undefined> = process.env): ParsedSecretRef | null {
   if (typeof raw !== 'string' || raw.length > 300) return null;
   const hash = raw.indexOf('#'); const body = hash < 0 ? raw : raw.slice(0, hash); const jsonKey = hash < 0 ? undefined : raw.slice(hash + 1);
   if (jsonKey !== undefined && !KEY.test(jsonKey)) return null;
+  const neutral = /^secret:(.+)$/.exec(body);
+  if (neutral) { const bound = boundSecretStore(env); return PATH.test(neutral[1]) ? { store: bound ?? ('unbound' as SecretStore), path: neutral[1], ...(jsonKey ? { jsonKey } : {}), raw } : null; }
   const m = /^(aws-sm|huawei-csms|env):(.+)$/.exec(body);
   if (m) {
     const store = m[1] as SecretStore; const rest = m[2];
     if (store === 'env') return ENV.test(rest) && jsonKey === undefined ? { store, path: rest, raw } : null;
     return PATH.test(rest) ? { store, path: rest, ...(jsonKey ? { jsonKey } : {}), raw } : null;
   }
-  return PATH.test(body) ? { store: 'aws-sm', path: body, ...(jsonKey ? { jsonKey } : {}), raw } : null;
+  return null; // a bare path names no store: refused
 }
 export const isSecretRef = (v: unknown): boolean => parseSecretRef(v) !== null;
 

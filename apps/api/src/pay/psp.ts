@@ -11,6 +11,7 @@ import { recordingFetch } from './psp-recorder';
 import { assertRealModeApproved, realModeDecision, RealModeNotApprovedError } from '../common/providers/mode-guard';
 import type { PspAdapter, PspCapabilities, PspCheckoutInput, PspWebhookEvent } from './psp-types';
 import { BankIpnPspAdapter } from './psp-bank-ipn';
+import { paySecretEnv, paySecretsReady } from './pay-secrets';
 import { KiorexPayPspAdapter, StripePspAdapter, CardGatewayPspAdapter, enabledPsps, FawryPspAdapter, instapayEnv, PaymobPspAdapter, PSP_VENDOR_MODE, vendorPspProblems } from './psp.vendors';
 
 export { PSP_NAMES, type PspName };
@@ -79,7 +80,9 @@ let override: ((name: PspName, settings?: PspSettings) => PspAdapter | null) | n
 export const __setPspAdapterOverride = (f: ((name: PspName, settings?: PspSettings) => PspAdapter | null) | null) => { override = f; };
 
 /** The adapter for a PSP name. `settings` (resolved per PSP and market) carries timeouts, retry budgets, webhook tolerance and the sandbox/live mode. */
-export function pspAdapter(name: string, settings?: PspSettings): PspAdapter {
+/** `secrets`: the variables the vendor clients read; default = the process environment overlaid with the values resolved through the secret store (pay-secrets.ts). */
+export function pspAdapter(name: string, settings?: PspSettings, secrets?: NodeJS.ProcessEnv): PspAdapter {
+  const senv = secrets ?? paySecretEnv();
   const n = (PSP_NAMES.includes(name as PspName) ? name : 'paymob') as PspName;
   const s = settings ?? resolveSettings(n, '*');
   const o = override?.(n, s); if (o) return o instanceof GuardedPspAdapter ? o : new GuardedPspAdapter(o, s);
@@ -88,9 +91,10 @@ export function pspAdapter(name: string, settings?: PspSettings): PspAdapter {
     if (vendorPspProblems().length) return new UnconfiguredPspAdapter(n);
     const on = enabledPsps(); const use = on.includes(n) ? n : on[0];
     if (!realModeDecision(PSP_INTEGRATION_KEY[use]).allowed) return new RealModeBlockedPspAdapter(use, PSP_INTEGRATION_KEY[use]);
+    if (!paySecretsReady(use)) return new UnconfiguredPspAdapter(use); // scenario J / G15: with a bound secret store, a PSP whose references did not all resolve fails closed
     const s2 = use === n ? s : resolveSettings(use, '*');
     const rf = recordingFetch(outboundFetch);
-    const inner: PspAdapter = use === 'bank_ipn' ? new BankIpnPspAdapter(process.env) : use === 'paymob' ? new PaymobPspAdapter(process.env, rf, s2) : use === 'fawry' ? new FawryPspAdapter(process.env, rf, s2) : use === 'card' ? new CardGatewayPspAdapter(process.env, rf, s2) : use === 'stripe' ? new StripePspAdapter(process.env, rf, s2) : use === 'kiorex_pay' ? new KiorexPayPspAdapter(process.env, rf, s2) : new HttpPspAdapter('instapay', paymentMapping, rf, () => instapayEnv(), s2);
+    const inner: PspAdapter = use === 'bank_ipn' ? new BankIpnPspAdapter(senv) : use === 'paymob' ? new PaymobPspAdapter(senv, rf, s2) : use === 'fawry' ? new FawryPspAdapter(senv, rf, s2) : use === 'card' ? new CardGatewayPspAdapter(senv, rf, s2) : use === 'stripe' ? new StripePspAdapter(senv, rf, s2) : use === 'kiorex_pay' ? new KiorexPayPspAdapter(senv, rf, s2) : new HttpPspAdapter('instapay', paymentMapping, rf, () => instapayEnv(senv), s2);
     return new GuardedPspAdapter(inner, s2);
   }
   if (!providerProblems('PAYMENT').length && !realModeDecision(PSP_INTEGRATION_KEY[n]).allowed) return new RealModeBlockedPspAdapter(n, PSP_INTEGRATION_KEY[n]);

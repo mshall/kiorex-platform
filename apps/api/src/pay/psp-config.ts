@@ -96,8 +96,9 @@ export const PSP_SECRETS: readonly PspSecretSpec[] = [
 ];
 /** Scenario J (J-OPEN-3): the environment segment of a secret reference comes from SECRET_ENVIRONMENT (the infrastructure's test, pilot, prod), never a hard-coded name. */
 export const secretEnvSegment = (mode: 'sandbox' | 'live' | string, env: NodeJS.ProcessEnv = process.env): string => { const v = (env.SECRET_ENVIRONMENT ?? '').trim(); return /^[a-z0-9-]{2,20}$/.test(v) ? v : mode === 'live' ? 'prod' : 'test'; };
-export const secretRef = (product: string, env: string, purpose: string) => `/${product}/${env}/${purpose}`;
-export const SECRET_REF_PATTERN = /^\/[a-z0-9-]+\/[a-z0-9-]+\/[a-z0-9-]+$/;
+/** A payment secret reference names its store: neutral `secret:` (the deployment's bound store, engines secretStore). Never a bare path (that would leave the store implicit). */
+export const secretRef = (product: string, env: string, purpose: string) => `secret:/${product}/${env}/${purpose}`;
+export const SECRET_REF_PATTERN = /^(secret:\/[a-z0-9-]+\/[a-z0-9-]+\/[a-z0-9-]+|env:[A-Z][A-Z0-9_]{1,127})$/;
 
 const num = (v: unknown, d: number, min = 0, max = Number.MAX_SAFE_INTEGER): number => { const n = typeof v === 'string' && v.trim() ? Number(v) : v; return typeof n === 'number' && Number.isFinite(n) && n >= min && n <= max ? Math.floor(n) : d; };
 const optNum = (v: unknown, d: number | null, min = 0, max = 1_000_000_000): number | null => (v === null ? null : v === undefined || v === '' ? d : typeof Number(v) === 'number' && Number.isFinite(Number(v)) && Number(v) >= min && Number(v) <= max ? Math.floor(Number(v)) : d);

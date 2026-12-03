@@ -1,24 +1,18 @@
 import { readFileSync } from 'node:fs';
 import { Logger } from '@nestjs/common';
+import { awsWorkloadCredentials, huaweiWorkloadToken } from '../common/cloud-credentials';
 import { hydrateChannelConfig, validateChannelConfig, ChannelConfigError, type ChannelConfigDoc, type HydrateResult } from './channel-config';
 import { setCommsSettings } from './comms-settings';
 import { AwsSecretsManagerBackend, EnvSecretBackend, HuaweiCsmsBackend, SecretResolver, type SecretBackend } from './secret-ref';
 
 type Env = Record<string, string | undefined>;
 
-/** AWS credentials from the task role: static env keys (local), else the ECS container credentials endpoint. Never logged. */
-async function awsCredentials(env: Env, fetchImpl: typeof fetch) {
-  if (env.AWS_ACCESS_KEY_ID && env.AWS_SECRET_ACCESS_KEY) return { accessKeyId: env.AWS_ACCESS_KEY_ID, secretAccessKey: env.AWS_SECRET_ACCESS_KEY, sessionToken: env.AWS_SESSION_TOKEN };
-  const rel = env.AWS_CONTAINER_CREDENTIALS_RELATIVE_URI; if (!rel) throw new Error('no AWS credentials available');
-  const j: any = await (await fetchImpl(`http://169.254.170.2${rel}`)).json();
-  return { accessKeyId: String(j.AccessKeyId), secretAccessKey: String(j.SecretAccessKey), sessionToken: j.Token ? String(j.Token) : undefined };
-}
 
 /** Backends the deployment makes available: env always; AWS Secrets Manager when AWS_REGION is set; Huawei CSMS when HUAWEI_CSMS_PROJECT_ID + HUAWEI_REGION are set (token from HUAWEI_IAM_TOKEN or the file HUAWEI_IAM_TOKEN_FILE). */
 export function defaultSecretResolver(env: Env = process.env, fetchImpl: typeof fetch = fetch): SecretResolver {
   const b: SecretBackend[] = [new EnvSecretBackend(env)];
-  if (env.AWS_REGION) b.push(new AwsSecretsManagerBackend({ region: env.AWS_REGION, credentials: () => awsCredentials(env, fetchImpl), fetchImpl }));
-  if (env.HUAWEI_CSMS_PROJECT_ID && env.HUAWEI_REGION) b.push(new HuaweiCsmsBackend({ region: env.HUAWEI_REGION, projectId: env.HUAWEI_CSMS_PROJECT_ID, fetchImpl, token: async () => env.HUAWEI_IAM_TOKEN || (env.HUAWEI_IAM_TOKEN_FILE ? readFileSync(env.HUAWEI_IAM_TOKEN_FILE, 'utf8').trim() : '') }));
+  if (env.AWS_REGION) b.push(new AwsSecretsManagerBackend({ region: env.AWS_REGION, credentials: awsWorkloadCredentials(env, fetchImpl), fetchImpl }));
+  if (env.HUAWEI_CSMS_PROJECT_ID && env.HUAWEI_REGION) b.push(new HuaweiCsmsBackend({ region: env.HUAWEI_REGION, projectId: env.HUAWEI_CSMS_PROJECT_ID, fetchImpl, token: huaweiWorkloadToken(env) }));
   return new SecretResolver(b);
 }
 

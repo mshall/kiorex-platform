@@ -1,3 +1,4 @@
+import { paySecretEnv } from './pay-secrets';
 import { Body, Controller, Get, Header, Headers, HttpCode, Param, Post, Query, Req, Res, UseGuards } from '@nestjs/common';
 import type { Response } from 'express';
 import { ApiCreatedResponse, ApiOkResponse, ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
@@ -37,7 +38,7 @@ export class PayController {
   async instructions(@CurrentUser() u: AuthUser, @Param('id') id: string) {
     const p = await this.svc.getIntent(id);
     if (p.sub !== u.sub || p.psp !== 'bank_ipn') throw notFound('PAYMENT_NOT_FOUND', 'Payment not found');
-    return new BankIpnPspAdapter(process.env).instructions({ paymentId: p.id, amountMinor: p.amountMinor, currency: p.currency });
+    return new BankIpnPspAdapter(paySecretEnv()).instructions({ paymentId: p.id, amountMinor: p.amountMinor, currency: p.currency });
   }
 
   /** Hosted PSP webhook (HMAC verified by adapter). */

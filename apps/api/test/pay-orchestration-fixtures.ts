@@ -7,7 +7,7 @@ import type { CapabilityLayers, PayControlPlaneDoc, ProviderAccount } from '../s
 export const ALL_SANDBOX: CapabilityLayers = { implemented: true, documented: true, countryAvailable: true, merchantEnabled: true, contractApproved: true, sandboxVerified: true, productionApproved: false, operational: true };
 export const account = (id: string, providerId: string, o: Partial<ProviderAccount> = {}): ProviderAccount => ({
   id, providerId, legalEntityId: 'le_eg', environment: 'SIMULATED', lifecycle: 'ACTIVE', countries: ['EG'], currencies: ['EGP'], operatingModels: ['MARKETPLACE', 'STANDALONE', 'SAAS'], ownership: 'PLATFORM',
-  secretRefs: { apiKey: `/kiorex/test/${id.replace(/_/g, '-')}-api-key` }, capabilities: [{ capability: 'HOSTED_CHECKOUT', methods: ['card', 'wallet'], layers: { ...ALL_SANDBOX } }], ...o,
+  secretRefs: { apiKey: `secret:/kiorex/test/${id.replace(/_/g, '-')}-api-key` }, capabilities: [{ capability: 'HOSTED_CHECKOUT', methods: ['card', 'wallet'], layers: { ...ALL_SANDBOX } }], ...o,
 });
 export function baseDoc(): PayControlPlaneDoc {
   return {

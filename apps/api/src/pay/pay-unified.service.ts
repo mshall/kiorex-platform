@@ -9,6 +9,7 @@ import { newId } from '../common/ids';
 import { policyNow } from '../growth/growth-public';
 import { PrismaService } from '../prisma/prisma.service';
 import { BankIpnPspAdapter } from './psp-bank-ipn';
+import { paySecretEnv } from './pay-secrets';
 import { PayService } from './pay.service';
 import { PspConfigService } from './psp-config.service';
 import { PSP_NAMES } from './psp-config';
@@ -16,7 +17,7 @@ import type { PspWebhookEvent } from './psp-types';
 
 const FINANCE_MAX_PAGE = 200;
 const linkSecret = (): string => {
-  const s = process.env.PAY_LINK_SECRET ?? '';
+  const s = paySecretEnv().PAY_LINK_SECRET ?? ''; // resolved through the secret store when one is bound (scenario J)
   if (s.length >= 32) return s;
   if (cfg().isProd) throw new Error('NEEDS_HUMAN: PAY_LINK_SECRET (32+ characters, Secrets Manager /kiorex/<env>/pay-link-secret) is required in production');
   return 'dev-only-pay-link-secret-not-for-production-0000';
@@ -45,7 +46,7 @@ export class PayUnifiedService implements OnModuleInit {
 
   /** Ingest a bank IPN file: every row is de-duplicated, matched, and either applied (AUTO, exact) or queued for a finance person. */
   async ingestIpnFile(i: { content: string; format?: 'csv' | 'json'; actor: string; filename?: string }) {
-    const adapter = new BankIpnPspAdapter(process.env);
+    const adapter = new BankIpnPspAdapter(paySecretEnv());
     const { events, rejected } = adapter.ingestFile(i.content, i.format);
     const mcfg = clampMatchConfig(policyNow('PAY_MATCHING_POLICY') as never).config;
     const out = { received: events.length, rejected, applied: 0, queued: 0, duplicates: 0, failed: 0 };

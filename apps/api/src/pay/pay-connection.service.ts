@@ -8,6 +8,7 @@ import { fawryCallbackSignature } from '../common/providers/vendors/fawry';
 import { paymobHmac } from '../common/providers/vendors/paymob';
 import { breakerSnapshots } from './psp-breaker';
 import { stripeSignatureHeader } from '../common/providers/vendors/stripe';
+import { payRefFor, paySecretEnv } from './pay-secrets';
 import { keyModeProblem, PSP_NAMES, PSP_SECRETS, secretEnvSegment, secretRef, settingsProblems, type PspName } from './psp-config';
 import { PspConfigService } from './psp-config.service';
 import { pspAdapter } from './psp';
@@ -46,7 +47,7 @@ export class PayConnectionService {
   constructor(private readonly config: PspConfigService) {}
 
   private secretsOf(psp: PspName, env: Env, environment: string): SecretStatus[] {
-    return PSP_SECRETS.filter((s) => s.psp === psp || (s.psp === 'all' && s.kind === 'pepper')).map((s) => ({ purpose: s.purpose, ref: secretRef('kiorex', secretEnvSegment(environment), s.purpose), env: s.env, kind: s.kind, present: !!(env[s.env] ?? '').trim() }));
+    return PSP_SECRETS.filter((s) => s.psp === psp || (s.psp === 'all' && s.kind === 'pepper')).map((s) => ({ purpose: s.purpose, ref: payRefFor(s, environment, env), env: s.env, kind: s.kind, present: !!(paySecretEnv({})[s.env] ?? env[s.env] ?? '').trim() }));
   }
 
   /** Canned fixture signed with the CONFIGURED secret and verified through the real adapter: proves the secret is present and the verification path works (no network). */
@@ -117,7 +118,7 @@ export class PayConnectionService {
       const c: PspConnection = {
         psp, enabled, mode: s.mode, ready: real ? enabled && missing.length === 0 && secrets.filter((x) => x.kind !== 'pepper' && x.kind !== 'public-key' ? true : false).every((x) => x.present || !enabled) : true,
         missing, secrets, problems,
-        webhook: { url: `${cfg().publicBaseUrl}/api/v1/pay/webhooks/${psp}`, ...SCHEME[psp], secretRef: whSecret ? secretRef('kiorex', secretEnvSegment(s.mode), whSecret.purpose) : null, secretEnv: whSecret?.env ?? null },
+        webhook: { url: `${cfg().publicBaseUrl}/api/v1/pay/webhooks/${psp}`, ...SCHEME[psp], secretRef: whSecret ? payRefFor(whSecret, s.mode, env) : null, secretEnv: whSecret?.env ?? null },
         selfTest: enabled || !real ? this.selfTest(psp, env) : { ok: true, detail: 'not enabled' },
         breaker: breakers[`${psp}:${s.mode}`] ?? null,
       };

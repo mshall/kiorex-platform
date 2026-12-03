@@ -20,11 +20,14 @@ const stripeOk = { mode: 'sandbox', order: ['stripe'], providers: { stripe: { se
 const probs = (d: unknown, env: Record<string, string> = staging) => validateChannelConfig(d, env).problems;
 
 describe('secret references', () => {
-  it('parses the three stores and the legacy bare path, rejects everything else', () => {
+  it('parses the three named stores and secret: (bound by SECRET_STORE), refuses a bare path and everything else', () => {
     expect(parseSecretRef('aws-sm:/kiorex/prod/stripe-secret-key')).toMatchObject({ store: 'aws-sm', path: '/kiorex/prod/stripe-secret-key' });
     expect(parseSecretRef('huawei-csms:/kiorex/prod/stripe-secret-key#apiKey')).toMatchObject({ store: 'huawei-csms', jsonKey: 'apiKey' });
     expect(parseSecretRef('env:STRIPE_SECRET_KEY')).toMatchObject({ store: 'env' });
-    expect(parseSecretRef('/kiorex/prod/stripe-secret-key')).toMatchObject({ store: 'aws-sm' });
+    expect(parseSecretRef('/kiorex/prod/stripe-secret-key')).toBeNull(); // J-OPEN-1: a bare path names no store and is refused, never read from AWS by default
+    expect(parseSecretRef('secret:/kiorex/prod/stripe-secret-key', { SECRET_STORE: 'huawei-csms' })).toMatchObject({ store: 'huawei-csms', path: '/kiorex/prod/stripe-secret-key' });
+    expect(parseSecretRef('secret:/kiorex/prod/stripe-secret-key', { SECRET_STORE: 'aws-sm' })).toMatchObject({ store: 'aws-sm' });
+    expect(parseSecretRef('secret:/kiorex/prod/stripe-secret-key', {})).toMatchObject({ store: 'unbound' }); // no binding: resolves to NO_BACKEND (fail closed)
     for (const bad of ['sk_test_abcdefghijklmnop', 'aws-sm:kiorex/prod/x', 'env:lower', 'file:/etc/passwd', 'aws-sm:/a/b', 'aws-sm:/kiorex/prod/x#bad key', '', 42, null]) expect(parseSecretRef(bad as never)).toBeNull();
   });
   it('recognises credential-looking values and never treats a reference as one; redact hides the value', () => {

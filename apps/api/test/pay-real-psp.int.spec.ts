@@ -230,7 +230,7 @@ describe('Kiorex Pay with real PSP adapters (PAY-READY)', () => {
       const ops = await c.as('sub_ops', { roles: ['ops_admin'] });
       const chk = (await c.http().get(`${BASE}/admin/payments/connection-check`).set(ops).expect(200)).body;
       expect(chk.mode).toBe('mock'); expect(chk.psps.map((x: any) => x.psp)).toEqual(['paymob', 'fawry', 'instapay', 'card', 'bank_ipn', 'stripe', 'kiorex_pay']);
-      expect(chk.psps[0].webhook.url).toContain('/api/v1/pay/webhooks/paymob'); expect(chk.psps[0].secrets.some((s: any) => s.ref === '/kiorex/test/paymob-hmac-secret')).toBe(true);
+      expect(chk.psps[0].webhook.url).toContain('/api/v1/pay/webhooks/paymob'); expect(chk.psps[0].secrets.some((s: any) => s.ref === 'env:PAYMOB_HMAC_SECRET')).toBe(true);
       expect(JSON.stringify(chk)).not.toContain(PAYMOB_ENV.PAYMOB_HMAC_SECRET);
       const saved = await c.http().put(`${BASE}/admin/payments/settings/paymob`).set(ops).send({ settings: { fee: { percentBps: 250 }, refundWindowDays: 14, threeDsMode: 'PREFERRED' } }).expect(200);
       expect(saved.body.settings).toMatchObject({ fee: { percentBps: 250 }, refundWindowDays: 14, threeDsMode: 'PREFERRED' });

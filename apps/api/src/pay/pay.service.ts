@@ -1,4 +1,4 @@
-import { Inject, Injectable, OnModuleDestroy, OnModuleInit, Optional } from '@nestjs/common';
+import { Inject, Injectable, Logger, OnModuleDestroy, OnModuleInit, Optional } from '@nestjs/common';
 import { PayLink, PaymentIntent, Prisma } from '../prisma/generated/client';
 import { cfg } from '../common/config';
 import { badRequest, conflict, notFound } from '../common/errors';
@@ -12,6 +12,8 @@ import { PrismaService, Tx } from '../prisma/prisma.service';
 import { A, assertValid, LedgerTxInput, bookFor, captureIn, feeIn, refundRequestIn, refundSettleIn, capture, chargebackFromHeld, chargebackFromPayable, chargebackLoss, corporateTender, corporateVoid, holdForReview, payout as payoutPosting, pspFee, refundCreditExpired, refundFromReview, refundRequest, refundSettle, refundToCredit, release, releaseFromReview, releaseOrder, rewardRestore, rewardTender, sponsorTender, sponsorVoid } from './ledger';
 import { corporateReversedByRefund, sponsoredVoidedByRefund } from './refund-allocation';
 import { FakePspAdapter, pspAdapter, PspWebhookEvent, type PspAdapter } from './psp';
+import { hasPreviousWebhookSecrets, loadPaySecrets, paySecretEnv } from './pay-secrets';
+import { enabledPsps, PSP_VENDOR_MODE } from './psp.vendors';
 import { PspCircuitOpenError } from './psp-breaker';
 import { feeFor, PSP_NAMES, minorDigits, withinRefundWindow, type PspSettings } from './psp-config';
 import { PspConfigService } from './psp-config.service';
@@ -46,6 +48,8 @@ export function assertPayableCurrency(currency: unknown): asserts currency is st
 export class PayService implements OnModuleInit, OnModuleDestroy {
   private timer?: NodeJS.Timeout;
   private pollTimer?: NodeJS.Timeout;
+  private secretsTimer?: NodeJS.Timeout;
+  private readonly log = new Logger('pay');
   /** Set by the unified layer: called (fire and forget) when a payment reaches CAPTURED or FAILED. */
   afterFinal?: (paymentId: string) => void;
   /** Set by PayWebhookInboxService (WS2): the durable webhook inbox, used while KX_PAY_WEBHOOK_INBOX is on. */
@@ -85,6 +89,12 @@ export class PayService implements OnModuleInit, OnModuleDestroy {
       if (!fn) throw new Error(`no order handler for purpose ${e.payload.purpose}`);
       await fn(e.payload);
     });
+    // scenario J / G15: payment secrets come through the shared secret store; refreshed every 5 minutes (rotation, expiry). Real mode stays closed for a PSP until its references resolve.
+    if (cfg().pspMode === 'real' || PSP_VENDOR_MODE()) {
+      const load = () => loadPaySecrets(PSP_VENDOR_MODE() ? enabledPsps() : [...PSP_NAMES], {}).catch((e) => this.log.warn(`payment secrets not loaded: ${(e as Error).message}`));
+      void load();
+      if (cfg().jobsEnabled) { this.secretsTimer = setInterval(() => void load(), 5 * 60_000); this.secretsTimer.unref(); }
+    }
     if (cfg().jobsEnabled) {
       // weekly payouts (checked hourly; idempotent by period), daily reconciliation
       this.timer = setInterval(() => {
@@ -96,7 +106,7 @@ export class PayService implements OnModuleInit, OnModuleDestroy {
       if (cfg().pspMode === 'real') { this.pollTimer = setInterval(() => void this.pollPending().catch(() => undefined), 5 * 60_000); this.pollTimer.unref(); } // status polling fallback for callbacks that never arrived
     }
   }
-  onModuleDestroy() { if (this.timer) clearInterval(this.timer); if (this.pollTimer) clearInterval(this.pollTimer); }
+  onModuleDestroy() { if (this.timer) clearInterval(this.timer); if (this.pollTimer) clearInterval(this.pollTimer); if (this.secretsTimer) clearInterval(this.secretsTimer); }
 
   // ───────────── ledger persistence ─────────────
 
@@ -267,6 +277,7 @@ export class PayService implements OnModuleInit, OnModuleDestroy {
     let ev: PspWebhookEvent | null;
     const verifier = (!PSP_NAMES.includes(psp as never) && this.accountAdapters ? await this.accountAdapters.forWebhook(psp) : null) ?? pspAdapter(psp, settings); // a control-plane-only provider verifies with its own adapter
     try { ev = verifier.verifyWebhook(rawBody, headers, query); } catch { throw badRequest('INVALID_PSP_PAYLOAD', 'PSP payload could not be parsed'); }
+    if (!ev && hasPreviousWebhookSecrets() && PSP_NAMES.includes(psp as never)) { try { ev = pspAdapter(psp, settings, paySecretEnv({ previousVersion: true })).verifyWebhook(rawBody, headers, query); } catch { ev = null; } } // rotation window: a signature made with the previous secret version is still accepted
     if (!ev) { if (verifier.verifiedButIgnored?.(rawBody, headers, query)) return { status: 'IGNORED' }; this.webhookInbox?.rejected(psp); throw badRequest('INVALID_PSP_SIGNATURE', 'PSP signature rejected'); }
     const shapeOk = !!ev && typeof ev === 'object' && typeof ev.eventId === 'string' && !!ev.eventId && Number.isSafeInteger(ev.amountMinor) && ev.amountMinor >= 0;
     // WS2 durable inbox (KX_PAY_WEBHOOK_INBOX): the verified event is stored before the PSP gets its answer; an unknown event type is kept as IGNORED instead of being refused
