@@ -3,9 +3,10 @@
  * Pure shaping: ids, states, integer minor amounts, the merchant reference and the product's own subject reference. Never a patient, card or clinical value.
  */
 export type IntentState = 'REQUIRES_METHOD' | 'REQUIRES_ACTION' | 'PROCESSING' | 'AUTHORIZED' | 'SUCCEEDED' | 'PARTIALLY_REFUNDED' | 'REFUNDED' | 'CANCELED' | 'FAILED' | 'UNKNOWN';
-export function intentStateOf(p: { status: string; checkoutUrl?: string | null }): IntentState {
+export function intentStateOf(p: { status: string; checkoutUrl?: string | null; pspRef?: string | null }): IntentState {
   switch (p.status) {
-    case 'CREATED': return p.checkoutUrl ? 'REQUIRES_ACTION' : 'REQUIRES_METHOD';
+    // a provider session we hold no URL for (an unknown outcome resolved by inquiry): the payer cannot act, the provider's webhook decides
+    case 'CREATED': return p.checkoutUrl ? 'REQUIRES_ACTION' : p.pspRef ? 'PROCESSING' : 'REQUIRES_METHOD';
     case 'PROCESSING': return 'PROCESSING';
     case 'AUTHORIZED': return 'AUTHORIZED';
     case 'CAPTURED': return 'SUCCEEDED';

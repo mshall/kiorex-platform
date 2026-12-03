@@ -583,7 +583,7 @@ export class PayService implements OnModuleInit, OnModuleDestroy {
     if (!p || !p.product) return; // orchestrated payments only (product API, links, and purpose-bound marketplace payments)
     // one sequence per PAYMENT, shared by its intent and refund events (products order by it): every product event of this payment carries data.intentId
     const seq = (await client.outboxEvent.count({ where: { type: 'kiorly_pay.product_event', payload: { path: ['data', 'intentId'], equals: p.id } } })) + 1;
-    const prev = previous ? intentStateOf({ status: previous, checkoutUrl: p.checkoutUrl }) as IntentState : undefined;
+    const prev = previous ? intentStateOf({ status: previous, checkoutUrl: p.checkoutUrl, pspRef: previous === 'CREATED' ? p.pspRef : null }) as IntentState : undefined;
     if (refund) {
       const data = refundEventData(p, refund, { sequence: seq });
       if (data) await this.outbox.enqueue(client, { type: 'kiorly_pay.product_event', aggregateType: 'PaymentRefund', aggregateId: refund.id, payload: { product: p.product, eventType: 'PaymentRefundStatusChanged', data }, dedupeKey: `kiorly_pay.refund:${refund.id}:${data.status}` });

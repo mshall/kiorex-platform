@@ -1691,6 +1691,90 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/dev/payments/synthetic/script": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** DEV: the next outcomes of a synthetic provider account (ok, timeout, reject, unavailable, bad_request); auth=true makes the next checkout a 3DS challenge */
+        post: operations["DevKiorlyPayController_script"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dev/payments/synthetic/state": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** DEV: what the synthetic provider reports for a payment on a status inquiry (resolves an UNKNOWN attempt) */
+        post: operations["DevKiorlyPayController_state"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dev/payments/synthetic/calls": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** DEV: calls the synthetic provider received (operation, account, payment, amount), to prove no double charge */
+        get: operations["DevKiorlyPayController_calls"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dev/payments/synthetic/reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["DevKiorlyPayController_reset"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dev/payments/saved-methods": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** DEV: enrol an ORGANISATION saved method (SaaS renewal tests) on a SIMULATED provider account, bound to a merchant, with optional MIT consent */
+        post: operations["DevKiorlyPayController_token"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/kiorly-pay/v1/methods": {
         parameters: {
             query?: never;
@@ -14891,6 +14975,27 @@ export interface components {
             sent: number;
             templates: string[];
         };
+        DevSynthScriptBody: {
+            providerAccountId: string;
+            outcomes: ("ok" | "timeout" | "reject" | "unavailable" | "bad_request")[];
+            /** @enum {boolean} */
+            auth?: true | false;
+        };
+        DevSynthStateBody: {
+            paymentId: string;
+            /** @enum {string} */
+            state: "PENDING" | "AUTHORIZED" | "CAPTURED" | "FAILED" | "VOIDED" | "UNKNOWN";
+            pspRef?: string;
+        };
+        DevTokenBody: {
+            ownerRef: string;
+            merchantId: string;
+            providerAccountId: string;
+            providerTokenRef: string;
+            mitConsentRef?: string;
+            last4?: string;
+            brand?: string;
+        };
         PayMerchantRef: {
             product?: string;
             orgId: string;
@@ -20319,6 +20424,125 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DevSamplesResultDto"];
+                };
+            };
+        };
+    };
+    DevKiorlyPayController_script: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DevSynthScriptBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    DevKiorlyPayController_state: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DevSynthStateBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    DevKiorlyPayController_calls: {
+        parameters: {
+            query?: {
+                providerAccountId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    DevKiorlyPayController_reset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    DevKiorlyPayController_token: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DevTokenBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
         };

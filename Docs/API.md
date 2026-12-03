@@ -149,6 +149,11 @@
 | POST | `/api/v1/dev/messaging/delivery-tick` | DEV: advance SENT -> DELIVERED for all mock messages |
 | POST | `/api/v1/dev/messaging/webhook-simulate` | DEV: deliver a SIGNED provider status webhook for a mock message (exercises the same verified path as the real provider) |
 | POST | `/api/v1/dev/messaging/samples` | DEV: send sample booking-confirmation / reminder / waitlist-offer / deposit-refund messages through the WhatsApp, SMS and email mocks |
+| POST | `/api/v1/dev/payments/synthetic/script` | DEV: the next outcomes of a synthetic provider account (ok, timeout, reject, unavailable, bad_request); auth=true makes the next checkout a 3DS challenge |
+| POST | `/api/v1/dev/payments/synthetic/state` | DEV: what the synthetic provider reports for a payment on a status inquiry (resolves an UNKNOWN attempt) |
+| GET | `/api/v1/dev/payments/synthetic/calls` | DEV: calls the synthetic provider received (operation, account, payment, amount), to prove no double charge |
+| POST | `/api/v1/dev/payments/synthetic/reset` |  |
+| POST | `/api/v1/dev/payments/saved-methods` | DEV: enrol an ORGANISATION saved method (SaaS renewal tests) on a SIMULATED provider account, bound to a merchant, with optional MIT consent |
 | GET | `/api/v1/dev/payments` | DEV: latest payment intents with refund state |
 | POST | `/api/v1/dev/payments/{id}/simulate` | DEV: simulate a signed PSP webhook (captured | failed | refund_settled) for a payment |
 

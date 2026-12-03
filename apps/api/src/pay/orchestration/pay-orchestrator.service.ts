@@ -472,13 +472,13 @@ export class PayOrchestratorService implements OnModuleInit, OnModuleDestroy {
   }
 
   /** Product-facing state (mandate section 9: pending and unknown are never collapsed into failed). */
-  static stateOf(p: Pick<PaymentIntent, 'status' | 'pspRef' | 'checkoutUrl'>): IntentState { return intentStateOf(p); }
+  static stateOf(p: Pick<PaymentIntent, 'status' | 'pspRef' | 'checkoutUrl'>): IntentState { return intentStateOf(p); } // pspRef without a URL = PROCESSING
 
   /** The action the product renders now (contract CheckoutAction): the stored one while the payer has something to do, `pending` while we wait, else none. */
   static nextAction(p: Pick<PaymentIntent, 'status' | 'checkoutUrl'> & { nextAction?: unknown }): CheckoutAction {
     if (p.status === 'CREATED' && p.nextAction) return p.nextAction as CheckoutAction;
     if (p.status === 'CREATED' && p.checkoutUrl) return { type: 'redirect', url: p.checkoutUrl };
-    if (p.status === 'PROCESSING' || p.status === 'UNKNOWN') return { type: 'pending', pollAfterMs: 5000 };
+    if (p.status === 'PROCESSING' || p.status === 'UNKNOWN' || (p.status === 'CREATED' && (p as { pspRef?: string | null }).pspRef)) return { type: 'pending', pollAfterMs: 5000 };
     return { type: 'none' };
   }
 
