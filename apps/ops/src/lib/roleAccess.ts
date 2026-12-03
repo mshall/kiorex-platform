@@ -38,6 +38,8 @@ const RULES: ReadonlyArray<readonly [string, readonly string[]]> = [
   ["/bookings", OPS], ["/outbox", OPS], ["/finance", OPS], ["/moderation", OPS], ["/liquidity", OPS], ["/messaging", OPS], ["/integrations", OPS], ["/orders", OPS], ["/policy", OPS],
   ["/operations", OPS], ["/safety", OPS], ["/held-deposits", OPS], ["/payments-connection", OPS], ["/channels-config", OPS], ["/reconciliation", OPS], ["/home-gate", OPS], ["/flags", OPS],
   ["/growth-analytics", OPS], ["/acquisition", OPS], ["/rx-relay", OPS], ["/imaging-links", OPS], ["/comms", OPS],
+  // SEO settings: Kiorex marketing (marketplace), Kiorly marketing (Kiorly site), ops reads; the API checks the surface per role
+  ["/seo", ["super_admin", "ops_admin", "marketing", "kiorly_marketing"]],
   // growth engine: read for ops, finance and growth_admin; the money views of it for finance and super admin
   ["/growth", ["super_admin", "ops_admin", "finance", "growth_admin"]], ["/growth/finance", MONEY], ["/growth/rewards/finance", MONEY],
 ];
