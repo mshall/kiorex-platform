@@ -91,7 +91,7 @@ function AppointmentDetailBody() {
             <Row gap={8}><Icon name="card" color={colors.ink2} /><T variant="h2">{t("appointment.deposit")}</T></Row>
             {depositUnderReview(b) ? <Banner tone="ink" testID="deposit-review" body={t("hv.depositUnderReview")} /> : null}
             <T variant="small">{t(`deposit.${b.depositStatus}`, { amount: formatMoney(b.depositAmountMinor / 100, lang), defaultValue: b.depositStatus })}</T>
-            {b.depositStatus === "REQUIRED" && active ? <Button testID="pay-deposit" icon="card" loading={busy} title={t("appointment.payDeposit", { amount: formatMoney(b.depositAmountMinor / 100, lang) })} onPress={() => void pay(b.id).then((o) => { if (o !== "paid") setMsg(t("checkout.depositCancelled")); void booking.refetch(); })} /> : null}
+            {b.depositStatus === "REQUIRED" && active ? <Button testID="pay-deposit" icon="card" loading={busy} title={t("appointment.payDeposit", { amount: formatMoney(b.depositAmountMinor / 100, lang) })} onPress={() => void pay(b.id).then((o) => { if (typeof o === "object") { router.push({ pathname: "/pay/[id]", params: { id: o.payment } } as never); return; } if (o !== "paid") setMsg(t("checkout.depositCancelled")); void booking.refetch(); })} /> : null}
           </Card>
         ) : null}
 

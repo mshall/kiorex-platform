@@ -38,3 +38,17 @@ describe("Kiorly Pay checkout (patient app)", () => {
     expect(keys((ar as never as { pay: object }).pay).sort()).toEqual(keys((en as never as { pay: object }).pay).sort());
   });
 });
+
+describe("orchestrated deposit entry", () => {
+  it("routes an orchestrated deposit to the payment screen instead of the hosted page", async () => {
+    jest.resetModules();
+    const open = jest.fn();
+    jest.doMock("expo-web-browser", () => ({ openBrowserAsync: open, WebBrowserPresentationStyle: { PAGE_SHEET: "pageSheet" } }));
+    jest.doMock("@/api/hooks", () => ({ qk: { booking: (id: string) => ["b", id], bookings: ["b"] }, useDepositCheckout: () => ({ mutateAsync: async () => ({ paymentId: "pay_9", checkoutUrl: "https://x.example.test", orchestrated: true }) }) }));
+    jest.doMock("@tanstack/react-query", () => ({ useQueryClient: () => ({ setQueryData: jest.fn(), invalidateQueries: jest.fn() }) }));
+    jest.doMock("react", () => ({ ...jest.requireActual("react"), useState: (v: unknown) => [v, jest.fn()], useCallback: (f: unknown) => f }));
+    const { useDepositPay } = require("@/hooks/useDepositPay") as typeof import("@/hooks/useDepositPay"); // eslint-disable-line @typescript-eslint/no-require-imports
+    expect(await useDepositPay().pay("bk_1")).toEqual({ payment: "pay_9" });
+    expect(open).not.toHaveBeenCalled();
+  });
+});

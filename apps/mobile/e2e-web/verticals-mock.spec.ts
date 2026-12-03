@@ -8,7 +8,7 @@ mkdirSync(SHOTS, { recursive: true });
 const J = (body: unknown, status = 200) => ({ status, contentType: "application/json", headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*" }, body: JSON.stringify(body) });
 const day = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString();
 const DOC = { centreName: "Nile Imaging Centre", accession: "ACC-1001", modality: "CT", procedure: "CT head", language: "en", technique: "Non-contrast axial acquisition.", findings: "No acute intracranial abnormality.", impression: "Normal CT head.", versionNo: 2, kind: "FINAL", reason: null, signedBy: "Dr Hany Radiologist", signedAt: day(-1), contentHash: "c".repeat(64), verificationCode: "DEMO-4F2A", verifyUrl: "https://verify.mock.test/r", state: "RELEASED" };
-const FLAGS = ["kiorex.marketplace", "kiorex.record_vault", "kiorex.radiology_bookings", "dental.patient_app", "kiorex.home_visits", "kiorex.lab_bookings", "kiorex.pharmacy_orders"];
+const FLAGS = ["kiorex.pay_deposits", "kiorex.marketplace", "kiorex.record_vault", "kiorex.radiology_bookings", "dental.patient_app", "kiorex.home_visits", "kiorex.lab_bookings", "kiorex.pharmacy_orders"];
 const HOME_BOOKING = { id: "bk_home", status: "CONFIRMED", startsAt: day(0), endsAt: day(0.05), providerId: "p1", typeId: "t1", channel: "MARKETPLACE", serviceLocation: "HOME", visitDistrict: "nasr-city", doctor: { id: "p1", nameEn: "Nurse Nadia Samir", nameAr: "الممرضة نادية سمير", specialty: "nursing", photoUrl: null }, depositStatus: "NONE", depositAmountMinor: 0,
   home: { district: "nasr-city", steps: ["CONFIRMED", "ON_THE_WAY", "ARRIVED", "FINISHED"].map((key, i) => ({ key, reached: i < 2, at: i < 2 ? day(-0.02) : null })), trackingEnabled: true, eta: { minutes: 14, shared: true }, assignee: { displayName: "Nurse Nadia", photoUrl: null, badge: { en: "Verified nurse", ar: "ممرضة موثّقة" }, profession: "NURSE" }, address: { masked: true, district: "nasr-city" } } };
 const R: Record<string, unknown> = {
@@ -135,6 +135,18 @@ for (const lang of ["en", "ar"] as const) {
       await shot(page, `patient-pay-saved-refunds-${lang}`);
       await page.getByTestId("pay-revoke-tok_1").click(); await page.getByTestId("pay-revoke-confirm").click();
       await expect.poll(() => calls).toContain("POST /me/saved-methods/tok_1/revoke");
+    });
+    test("an orchestrated appointment deposit opens the payment screen (not the hosted page)", async ({ page }) => {
+      const calls: string[] = []; await mockAll(page, []); await seed(page, lang);
+      await payRoutes(page, [PAY("REQUIRES_METHOD", { type: "none" })], calls);
+      await page.context().route(/kiorex\.mock\.test\/api\/v1\/bookings\/bk_dep(\/deposit-checkout)?$/, (r) => {
+        if (r.request().method() === "OPTIONS") return r.fulfill(J({}));
+        if (r.request().method() === "POST") { calls.push("POST deposit-checkout"); return r.fulfill(J({ paymentId: "pay_1", checkoutUrl: null, orchestrated: true, amountMinor: 50000, currency: "EGP" })); }
+        return r.fulfill(J({ ...HOME_BOOKING, id: "bk_dep", startsAt: day(2), endsAt: day(2.05), serviceLocation: "IN_CLINIC", home: null, timeline: [{ status: "CONFIRMED", at: day(-0.01) }], depositStatus: "REQUIRED", depositAmountMinor: 50000 }));
+      });
+      await page.goto("/appointment/bk_dep"); await page.getByTestId("pay-deposit").click();
+      await page.waitForURL(/\/pay\/pay_1/); await expect(page.getByTestId("pay-method-card")).toBeVisible();
+      expect(calls).toEqual(["POST deposit-checkout"]);
     });
     test("off: the server's FEATURE_DISABLED shows unavailable, nothing else", async ({ page }) => {
       await mockAll(page, []); await seed(page, lang);

@@ -83,6 +83,7 @@ function CheckoutBody() {
       onSuccess: async (res) => {
         if (res.depositStatus === "REQUIRED" && deposits.enabled) {
           const outcome = await pay(res.id); // deposit via the hosted checkout (WebBrowser); never blocks the confirmed booking
+          if (typeof outcome === "object") { router.replace({ pathname: "/pay/[id]", params: { id: outcome.payment } } as never); return; } // Kiorly Pay: orchestrated deposit
           if (outcome !== "paid") setMessage(t("checkout.depositCancelled"));
         }
         if (res.status === "PENDING_CLINIC") setPending(true); else router.replace(`/appointment/${res.id}`);

@@ -5,7 +5,7 @@ import { useDepositCheckout, qk } from "@/api/hooks";
 import { api, send } from "@/api/client";
 import type { Booking } from "@/api/types";
 
-export type DepositOutcome = "paid" | "pending" | "failed";
+export type DepositOutcome = "paid" | "pending" | "failed" | { payment: string };
 
 /** After the hosted checkout closes, the PSP webhook may land a moment later: poll a few times before giving up. */
 export async function waitForDeposit(fetchBooking: () => Promise<Pick<Booking, "depositStatus">>, tries = 5, delayMs = 1500, sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))): Promise<DepositOutcome> {
@@ -28,6 +28,10 @@ export function useDepositPay() {
     setBusy(true);
     try {
       const r = await checkout.mutateAsync(bookingId);
+      // Kiorly Pay (WS5): an orchestrated deposit is paid on the payment screen (methods from the capability registry, the standard checkout action,
+      // state only from the server). The hosted page stays the path for today's non-orchestrated deposits.
+      const o = r as { orchestrated?: boolean; paymentId?: string };
+      if (o.orchestrated && o.paymentId) return { payment: o.paymentId };
       if (!r.checkoutUrl) return "failed";
       await WebBrowser.openBrowserAsync(r.checkoutUrl, { presentationStyle: WebBrowser.WebBrowserPresentationStyle.PAGE_SHEET });
       const outcome = await waitForDeposit(async () => {
