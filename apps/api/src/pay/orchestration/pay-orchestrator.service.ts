@@ -25,6 +25,7 @@ import { PayControlPlaneService, type InForce } from './pay-control-plane.servic
 import { route, type RouteDecision } from './routing';
 import { lifecycleAllows, CURRENCY_DIGITS, type Merchant, type MethodFamily, type PayEnvironment, type PaymentContext, type ProviderOperation } from './types';
 
+export interface SubjectEvent { paymentId: string; subjectType: string; subjectId: string; state: string; previousState?: string; amountMinor: number; refundedMinor: number; currency: string; purpose: string; bookingId: string | null; orderRef: string | null; occurredAt: string }
 export const payOrchestrationOn = (env: NodeJS.ProcessEnv = process.env) => env.KX_PAY_ORCHESTRATION === 'true';
 export const payEnvironment = (env: NodeJS.ProcessEnv = process.env): PayEnvironment => (env.KX_PAY_ENVIRONMENT === 'LIVE' || env.KX_PAY_ENVIRONMENT === 'SANDBOX' ? env.KX_PAY_ENVIRONMENT : 'SIMULATED');
 /**
@@ -66,6 +67,8 @@ export class PayOrchestratorService implements OnModuleInit, OnModuleDestroy {
   onModuleInit() {
     this.pay.accountAdapters = { forPayment: (p, op) => this.adapterForPayment(p, op), forWebhook: (psp) => this.adapterForWebhook(psp) };
     this.unified.orchestratedLink = (l, sub) => this.payLink(l, sub);
+    this.pay.boundIntent = (b) => this.createBoundIntent(b);
+    this.outbox.register('kiorly_pay.subject_event', (e) => this.dispatchSubjectEvent(e.payload as SubjectEvent));
     this.outbox.register('kiorly_pay.product_event', (e) => this.deliverProductEvent(e.id, e.payload as { product: string; eventType: string; data: Record<string, unknown> }, (e.payload as { eventType: string }).eventType === 'PaymentRefundStatusChanged' ? 'PaymentRefund' : 'PaymentIntent', e.aggregateId));
     this.pay.onOrderCaptured('ORCHESTRATED', async (e) => { await this.prisma.auditLog.create({ data: { actor: 'system', action: 'pay.orchestrated_captured', resource: 'PaymentIntent', resourceId: e.paymentId, metadata: { amountMinor: e.amountMinor } } }); });
     if (cfg().jobsEnabled) { this.timer = setInterval(() => { if (payOrchestrationOn()) void this.resolveUnknown().catch(() => undefined); }, 60_000); this.timer.unref(); }
@@ -142,7 +145,7 @@ export class PayOrchestratorService implements OnModuleInit, OnModuleDestroy {
 
   async get(id: string, scope: { tenantRef: string; product: string }) {
     const p = await this.prisma.paymentIntent.findUnique({ where: { id }, include: { attempts: { orderBy: { seq: 'asc' } }, refunds: true } });
-    if (!p || p.purpose !== 'ORCHESTRATED' || p.clinicId !== scope.tenantRef || p.product !== scope.product) throw notFound('PAYMENT_NOT_FOUND', 'Unknown payment'); // never reveal another tenant's payment
+    if (!p || !p.product || !p.idempotencyKey || p.clinicId !== scope.tenantRef || p.product !== scope.product) throw notFound('PAYMENT_NOT_FOUND', 'Unknown payment'); // never reveal another tenant's payment
     return p;
   }
 
@@ -152,7 +155,7 @@ export class PayOrchestratorService implements OnModuleInit, OnModuleDestroy {
     const claimed = await this.prisma.$transaction(async (tx) => {
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${lockKey}))`;
       const p = await tx.paymentIntent.findUnique({ where: { id } });
-      if (!p || p.purpose !== 'ORCHESTRATED' || p.clinicId !== o.tenantRef || p.product !== o.product) throw notFound('PAYMENT_NOT_FOUND', 'Unknown payment');
+      if (!p || !p.product || !p.idempotencyKey || p.clinicId !== o.tenantRef || p.product !== o.product) throw notFound('PAYMENT_NOT_FOUND', 'Unknown payment');
       if (p.status !== 'CREATED' || p.pspRef) return { p, go: false };
       if (await tx.paymentAttempt.count({ where: { paymentId: id, state: { in: ['STARTED', 'PENDING', 'UNKNOWN'] } } })) return { p, go: false };
       const q = await tx.paymentIntent.update({ where: { id }, data: { status: 'PROCESSING', method: o.method } });
@@ -253,6 +256,38 @@ export class PayOrchestratorService implements OnModuleInit, OnModuleDestroy {
     }
     return out;
   }
+
+  // ───────────── Kiorex marketplace payments that keep their legacy purpose (close-platform, WS5) ─────────────
+
+  /**
+   * A booking deposit, nurse home deposit, pharmacy or lab order created by the EXISTING PayService code (rewards, sponsored and corporate reservations, purpose, booking and order
+   * refs: unchanged) whose provider step is orchestrated: merchant (product `kiorex`, tenantRef = the clinic or partner org, MARKETPLACE), routing, attempts, UNKNOWN handling and the
+   * checkout action. Capture, refund, release, payout, rewards and refund-to-credit then follow today's purpose path, so the accounting is exactly the legacy accounting.
+   * Returns null when no marketplace merchant is configured for the org (the caller keeps the legacy PSP path: a partial rollout is safe).
+   */
+  async createBoundIntent(b: { purpose: 'DEPOSIT' | 'PHARMACY' | 'LAB'; bookingId?: string; orderRef?: string; sub?: string | null; clinicId: string; amountMinor: number; currency: string; rewardMinor?: number; sponsoredMinor?: number; corporateMinor?: number; subjectType: string; subjectId: string; method?: MethodFamily; channel?: PaymentContext['channel'] }): Promise<PaymentIntent | null> {
+    if (!payOrchestrationOn()) return null;
+    const cp = await this.cp.inForce();
+    const m = cp.doc.merchants.find((x) => x.tenantRef === b.clinicId && x.product === 'kiorex' && x.operatingModel === 'MARKETPLACE' && x.status === 'ACTIVE');
+    if (!m) return null;
+    const scope = b.bookingId ? `booking:${b.bookingId}` : `order:${b.purpose}:${b.orderRef}`;
+    const n = await this.prisma.paymentIntent.count({ where: b.bookingId ? { bookingId: b.bookingId } : { orderRef: b.orderRef, purpose: b.purpose } });
+    const key = `kiorex:${b.clinicId}:${scope}:${n + 1}`;
+    try {
+      await this.prisma.paymentIntent.create({ data: { id: newId('pay'), clinicId: b.clinicId, bookingId: b.bookingId ?? null, orderRef: b.orderRef ?? null, purpose: b.purpose, sub: b.sub ?? null, merchantId: m.id, operatingModel: 'MARKETPLACE', product: 'kiorex', productRef: `${b.subjectType}:${b.subjectId}`.slice(0, 200), amountMinor: b.amountMinor, currency: b.currency, psp: 'unrouted', captureMode: 'AUTO', method: b.method ?? 'card', configVersion: cp.version, idempotencyKey: key, requestHash: scope, rewardMinor: b.rewardMinor ?? 0, sponsoredMinor: b.sponsoredMinor ?? 0, corporateMinor: b.corporateMinor ?? 0, status: 'CREATED' } });
+    } catch (e) { if ((e as { code?: string }).code !== 'P2002') throw e; } // a concurrent checkout of the same booking or order won: use its payment
+    const p = await this.prisma.paymentIntent.findUniqueOrThrow({ where: { idempotencyKey: key } });
+    return this.confirm(p.id, { method: (b.method ?? 'card') as MethodFamily, channel: b.channel, tenantRef: b.clinicId, product: 'kiorex' });
+  }
+
+  private readonly subjectHandlers = new Map<string, Array<(e: SubjectEvent) => Promise<void>>>();
+  /**
+   * Fulfilment hook (close-platform): called for every state change of an orchestrated payment whose subject type matches, from the same idempotent outbox path as product events
+   * (once per payment and state, retried on failure). A late success after a failure arrives as state SUCCEEDED with previousState FAILED; the product decides what an expired
+   * reservation means (refund, rebook). Legacy fulfilment (booking and order handlers) keeps running for purpose-bound payments; this is additional.
+   */
+  onSubjectEvent(subjectType: string, fn: (e: SubjectEvent) => Promise<void>) { this.subjectHandlers.set(subjectType, [...(this.subjectHandlers.get(subjectType) ?? []), fn]); }
+  private async dispatchSubjectEvent(e: SubjectEvent) { for (const fn of this.subjectHandlers.get(e.subjectType) ?? []) await fn(e); }
 
   // ───────────── payment links through the product API ─────────────
 

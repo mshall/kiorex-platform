@@ -126,7 +126,7 @@ export class PayProductApiController {
   @Get('refunds/:id') async getRefund(@Req() req: { product: string }, @Param('id') id: string, @Query('orgId') orgId: string) {
     this.on();
     const r = await this.pay.refundForProduct(id);
-    if (!r || r.payment.purpose !== 'ORCHESTRATED' || r.payment.clinicId !== orgId || r.payment.product !== req.product) throw new ApiError(404, 'REFUND_NOT_FOUND', 'Unknown refund');
+    if (!r || !r.payment.product || r.payment.clinicId !== orgId || r.payment.product !== req.product) throw new ApiError(404, 'REFUND_NOT_FOUND', 'Unknown refund');
     return { id: r.id, paymentId: r.paymentId, amountMinor: r.amountMinor, status: r.status, settledAt: r.settledAt };
   }
   // ───────────── saved methods (G4; owner = Passport subject) ─────────────

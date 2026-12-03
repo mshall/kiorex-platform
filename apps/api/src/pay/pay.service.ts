@@ -59,6 +59,8 @@ export class PayService implements OnModuleInit, OnModuleDestroy {
   accountAdapters?: { forPayment(p: { id: string; providerAccountId: string | null; psp: string }, op: 'CAPTURE' | 'VOID' | 'REFUND' | 'INQUIRY'): Promise<PspAdapter | null>; forWebhook(psp: string): Promise<PspAdapter | null> };
   /** G10 (WS2): set by PayUnifiedService; orders the deposit PSP candidates by organisation preference and observed success (PAY_ROUTING_POLICY) while KX_PAY_DEPOSIT_ROUTING is on. */
   depositRouter?: (i: { clinicId: string; currency: string }) => Promise<string[]>;
+  /** Set by the WS2 orchestrator: with KX_PAY_MARKETPLACE_ORCHESTRATED the provider step of a deposit or order is orchestrated while the purpose and accounting stay as they are. null = no marketplace merchant configured (legacy PSP path). */
+  boundIntent?: (b: { purpose: 'DEPOSIT' | 'PHARMACY' | 'LAB'; bookingId?: string; orderRef?: string; sub?: string | null; clinicId: string; amountMinor: number; currency: string; rewardMinor?: number; sponsoredMinor?: number; corporateMinor?: number; subjectType: string; subjectId: string }) => Promise<PaymentIntent | null>;
   webhookInbox?: { enabled(): boolean; accept(psp: string, ev: PspWebhookEvent, rawBody: string): Promise<{ status: string }>; rejected(psp: string): void };
   private orderHandlers = new Map<string, (p: { paymentId: string; orderRef: string; amountMinor: number }) => Promise<void>>();
   constructor(private readonly prisma: PrismaService, private readonly outbox: OutboxService, private readonly kiorly: KiorlyClient, private readonly flags: FlagsService, @Optional() @Inject(REWARDS_PORT) private readonly rewards?: RewardsPort, @Optional() @Inject(SPONSORED_PAY_PORT) private readonly sponsored?: SponsoredPayPort, @Optional() @Inject(CORPORATE_BENEFIT_PORT) private readonly corporate?: CorporateBenefitPort, @Optional() @Inject(PAYMENT_SIGNALS_PORT) private readonly signals?: PaymentSignalsPort, @Optional() private readonly pspConfig?: PspConfigService, @Optional() private readonly recon?: PayReconcileService, @Optional() @Inject(COMMISSION_NETTING_PORT) private readonly netting?: CommissionNettingPort, @Optional() @Inject(PAYOUT_ROUTE_GATE_PORT) private readonly routeGate?: PayoutRouteGatePort) {}
@@ -125,6 +127,12 @@ export class PayService implements OnModuleInit, OnModuleDestroy {
   /** Idempotent per booking: returns the existing open intent. Caller (booking) gates on kiorex.pay_deposits. */
   async createDepositIntent(i: { bookingId: string; sub: string; clinicId: string; amountMinor: number; currency: string; psp?: string; rewardMinor?: number; sponsoredMinor?: number; corporateMinor?: number }): Promise<PaymentIntent> {
     assertPayableAmount(i.amountMinor); assertPayableCurrency(i.currency);
+    if (process.env.KX_PAY_MARKETPLACE_ORCHESTRATED === 'true' && this.boundIntent && !i.psp) { // close-platform (WS5): orchestrated provider step, legacy purpose and accounting
+      const open = await this.prisma.paymentIntent.findFirst({ where: { bookingId: i.bookingId, status: { in: ['CREATED', 'AUTHORIZED', 'CAPTURED', 'PROCESSING', 'UNKNOWN'] } } });
+      if (open) return open;
+      const bound = await this.boundIntent({ purpose: 'DEPOSIT', bookingId: i.bookingId, sub: i.sub, clinicId: i.clinicId, amountMinor: i.amountMinor, currency: i.currency, rewardMinor: i.rewardMinor, sponsoredMinor: i.sponsoredMinor, corporateMinor: i.corporateMinor, subjectType: 'BOOKING_DEPOSIT', subjectId: i.bookingId });
+      if (bound) return bound;
+    }
     let chosenList = this.pspConfig ? await this.pspConfig.candidates({ currency: i.currency, requested: i.psp }) : [await this.pspFor(i.currency, i.psp).then((c) => ({ psp: c.name as never, settings: c.settings }))];
     if (process.env.KX_PAY_DEPOSIT_ROUTING === 'true' && !i.psp && this.depositRouter && chosenList.length > 1) { // G10: the deposit checkout uses the unified routing order (eligibility still comes from the platform settings)
       const order = await this.depositRouter({ clinicId: i.clinicId, currency: i.currency }).catch(() => [] as string[]);
@@ -215,6 +223,12 @@ export class PayService implements OnModuleInit, OnModuleDestroy {
   /** Vertical order payment (pharmacy / lab). `partnerId` is the ledger sub-account owner (e.g. ph:<pharmacyId>). Idempotent per order. */
   async createOrderIntent(i: { orderRef: string; purpose: 'PHARMACY' | 'LAB'; sub: string; partnerId: string; amountMinor: number; currency: string; psp?: string }): Promise<PaymentIntent> {
     assertPayableAmount(i.amountMinor); assertPayableCurrency(i.currency);
+    if (process.env.KX_PAY_MARKETPLACE_ORCHESTRATED === 'true' && this.boundIntent && !i.psp) { // close-platform (WS5): orchestrated provider step, legacy purpose and accounting
+      const open = await this.prisma.paymentIntent.findFirst({ where: { orderRef: i.orderRef, purpose: i.purpose, status: { in: ['CREATED', 'CAPTURED', 'PROCESSING', 'UNKNOWN', 'AUTHORIZED'] } } });
+      if (open) return open;
+      const bound = await this.boundIntent({ purpose: i.purpose, orderRef: i.orderRef, sub: i.sub, clinicId: i.partnerId, amountMinor: i.amountMinor, currency: i.currency, subjectType: i.purpose === 'PHARMACY' ? 'PHARMACY_ORDER' : 'LAB_BOOKING', subjectId: i.orderRef });
+      if (bound) return bound;
+    }
     return this.prisma.$transaction(async (tx) => {
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`order-intent:${i.purpose}:${i.orderRef}`}))`;
       const existing = await tx.paymentIntent.findFirst({ where: { orderRef: i.orderRef, purpose: i.purpose, status: { in: ['CREATED', 'CAPTURED'] } } });
@@ -566,12 +580,17 @@ export class PayService implements OnModuleInit, OnModuleDestroy {
    */
   async queueProductEvent(client: Tx | PrismaService, paymentId: string, previous?: string, refund?: { id: string; amountMinor: number; status: string }, failureClass?: string) {
     const p = await client.paymentIntent.findUnique({ where: { id: paymentId } });
-    if (!p || p.purpose !== 'ORCHESTRATED') return;
+    if (!p || !p.product) return; // orchestrated payments only (product API, links, and purpose-bound marketplace payments)
     const seq = (await client.outboxEvent.count({ where: { aggregateId: p.id, type: 'kiorly_pay.product_event' } })) + (refund ? await client.outboxEvent.count({ where: { aggregateId: refund.id, type: 'kiorly_pay.product_event' } }) : 0) + 1;
     const prev = previous ? intentStateOf({ status: previous, checkoutUrl: p.checkoutUrl }) as IntentState : undefined;
     if (refund) {
       const data = refundEventData(p, refund, { sequence: seq });
       if (data) await this.outbox.enqueue(client, { type: 'kiorly_pay.product_event', aggregateType: 'PaymentRefund', aggregateId: refund.id, payload: { product: p.product, eventType: 'PaymentRefundStatusChanged', data }, dedupeKey: `kiorly_pay.refund:${refund.id}:${data.status}` });
+    }
+    const st = intentStateOf(p);
+    if (p.productRef && p.productRef.includes(':') && (!refund || st !== prev)) { // the fulfilment hook (orchestrator.onSubjectEvent), once per payment and state
+      const i = p.productRef.indexOf(':');
+      await this.outbox.enqueue(client, { type: 'kiorly_pay.subject_event', aggregateType: 'PaymentIntent', aggregateId: p.id, payload: { paymentId: p.id, subjectType: p.productRef.slice(0, i), subjectId: p.productRef.slice(i + 1), state: st, ...(prev && prev !== st ? { previousState: prev } : {}), amountMinor: p.amountMinor, refundedMinor: p.refundedMinor, currency: p.currency, purpose: p.purpose, bookingId: p.bookingId, orderRef: p.orderRef, occurredAt: new Date().toISOString() }, dedupeKey: `kiorly_pay.subject:${p.id}:${st}:${p.refundedMinor}` });
     }
     const data = intentEventData(p, { previous: prev, sequence: seq + (refund ? 1 : 0), failureClass });
     if (data) await this.outbox.enqueue(client, { type: 'kiorly_pay.product_event', aggregateType: 'PaymentIntent', aggregateId: p.id, payload: { product: p.product, eventType: 'PaymentIntentStatusChanged', data }, dedupeKey: `kiorly_pay.intent:${p.id}:${data.status}:${p.refundedMinor}` });
