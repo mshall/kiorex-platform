@@ -21,6 +21,7 @@ import { SiteRenderer } from './ssr-renderer';
 import { siteCfg } from './site.config';
 import { buildPath, cacheKey, canonicalUrl, hreflangAlternates, negotiateLocale, parsePublicPath, readPageQuery, isPublicNamespace, type Locale } from './url-policy';
 import type { CachedResponse } from './page-cache';
+import { canonicalOverride, entityMeta, filterJsonLd, ogImageFor, pathNoindexed, redirectFor, routeIndexable, SeoSettingsService, templatesOf, type SeoSettings } from '../seo-settings/seo-settings-public';
 
 const BRAND_FILES = /^(favicon\.svg|favicon-32\.png|favicon\.ico|apple-touch-icon\.png|manifest\.webmanifest|og-image\.png|kiorex-mark\.svg|pwa\/[a-z0-9-]+\.png)$/;
 const TYPES: Record<string, string> = { '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.json': 'application/json', '.map': 'application/json', '.webmanifest': 'application/manifest+json', '.ico': 'image/x-icon' };
@@ -40,7 +41,10 @@ export class RenderController {
     @Optional() @Inject(SEO_QUALITY) private readonly quality?: SeoQualityPort,
     @Optional() @Inject(SEO_EDITS) private readonly edits?: LandingEditPort,
     @Optional() private readonly variants?: SsrVariantService,
+    @Optional() private readonly settings?: SeoSettingsService,
   ) {}
+
+  private async st(): Promise<SeoSettings | null> { return (await this.settings?.effective('kiorex-marketplace').catch(() => null)) ?? null; }
 
   // ── pages ────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -52,6 +56,13 @@ export class RenderController {
       const loose = /%|_|[^\x00-\x7f]/.test(req.path) ? looseRedirectTarget(req.path) : null;
       const parsed = loose ? ({ kind: 'redirect', to: loose, reason: 'case' } as const) : parsePublicPath(req.path);
       const search = req.originalUrl.includes('?') ? req.originalUrl.slice(req.originalUrl.indexOf('?')) : '';
+      // Marketing redirects manager (maker-checker): an exact path rule answers 301 to a same-site path or 410 Gone before anything else
+      const rule = (s => s && redirectFor(s, req.path))(await this.st());
+      if (rule) {
+        this.cache.metrics.inc(rule.status === 410 ? 'manual_gone' : 'manual_redirects');
+        if (rule.status === 301 && rule.to) { this.redirect(res, rule.to + search, 301, await this.edgeSeconds()); return; }
+        await this.notFound(req, res, req.path, 'GONE_BY_RULE', 410); return;
+      }
       if (parsed.kind === 'redirect') { this.redirect(res, parsed.to + search, 301, await this.edgeSeconds()); this.cache.metrics.inc('redirects'); return; }
       if (parsed.kind === 'spa') { await this.spaShell(req, res, 'SPA_PAGE'); return; }
       if (parsed.kind === 'none') {
@@ -75,7 +86,11 @@ export class RenderController {
       let response: CachedResponse;
       if (loaded.status === 301) response = this.redirectResponse(loaded.to, seo.edgeCacheSeconds);
       else if (loaded.status !== 200) response = await this.notFoundResponse(req.path, loaded.reason, loaded.status, route.locale, route.cc);
-      else response = await this.renderPage(route, q, loaded, seo.edgeCacheSeconds, seo.staleWhileRevalidateSeconds, seo.reviewMarkupEnabled, seo.templates, sv);
+      else {
+        const st = await this.st();
+        const tpl = st ? mergeTemplates(seo.templates, templatesOf(st)) : seo.templates;
+        response = await this.renderPage(route, q, loaded, seo.edgeCacheSeconds, seo.staleWhileRevalidateSeconds, seo.reviewMarkupEnabled, tpl, sv, st);
+      }
       this.cache.metrics.observeRender(performance.now() - started);
       this.cache.metrics.inc(`status_${response.status}`);
       this.cache.pages.set(key, response);
@@ -87,7 +102,7 @@ export class RenderController {
     }
   };
 
-  private async renderPage(route: NonNullable<ReturnType<typeof parsePublicPath> & { kind: 'match' }>['value'], q: ReturnType<typeof readPageQuery>, loaded: Extract<LoadResult, { status: 200 }>, sMaxAge: number, swr: number, reviewMarkup: boolean, templates: Record<string, Record<string, { title?: string; description?: string }>> = {}, sv: SsrVariant | null = null): Promise<CachedResponse> {
+  private async renderPage(route: NonNullable<ReturnType<typeof parsePublicPath> & { kind: 'match' }>['value'], q: ReturnType<typeof readPageQuery>, loaded: Extract<LoadResult, { status: 200 }>, sMaxAge: number, swr: number, reviewMarkup: boolean, templates: Record<string, Record<string, { title?: string; description?: string }>> = {}, sv: SsrVariant | null = null, st: SeoSettings | null = null): Promise<CachedResponse> {
     const cfg = siteCfg();
     // GRW-P3-F: stored quality decisions and the computed internal links (read from the database tables, cached; with SEO_AUTOMATION.autoNoindex off nothing here changes a page's indexing)
     const market = route.cc.toUpperCase(); const pageKey = pageKeyOf(route.type, route.params);
@@ -99,21 +114,28 @@ export class RenderController {
     const out = await this.renderer.render({ locale: route.locale, cc: route.cc, type: route.type, path: this.pathOf(route), query: q, data: pageData, site: { canonicalHost: cfg.canonicalHost, reviewMarkup, templates, imageCdn: process.env.SITE_IMAGE_CDN?.startsWith('https://') ? process.env.SITE_IMAGE_CDN.replace(/\/+$/, '') : null }, ...(experiments ? { experiments } : {}) });
     // G-18: an approved editorial title and description of a listing page replaces the generated meta text (never the body, the canonical, the indexing or the structured data)
     const edit = (await this.edits?.activeFor(market, pageKey, route.locale).catch(() => null)) ?? null;
-    const indexable = cfg.indexable && loaded.indexable && !blockedByGate;
     const path = this.pathOf(route);
+    // Marketing settings only narrow: a route type switched off or a noindex path; never forces a page the guard or the environment keeps out
+    const indexable = cfg.indexable && loaded.indexable && !blockedByGate && (!st || (routeIndexable(st, route.type) && !pathNoindexed(st, path)));
+    const entity = route.params.slug ? `${route.type}:${route.params.slug}` : undefined;
+    const em = st && entity ? entityMeta(st, entity, route.locale) : {};
+    const og = st ? ogImageFor(st, route.type, entity) : null;
+    const ogAbs = og ? (og.startsWith('/') ? `${cfg.canonicalHost.replace(/\/+$/, '')}${og}` : og) : null;
+    const canonical = (st && canonicalOverride(st, path, cfg.canonicalHost)) || canonicalUrl(cfg.canonicalHost, path, q);
+    const analytics = st && cfg.indexable && (st.analytics.ga4 || st.analytics.gtm) ? st.analytics : null;
     // an incomplete locale is not offered as an alternate, and x-default then points at the locale that is complete
     const all = hreflangAlternates(cfg.canonicalHost, route.cc, route.rest);
     const keep = all.filter((a) => !omitted.includes(a.hreflang as Locale));
     const alternates = omitted.length ? keep.map((a) => (a.hreflang === 'x-default' ? { ...a, href: keep.find((k) => k.hreflang !== 'x-default')?.href ?? a.href } : a)) : all;
     const assets = this.renderer.assets();
     const { html, styleHash } = composeDocument({
-      locale: route.locale, cc: route.cc, canonical: canonicalUrl(cfg.canonicalHost, path, q), alternates, indexable, title: edit?.title ?? out.meta.title, description: edit?.description ?? out.meta.description,
-      ogImage: out.meta.ogImage ?? `${cfg.canonicalHost}/og-image.png`, siteName: 'Kiorex', jsonLd: out.jsonLd, bodyHtml: out.html,
+      locale: route.locale, cc: route.cc, canonical, alternates, indexable, title: em.title ?? edit?.title ?? out.meta.title, description: em.description ?? edit?.description ?? out.meta.description,
+      ogImage: ogAbs ?? out.meta.ogImage ?? `${cfg.canonicalHost}/og-image.png`, siteName: 'Kiorex', jsonLd: st ? filterJsonLd(out.jsonLd, st) : out.jsonLd, bodyHtml: out.html, analytics,
       state: { locale: route.locale, cc: route.cc, type: route.type, path, query: q, data: pageData, ...(experiments ? { experiments } : {}) }, assets,
-      ...(route.type === 'home' && cfg.indexable ? { verification: { google: verificationCfg().googleMeta, bing: verificationCfg().bingMeta } } : {}),
+      ...(route.type === 'home' && cfg.indexable ? { verification: { google: st?.verification.google ?? verificationCfg().googleMeta, bing: st?.verification.bing ?? verificationCfg().bingMeta, yandex: st?.verification.yandex ?? null } } : {}),
     });
     const headers: Record<string, string> = {
-      ...securityHeaders({ styleHashes: assets.css ? [styleHash] : [], frameAncestors: cfg.frameAncestors }),
+      ...securityHeaders({ styleHashes: assets.css ? [styleHash] : [], frameAncestors: cfg.frameAncestors, analytics: !!analytics }),
       'Content-Type': 'text/html; charset=utf-8', 'Content-Language': route.locale, ...(sv ? { 'Cache-Control': 'private, no-cache', Vary: 'Accept-Encoding, Cookie' } : { 'Cache-Control': publicCacheControl({ sMaxAge, staleWhileRevalidate: swr }), Vary: 'Accept-Encoding' }),
       ...(loaded.lastModified ? { 'Last-Modified': loaded.lastModified.toUTCString() } : {}),
       ...(indexable ? {} : { 'X-Robots-Tag': 'noindex' }),
@@ -256,6 +278,16 @@ export class RenderController {
     res.status(200).set({ 'Content-Type': 'text/plain; version=0.0.4; charset=utf-8', 'Cache-Control': noStore, 'X-Robots-Tag': 'noindex' })
       .send(this.cache.metrics.prometheus({ hits: this.cache.pages.hits, misses: this.cache.pages.misses, size: this.cache.pages.size }));
   };
+}
+
+/** Settings route templates override the SEO growth templates per locale and page type; title and description are taken separately. */
+export function mergeTemplates<T extends Record<string, Record<string, { title?: string; description?: string }>>>(base: T | undefined, over: Record<string, Record<string, { title?: string; description?: string }>>): T {
+  const out: Record<string, Record<string, { title?: string; description?: string }>> = {};
+  for (const l of new Set([...Object.keys(base ?? {}), ...Object.keys(over)])) {
+    out[l] = { ...(base?.[l] ?? {}) };
+    for (const [k, v] of Object.entries(over[l] ?? {})) out[l]![k] = { ...(out[l]![k] ?? {}), ...v };
+  }
+  return out as T;
 }
 
 export { isPublicNamespace };

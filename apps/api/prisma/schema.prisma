@@ -93,18 +93,18 @@ model AuditLog {
 /// eRx relay (30 Nov 2026): the pharmacy a Clinic prescription was explicitly sent to (patient choice or an ops action). Keyed by (clinicId, encounterId), never by patient.
 /// A pharmacy that only holds the prescription through a Kiorex ORDER needs no row: the order's registrationId is the binding (resolved when the event arrives).
 model RxPharmacyBinding {
-  id             String   @id @default(cuid())
+  id             String    @id @default(cuid())
   clinicId       String
   encounterId    String
   registrationId String
   source         String // CHOSEN | OPS
   createdBy      String?
-  createdAt      DateTime @default(now())
+  createdAt      DateTime  @default(now())
   /// P2-5 patient choice: the pharmacy branch the patient picked (sent to the Pharmacy as its branch header) and who chose.
   pharmacyId     String?
   sub            String?
   /// ACTIVE | WITHDRAWN. WITHDRAWN = the patient chose another pharmacy: that pharmacy was told the hand-off is cancelled and gets nothing more for this prescription.
-  status         String   @default("ACTIVE")
+  status         String    @default("ACTIVE")
   withdrawnAt    DateTime?
 
   @@unique([clinicId, encounterId, registrationId])
@@ -115,34 +115,34 @@ model RxPharmacyBinding {
 /// The forwarded envelope is the contract payload exactly as the Clinic sent it, encrypted at rest and dropped once the pharmacy acknowledged it; columns hold opaque ids only.
 /// PARKED = no pharmacy bound: recorded, never broadcast. PENDING|SENDING|FAILED = in flight (backoff), SENT = acknowledged, DEAD = gave up (ops replays), SKIPPED = not applicable.
 model RxRelayDelivery {
-  id             String    @id @default(cuid())
-  seq            Int       @default(autoincrement())
-  eventId        String
-  targetKey      String // registrationId, or UNBOUND while parked
-  registrationId String?
-  type           String // PrescriptionIssued | PrescriptionCancelled | PrescriptionSuperseded
-  clinicId       String
-  encounterId    String
-  prescriptionId String
-  version        Int       @default(1)
-  status         String // PARKED | PENDING | SENDING | FAILED | SENT | DEAD | SKIPPED
-  reason         String? // why it is parked / skipped / dead (closed code)
-  attempts       Int       @default(0)
-  nextAttemptAt  DateTime  @default(now())
-  claimedUntil   DateTime?
-  lastError      String? // closed code or HTTP status only, never a response body
-  lastHttpStatus Int?
-  outcome        String? // acknowledged | duplicate | ignored (what the pharmacy answered)
-  envelopeEnc    String?
-  envelopeSha256 String
+  id                 String    @id @default(cuid())
+  seq                Int       @default(autoincrement())
+  eventId            String
+  targetKey          String // registrationId, or UNBOUND while parked
+  registrationId     String?
+  type               String // PrescriptionIssued | PrescriptionCancelled | PrescriptionSuperseded
+  clinicId           String
+  encounterId        String
+  prescriptionId     String
+  version            Int       @default(1)
+  status             String // PARKED | PENDING | SENDING | FAILED | SENT | DEAD | SKIPPED
+  reason             String? // why it is parked / skipped / dead (closed code)
+  attempts           Int       @default(0)
+  nextAttemptAt      DateTime  @default(now())
+  claimedUntil       DateTime?
+  lastError          String? // closed code or HTTP status only, never a response body
+  lastHttpStatus     Int?
+  outcome            String? // acknowledged | duplicate | ignored (what the pharmacy answered)
+  envelopeEnc        String?
+  envelopeSha256     String
   /// PrescriptionIssued only: SHA-256 of the consent token and of the patient reference the Clinic sent (never the values). Lets the pharmacy ask Kiorex whether that consent still holds (partner/erx/consent/introspect).
   consentTokenSha256 String?
   patientRefSha256   String?
-  occurredAt     DateTime
-  receivedAt     DateTime  @default(now())
-  sentAt         DateTime?
-  deadAt         DateTime?
-  updatedAt      DateTime  @updatedAt
+  occurredAt         DateTime
+  receivedAt         DateTime  @default(now())
+  sentAt             DateTime?
+  deadAt             DateTime?
+  updatedAt          DateTime  @updatedAt
 
   @@unique([eventId, targetKey])
   @@index([status, nextAttemptAt])
@@ -242,14 +242,14 @@ model DataRequest {
 }
 
 model KiorlyPatientLink {
-  id              String   @id @default(cuid())
+  id              String    @id @default(cuid())
   sub             String
   dependantId     String?
   clinicId        String
   kiorlyPatientId String
   evidence        String // PHONE | NATIONAL_ID | PHONE_AND_NATIONAL_ID
-  status          String   @default("LINKED") // LINKED | CONFLICT_REVIEW | STALE (clinic answered 404: patient unknown there) | CONSENT_REVOKED | MERGE_REVIEW (G-P1-07)
-  createdAt       DateTime @default(now())
+  status          String    @default("LINKED") // LINKED | CONFLICT_REVIEW | STALE (clinic answered 404: patient unknown there) | CONSENT_REVOKED | MERGE_REVIEW (G-P1-07)
+  createdAt       DateTime  @default(now())
   /// G-P1-07: occurredAt of the last Clinic identity event that changed the status (orders late deliveries)
   statusChangedAt DateTime?
 
@@ -411,63 +411,63 @@ model BookingEvent {
 // ───────────────────────── Kiorex Pay (KXM-PAY) ─────────────────────────
 
 model PaymentIntent {
-  id              String    @id // pay_<id>; used as Kiorly paymentRef
-  bookingId       String?
-  payLinkToken    String?
-  sub             String?
-  clinicId        String
-  amountMinor     Int
-  currency        String    @default("EGP")
-  psp             String
-  pspRef          String?   @unique
-  checkoutUrl     String?
-  status          String    @default("CREATED") // CREATED | CAPTURED | FAILED | REFUNDED | PARTIALLY_REFUNDED
-  refundedMinor   Int       @default(0)
-  feeMinor        Int       @default(0)
-  releasedAt      DateTime? // deposit released to clinic payable (completed / forfeited)
-  releaseKind     String? // COMPLETED | FORFEITED
-  payoutId        String?
+  id                   String    @id // pay_<id>; used as Kiorly paymentRef
+  bookingId            String?
+  payLinkToken         String?
+  sub                  String?
+  clinicId             String
+  amountMinor          Int
+  currency             String    @default("EGP")
+  psp                  String
+  pspRef               String?   @unique
+  checkoutUrl          String?
+  status               String    @default("CREATED") // CREATED | CAPTURED | FAILED | REFUNDED | PARTIALLY_REFUNDED
+  refundedMinor        Int       @default(0)
+  feeMinor             Int       @default(0)
+  releasedAt           DateTime? // deposit released to clinic payable (completed / forfeited)
+  releaseKind          String? // COMPLETED | FORFEITED
+  payoutId             String?
   /// DEPOSIT (Kiorly clinic deposit) | PHARMACY | LAB — vertical orders never reach Kiorly clinic payouts.
-  purpose         String    @default("DEPOSIT")
-  orderRef        String?
-  capturedAt      DateTime?
-  kiorlyNotified  Boolean   @default(false)
-  createdAt       DateTime  @default(now())
-  updatedAt       DateTime  @updatedAt
+  purpose              String    @default("DEPOSIT")
+  orderRef             String?
+  capturedAt           DateTime?
+  kiorlyNotified       Boolean   @default(false)
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
   /// KXMPAY07: HELD_FOR_REVIEW (unsafe-aborted home visit; never auto-forfeited) | RELEASED_TO_PROVIDER | REFUNDED_TO_PATIENT
-  reviewState     String?
-  reviewReason    String?
-  heldForReviewAt DateTime?
-  reviewedBy      String?
-  reviewedAt      DateTime?
+  reviewState          String?
+  reviewReason         String?
+  heldForReviewAt      DateTime?
+  reviewedBy           String?
+  reviewedAt           DateTime?
   /// GRW-P2-B2 (migration 20261217090000): credit applied to this deposit. `amountMinor` stays the CARD amount charged at the PSP; `rewardMinor` is the part paid with credit,
   /// `rewardPostedMinor` the part of it that sits in the Pay ledger HELD account (patient-refund credit always, promotional credit only when REWARD_RULES.postToPayLedger).
-  rewardMinor       Int     @default(0)
-  rewardPostedMinor Int     @default(0)
+  rewardMinor          Int       @default(0)
+  rewardPostedMinor    Int       @default(0)
   /// GRW-P2-S (migration 20270107096000): provider-sponsored discount that reduced this deposit (gross deposit = amountMinor + rewardMinor + sponsoredMinor). `sponsoredPostedMinor` is the part in the
   /// Pay ledger HELD account (only when REWARD_RULES.postToPayLedger, H-25); `sponsoredVoidedMinor` the cumulative share voided by refunds (never paid to the patient).
-  sponsoredMinor       Int @default(0)
-  sponsoredPostedMinor Int @default(0)
-  sponsoredVoidedMinor Int @default(0)
+  sponsoredMinor       Int       @default(0)
+  sponsoredPostedMinor Int       @default(0)
+  sponsoredVoidedMinor Int       @default(0)
   /// PAY-READY (migration 20270301090000): corporate sponsor-funded benefit that reduced this deposit (gross = amountMinor + rewardMinor + sponsoredMinor + corporateMinor), sized on what is payable AFTER the sponsored discount and applied BEFORE patient credit and card.
   /// `corporatePostedMinor` is the part in the Pay ledger HELD account (only when REWARD_RULES.postToPayLedger, H-25); `corporateVoidedMinor` the cumulative share given back to the corporate account by refunds / a forfeited deposit (never paid to the patient).
-  corporateMinor       Int @default(0)
-  corporatePostedMinor Int @default(0)
-  corporateVoidedMinor Int @default(0)
-  authorizedAt   DateTime?
-  voidedAt       DateTime?
+  corporateMinor       Int       @default(0)
+  corporatePostedMinor Int       @default(0)
+  corporateVoidedMinor Int       @default(0)
+  authorizedAt         DateTime?
+  voidedAt             DateTime?
   /// HMAC-hashed card fingerprint (never a PAN), brand and last4 as the PSP reports them; threeDsStatus NONE | CHALLENGED | PASSED | FAILED | UNKNOWN.
-  cardFingerprint String?
-  cardBrand       String?
-  cardLast4       String?
-  threeDsStatus   String?
+  cardFingerprint      String?
+  cardBrand            String?
+  cardLast4            String?
+  threeDsStatus        String?
   /// OPEN | WON | LOST (chargeback / dispute raised by the PSP)
-  disputeState    String?
+  disputeState         String?
   /// sandbox | live: the PSP mode the checkout was created in (a sandbox payment is never reconciled against a live report)
-  pspMode         String?
-  lastPolledAt    DateTime?
+  pspMode              String?
+  lastPolledAt         DateTime?
 
-  refunds Refund[]
+  refunds  Refund[]
   disputes PaymentDispute[]
 
   @@index([bookingId])
@@ -528,18 +528,18 @@ model LedgerEntry {
 }
 
 model Payout {
-  id          String   @id // po_<id>
-  payoutRef   String   @unique
-  clinicId    String
-  amountMinor Int
+  id                      String   @id // po_<id>
+  payoutRef               String   @unique
+  clinicId                String
+  amountMinor             Int
   /// COM-1: cash paid out = amountMinor; gross released deposits = amountMinor + commissionDeductedMinor (commission netted from this payout, mode NET_FROM_PAYOUT)
-  commissionDeductedMinor Int @default(0)
-  currency    String   @default("EGP")
-  status      String   @default("SENT") // SENT | KIORLY_RECORDED
-  periodKey   String
-  paymentRefs Json
-  paidAt      DateTime @default(now())
-  createdAt   DateTime @default(now())
+  commissionDeductedMinor Int      @default(0)
+  currency                String   @default("EGP")
+  status                  String   @default("SENT") // SENT | KIORLY_RECORDED
+  periodKey               String
+  paymentRefs             Json
+  paidAt                  DateTime @default(now())
+  createdAt               DateTime @default(now())
 
   @@unique([clinicId, periodKey])
 }
@@ -581,20 +581,20 @@ model PspSettlementFile {
 
 /// PAY-READY: a chargeback / dispute raised by a PSP. One row per (psp, pspDisputeRef); `holds` records what Kiorex held while it is OPEN (reward lots, referral review, sponsored and corporate lines, payout).
 model PaymentDispute {
-  id             String        @id
-  paymentId      String
-  payment        PaymentIntent @relation(fields: [paymentId], references: [id])
-  psp            String
-  pspDisputeRef  String
-  state          String        @default("OPEN") // OPEN | WON | LOST
-  amountMinor    Int
-  currency       String        @default("EGP")
-  reasonCode     String?
-  evidenceDueAt  DateTime?
-  openedAt       DateTime      @default(now())
-  resolvedAt     DateTime?
-  holds          Json?
-  createdAt      DateTime      @default(now())
+  id            String        @id
+  paymentId     String
+  payment       PaymentIntent @relation(fields: [paymentId], references: [id])
+  psp           String
+  pspDisputeRef String
+  state         String        @default("OPEN") // OPEN | WON | LOST
+  amountMinor   Int
+  currency      String        @default("EGP")
+  reasonCode    String?
+  evidenceDueAt DateTime?
+  openedAt      DateTime      @default(now())
+  resolvedAt    DateTime?
+  holds         Json?
+  createdAt     DateTime      @default(now())
 
   @@unique([psp, pspDisputeRef])
   @@index([paymentId])
@@ -1011,22 +1011,22 @@ model WaitlistEntry {
 }
 
 model WaitlistOffer {
-  id          String        @id // kx_wo_<id>
-  entryId     String
-  entry       WaitlistEntry @relation(fields: [entryId], references: [id], onDelete: Cascade)
-  sub         String
-  providerId  String
-  startsAt    DateTime
-  endsAt      DateTime
-  status      String        @default("OFFERED") // OFFERED ACCEPTED DECLINED EXPIRED
-  expiresAt   DateTime
-  bookingId   String?
-  createdAt   DateTime      @default(now())
-  respondedAt DateTime?
+  id            String        @id // kx_wo_<id>
+  entryId       String
+  entry         WaitlistEntry @relation(fields: [entryId], references: [id], onDelete: Cascade)
+  sub           String
+  providerId    String
+  startsAt      DateTime
+  endsAt        DateTime
+  status        String        @default("OFFERED") // OFFERED ACCEPTED DECLINED EXPIRED
+  expiresAt     DateTime
+  bookingId     String?
+  createdAt     DateTime      @default(now())
+  respondedAt   DateTime?
   /// G-P0-03: KIOREX (own autofill scan) | CLINIC (the Clinic's FS-03 autofill, WAITLIST_OFFER). A CLINIC offer's slot is held by the Clinic: accept/decline go to it.
-  source        String  @default("KIOREX")
+  source        String        @default("KIOREX")
   /// The Clinic's offer id (WAITLIST_OFFER data.offerId); dedupes WAITLIST_OFFER and WAITLIST_OFFER_CREATED.
-  clinicOfferId String? @unique
+  clinicOfferId String?       @unique
 
   @@unique([entryId, startsAt])
   @@index([status, expiresAt])
@@ -1036,36 +1036,36 @@ model WaitlistOffer {
 
 /// A record visible in the patient vault. Clinical content is AES-GCM encrypted (payloadEnc) and NEVER logged.
 model SharedRecord {
-  id              String    @id // kx_rec_<id>
-  sub             String
-  kind            String // VISIT_SUMMARY | PRESCRIPTION | LAB_RESULT | UPLOAD
-  clinicId        String?
-  kiorlyPatientId String?
-  dependantId     String? // set when the Kiorly patient link belongs to a dependant (guardian vault)
-  sourceRef       String? // encounterId / reportId; unique per (sub, kind) for idempotent re-delivery
-  sourceEventId   String?
-  title           String?
-  payloadEnc      String?
-  signedAt        DateTime?
-  storageKey      String?
-  fileName        String?
-  mimeType        String?
-  sizeBytes       Int?
-  sha256          String?
-  status          String    @default("ACTIVE") // ACTIVE | REVOKED
-  revokedAt       DateTime?
-  revokedReason   String?
+  id                String    @id // kx_rec_<id>
+  sub               String
+  kind              String // VISIT_SUMMARY | PRESCRIPTION | LAB_RESULT | UPLOAD
+  clinicId          String?
+  kiorlyPatientId   String?
+  dependantId       String? // set when the Kiorly patient link belongs to a dependant (guardian vault)
+  sourceRef         String? // encounterId / reportId; unique per (sub, kind) for idempotent re-delivery
+  sourceEventId     String?
+  title             String?
+  payloadEnc        String?
+  signedAt          DateTime?
+  storageKey        String?
+  fileName          String?
+  mimeType          String?
+  sizeBytes         Int?
+  sha256            String?
+  status            String    @default("ACTIVE") // ACTIVE | REVOKED
+  revokedAt         DateTime?
+  revokedReason     String?
   rxTokensRevokedAt DateTime? // eRx P0-4: every Rx verification token issued at or before this instant is dead (patient revoke, amended prescription)
-  rxState         String? // eRx P2-4: null = valid | CANCELLED (PrescriptionCancelled) | SUPERSEDED (PrescriptionSuperseded). Set by the issuing Clinic, never by the patient; cleared only by a NEWER signed copy of the same prescription
-  rxStateAt       DateTime? // issuer time of that change (cancelledAt / supersededAt): a copy signed at or before it can never undo the state
+  rxState           String? // eRx P2-4: null = valid | CANCELLED (PrescriptionCancelled) | SUPERSEDED (PrescriptionSuperseded). Set by the issuing Clinic, never by the patient; cleared only by a NEWER signed copy of the same prescription
+  rxStateAt         DateTime? // issuer time of that change (cancelledAt / supersededAt): a copy signed at or before it can never undo the state
   /// Diagnostic Wallet (ADR-076): VERIFIED (released by a lab, integrity-checkable via verifyRef) | UNVERIFIED (patient upload; OCR is never proof) | WITHDRAWN (the lab revoked that report version: values are dropped, provenance stays).
-  verifyStatus    String?
-  verifyRef       String? // opaque Lab verification reference (never a secret)
-  reportVersion   Int?
-  withdrawnAt     DateTime?
-  withdrawnReason String? // closed code only (LabReportRevoked.reasonCode)
-  createdAt       DateTime  @default(now())
-  updatedAt       DateTime  @updatedAt
+  verifyStatus      String?
+  verifyRef         String? // opaque Lab verification reference (never a secret)
+  reportVersion     Int?
+  withdrawnAt       DateTime?
+  withdrawnReason   String? // closed code only (LabReportRevoked.reasonCode)
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
 
   @@unique([sub, kind, sourceRef])
   @@index([sub, status, createdAt])
@@ -2049,10 +2049,10 @@ model GrowthCampaign {
   completedAt         DateTime?
   archivedAt          DateTime?
 
-  creatives   GrowthCampaignCreative[]
-  approvals   GrowthCampaignApproval[]
-  history     GrowthCampaignStatusHistory[]
-  budgetDaily GrowthCampaignBudgetDaily[]
+  creatives    GrowthCampaignCreative[]
+  approvals    GrowthCampaignApproval[]
+  history      GrowthCampaignStatusHistory[]
+  budgetDaily  GrowthCampaignBudgetDaily[]
   /// GRW-P4-D: the partnership programs this campaign (channel PARTNER) approves.
   partnerships PartnershipProgram[]
 
@@ -2199,31 +2199,31 @@ model ReferralIdentitySignal {
 
 /// A bundle of reward value. `status` is a cache; the truth is RewardLedgerEntry.
 model RewardLot {
-  id                  String   @id @default(cuid())
-  market              String   @default("EG")
+  id                  String    @id @default(cuid())
+  market              String    @default("EG")
   sub                 String
   kind                String // REFERRER REFEREE REPEAT PROMO CORPORATE LOYALTY
   mode                String // CREDIT COUPON
-  currency            String   @default("EGP")
+  currency            String    @default("EGP")
   amountMinor         Int
   couponCodeHash      String?
-  status              String   @default("ACTIVE") // ACTIVE HELD EXHAUSTED EXPIRED REVERSED
+  status              String    @default("ACTIVE") // ACTIVE HELD EXHAUSTED EXPIRED REVERSED
   ruleVersionId       String
   relationshipId      String?
   campaignId          String?
   expiresAt           DateTime
-  createdAt           DateTime @default(now())
+  createdAt           DateTime  @default(now())
   /// Rev 2.6 (migration 20261203096000): who OWNS the credit (family: the owner; `sub` stays the person it was issued for), the household, the funding label, the spend scope, the verified qualifying visit.
   ownerSub            String?
   householdId         String?
   /// PLATFORM_MARKETING | PLATFORM_SERVICE_RECOVERY | PATIENT_REFUND (the patient's own refunded money: never a marketing expense, never revenue)
-  funding             String   @default("PLATFORM_MARKETING")
-  scope               Json     @default("{}")
+  funding             String    @default("PLATFORM_MARKETING")
+  scope               Json      @default("{}")
   qualifyingBookingId String?
   /// GRW-P2-B2 (migration 20261217090000): the sealed coupon code lives here only until the patient has seen it once; afterwards only `couponCodeHash` stays.
   couponCodeSealed    String?
   couponRevealedAt    DateTime?
-  issuedBy            String   @default("system")
+  issuedBy            String    @default("system")
   reasonCode          String?
 
   entries RewardLedgerEntry[]
@@ -2615,7 +2615,6 @@ model RewardReconcileRun {
   @@index([ranAt])
 }
 
-
 /// GRW-P2-B1: one share of an invite (counts only, no recipient).
 model ReferralShare {
   id        String   @id @default(cuid())
@@ -2664,7 +2663,6 @@ model RewardRecoverableLoss {
   @@unique([lotId, bookingId])
   @@index([sub, createdAt])
 }
-
 
 // ── Wave 7 (migrations 20270107090000 .. 20270107095000, owner: lane A1). Additive. See _docs/growth/GROWTH_PHASE2_4_WORK_PACKAGES.md section 7.
 
@@ -3103,27 +3101,27 @@ model LifecycleJourneyRunLog {
 /// GRW-P3-E: an advisory proposal built from AGGREGATES only (k >= 10). Never activates, sends, spends or changes a budget by itself: approval creates a DRAFT for the normal maker-checker path.
 /// Evidence columns are immutable (trigger GrowthRecommendation_guard); the aggregate-only CHECK is the second wall behind assert-aggregate-only.ts.
 model GrowthRecommendation {
-  id          String    @id @default(cuid())
-  market      String    @default("EG")
-  kind        String // REALLOCATE_BUDGET PAUSE_CAMPAIGN CONTENT_SUGGESTION SEO_GAP LIFECYCLE_HOLDOUT
-  fingerprint String
-  payload     Json
-  rationale   String
-  rationaleAr String    @default("")
-  evidenceRefs Json     @default("[]")
-  confidence  Int       @default(0)
-  status      String    @default("PROPOSED") // PROPOSED APPROVED REJECTED EXPIRED CONVERTED
-  decidedBy   String?
-  decidedAt   DateTime?
+  id           String    @id @default(cuid())
+  market       String    @default("EG")
+  kind         String // REALLOCATE_BUDGET PAUSE_CAMPAIGN CONTENT_SUGGESTION SEO_GAP LIFECYCLE_HOLDOUT
+  fingerprint  String
+  payload      Json
+  rationale    String
+  rationaleAr  String    @default("")
+  evidenceRefs Json      @default("[]")
+  confidence   Int       @default(0)
+  status       String    @default("PROPOSED") // PROPOSED APPROVED REJECTED EXPIRED CONVERTED
+  decidedBy    String?
+  decidedAt    DateTime?
   decisionNote String?
   convertedRef String?
-  modelMode   String    @default("rules") // rules mock real
-  aiSummary   Json?
-  feedback    String? // USEFUL NOT_USEFUL
-  feedbackBy  String?
-  feedbackAt  DateTime?
-  expiresAt   DateTime
-  createdAt   DateTime  @default(now())
+  modelMode    String    @default("rules") // rules mock real
+  aiSummary    Json?
+  feedback     String? // USEFUL NOT_USEFUL
+  feedbackBy   String?
+  feedbackAt   DateTime?
+  expiresAt    DateTime
+  createdAt    DateTime  @default(now())
 
   @@index([market, status, createdAt])
 }
@@ -3493,16 +3491,16 @@ model PartnershipProgram {
 }
 
 model PartnershipCode {
-  id              String    @id
-  programId       String
-  codeHash        String    @unique
-  label           String
-  maxRedemptions  Int
-  redeemedCount   Int       @default(0)
-  expiresAt       DateTime?
-  status          String    @default("ACTIVE") // ACTIVE REVOKED
-  createdBy       String
-  createdAt       DateTime  @default(now())
+  id             String    @id
+  programId      String
+  codeHash       String    @unique
+  label          String
+  maxRedemptions Int
+  redeemedCount  Int       @default(0)
+  expiresAt      DateTime?
+  status         String    @default("ACTIVE") // ACTIVE REVOKED
+  createdBy      String
+  createdAt      DateTime  @default(now())
 
   program PartnershipProgram @relation(fields: [programId], references: [id])
 
@@ -3598,7 +3596,7 @@ model CommissionClaim {
   confirmedAt             DateTime?
   disputeDeadline         DateTime?
   disputeStatus           String? // OPEN AUTO_APPROVED APPROVED REJECTED (reported by the Clinic)
-  lastEventAt            DateTime? // occurredAt of the newest Clinic event applied (older events are ignored)
+  lastEventAt             DateTime? // occurredAt of the newest Clinic event applied (older events are ignored)
   collectionStatus        String    @default("UNCOLLECTED") // UNCOLLECTED IN_RUN COLLECTED INVOICED PAID RELEASED
   runId                   String?
   collectedMinor          Int       @default(0)
@@ -3671,13 +3669,13 @@ model CommissionRatePolicy {
 
 /// COM-2: the organisation is linked to its product default when it is first seen (claim, rate view, override); the link records which default version it inherited then. Inheritance stays live afterwards.
 model CommissionOrgRateLink {
-  orgRef             String   @id
-  product            String
-  defaultPolicyId    String?
-  defaultVersion     Int?
-  linkedAt           DateTime @default(now())
-  lastPushedAt       DateTime?
-  lastPushedVersion  String?
+  orgRef            String    @id
+  product           String
+  defaultPolicyId   String?
+  defaultVersion    Int?
+  linkedAt          DateTime  @default(now())
+  lastPushedAt      DateTime?
+  lastPushedVersion String?
 
   @@index([product])
 }
@@ -3807,9 +3805,9 @@ model DemoMarker {
 
 /// Join requests from the public Kiorly site (provider onboarding leads). Personal and licence data is field-encrypted (AES-256-GCM, common/crypto); phone and email also carry a keyed blind index for duplicate detection.
 model Lead {
-  id                 String   @id // ld_<id>
-  ref                String   @unique // KL-XXXXXXXX, shown to the applicant
-  status             String   @default("NEW") // NEW | CONTACTED | QUALIFIED | ONBOARDING | WON | LOST
+  id                 String                 @id // ld_<id>
+  ref                String                 @unique // KL-XXXXXXXX, shown to the applicant
+  status             String                 @default("NEW") // NEW | CONTACTED | QUALIFIED | ONBOARDING | WON | LOST
   mode               String // STANDALONE | CONNECTED
   providerType       String
   legalName          String
@@ -3820,10 +3818,10 @@ model Lead {
   phoneHash          String
   emailEnc           String?
   emailHash          String?
-  country            String   @default("EG")
+  country            String                 @default("EG")
   governorate        String?
   city               String?
-  market             String   @default("EG")
+  market             String                 @default("EG")
   branches           Int?
   staffCount         Int?
   specialties        String[]
@@ -3832,30 +3830,30 @@ model Lead {
   licencesEnc        String? // encrypted JSON { facilityLicence, professionalLicence, commercialRegister, taxCard }: self-declared, never validated against any authority
   modules            String[]
   goLive             String?
-  locale             String   @default("en")
+  locale             String                 @default("en")
   contactChannel     String?
   contactTime        String?
   noteEnc            String?
-  extra              Json     @default("{}") // answers specific to the provider type (whitelisted keys, no personal data)
+  extra              Json                   @default("{}") // answers specific to the provider type (whitelisted keys, no personal data)
   consentTextVersion String
   consentAt          DateTime
   sourceEnv          String?
-  idempotencyKey     String   @unique
+  idempotencyKey     String                 @unique
   payloadHash        String
   ipHash             String?
   ownerSub           String?
   ownerName          String?
   lostReason         String?
   tags               String[]
-  isTest             Boolean  @default(false)
+  isTest             Boolean                @default(false)
   duplicateOfId      String?
   lastTouchedAt      DateTime? // last HUMAN touch (status change, note, owner change); null = untouched since createdAt. Starts and stops the SLA clock of a NEW request
   assignedVia        String? // ROUND_ROBIN | HUMAN (null: never assigned)
   routingFlag        String? // NO_ELIGIBLE_OWNER when the round-robin found nobody (visible in the console); cleared by a human assignment
   remindedAt         DateTime? // the owner reminder was sent for the current clock (dedupe: claimed atomically)
   escalatedAt        DateTime? // the escalation to super admins was sent for the current clock
-  createdAt          DateTime @default(now())
-  updatedAt          DateTime @updatedAt
+  createdAt          DateTime               @default(now())
+  updatedAt          DateTime               @updatedAt
   events             LeadEvent[]
   onboardingRequest  LeadOnboardingRequest?
 
@@ -3888,33 +3886,33 @@ model LeadEvent {
 /// It carries NO contact data (only the lead reference). It never creates an organisation, an enrolment code or a Passport identity: an ops_admin or super_admin reviews and submits it,
 /// and a DIFFERENT super_admin approves it (the same two-person rule as Partner onboarding). Deleted with its lead (test data removal).
 model LeadOnboardingRequest {
-  id           String    @id // lor_<id>
-  leadId       String    @unique
-  status       String    @default("DRAFT") // DRAFT | SUBMITTED | APPROVED | REJECTED | CANCELLED
-  kind         String? // CLINIC | NURSE | PHARMACY | LAB (null when no product fits the provider type: the reviewer chooses)
-  legalName    String
-  providerType String
-  mode         String // STANDALONE | CONNECTED
-  modules      String[]
-  market       String
-  contactRef   String // the lead reference KL-XXXXXXXX: the only link to the contact, which is read through the lead (decrypted, audited)
-  assigneeSub  String?
-  assigneeName String?
-  note         String? // ops note, no personal data
-  isTest       Boolean   @default(false)
-  createdBy    String // ops sub or "system:lead-won"
-  submittedBy  String?
-  submittedAt  DateTime?
-  decidedBy    String?
-  decidedAt    DateTime?
-  decisionNote String?
+  id                String                @id // lor_<id>
+  leadId            String                @unique
+  status            String                @default("DRAFT") // DRAFT | SUBMITTED | APPROVED | REJECTED | CANCELLED
+  kind              String? // CLINIC | NURSE | PHARMACY | LAB (null when no product fits the provider type: the reviewer chooses)
+  legalName         String
+  providerType      String
+  mode              String // STANDALONE | CONNECTED
+  modules           String[]
+  market            String
+  contactRef        String // the lead reference KL-XXXXXXXX: the only link to the contact, which is read through the lead (decrypted, audited)
+  assigneeSub       String?
+  assigneeName      String?
+  note              String? // ops note, no personal data
+  isTest            Boolean               @default(false)
+  createdBy         String // ops sub or "system:lead-won"
+  submittedBy       String?
+  submittedAt       DateTime?
+  decidedBy         String?
+  decidedAt         DateTime?
+  decisionNote      String?
   enrolmentId       String? // the PartnerEnrolment created when a CONNECTED draft is approved (id only: the code itself is never stored)
   enrolmentIssuedAt DateTime?
   enrolmentIssuedBy String?
-  createdAt    DateTime  @default(now())
-  updatedAt    DateTime  @updatedAt
-  lead         Lead      @relation(fields: [leadId], references: [id], onDelete: Cascade)
-  reveals      LeadEnrolmentReveal[]
+  createdAt         DateTime              @default(now())
+  updatedAt         DateTime              @updatedAt
+  lead              Lead                  @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  reveals           LeadEnrolmentReveal[]
 
   @@index([status, createdAt])
   @@index([assigneeSub])
@@ -3923,25 +3921,25 @@ model LeadOnboardingRequest {
 /// Secure delivery of the one-time enrolment code of an approved CONNECTED draft (founder decision 28 Nov 2026): a single-use link (random token, ONLY its hash is stored) that the lead opens,
 /// then proves the phone with a one-time code, then sees the enrolment code ONCE. The code is kept AES-256-GCM sealed (`codeEnc`) until it is revealed or the link expires (24 h), then the column is set to NULL.
 model LeadEnrolmentReveal {
-  id           String    @id // ler_<id>
+  id           String                @id // ler_<id>
   requestId    String
   leadId       String
   enrolmentId  String // the PartnerEnrolment sealed in this link (id only)
-  tokenHash    String    @unique // sha256 of the link token: the token itself is never stored, logged or audited
+  tokenHash    String                @unique // sha256 of the link token: the token itself is never stored, logged or audited
   codeEnc      String? // sealed enrolment code; NULL once revealed, expired, revoked or locked
-  status       String    @default("ACTIVE") // ACTIVE | REVEALED | EXPIRED | REVOKED | LOCKED
+  status       String                @default("ACTIVE") // ACTIVE | REVEALED | EXPIRED | REVOKED | LOCKED
   expiresAt    DateTime
   linkChannel  String? // EMAIL | WHATSAPP | SMS (the channel that accepted the link message)
   linkSentAt   DateTime?
   otpHash      String? // sha256(tokenHash:otp) of the phone code; never the code
   otpExpiresAt DateTime?
   otpSentAt    DateTime?
-  otpSends     Int       @default(0)
-  otpFails     Int       @default(0) // wrong attempts on the current phone code
-  failsTotal   Int       @default(0)
+  otpSends     Int                   @default(0)
+  otpFails     Int                   @default(0) // wrong attempts on the current phone code
+  failsTotal   Int                   @default(0)
   revealedAt   DateTime?
   createdBy    String
-  createdAt    DateTime  @default(now())
+  createdAt    DateTime              @default(now())
   request      LeadOnboardingRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
 
   @@index([requestId, status])
@@ -3970,34 +3968,34 @@ model SitePlanSetting {
 /// (the platform then publishes it through the product's signed plans route) or rejects it; the proposer may withdraw. The prices themselves live in the product (single source of truth);
 /// this table is the workflow and the audit trail. Append-only: a row is never deleted, a decided row never changes (database trigger + CHECKs repeat the two-person rule).
 model KiorlyPlanPriceProposal {
-  id                    String    @id // kpp_<id>
-  product               String // CLINIC | PHARMACY | LAB
-  planRef               String // Clinic plan id, or the Pharmacy/Lab edition
-  planKey               String // PRO, CLINIC, LITE ... (display)
-  marketCode            String
-  marketRef             String? // Clinic market id
-  interval              String // MONTHLY | ANNUAL
-  unit                  String    @default("PER_TENANT") // PER_TENANT | PER_CLINICIAN
-  currency              String
-  amount                String // decimal text, at most 2 decimals
-  includedClinicians    Int?
-  extraClinicianAmount  String?
-  effectiveFrom         DateTime
-  requestedFrom         DateTime? // what was asked when approval moved the start to the approval time
-  note                  String?
-  status                String    @default("PENDING") // PENDING APPROVED REJECTED WITHDRAWN
-  warnings              Json // advisory checks at proposal time (never block)
-  preview               Json // the product's impact preview at proposal time
-  proposedBy            String
-  proposedByEmail       String?
-  proposedAt            DateTime  @default(now())
-  decidedBy             String?
-  decidedAt             DateTime?
-  decisionNote          String?
-  publishedVersion      Int?
-  publishedValidFrom    DateTime? // start fixed at the first publish attempt (a retry reuses it)
-  lastError             String?
-  lastAttemptAt         DateTime?
+  id                   String    @id // kpp_<id>
+  product              String // CLINIC | PHARMACY | LAB
+  planRef              String // Clinic plan id, or the Pharmacy/Lab edition
+  planKey              String // PRO, CLINIC, LITE ... (display)
+  marketCode           String
+  marketRef            String? // Clinic market id
+  interval             String // MONTHLY | ANNUAL
+  unit                 String    @default("PER_TENANT") // PER_TENANT | PER_CLINICIAN
+  currency             String
+  amount               String // decimal text, at most 2 decimals
+  includedClinicians   Int?
+  extraClinicianAmount String?
+  effectiveFrom        DateTime
+  requestedFrom        DateTime? // what was asked when approval moved the start to the approval time
+  note                 String?
+  status               String    @default("PENDING") // PENDING APPROVED REJECTED WITHDRAWN
+  warnings             Json // advisory checks at proposal time (never block)
+  preview              Json // the product's impact preview at proposal time
+  proposedBy           String
+  proposedByEmail      String?
+  proposedAt           DateTime  @default(now())
+  decidedBy            String?
+  decidedAt            DateTime?
+  decisionNote         String?
+  publishedVersion     Int?
+  publishedValidFrom   DateTime? // start fixed at the first publish attempt (a retry reuses it)
+  lastError            String?
+  lastAttemptAt        DateTime?
 
   @@index([product, status])
   @@index([planRef, marketCode, interval, status])
@@ -4013,7 +4011,9 @@ model LeadSetting {
 
 // ───────────── Reference catalogues (ADR-063): national medicines (EDA) and lab tests (LOINC). Master copy, read-only for products. ─────────────
 
-/** One row per catalogue kind (DRUG_EG, LAB_LOINC), created by the migration. Holds the current snapshot sequence and the licence/attribution that must be shown with the data. */
+/**
+ * One row per catalogue kind (DRUG_EG, LAB_LOINC), created by the migration. Holds the current snapshot sequence and the licence/attribution that must be shown with the data.
+ */
 model ReferenceCatalogue {
   id                 String    @id // rc_drug_eg | rc_lab_loinc
   kind               String    @unique // DRUG_EG | LAB_LOINC
@@ -4030,7 +4030,9 @@ model ReferenceCatalogue {
   updatedAt          DateTime  @updatedAt
 }
 
-/** A file import with its provenance. History is kept (trigger blocks delete once submitted); maker-checker: the approver is never the maker (CHECK). */
+/**
+ * A file import with its provenance. History is kept (trigger blocks delete once submitted); maker-checker: the approver is never the maker (CHECK).
+ */
 model ReferenceImport {
   id                   String    @id // rim_<id>
   catalogueId          String
@@ -4067,13 +4069,15 @@ model ReferenceImport {
   @@index([createdAt])
 }
 
-/** Parsed, validated rows of an import, kept only until it is applied, rejected or cancelled (staging, not history). */
+/**
+ * Parsed, validated rows of an import, kept only until it is applied, rejected or cancelled (staging, not history).
+ */
 model ReferenceImportRow {
-  importId String
-  rowNo    Int
-  itemKey  String
-  code     String
-  nameEn   String
+  importId   String
+  rowNo      Int
+  itemKey    String
+  code       String
+  nameEn     String
   nameAr     String?
   subtitle   String?
   form       String?
@@ -4089,7 +4093,7 @@ model ReferenceImportRow {
 }
 
 model ReferenceImportIssue {
-  id       Int     @id @default(autoincrement())
+  id       Int    @id @default(autoincrement())
   importId String
   rowNo    Int? // null = whole file
   severity String // ERROR | WARNING
@@ -4099,7 +4103,9 @@ model ReferenceImportIssue {
   @@index([importId, severity])
 }
 
-/** One row per item per version. Append-only (trigger): a change inserts a new version and closes the previous one (effectiveTo, isCurrent). */
+/**
+ * One row per item per version. Append-only (trigger): a change inserts a new version and closes the previous one (effectiveTo, isCurrent).
+ */
 model ReferenceItem {
   id            String    @id // ri_<id>
   catalogueId   String
@@ -4132,7 +4138,6 @@ model ReferenceItem {
   @@index([importId])
 }
 
-
 // ───────────────────────── diagnostics and wallet (ADR-076..079; all behind default-off flags) ─────────────────────────
 
 /// What Kiorex knows about a lab facility. Self-declared fields (hours, location, home collection) are labelled unverified in the UI; accreditation is shown ONLY when `verification = VERIFIED` and `accreditationValidUntil` is in the future. Fed by the Lab verification state (maker-checker happens in the Lab), never edited by commission or by the lab owner directly.
@@ -4162,33 +4167,33 @@ model LabFacilityRecord {
 
 /// Electronic laboratory order (contracts 1.17.0 LabOrderIssued): one immutable row per (labOrderId, version). The Kiorex registry holds the snapshot the issuer signed and the status only.
 model LabOrder {
-  id               String    @id // kx_lo_<id>
-  labOrderId       String
-  version          Int
-  sub              String
-  dependantId      String?
-  issuerKind       String // KIOREX_TELEMEDICINE | EXTERNAL_DOCTOR | KIORLY_CLINIC
-  clinicId         String
-  bookingId        String? // Kiorex telemedicine booking this order came out of
-  providerId       String? // Kiorex provider (doctor) for the follow-up consult link
-  priority         String    @default("ROUTINE")
-  collectionType   String    @default("EITHER")
-  tests            Json // [{ code, loincNum?, nameEn, nameAr?, specimenType?, fasting? }]
-  clinicalInfoEnc  String? // encrypted free text (never in logs or notifications)
-  prescriber       Json?
-  digestSha256     String
-  trustLevel       String    @default("PLATFORM_ATTESTED")
-  status           String    @default("ISSUED") // ISSUED | CANCELLED | SUPERSEDED | FULFILLED | EXPIRED
-  supersededBy     String?
-  cancelReason     String?
-  validUntil       DateTime?
-  issuedAt         DateTime
-  labBookingId     String?
-  externalSource   String? // partner key id for EXTERNAL_DOCTOR intake
+  id                String    @id // kx_lo_<id>
+  labOrderId        String
+  version           Int
+  sub               String
+  dependantId       String?
+  issuerKind        String // KIOREX_TELEMEDICINE | EXTERNAL_DOCTOR | KIORLY_CLINIC
+  clinicId          String
+  bookingId         String? // Kiorex telemedicine booking this order came out of
+  providerId        String? // Kiorex provider (doctor) for the follow-up consult link
+  priority          String    @default("ROUTINE")
+  collectionType    String    @default("EITHER")
+  tests             Json // [{ code, loincNum?, nameEn, nameAr?, specimenType?, fasting? }]
+  clinicalInfoEnc   String? // encrypted free text (never in logs or notifications)
+  prescriber        Json?
+  digestSha256      String
+  trustLevel        String    @default("PLATFORM_ATTESTED")
+  status            String    @default("ISSUED") // ISSUED | CANCELLED | SUPERSEDED | FULFILLED | EXPIRED
+  supersededBy      String?
+  cancelReason      String?
+  validUntil        DateTime?
+  issuedAt          DateTime
+  labBookingId      String?
+  externalSource    String? // partner key id for EXTERNAL_DOCTOR intake
   /// KIORLY_CLINIC only (contracts 1.18.0): the LabOrderIssued envelope exactly as the Clinic sent it, encrypted, so the lab the patient chooses receives the issuer's own signed content (not a re-built one).
   issuedEnvelopeEnc String?
-  createdAt        DateTime  @default(now())
-  updatedAt        DateTime  @updatedAt
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
 
   @@unique([labOrderId, version])
   @@index([sub, status])
@@ -4212,33 +4217,33 @@ model WalletCaregiver {
 
 /// Secure share of wallet records: a random token (stored hashed), expiry, revoke, access log counters only. The link carries no PHI.
 model WalletShare {
-  id          String    @id // kx_ws_<id>
-  ownerSub    String
-  dependantId String?
-  recordIds   Json // string[] of SharedRecord ids the owner chose
-  tokenHash   String    @unique
-  label       String?
-  expiresAt   DateTime
-  revokedAt   DateTime?
-  accessCount Int       @default(0)
+  id           String    @id // kx_ws_<id>
+  ownerSub     String
+  dependantId  String?
+  recordIds    Json // string[] of SharedRecord ids the owner chose
+  tokenHash    String    @unique
+  label        String?
+  expiresAt    DateTime
+  revokedAt    DateTime?
+  accessCount  Int       @default(0)
   lastAccessAt DateTime?
-  createdAt   DateTime  @default(now())
+  createdAt    DateTime  @default(now())
 
   @@index([ownerSub, revokedAt])
 }
 
 /// Maker-checker for a lab facility verification decision taken by Kiorex operations (ADR-087, contracts 1.18.0). The decision itself is made in Kiorly Lab; this row holds the proposal until a DIFFERENT ops user confirms, then both identities go to the Lab as reviewerRef and approverRef.
 model LabFacilityDecisionRequest {
-  id           String    @id // kx_lfd_<id>
-  labId        String
-  action       String // APPROVE | REJECT | SUSPEND | REINSTATE | REVOKE
-  note         String?
-  proposedBy   String
-  status       String    @default("PENDING") // PENDING | SENT | REFUSED | CANCELLED
-  decidedBy    String?
-  decidedAt    DateTime?
-  labAnswer    String? // closed code or state returned by the Lab
-  createdAt    DateTime  @default(now())
+  id         String    @id // kx_lfd_<id>
+  labId      String
+  action     String // APPROVE | REJECT | SUSPEND | REINSTATE | REVOKE
+  note       String?
+  proposedBy String
+  status     String    @default("PENDING") // PENDING | SENT | REFUSED | CANCELLED
+  decidedBy  String?
+  decidedAt  DateTime?
+  labAnswer  String? // closed code or state returned by the Lab
+  createdAt  DateTime  @default(now())
 
   @@index([labId, status])
 }
@@ -4291,25 +4296,25 @@ model ImagingFacilityDecisionRequest {
 
 /// Electronic radiology referral (contracts 1.19.0 RadiologyReferralIssued): one immutable row per (referralId, version), stored for a LINKED patient only. The opaque referral reference is never in the event and never here.
 model ImagingReferral {
-  id           String   @id // kx_irf_<id>
-  referralId   String
-  version      Int
-  sub          String
-  clinicId     String
-  modality     String
-  priority     String   @default("ROUTINE")
-  digestSha256 String
-  trustLevel   String   @default("PLATFORM_ATTESTED")
-  status       String   @default("ISSUED") // ISSUED | CANCELLED | SUPERSEDED | FULFILLED
-  supersededBy String?
-  cancelReason String?
-  validUntil   DateTime
-  issuedAt     DateTime
-  bookingId    String?
+  id                String   @id // kx_irf_<id>
+  referralId        String
+  version           Int
+  sub               String
+  clinicId          String
+  modality          String
+  priority          String   @default("ROUTINE")
+  digestSha256      String
+  trustLevel        String   @default("PLATFORM_ATTESTED")
+  status            String   @default("ISSUED") // ISSUED | CANCELLED | SUPERSEDED | FULFILLED
+  supersededBy      String?
+  cancelReason      String?
+  validUntil        DateTime
+  issuedAt          DateTime
+  bookingId         String?
   /// G-XP-01: the RadiologyReferralIssued envelope as received, encrypted (encryptField). The real centre needs it in its inbox and the consent token in the booking. Cleared when the referral is cancelled or replaced.
   issuedEnvelopeEnc String?
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
 
   @@unique([referralId, version])
   @@index([sub, status])
@@ -4344,19 +4349,19 @@ model ImagingBooking {
 
 /// One issued kxhp1 token (single use, short lived). The signed token itself is never stored, only its jti.
 model PassportTokenIssue {
-  id               String    @id @default(cuid()) // opaque subject reference inside the token
-  jti              String    @unique
-  subjectSub       String
-  dependantId      String?
-  purpose          String // IDENTITY_SHARE | CHECK_IN
-  providerScope    String // ANY_ON_SCAN or the one provider organisation allowed to redeem
-  sessionSid       String? // the patient session that issued it: revoking that session revokes the token
-  issuedAt         DateTime  @default(now())
-  expiresAt        DateTime
-  redeemedAt       DateTime?
-  redeemedByOrgId  String?
-  revokedAt        DateTime?
-  status           String    @default("ISSUED") // ISSUED | REDEEMED | REVOKED
+  id              String    @id @default(cuid()) // opaque subject reference inside the token
+  jti             String    @unique
+  subjectSub      String
+  dependantId     String?
+  purpose         String // IDENTITY_SHARE | CHECK_IN
+  providerScope   String // ANY_ON_SCAN or the one provider organisation allowed to redeem
+  sessionSid      String? // the patient session that issued it: revoking that session revokes the token
+  issuedAt        DateTime  @default(now())
+  expiresAt       DateTime
+  redeemedAt      DateTime?
+  redeemedByOrgId String?
+  revokedAt       DateTime?
+  status          String    @default("ISSUED") // ISSUED | REDEEMED | REVOKED
 
   @@index([subjectSub, status])
   @@index([expiresAt])
@@ -4706,4 +4711,25 @@ model ImagingFacilityLink {
   updatedAt      DateTime @default(now()) @updatedAt
 
   @@index([registrationId])
+}
+
+/// Marketing-editable SEO settings (3 Dec 2026): one row per version of a section of a surface. Append-only history; rollback writes a new version.
+/// ROBOTS and REDIRECTS are maker-checker (PENDING_APPROVAL until a different person approves). See apps/api/src/seo-settings.
+model SeoSettingVersion {
+  id           String    @id @default(cuid())
+  surface      String // kiorex-marketplace | kiorly-site
+  section      String // META INDEXING ROBOTS REDIRECTS VERIFICATION ANALYTICS
+  version      Int
+  status       String // PENDING_APPROVAL ACTIVE SUPERSEDED REJECTED WITHDRAWN
+  payload      Json
+  checksum     String
+  createdBy    String
+  createdAt    DateTime  @default(now())
+  reason       String?
+  decidedBy    String?
+  decidedAt    DateTime?
+  decisionNote String?
+
+  @@unique([surface, section, version])
+  @@index([surface, section, status])
 }

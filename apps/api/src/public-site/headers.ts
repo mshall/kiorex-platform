@@ -11,6 +11,8 @@ export interface SecurityOpts {
   /** Origins public pages may call from the browser (the API origin when it is not same-origin). */
   connectSrc?: string[];
   hsts?: boolean;
+  /** Consent-gated analytics configured (Marketing settings): allow the Google tag origins; the loader runs only after an analytics consent. */
+  analytics?: boolean;
 }
 
 export const sha256Base64 = (s: string): string => createHash('sha256').update(s).digest('base64');
@@ -19,11 +21,11 @@ export function contentSecurityPolicy(o: SecurityOpts): string {
   const ancestors = o.frameAncestors?.length ? o.frameAncestors.join(' ') : "'none'";
   return [
     "default-src 'self'",
-    "script-src 'self'",
+    `script-src 'self'${o.analytics ? ' https://www.googletagmanager.com' : ''}`,
     `style-src 'self' ${o.styleHashes.map((h) => `'sha256-${h}'`).join(' ')}`.trim(),
     "img-src 'self' data: https:",
     "font-src 'self'",
-    `connect-src 'self' ${(o.connectSrc ?? []).join(' ')}`.trim(),
+    `connect-src 'self' ${[...(o.connectSrc ?? []), ...(o.analytics ? ['https://*.google-analytics.com', 'https://*.analytics.google.com', 'https://www.googletagmanager.com'] : [])].join(' ')}`.trim(),
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",
