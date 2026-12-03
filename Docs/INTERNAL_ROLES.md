@@ -39,7 +39,7 @@ Regenerate it with `npx tsx -e "import('./src/auth/internal-roles.ts').then(m=>c
 - **Step-up.** HR offboarding, access-review attestation and the legal seal verification need a fresh Passport MFA step-up: `acr=urn:kiorex:acr:mfa` and `auth_time` no older than 5 minutes. Without it the API answers `401 STEP_UP_REQUIRED`, and the console sends the person back through Passport sign-in with TOTP.
 - **HR.** HR keeps the internal staff directory and access reviews of its own brand. HR never grants `super_admin`, and only a super admin grants an HR role. The actual `kx_roles` grant still happens in Passport.
 - **Support.** The safe lookup takes a booking, order, payment, join-request or partner reference and answers with a masked status card. It never returns a name, phone or national id, and every lookup is audited.
-- **SEO settings.** These routes belong to the SEO settings work, agreed with that session on 3 Dec 2026. Write access per surface is `marketing` for `kiorex-marketplace` and `kiorly_marketing` for `kiorly-site`. The routes are listed as `pending` until they land on main.
+- **SEO settings.** These routes belong to the SEO settings work, agreed with that session on 3 Dec 2026. Write access per surface is `marketing` for `kiorex-marketplace` and `kiorly_marketing` for `kiorly-site`. The routes are live on main since 3 Dec 2026 (kiorex-platform b211345c) and are checked by the drift test like every other entry.
 
 ## Demo users (local dev and kx-test, synthetic)
 

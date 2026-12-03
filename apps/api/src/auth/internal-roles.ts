@@ -26,11 +26,11 @@ const p = (path: string, pending = false): AllowRoute => ({ m: 'POST', path, ...
 /** Every internal role may read who it is and open the dashboards the service grants it. */
 const BASE: readonly AllowRoute[] = [g('auth/me'), g('admin/internal/me'), g('admin/internal/dashboards/:key')];
 
-/** SEO settings (owned by the SEO session, contract agreed 3 Dec 2026): per-surface access is checked in that service (kiorex-marketplace: marketing; kiorly-site: kiorly_marketing). Pending until it lands on main. */
+/** SEO settings (owned by the SEO session, contract agreed 3 Dec 2026): per-surface access is checked in that service (kiorex-marketplace: marketing; kiorly-site: kiorly_marketing). Live on main since 3 Dec 2026 (b211345c). */
 const SEO_SETTINGS: readonly AllowRoute[] = [
-  g('admin/seo-settings/:surface', true), g('admin/seo-settings/:surface/:section/versions', true), p('admin/seo-settings/:surface/:section', true),
-  p('admin/seo-settings/:surface/versions/:id/approve', true), p('admin/seo-settings/:surface/versions/:id/reject', true), p('admin/seo-settings/:surface/versions/:id/withdraw', true),
-  p('admin/seo-settings/:surface/:section/rollback', true), p('admin/seo-settings/:surface/:section/validate', true),
+  g('admin/seo-settings/:surface'), g('admin/seo-settings/:surface/:section/versions'), p('admin/seo-settings/:surface/:section'),
+  p('admin/seo-settings/:surface/versions/:id/approve'), p('admin/seo-settings/:surface/versions/:id/reject'), p('admin/seo-settings/:surface/versions/:id/withdraw'),
+  p('admin/seo-settings/:surface/:section/rollback'), p('admin/seo-settings/:surface/:section/validate'),
 ];
 const SEO_QUALITY: readonly AllowRoute[] = [g('admin/growth/seo-automation/overview'), g('admin/growth/seo-automation/reports'), g('admin/growth/seo-automation/indexation'), g('admin/growth/seo-automation/vitals')];
 const CAMPAIGNS_READ: readonly AllowRoute[] = [g('admin/growth/campaigns'), g('admin/growth/campaigns/:id'), g('admin/growth/campaigns/:id/report')];
