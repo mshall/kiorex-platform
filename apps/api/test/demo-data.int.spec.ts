@@ -30,7 +30,9 @@ const counts = async () => ({
 
 describe('demo data marker and removal (private database)', () => {
   beforeAll(async () => {
-    await prisma.$executeRawUnsafe(`TRUNCATE "DemoMarker", "LedgerEntry", "LedgerTx", "Dependant", "PatientProfile", "FlagGateEvidence" CASCADE`);
+    // every table the assertions read starts empty: the previous suite's LAST test is not followed by a reset, so rows it wrote (consents from a booking, for one) would
+    // otherwise appear here depending on suite order (full run 3 Dec 2026: two foreign ConsentRecord rows)
+    await prisma.$executeRawUnsafe(`TRUNCATE "DemoMarker", "LedgerEntry", "LedgerTx", "Dependant", "PatientProfile", "FlagGateEvidence", "ConsentRecord" CASCADE`);
     await seedRows();
   });
   afterAll(async () => { await prisma.$disconnect(); });
