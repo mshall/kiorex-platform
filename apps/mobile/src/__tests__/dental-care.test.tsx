@@ -12,6 +12,8 @@ const mockHome = { current: { data: undefined as { items: DentalClinicHome[] } |
 const mockRequest = { mutate: jest.fn(), isPending: false, isError: false }; const mockLink = { mutate: jest.fn(), isPending: false, error: null as unknown, reset: jest.fn() }; const mockUnlink = { mutate: jest.fn(), isPending: false };
 jest.mock("@/modules/dental/api", () => ({ ...jest.requireActual("@/modules/dental/api"), useDentalHome: () => mockHome.current, useLinkDental: () => mockLink, useRequestDentalVisit: () => mockRequest, useUnlinkDental: () => mockUnlink }));
 jest.mock("@/components/feature", () => ({ RequireAuth: ({ children }: { children: ReactElement }) => children }));
+jest.mock("expo-router", () => ({ useRouter: () => ({ push: jest.fn(), back: jest.fn(), replace: jest.fn() }) }));
+jest.mock("@/modules/dental/InvoicesSection", () => () => null); // invoices and payments have their own tests (dental-pay.test.ts, Playwright)
 import DentalCare from "../../app/(tabs)/(more)/dental/index";
 
 const setLang = (l: string) => act(async () => { await i18n.changeLanguage(l); });

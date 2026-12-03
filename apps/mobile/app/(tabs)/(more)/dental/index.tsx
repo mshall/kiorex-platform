@@ -1,4 +1,5 @@
 import { useState } from "react";
+import InvoicesSection from "@/modules/dental/InvoicesSection";
 import { useTranslation } from "react-i18next";
 import { ApiError } from "@/api/errors";
 import { RequireAuth } from "@/components/feature";
@@ -33,6 +34,7 @@ function ClinicCard({ h, onUnlink }: { h: DentalClinicHome; onUnlink: (h: Dental
       {nv ? <T testID="dental-next-visit">{t("dentalCare.nextVisit")}: {formatDayLong(nv.start, i18n.language)} · {formatTime(nv.start, i18n.language)}</T> : <T muted>{t("dentalCare.noVisit")}</T>}
       {h.recalls.map((r) => <T key={r.id} variant="small" muted testID="dental-recall">{t(`dentalCare.recall.${r.kind}`, { defaultValue: r.kind })} · {t("dentalCare.dueOn", { date: formatDay(r.dueOn, i18n.language) })}</T>)}
       {sortPlans(h.plans).map((p) => <PlanCard key={p.id} p={p} />)}
+      {!h.unavailable ? <InvoicesSection linkId={h.linkId} /> : null}
       {sent ? <Banner tone="success" body={t(sent === "again" ? "dentalCare.requestAgain" : "dentalCare.requestSent")} testID="dental-request-result" /> : null}
       <Row gap={8} style={{ flexWrap: "wrap" }}>
         <Button testID="dental-request" small icon="calendarPlus" title={t("dentalCare.request")} loading={req.isPending} disabled={!!h.unavailable} onPress={() => req.mutate(h.linkId, { onSuccess: (r) => setSent(r.duplicate ? "again" : "sent") })} />

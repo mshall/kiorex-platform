@@ -1905,5 +1905,28 @@
       "SUSPENDED": "Suspended",
       "EXPIRED": "Expired"
     }
+  },
+  "dentalPay": {
+    "title": "Invoices and payments",
+    "balance": "Balance",
+    "started": "{{amount}} already being paid",
+    "pay": "Pay",
+    "allStarted": "Everything due is already being paid.",
+    "sheetTitle": "Pay this invoice",
+    "payable": "You can pay up to {{amount}} now.",
+    "amount": "Amount (leave empty to pay all)",
+    "amountInvalid": "Enter an amount up to what can be paid now.",
+    "partial": "Part payment",
+    "full": "Full payment",
+    "err": {
+      "METHOD_NOT_ALLOWED": "Your clinic does not accept that way to pay. Choose another.",
+      "NOTHING_DUE": "Nothing is due on this invoice.",
+      "OVERPAYMENT": "That is more than what can be paid now.",
+      "ONLINE_PAY_NOT_CONFIGURED": "Your clinic has not set up online payment yet.",
+      "PAY_UNAVAILABLE": "Payments are busy. Nothing was charged; try again shortly.",
+      "PAY_NOT_CONFIGURED": "Online payment is not set up yet. Nothing was charged.",
+      "DENTAL_UNAVAILABLE": "We could not reach your clinic. Try again shortly.",
+      "GENERIC": "We could not start the payment. Nothing was charged."
+    }
   }
 }
