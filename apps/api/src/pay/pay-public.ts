@@ -7,3 +7,5 @@ export { splitDeposit, depositLines } from './deposit-allocation';
 export { postLedgerTx } from './pay-ledger';
 export { PSP_INTEGRATION_KEY } from './psp';
 export { PSP_NAMES } from './psp-config';
+export { PayControlPlaneService } from './orchestration/pay-control-plane.service';
+export { PayOrchestratorService } from './orchestration/pay-orchestrator.service';

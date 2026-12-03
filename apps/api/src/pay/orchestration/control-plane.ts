@@ -23,7 +23,12 @@ export function validateControlPlane(raw: unknown): string[] {
   if (e.length) return e;
   const uniq = (list: { id: string }[], path: string) => { const seen = new Set<string>(); list.forEach((x, i) => { if (!ID.test(String(x?.id ?? ''))) e.push(`${path}/${i}/id is not a valid id`); if (seen.has(x.id)) e.push(`${path}/${i}/id ${x.id} is duplicated`); seen.add(x.id); }); return seen; };
   const les = uniq(d.legalEntities, '/legalEntities');
-  d.legalEntities.forEach((l, i) => { if (!CC.test(l.country)) e.push(`/legalEntities/${i}/country must be an ISO country code`); if (!l.name) e.push(`/legalEntities/${i}/name is required`); });
+  d.legalEntities.forEach((l, i) => {
+    if (!CC.test(l.country)) e.push(`/legalEntities/${i}/country must be an ISO country code`); if (!l.name) e.push(`/legalEntities/${i}/name is required`);
+    if (l.nameAr !== undefined && (typeof l.nameAr !== 'string' || !l.nameAr.trim() || l.nameAr.length > 200)) e.push(`/legalEntities/${i}/nameAr must be a non-empty string`);
+    const t = l.commissionInvoiceTax;
+    if (t !== undefined && t !== null && (!isObj(t) || !Number.isSafeInteger(t.rateBps) || t.rateBps < 0 || t.rateBps > 10_000 || typeof t.labelEn !== 'string' || !t.labelEn.trim() || typeof t.labelAr !== 'string' || !t.labelAr.trim())) e.push(`/legalEntities/${i}/commissionInvoiceTax needs rateBps 0-10000 and labelEn and labelAr (or null)`);
+  });
   const providers = uniq(d.providers, '/providers');
   d.providers.forEach((p, i) => { if (!p.adapter) e.push(`/providers/${i}/adapter is required`); if (!/^\d+\.\d+\.\d+$/.test(String(p.adapterVersion ?? ''))) e.push(`/providers/${i}/adapterVersion must be semver`); });
   const accounts = uniq(d.providerAccounts, '/providerAccounts');
@@ -78,6 +83,7 @@ export function validateControlPlane(raw: unknown): string[] {
     if (!arr(c.settlementCurrencies).every((x) => String(x) in CURRENCY_DIGITS)) e.push(`${p}/settlementCurrencies must be supported`);
     if (!arr(c.methods).every((m) => (METHOD_FAMILIES as readonly string[]).includes(String(m)))) e.push(`${p}/methods has an unknown method family`);
     if (!arr(c.legalEntityIds).every((x) => les.has(String(x)))) e.push(`${p}/legalEntityIds has an unknown legal entity`);
+    if (c.platformLegalEntityId !== undefined && (!les.has(c.platformLegalEntityId) || d.legalEntities.find((l) => l.id === c.platformLegalEntityId)?.country !== c.country)) e.push(`${p}/platformLegalEntityId must be a known legal entity of ${c.country}`);
     if (!(Number.isSafeInteger(c.refundWindowDays) && c.refundWindowDays >= 0 && c.refundWindowDays <= 730)) e.push(`${p}/refundWindowDays must be 0-730`);
     if (!c.timeZone) e.push(`${p}/timeZone is required`);
   });
