@@ -1,6 +1,6 @@
 import { ChannelBadge } from "@/components/ChannelBadge";
 import { useMemo, useState } from "react";
-import { Link, useLocation, useParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { appUrl } from "@/i18n/LangRouter";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -37,6 +37,7 @@ export default function AppointmentPage() {
   const cancel = useCancelBooking();
   const reschedule = useRescheduleBooking();
   const intent = useDepositCheckout();
+  const nav = useNavigate();
   const myReviews = useMyReviews();
   const { nameOf } = usePatient();
   const justBooked = (useLocation().state as { justBooked?: boolean } | null)?.justBooked === true;
@@ -65,7 +66,7 @@ export default function AppointmentPage() {
     onSuccess: () => { setReschedOpen(false); toast.success(t("appointment.rescheduled")); },
     onError: (e) => { if (e instanceof ApiError && e.code !== "SLOT_TAKEN") setReschedOpen(false); toast.error(policyMsg(e)); },
   });
-  const onPayLink = () => intent.mutate(b.id, { onSuccess: (r) => window.location.assign(withSandboxReturn(b.deposit.payUrl ?? r.checkoutUrl ?? "/", appUrl(`/appointments/${b.id}`))), onError: () => toast.error(t("checkout.depositFailed")) });
+  const onPayLink = () => intent.mutate(b.id, { onSuccess: (r) => (r as { orchestrated?: boolean }).orchestrated ? nav(`/payments/${encodeURIComponent(r.paymentId)}`) : window.location.assign(withSandboxReturn(b.deposit.payUrl ?? r.checkoutUrl ?? "/", appUrl(`/appointments/${b.id}`))), onError: () => toast.error(t("checkout.depositFailed")) });
 
   const clinicCancelled = b.status === "CANCELLED" && b.cancellation.byClinic && !b.home?.aborted;
   const active = ["PENDING_CLINIC", "CONFIRMED"].includes(b.status);

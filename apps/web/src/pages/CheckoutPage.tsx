@@ -72,7 +72,7 @@ export default function CheckoutPage() {
         // "You will pay the deposit right after confirming": go straight to Kiorex Pay; the appointment page keeps a pay button if the patient comes back unpaid.
         if (hasDeposit && deposits.enabled) {
           intent.mutate(res.id, {
-            onSuccess: (r) => { if (r.checkoutUrl) window.location.assign(withSandboxReturn(r.checkoutUrl, appUrl(detail))); else nav(detail, { replace: true, state: { justBooked: true } }); },
+            onSuccess: (r) => { if ((r as { orchestrated?: boolean }).orchestrated) nav(`/payments/${encodeURIComponent(r.paymentId)}`, { replace: true }); /* Kiorly Pay (WS5): any checkout action, status only from the server */ else if (r.checkoutUrl) window.location.assign(withSandboxReturn(r.checkoutUrl, appUrl(detail))); else nav(detail, { replace: true, state: { justBooked: true } }); },
             onError: () => { toast.error(t("checkout.depositFailed")); nav(detail, { replace: true, state: { justBooked: true } }); },
           });
           return;

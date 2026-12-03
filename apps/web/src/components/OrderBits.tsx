@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Check, CircleDot, CreditCard, XCircle } from "lucide-react";
 import { IconTile } from "@/components/kit";
@@ -32,12 +33,19 @@ export function ProgressSteps({ steps, current, failed, i18nPrefix }: { steps: s
   );
 }
 
-export type OrderPayment = { paymentId: string; status: string; checkoutUrl: string | null };
+export type OrderPayment = { paymentId: string; status: string; checkoutUrl: string | null; orchestrated?: boolean };
 export const asPayment = (p: unknown): OrderPayment | null => (p && typeof p === "object" && "paymentId" in p ? (p as OrderPayment) : null);
 
 /** Kiorex Pay hosted checkout. In local dev this is the API's sandbox page (checkoutUrl contains /fake-checkout/): shown honestly as no real money. */
 export function PayPanel({ payment, label, onOpened }: { payment: OrderPayment | null; label: string; onOpened?: () => void }) {
   const { t } = useTranslation();
+  // Kiorly Pay (WS5): an orchestrated payment may be a QR, a cash reference or a bank transfer, not only a link: it is paid on its own payment page
+  if (payment?.orchestrated && payment.status === "CREATED") return (
+    <section className="kx-card space-y-3 border-primary/30 bg-accent/40 p-5" data-testid="pay-panel" aria-labelledby="pay-h">
+      <div className="flex items-center gap-3"><IconTile tone="brand"><CreditCard /></IconTile><h3 id="pay-h" className="text-lg">{t("orders.payTitle")}</h3></div>
+      <Button asChild size="lg" className="w-full sm:w-auto"><Link to={`/payments/${encodeURIComponent(payment.paymentId)}`} data-testid="pay-link">{label}</Link></Button>
+    </section>
+  );
   if (!payment?.checkoutUrl) return null;
   const sandbox = payment.checkoutUrl.includes("fake-checkout");
   // sandbox checkout (dev only): same tab + returnUrl so the patient lands back on this order after paying (the API only honours allow-listed hosts)

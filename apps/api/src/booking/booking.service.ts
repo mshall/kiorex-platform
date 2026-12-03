@@ -119,7 +119,7 @@ export class BookingService implements OnModuleInit, OnModuleDestroy {
       id: b.id, status: b.status, providerId: b.providerId, clinicId: b.clinicId, typeId: b.typeId, startsAt: b.startsAt, endsAt: b.endsAt, dependantId: b.dependantId, channel: b.channel,
       holdExpiresAt: b.status === 'HELD' ? b.holdExpiresAt : null, confirmationDueAt: b.confirmationDueAt, cancelledBy: b.cancelledBy, cancellationReason: b.cancellationReason, failureCode: b.failureCode,
       callState: b.callState, depositStatus: b.depositStatus, depositAmountMinor: b.depositAmountMinor, currency: b.currency, depositRefundable: b.depositRefundable,
-      deposit: pay ? { paymentId: pay.id, status: pay.status, checkoutUrl: pay.status === 'CREATED' ? pay.checkoutUrl : null } : null,
+      deposit: pay ? { paymentId: pay.id, status: pay.status, checkoutUrl: pay.status === 'CREATED' ? pay.checkoutUrl : null, orchestrated: !!pay.product && !!pay.idempotencyKey } : null,
       doctor: p ? { nameEn: p.nameEn, nameAr: p.nameAr, specialty: p.specialty } : null,
       clinic: raw.clinic ? { nameEn: raw.clinic.nameEn, nameAr: raw.clinic.nameAr, addressEn: raw.clinic.addressEn, addressAr: raw.clinic.addressAr, phone: raw.clinic.phone, latitude: raw.clinic.latitude, longitude: raw.clinic.longitude } : null,
       cancellationPolicy: raw.provider?.cancellationPolicy ?? null,
@@ -464,7 +464,7 @@ export class BookingService implements OnModuleInit, OnModuleDestroy {
     const p = r.intent;
     await this.ev(id, 'PAYMENT', { paymentId: p.id, ...(r.rewardMinor ? { rewardMinor: r.rewardMinor } : {}), ...(r.sponsoredMinor ? { sponsoredDiscountMinor: r.sponsoredMinor } : {}), ...(r.corporateMinor ? { corporateBenefitMinor: r.corporateMinor } : {}) });
     // GRW-P2-S: `sponsoredDiscountMinor` and the ordered `lines` (PRICE, SPONSORED_DISCOUNT, PATIENT_CREDIT, CARD) appear only when a credit or a sponsored discount reduced the deposit; otherwise the answer is unchanged
-    return { paymentId: p.id, checkoutUrl: p.checkoutUrl, amountMinor: p.amountMinor, currency: p.currency, ...(r.rewardMinor ? { rewardMinor: r.rewardMinor } : {}), ...(r.sponsoredMinor ? { sponsoredDiscountMinor: r.sponsoredMinor } : {}), ...(r.corporateMinor ? { corporateBenefitMinor: r.corporateMinor } : {}), ...(r.rewardMinor || r.sponsoredMinor || r.corporateMinor ? { lines: r.lines } : {}), ...(r.couponProblem ? { couponProblem: r.couponProblem } : {}) };
+    return { paymentId: p.id, checkoutUrl: p.checkoutUrl, orchestrated: !!p.product && !!p.idempotencyKey, amountMinor: p.amountMinor, currency: p.currency, ...(r.rewardMinor ? { rewardMinor: r.rewardMinor } : {}), ...(r.sponsoredMinor ? { sponsoredDiscountMinor: r.sponsoredMinor } : {}), ...(r.corporateMinor ? { corporateBenefitMinor: r.corporateMinor } : {}), ...(r.rewardMinor || r.sponsoredMinor || r.corporateMinor ? { lines: r.lines } : {}), ...(r.couponProblem ? { couponProblem: r.couponProblem } : {}) };
   }
 
   async list(sub: string, status?: string) {

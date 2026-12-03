@@ -119,7 +119,7 @@ export class LabService implements OnModuleInit {
     return {
       id: b.id, status: b.status, labId: b.labId, partnerId: b.registrationId, tests: b.tests as unknown as { code: string; name: string; priceMinor: number }[], collectionType: b.collectionType, slotStartsAt: b.slotStartsAt.toISOString(), slotEndsAt: b.slotEndsAt.toISOString(),
       subtotalMinor: b.subtotalMinor, collectionFeeMinor: b.collectionFeeMinor, totalMinor: b.totalMinor, currency: b.currency, resultRecordId: b.resultRecordId, labOrderId: b.labOrderId, origin: b.origin, rejectionReason: b.rejectionReason,
-      payment: p ? { paymentId: p.id, status: p.status, checkoutUrl: p.status === 'CREATED' ? p.checkoutUrl : null } : null, createdAt: b.createdAt.toISOString(),
+      payment: p ? { paymentId: p.id, status: p.status, checkoutUrl: p.status === 'CREATED' ? p.checkoutUrl : null, orchestrated: !!p.product && !!p.idempotencyKey } : null, // WS5: an orchestrated payment is paid on /payments/:id (any checkout action) createdAt: b.createdAt.toISOString(),
     };
   }
   private async owned(sub: string, id: string) {
