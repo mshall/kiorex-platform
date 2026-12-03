@@ -2,6 +2,7 @@ import { createCtx, TestCtx } from './harness';
 import { SyntheticPspAdapter } from '../src/pay/orchestration/adapter-registry';
 import { PayOrchestratorService } from '../src/pay/orchestration/pay-orchestrator.service';
 import { GrowthConfigService } from '../src/growth/growth-public';
+import { PayService } from '../src/pay/pay-public';
 import { activate, baseDoc } from './pay-orchestration-fixtures';
 
 /**
@@ -73,6 +74,19 @@ describe('patient-pay: me/payments, me/saved-methods, me/refunds (WS5)', () => {
     expect(v).toMatchObject({ orchestrated: false, state: 'REQUIRES_ACTION', nextAction: { type: 'redirect', url: 'https://example.test/checkout' }, subject: { kind: 'BOOKING_DEPOSIT', id: 'bk_9' } });
     expect((await http().get('/api/v1/me/payments/pay_legacy_1/methods').set(me).expect(200)).body.methods).toEqual([]);
     expect((await http().post('/api/v1/me/payments/pay_legacy_1/confirm').set(me).send({ method: 'card' }).expect(400)).body.code).toBe('NOT_ORCHESTRATED');
+  });
+
+  it('a marketplace deposit bound to the orchestrator (purpose kept) shows its stored checkout action and its booking; nothing to choose once the session exists', async () => {
+    process.env.KX_PAY_MARKETPLACE_ORCHESTRATED = 'true';
+    try {
+      await activate(c, doc());
+      const p = await c.get(PayService).createDepositIntent({ bookingId: 'bk_bound_1', sub: 'sub_amira', clinicId: 'cl_1', amountMinor: 15000, currency: 'EGP' });
+      expect(p).toMatchObject({ purpose: 'DEPOSIT', product: 'kiorex' });
+      const v = (await http().get(`/api/v1/me/payments/${p.id}`).set(me).expect(200)).body;
+      expect(v).toMatchObject({ orchestrated: true, state: 'REQUIRES_ACTION', nextAction: { type: 'redirect' }, subject: { kind: 'BOOKING_DEPOSIT', id: 'bk_bound_1' } });
+      expect((await http().get(`/api/v1/me/payments/${p.id}/methods`).set(me).expect(200)).body.methods).toEqual([]);
+      expect((await http().get(`/api/v1/me/payments/${p.id}`).set(other).expect(404)).body.code).toBe('PAYMENT_NOT_FOUND');
+    } finally { delete process.env.KX_PAY_MARKETPLACE_ORCHESTRATED; }
   });
 
   it('saved methods: own patient tokens only, never the provider token; another patient cannot revoke; a revoked method disappears', async () => {

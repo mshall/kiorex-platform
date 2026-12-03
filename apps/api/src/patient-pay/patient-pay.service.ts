@@ -26,12 +26,18 @@ export type PatientPayment = {
 
 /** What a payment is for, without exposing internal ids beyond the patient's own booking or order. */
 export function subjectOf(p: Pick<PaymentIntent, 'purpose' | 'bookingId' | 'orderRef' | 'productRef'>): { kind: string; id: string | null } {
-  if (p.purpose === 'ORCHESTRATED' && p.productRef) { const i = p.productRef.indexOf(':'); return i > 0 ? { kind: p.productRef.slice(0, i), id: p.productRef.slice(i + 1) } : { kind: p.productRef, id: null }; }
+  if (p.productRef && p.productRef.includes(':')) { const i = p.productRef.indexOf(':'); return i > 0 ? { kind: p.productRef.slice(0, i), id: p.productRef.slice(i + 1) } : { kind: p.productRef, id: null }; }
   if (p.purpose === 'DEPOSIT') return { kind: 'BOOKING_DEPOSIT', id: p.bookingId };
   if (p.purpose === 'PHARMACY') return { kind: 'PHARMACY_ORDER', id: p.orderRef };
   if (p.purpose === 'LAB') return { kind: 'LAB_BOOKING', id: p.orderRef };
   return { kind: p.purpose, id: p.orderRef ?? p.bookingId };
 }
+
+/**
+ * Orchestrated by Kiorly Pay: product-API payments (purpose ORCHESTRATED) and marketplace deposits and orders bound to the orchestrator while they keep their purpose
+ * (WS2 a13c228f, KX_PAY_MARKETPLACE_ORCHESTRATED): both carry a product and an idempotency key. Their checkout action is the one stored at session creation.
+ */
+export const isOrchestrated = (p: Pick<PaymentIntent, 'product' | 'idempotencyKey'>) => !!p.product && !!p.idempotencyKey;
 
 /** Today's (non-orchestrated) payments: a live hosted session is a redirect; everything else is pending (still processing) or nothing to do. */
 export function legacyNextAction(p: Pick<PaymentIntent, 'status' | 'checkoutUrl'>): PatientPayment['nextAction'] {
@@ -54,7 +60,7 @@ export class PatientPayService {
   }
 
   present(p: PaymentIntent & { refunds: Refund[] }): PatientPayment {
-    const orchestrated = p.purpose === 'ORCHESTRATED';
+    const orchestrated = isOrchestrated(p);
     const subject = subjectOf(p);
     return {
       id: p.id, orchestrated, state: intentStateOf(p), amount: { amountMinor: p.amountMinor, currency: p.currency }, refundedMinor: p.refundedMinor, method: p.method,
@@ -75,7 +81,7 @@ export class PatientPayService {
   async methods(sub: string, id: string, country?: string) {
     this.on();
     const p = await this.own(sub, id);
-    if (p.purpose !== 'ORCHESTRATED' || p.status !== 'CREATED' || p.pspRef || !p.product) return { methods: [] as { method: MethodFamily; brandingRequired: string[] }[] };
+    if (!isOrchestrated(p) || p.status !== 'CREATED' || p.pspRef || !p.product) return { methods: [] as { method: MethodFamily; brandingRequired: string[] }[] };
     const { doc } = await this.cp.inForce();
     const m = p.merchantId ? doc.merchants.find((x) => x.id === p.merchantId) : doc.merchants.find((x) => x.tenantRef === p.clinicId && x.product === p.product);
     if (!m || m.status !== 'ACTIVE' || m.tenantRef !== p.clinicId || m.product !== p.product) return { methods: [] };
@@ -90,7 +96,7 @@ export class PatientPayService {
     this.on();
     if (!(METHOD_FAMILIES as readonly string[]).includes(b.method)) throw badRequest('INVALID_METHOD', 'Unknown payment method');
     const p = await this.own(sub, id);
-    if (p.purpose !== 'ORCHESTRATED' || !p.product) throw badRequest('NOT_ORCHESTRATED', 'This payment is paid on its own checkout page');
+    if (!isOrchestrated(p) || !p.product) throw badRequest('NOT_ORCHESTRATED', 'This payment is paid on its own checkout page');
     const { methods } = await this.methods(sub, id);
     if (!methods.some((m) => m.method === b.method) && p.status === 'CREATED' && !p.pspRef) throw badRequest('METHOD_NOT_AVAILABLE', 'This method is not available for this payment');
     await this.orch.confirm(id, { method: b.method as MethodFamily, channel: b.channel ?? 'web', tenantRef: p.clinicId, product: p.product });
