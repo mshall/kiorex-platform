@@ -87,7 +87,7 @@ async function signIn(page: Page, roles: string[], o: { lang?: "en" | "ar"; them
     if (key === "POST /admin/payments/control-plane/dry-run") return json(200, { valid: o.dry?.valid ?? true, errors: o.dry?.errors ?? [], currentVersion: 7, lifecycle: [{ id: "pa_paymob_eg", from: "ACTIVE", to: "SUSPENDED" }], simulated: 200, changed: 37, newlyRejected: 0, samples: [] });
     if (key === "POST /admin/payments/control-plane/proposals" && o.stepUp) return json(401, { code: "STEP_UP_REQUIRED", message: "Verify again" });
     if (key === "POST /admin/payments/control-plane/proposals") return json(201, { id: "gcv_10", kind: "PAY_CONTROL_PLANE", version: 10, status: "PENDING_APPROVAL", createdAt: now });
-    if (key === "POST /admin/payments/control-plane/simulate") return json(404, { code: "NOT_FOUND", message: "Cannot POST" });
+    if (key === "POST /admin/payments/control-plane/simulate") return json(200, { configVersion: 7, decisions: [{ configVersion: 7, policyLabel: "eg-v1", ruleId: "eg-card", strategy: "PRIORITY", canary: false, override: false, chosen: "pa_paymob_eg", ordered: ["pa_paymob_eg"], candidates: [{ ...CANDIDATES[0], rank: 1, score: 1 }, CANDIDATES[1]] }] });
     if (req.method() === "POST") return json(200, { id: "x", version: 11, status: "OK" });
     if (key in API) return json(200, API[key]);
     if (/\/(unread|summary)$/.test(p) && !p.includes("control-center")) return json(200, { count: 0, byStatus: {}, counts: {} });
@@ -237,13 +237,16 @@ test("other departments and Kiorly roles cannot open the Control Center", async 
   await expect(page.getByTestId("no-access-page")).toBeVisible();
 });
 
-test("routing: reorder is a proposal; simulation waits for its API; decision history shows why accounts were refused", async ({ page }) => {
+test("routing: reorder is a proposal; simulation shows where a payment goes and why; decision history shows why accounts were refused", async ({ page }) => {
   const calls = await signIn(page, ["super_admin"]); await page.goto(`${BASE}/pay-control/routing`);
   await page.getByTestId("edit-eg-card").click(); await page.getByTestId("down-pa_paymob_eg").click(); await page.getByTestId("order-propose").click();
   await expect(page.getByTestId("dry-run-valid")).toBeVisible();
   expect((calls.find((c) => c.key.endsWith("/dry-run"))!.body as { doc: typeof DOC }).doc.routing.rules[0]!.order).toEqual(["pa_kashier_eg", "pa_paymob_eg"]);
-  await page.getByTestId("sim-go").click(); await expect(page.getByTestId("panel-simulate-pending-api")).toBeVisible();
-  await page.getByRole("button", { name: "Why" }).click(); await expect(page.getByTestId("candidates")).toContainText("lifecycle CONFIGURED");
+  await page.locator("#sim-amount").fill("250.00"); await page.getByTestId("sim-go").click();
+  await expect(page.getByTestId("sim-chosen")).toHaveText("pa_paymob_eg"); await expect(page.getByTestId("decision-view")).toContainText("lifecycle CONFIGURED");
+  const sim = calls.find((c) => c.key === "POST /admin/payments/control-plane/simulate")!.body as { contexts: Array<{ country: string; currency: string; amountMinor: number; method: string }>; doc?: unknown };
+  expect(sim.contexts[0]).toMatchObject({ country: "EG", currency: "EGP", amountMinor: 25_000, method: "card" }); expect(sim.doc).toBeUndefined(); // the configuration in force, never a local copy
+  await page.getByRole("button", { name: "Why" }).click(); await expect(page.getByTestId("panel-decisions").getByTestId("candidates")).toContainText("lifecycle CONFIGURED");
 });
 
 test("governance: the author cannot approve; another proposal can be approved; lift needs a different person; rollback is a new version", async ({ page }) => {
