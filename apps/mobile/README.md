@@ -38,6 +38,11 @@ flowchart TD
 * **Dental** appears as a fourth care type while `dental.marketplace` is ON.
 * Offline demo (`EXPO_PUBLIC_MOCK=1`) serves imaging referrals, centres, slots and a cancelled prescription, so every screen above can be exercised without a backend.
 
+## Verticals pass (3 Dec 2026)
+* **Lab corrections** (`src/modules/diagnostics/correction.ts`): a corrected report shows "Corrected (version n)". The older version (`verifyStatus: SUPERSEDED`) is listed last, with a banner. It cannot be shared.
+* **Imaging booking** words `IMAGING_UNAVAILABLE` from the partner API path (`KX_IMAGING_HTTP_ENABLED`).
+* **Hermetic web flows** (imaging results and viewer link, dental care, home-visit tracking, lab corrections; EN and AR): build with `EXPO_PUBLIC_API_URL=http://kiorex.mock.test EXPO_PUBLIC_OIDC_ISSUER=http://passport.mock.test npx expo export --platform web --output-dir $WEB_DIR`, then `cd e2e-web && WEB_DIR=$WEB_DIR npx playwright test -c verticals.config.ts`. Screenshots: `docs-screenshots/verticals/`. Matrix: workspace `_docs/mobile/MOBILE_STATUS_AND_TESTING.md`.
+
 ## Navigation and sign-out
 * Pushed screens (appointment, care-plans, doctor, lab, pharmacy, records/*, results, review, safety, settings/*, telemedicine list, waitlist, family-share) live in `app/(tabs)/(more)/`: one hidden tab inside `(tabs)` with its own Stack, so the bottom tab bar stays and a back button is always there (Home fallback for deep links). URLs are unchanged. In expo-router 58 `href: null` tabs are not navigable, so the tab stays mounted with its button hidden. `checkout/[id]` (payment) and `telemedicine/room/[id]` stay full-screen on the root Stack on purpose.
 * Sign out: Home header button and Account (button above the list and at the bottom) open `SignOutSheet` (confirm), which removes this device's push registration (`DELETE /me/devices/:id`), clears the session and the query cache and returns to `/sign-in`. Strings `signOutDlg.*` (ar/en).
