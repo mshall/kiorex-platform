@@ -92,15 +92,16 @@ export class LabIdentityService {
   /** Tells the Lab, signed, through its result-delivery-events inbox (contracts 1.42.0; kiorly-lab 30bf1be). The outcome is recorded; ops can send it again. */
   async notifyLab(holdId: string) {
     const h = await this.prisma.labResultHold.findUniqueOrThrow({ where: { id: holdId } });
-    const decided = h.status !== 'HELD';
-    const type = decided ? 'LabResultDeliveryResolved' : 'LabResultDeliveryHeld';
     const base = { holdId: h.id, labId: h.labId, orderId: h.orderId, reportId: h.reportId, reportVersion: h.reportVersion };
-    const data = decided
-      ? { ...base, resolution: h.status === 'DELIVERED' ? 'DELIVERED_TO_ORDER_ACCOUNT' : 'REJECTED', resolvedAt: (h.decidedAt ?? new Date()).toISOString() }
-      : { ...base, reasonCode: h.reasonCode, ...(h.mergeId ? { mergeId: h.mergeId } : {}), heldAt: h.createdAt.toISOString() };
+    return h.status === 'HELD'
+      ? this.emitDelivery('LabResultDeliveryHeld', h, { ...base, reasonCode: h.reasonCode, ...(h.mergeId ? { mergeId: h.mergeId } : {}), heldAt: h.createdAt.toISOString() })
+      : this.emitDelivery('LabResultDeliveryResolved', h, { ...base, resolution: h.status === 'DELIVERED' ? 'DELIVERED_TO_ORDER_ACCOUNT' : 'REJECTED', resolvedAt: (h.decidedAt ?? new Date()).toISOString() });
+  }
+
+  /** One contract event to the Lab (validated before it leaves), the outcome recorded on the hold. */
+  private async emitDelivery(type: 'LabResultDeliveryHeld' | 'LabResultDeliveryResolved', h: { id: string; registrationId: string }, data: Record<string, unknown>) {
     const envelope = { eventId: `evt_${type === 'LabResultDeliveryHeld' ? 'lrh' : 'lrr'}_${h.id}`, type, aggregateType: 'LabResultDelivery', aggregateId: h.id, target: 'LAB', occurredAt: new Date().toISOString(), data };
-    const v = validateEvent(type, envelope);
-    if (!v.valid) { await this.prisma.labResultHold.update({ where: { id: h.id }, data: { labNotice: 'FAILED', labNoticeError: 'CONTRACT_INVALID' } }); return { labNotice: 'FAILED' as const }; }
+    if (!validateEvent(type, envelope).valid) { await this.prisma.labResultHold.update({ where: { id: h.id }, data: { labNotice: 'FAILED', labNoticeError: 'CONTRACT_INVALID' } }); return { labNotice: 'FAILED' as const }; }
     try {
       await this.lab.relayResultDeliveryEvent(envelope, h.registrationId || null);
       await this.prisma.labResultHold.update({ where: { id: h.id }, data: { labNotice: 'SENT', labNoticeError: null } });
