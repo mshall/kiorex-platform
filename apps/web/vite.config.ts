@@ -34,9 +34,12 @@ const servePrerender: Plugin = {
   },
 };
 
+/** Kiorly Pay threat 5: the document's Content-Security-Policy, with the hash of each inline script, written into the built index.html (scripts/csp.mjs). Not in dev (Vite's dev server injects its own inline code). */
+const contentSecurityPolicy: Plugin = { name: "kx-csp", apply: "build", transformIndexHtml: { order: "post", handler: async (html: string) => (await import("./scripts/csp.mjs")).withCsp(html, process.env) } };
+
 export default defineConfig({
   define: { "import.meta.env.VITE_BUILD_ID": JSON.stringify(buildId) },
-  plugins: [react(), shareTags, buildIdMarker, servePrerender],
+  plugins: [react(), shareTags, buildIdMarker, servePrerender, contentSecurityPolicy],
   resolve: { alias: { "@": path.resolve(import.meta.dirname, "src") } },
   // maplibre-gl 6 spawns its ESM worker via import.meta.url: pre-bundling moves the module and breaks that URL ("Worker failed to load", blank map in dev)
   optimizeDeps: { exclude: ["maplibre-gl"] },

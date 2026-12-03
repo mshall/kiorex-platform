@@ -68,6 +68,8 @@ export class PayController {
   // ── sandbox fake hosted checkout ──
   @ApiOkResponse({ description: 'Sandbox hosted checkout page (HTML)', schema: { type: 'string' } })
   @Public() @Get('fake-checkout/:id') @Header('content-type', 'text/html; charset=utf-8')
+  // Kiorly Pay threat 5: the sandbox payment page runs no script at all; its form posts to this API, which may 303 back to an allow-listed local return URL
+  @Header('content-security-policy', "default-src 'none'; script-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; form-action 'self' http://localhost:* http://127.0.0.1:*; base-uri 'none'; frame-ancestors 'none'")
   async fakePage(@Param('id') id: string, @Query('returnUrl') returnUrl?: string) {
     if (!cfg().sandboxPaymentsAllowed) throw notFound('NOT_FOUND', 'Not found');
     const p = await this.svc.getIntent(id);

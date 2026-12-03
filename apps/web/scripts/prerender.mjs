@@ -13,6 +13,7 @@ import { spawn } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { createRequire } from "node:module";
+import { withCsp } from "./csp.mjs";
 import { fileURLToPath } from "node:url";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -72,7 +73,7 @@ setTimeout(show,1200);if(!document.fonts){show();return;}Promise.all(${JSON.stri
       .replace("</head>", `${preload}</head>`)
       .replace('<div id="root"></div>', `<template id="kx-prerender-tpl">${html}</template><div id="kx-prerender" aria-busy="true"></div>${boot}<div id="root"></div>`);
     mkdirSync(path.dirname(path.join(dist, file)), { recursive: true });
-    writeFileSync(path.join(dist, file), out);
+    writeFileSync(path.join(dist, file), withCsp(out, process.env)); // the snapshot adds inline scripts: their hashes join the document's policy (Kiorly Pay threat 5)
     console.log(`[prerender] ${route} -> dist/${file} (${(html.length / 1024).toFixed(1)} KB of markup; fonts ${fontFiles.map((f) => path.basename(f)).join(", ")})`);
     await ctx.close();
   }

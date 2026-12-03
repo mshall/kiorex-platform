@@ -110,4 +110,15 @@ describe('WS5 late success: closed orders and bookings are refunded, never fulfi
     expect(c.kiorly.calls.filter((x) => x.path === '/bookings/kx_bk_live1/deposit-paid')).toHaveLength(1);
     expect(await c.prisma.auditLog.count({ where: { action: 'pay.deposit_paid_not_sent_inactive_booking' } })).toBe(0);
   });
+
+  it('the sandbox payment page runs no script (Kiorly Pay threat 5): its Content-Security-Policy forbids every script and lets the form post only to this API or a local return', async () => {
+    const pay = c.get(PayService);
+    await c.prisma.pharmacyOrder.create({ data: { id: 'kx_ph_csp1', sub: 'sub_amira', pharmacyId: 'ph_1', status: 'PENDING_PAYMENT', items: [], subtotalMinor: 100, totalMinor: 100, deliveryMethod: 'PICKUP' } as never });
+    const p = await pay.createOrderIntent({ orderRef: 'kx_ph_csp1', purpose: 'PHARMACY', sub: 'sub_amira', partnerId: 'ph:ph_1', amountMinor: 100, currency: 'EGP' });
+    const r = await c.http().get(`/api/v1/pay/fake-checkout/${p.id}`).expect(200);
+    expect(r.headers['content-security-policy']).toMatch(/script-src 'none'/);
+    expect(r.headers['content-security-policy']).toMatch(/form-action 'self' /);
+    expect(r.headers['content-security-policy']).toMatch(/frame-ancestors 'none'/);
+    expect(r.text).not.toMatch(/<script/i);
+  });
 });
