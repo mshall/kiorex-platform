@@ -21,6 +21,19 @@ import { route, type RouteDecision } from './routing';
 import { lifecycleAllows, CURRENCY_DIGITS, type Merchant, type MethodFamily, type PayEnvironment, type PaymentContext, type ProviderOperation } from './types';
 
 export const payOrchestrationOn = (env: NodeJS.ProcessEnv = process.env) => env.KX_PAY_ORCHESTRATION === 'true';
+export const payEnvironment = (env: NodeJS.ProcessEnv = process.env): PayEnvironment => (env.KX_PAY_ENVIRONMENT === 'LIVE' || env.KX_PAY_ENVIRONMENT === 'SANDBOX' ? env.KX_PAY_ENVIRONMENT : 'SIMULATED');
+/**
+ * Mandate section 35: local and test never LIVE; production never SIMULATED or SANDBOX; pilot LIVE only with the explicit pilot switch. The deployment environment is SECRET_ENVIRONMENT
+ * (test | pilot | prod, the same value the secret store pins) or, without it, NODE_ENV. Real provider calls additionally need the two-person INTEGRATION_MODES approval.
+ */
+export function payEnvironmentProblem(env: NodeJS.ProcessEnv = process.env): string | null {
+  const mode = payEnvironment(env);
+  const where = (env.SECRET_ENVIRONMENT ?? '').trim() || (env.NODE_ENV === 'production' ? 'prod' : 'local');
+  if (where === 'prod' && mode !== 'LIVE') return `the production environment runs Kiorly Pay only in LIVE mode (KX_PAY_ENVIRONMENT=${mode})`;
+  if (where === 'pilot' && mode === 'LIVE' && env.KX_PAY_PILOT_LIVE !== 'approved') return 'LIVE payments in the pilot need KX_PAY_PILOT_LIVE=approved (founder decision, recorded)';
+  if (where !== 'prod' && where !== 'pilot' && mode === 'LIVE') return `LIVE payments are refused in the ${where} environment`;
+  return null;
+}
 /** At most this many provider accounts are tried for one confirmation, and only after failures that prove nothing happened (failover-safe classes). */
 export const MAX_ATTEMPTS_PER_CONFIRM = 3;
 
@@ -318,7 +331,12 @@ export class PayOrchestratorService implements OnModuleInit, OnModuleDestroy {
   }
 
   // ───────────── helpers ─────────────
-  private environment(): PayEnvironment { const e = process.env.KX_PAY_ENVIRONMENT; return e === 'LIVE' || e === 'SANDBOX' ? e : 'SIMULATED'; }
+  private environment(): PayEnvironment {
+    const env = payEnvironment();
+    const problem = payEnvironmentProblem();
+    if (problem) throw new ApiError(503, 'PAY_ENVIRONMENT_REFUSED', problem); // fail closed: no payment in a mode the deployment may not use
+    return env;
+  }
   private async storeDecision(paymentId: string | null, mode: 'LIVE' | 'SHADOW' | 'SIMULATION', d: RouteDecision, ctx: PaymentContext) {
     const id = newId('prd');
     await this.prisma.payRoutingDecision.create({ data: { id, paymentId, mode, configVersion: d.configVersion, policyLabel: d.policyLabel, ruleId: d.ruleId, strategy: d.strategy, canary: d.canary, override: d.override, chosen: d.chosen, ordered: d.ordered, candidates: d.candidates as never, shadow: (d.shadow ?? undefined) as never, context: { country: ctx.country, currency: ctx.currency, method: ctx.method, product: ctx.product, amountMinor: ctx.amountMinor, merchantId: ctx.merchantId ?? null, environment: ctx.environment } } });

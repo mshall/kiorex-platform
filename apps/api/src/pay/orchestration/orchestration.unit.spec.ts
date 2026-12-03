@@ -69,3 +69,17 @@ describe('Kiorly Pay control plane and routing (pure)', () => {
     expect(transitionErrors(doc([acct('a1')]), doc([]), new Set(['a1'])).join()).toContain('cannot be removed');
   });
 });
+
+import { payEnvironmentProblem } from './pay-orchestrator.service';
+describe('environment isolation (mandate section 35)', () => {
+  it('local and test never LIVE, production only LIVE, pilot LIVE only when approved', () => {
+    expect(payEnvironmentProblem({ SECRET_ENVIRONMENT: 'test', KX_PAY_ENVIRONMENT: 'LIVE' })).toMatch(/refused in the test/);
+    expect(payEnvironmentProblem({ KX_PAY_ENVIRONMENT: 'LIVE' })).toMatch(/refused in the local/);
+    expect(payEnvironmentProblem({ SECRET_ENVIRONMENT: 'test', KX_PAY_ENVIRONMENT: 'SANDBOX' })).toBeNull();
+    expect(payEnvironmentProblem({ SECRET_ENVIRONMENT: 'prod', KX_PAY_ENVIRONMENT: 'SANDBOX' })).toMatch(/only in LIVE/);
+    expect(payEnvironmentProblem({ NODE_ENV: 'production' })).toMatch(/only in LIVE/);
+    expect(payEnvironmentProblem({ SECRET_ENVIRONMENT: 'prod', KX_PAY_ENVIRONMENT: 'LIVE' })).toBeNull();
+    expect(payEnvironmentProblem({ SECRET_ENVIRONMENT: 'pilot', KX_PAY_ENVIRONMENT: 'LIVE' })).toMatch(/KX_PAY_PILOT_LIVE/);
+    expect(payEnvironmentProblem({ SECRET_ENVIRONMENT: 'pilot', KX_PAY_ENVIRONMENT: 'LIVE', KX_PAY_PILOT_LIVE: 'approved' })).toBeNull();
+  });
+});
