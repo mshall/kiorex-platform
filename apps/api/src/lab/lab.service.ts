@@ -138,6 +138,12 @@ export class LabService implements OnModuleInit {
   async onPaid(bookingId: string) {
     const b = await this.prisma.labBooking.findUnique({ where: { id: bookingId } });
     if (!b) return;
+    if (b.status === 'CANCELLED' || b.status === 'REJECTED') { // WS5 late success: paid after the booking was closed; refunded in full once, never submitted
+      if (!b.paymentId) return;
+      await this.pay.refundOrder(b.paymentId, 'PAID_AFTER_ORDER_CLOSED');
+      if (!(await this.prisma.auditLog.count({ where: { action: 'lab.payment_for_closed_booking', resourceId: b.id } }))) await this.prisma.auditLog.create({ data: { actor: 'system', action: 'lab.payment_for_closed_booking', resource: 'LabBooking', resourceId: b.id, metadata: { paymentId: b.paymentId, bookingStatus: b.status } } });
+      return;
+    }
     if (b.status === 'PENDING_PAYMENT') await this.move(b, ['PENDING_PAYMENT'], 'PAID');
     await this.submit(bookingId);
   }

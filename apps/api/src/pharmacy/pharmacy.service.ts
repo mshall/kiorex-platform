@@ -222,8 +222,21 @@ export class PharmacyService implements OnModuleInit {
   async onPaid(orderId: string) {
     const o = await this.prisma.pharmacyOrder.findUnique({ where: { id: orderId } });
     if (!o) return;
+    if (o.status === 'CANCELLED' || o.status === 'REJECTED') return this.refundLatePayment(o); // WS5: paid after the order was closed
     if (o.status === 'PENDING_PAYMENT') await this.move(o, ['PENDING_PAYMENT'], 'PAID');
     await this.submit(orderId);
+  }
+
+  /**
+   * A late success (WS5, mandate section 32): the provider charged after the order was cancelled or rejected. Nothing is fulfilled; the whole amount goes back
+   * through the payment's own provider, once (refundOrder is idempotent per payment and reason, and refunds only a captured, unreleased payment).
+   */
+  private async refundLatePayment(o: PharmacyOrder) {
+    if (!o.paymentId) return;
+    await this.pay.refundOrder(o.paymentId, 'PAID_AFTER_ORDER_CLOSED');
+    if (!(await this.prisma.auditLog.count({ where: { action: 'pharmacy.payment_for_closed_order', resourceId: o.id } }))) {
+      await this.prisma.auditLog.create({ data: { actor: 'system', action: 'pharmacy.payment_for_closed_order', resource: 'PharmacyOrder', resourceId: o.id, metadata: { paymentId: o.paymentId, orderStatus: o.status } } });
+    }
   }
 
   async submit(orderId: string) {
