@@ -3,6 +3,7 @@ import {
   type CommissionInvoiceData, type PaymentReceiptData,
 } from './finance-documents';
 import { FinanceDocumentsService } from './finance-documents.service';
+import { findSecretViolations } from '../growth/admin/config-guardrails';
 
 const receipt = (o: Partial<PaymentReceiptData> = {}): PaymentReceiptData => ({
   paymentId: 'pay_t1', status: 'CAPTURED', purpose: 'DEPOSIT', currency: 'EGP', cardMinor: 15_000, creditMinor: 2_000, sponsoredMinor: 3_000, corporateMinor: 0, refundedMinor: 0,
@@ -235,5 +236,14 @@ describe('FinanceDocumentsService (access and audit)', () => {
   });
   it('a run with no issued invoice is 409', async () => {
     await expect(make({ run: { ...run, invoiceNo: null, invoicedMinor: 0, status: 'COLLECTED' } }).svc.commissionInvoice('crn_1', { kind: 'OPS', id: 'u1' })).rejects.toMatchObject({ code: 'INVOICE_NOT_ISSUED' });
+  });
+});
+
+describe('control-plane identifiers used by finance documents pass the secret guard', () => {
+  it('a tax registration number and onboarding document references are identifiers, not secret references; credential shapes are still refused', () => {
+    expect(findSecretViolations({ legalEntities: [{ taxRegistrationRef: 'REG-SYN-001' }, { taxRegistrationRef: '123-456-789' }] })).toEqual([]);
+    expect(findSecretViolations({ merchants: [{ onboarding: { businessRegistrationRef: 'doc:cr_1', feeScheduleRef: 'doc:fs_1', commercialAgreementRef: 'doc:ca_1', commissionAgreementRef: 'doc:cm_1' } }] })).toEqual([]);
+    expect(findSecretViolations({ legalEntities: [{ taxRegistrationRef: ['sk', 'live', 'x'.repeat(24)].join('_') }] }).join()).toContain('raw secret');
+    expect(findSecretViolations({ providerAccounts: [{ secretRefs: { apiKey: 'Not A Ref' } }], x: { apiKeyRef: 'Not A Ref' } }).join()).toContain('secretRef');
   });
 });

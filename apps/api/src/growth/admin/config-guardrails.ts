@@ -75,7 +75,11 @@ export const SECRET_REF_PATTERN = /^([a-z0-9][a-z0-9/_.-]{0,127}|(secret|aws-sm|
 const SECRET_SHAPES: RegExp[] = [/^sk[-_](live|test)[-_]/i, /^AKIA[0-9A-Z]{12,}$/, /^eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\./, /-----BEGIN [A-Z ]*PRIVATE KEY-----/, /^(?=.*[A-Z])(?=.*[0-9])[A-Za-z0-9+/=_-]{32,}$/, /^(xox[abp]-|ghp_|github_pat_)/i];
 
 /** `*Ref` keys that hold an identifier, not a secret reference (Kiorly Pay control plane: the merchant's organisation, e.g. `ph:<pharmacyId>`). Their values are still scanned for credential shapes. */
-export const NON_SECRET_REF_KEYS: readonly string[] = ['tenantRef', 'providerMerchantRef', 'orderRef', 'productRef'];
+export const NON_SECRET_REF_KEYS: readonly string[] = [
+  'tenantRef', 'providerMerchantRef', 'orderRef', 'productRef',
+  // Kiorly Pay control plane: a legal entity's tax registration number (WS3) and a merchant's onboarding document references (`kind:id`, validated by the control plane)
+  'taxRegistrationRef', 'businessRegistrationRef', 'commercialAgreementRef', 'feeScheduleRef', 'commissionAgreementRef',
+];
 
 /** Walks the payload: every string under a key ending in `Ref` must be a secret reference name; no string anywhere may look like a credential. */
 export function findSecretViolations(value: unknown, path = ''): string[] {
