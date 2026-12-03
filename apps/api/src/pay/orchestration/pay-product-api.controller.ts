@@ -12,7 +12,7 @@ import { CURRENCY_DIGITS, METHOD_FAMILIES, type MethodFamily } from './types';
 
 const OBJ = { schema: { type: 'object', additionalProperties: true } } as const;
 const ID = /^[A-Za-z0-9_.:-]{1,120}$/;
-class PayMerchantRef { @IsString() @Matches(ID) orgId!: string; @IsOptional() @IsString() @Matches(ID) merchantId?: string; @IsOptional() @IsString() @Matches(ID) branchId?: string }
+class PayMerchantRef { @IsOptional() @IsString() @Matches(/^[a-z][a-z0-9-]{1,40}$/) product?: string; @IsString() @Matches(ID) orgId!: string; @IsOptional() @IsString() @Matches(ID) merchantId?: string; @IsOptional() @IsString() @Matches(ID) branchId?: string }
 class PaySubject { @IsString() @Matches(/^[A-Za-z_]{2,40}$/) type!: string; @IsString() @Matches(ID) id!: string }
 class PayAmount { @IsInt() @Min(1) @Max(2_147_483_647) amountMinor!: number; @IsString() @Matches(/^[A-Z]{3}$/) currency!: string }
 class PayCreateIntentBody {
@@ -71,6 +71,7 @@ export class PayProductApiController {
   @Post('payment-intents') @HttpCode(201) @ApiOperation({ summary: 'Create a payment intent (idempotent on Idempotency-Key); with `method` it is confirmed at once' })
   async create(@Req() req: { product: string }, @Headers('idempotency-key') key: string | undefined, @Body() b: PayCreateIntentBody) {
     this.on();
+    if (b.merchantRef.product && b.merchantRef.product !== req.product) throw new ApiError(403, 'MERCHANT_SCOPE', 'merchantRef.product must be the product that signed the request');
     const p = await this.orch.create({ product: req.product, tenantRef: b.merchantRef.orgId, merchantId: b.merchantRef.merchantId, subject: b.subject, amountMinor: b.amount.amountMinor, currency: b.amount.currency, country: b.country, captureMode: b.captureMode, method: b.method, returnUrl: b.returnUrl, channel: b.channel, idempotencyKey: idemKey(key), requestHash: PayOrchestratorService.requestHash(b) });
     return this.present(await this.orch.get(p.id, { tenantRef: b.merchantRef.orgId, product: req.product }));
   }

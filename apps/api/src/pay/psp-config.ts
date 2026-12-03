@@ -91,7 +91,11 @@ export const PSP_SECRETS: readonly PspSecretSpec[] = [
   { psp: 'kiorex_pay', purpose: 'kiorexpay-api-key', env: 'KIOREXPAY_API_KEY', kind: 'api-key' },
   { psp: 'kiorex_pay', purpose: 'kiorexpay-webhook-secret', env: 'KIOREXPAY_WEBHOOK_SECRET', kind: 'hmac' },
   { psp: 'all', purpose: 'payment-fingerprint-pepper', env: 'PAYMENT_FINGERPRINT_PEPPER', kind: 'pepper' },
+  // Scenario J (J-OPEN-4): the pay-link signing secret is catalogued like every other payment secret (reference, container, readiness)
+  { psp: 'all', purpose: 'pay-link-secret', env: 'PAY_LINK_SECRET', kind: 'hmac' },
 ];
+/** Scenario J (J-OPEN-3): the environment segment of a secret reference comes from SECRET_ENVIRONMENT (the infrastructure's test, pilot, prod), never a hard-coded name. */
+export const secretEnvSegment = (mode: 'sandbox' | 'live' | string, env: NodeJS.ProcessEnv = process.env): string => { const v = (env.SECRET_ENVIRONMENT ?? '').trim(); return /^[a-z0-9-]{2,20}$/.test(v) ? v : mode === 'live' ? 'prod' : 'test'; };
 export const secretRef = (product: string, env: string, purpose: string) => `/${product}/${env}/${purpose}`;
 export const SECRET_REF_PATTERN = /^\/[a-z0-9-]+\/[a-z0-9-]+\/[a-z0-9-]+$/;
 
