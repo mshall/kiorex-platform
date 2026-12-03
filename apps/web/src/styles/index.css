@@ -200,6 +200,8 @@
   .kx-slot:hover:not(:disabled) { transform: none; }
 }
 @keyframes kx-page-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+/* a prerendered first screen paints at once, and the live page that replaces it must not fade in over it (main.tsx) */
+html.kx-from-prerender .kx-page { animation: none; }
 
 /* unlayered so it wins over px-* utilities: room for the chevron */
   select {

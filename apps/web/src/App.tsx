@@ -2,8 +2,7 @@ import { lazy, Suspense } from "react";
 import { Route, Routes } from "react-router-dom";
 import { LangBrowserRouter } from "@/i18n/LangRouter";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { Toaster } from "@/components/ui/sonner";
-import { TooltipProvider } from "@/components/ui/tooltip";
+const Toaster = lazy(() => import("@/components/ui/sonner").then((m) => ({ default: m.Toaster }))); // nothing toasts before the first paint
 import { AuthProvider, useAuth } from "@/auth/AuthProvider";
 import { RequireAuth } from "@/auth/RequireAuth";
 import { PatientProvider } from "@/hooks/usePatient";
@@ -11,19 +10,21 @@ import { AppLayout } from "@/components/AppLayout";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { LoadingState } from "@/components/states";
 import { ApiError } from "@/api/errors";
-import LandingPage from "@/pages/LandingPage";
-import HomePage from "@/pages/HomePage";
-import ResultsPage from "@/pages/ResultsPage";
-import DoctorProfilePage from "@/pages/DoctorProfilePage";
-import NotFoundPage from "@/pages/NotFoundPage";
-import AuthCallbackPage from "@/pages/AuthCallbackPage";
-import EntryPage from "@/pages/EntryPage";
-import WelcomePage from "@/pages/WelcomePage";
-import VisitStatusPage from "@/pages/VisitStatusPage";
-import { ConsentBanner, LandingTouch } from "@/components/consent";
+import { LandingTouch } from "@/components/consent/LandingTouch";
+const ConsentBanner = lazy(() => import("@/components/consent/ConsentBanner").then((m) => ({ default: m.ConsentBanner }))); // shown after the page, never part of the first paint
 import { GrowthPageViews } from "@/components/growth/GrowthPageViews";
 import { DeployVersionBanner } from "@/components/DeployVersionBanner";
 
+// every page is its own chunk (3 Dec 2026, phone LCP): the first screen downloads only its own page, not the landing, home and search pages as well
+const LandingPage = lazy(() => import("@/pages/LandingPage"));
+const HomePage = lazy(() => import("@/pages/HomePage"));
+const ResultsPage = lazy(() => import("@/pages/ResultsPage"));
+const DoctorProfilePage = lazy(() => import("@/pages/DoctorProfilePage"));
+const NotFoundPage = lazy(() => import("@/pages/NotFoundPage"));
+const AuthCallbackPage = lazy(() => import("@/pages/AuthCallbackPage"));
+const EntryPage = lazy(() => import("@/pages/EntryPage"));
+const WelcomePage = lazy(() => import("@/pages/WelcomePage"));
+const VisitStatusPage = lazy(() => import("@/pages/VisitStatusPage"));
 const CheckoutPage = lazy(() => import("@/pages/CheckoutPage"));
 const AppointmentsPage = lazy(() => import("@/pages/AppointmentsPage"));
 const AppointmentPage = lazy(() => import("@/pages/AppointmentPage"));
@@ -140,7 +141,7 @@ export default function App() {
       <QueryClientProvider client={client}>
         <AuthProvider>
           <PatientProvider>
-            <TooltipProvider>
+            <>
               <LangBrowserRouter>
                 <AppRoutes />
                 <DeployVersionBanner />
@@ -148,8 +149,8 @@ export default function App() {
                 <LandingTouch />
                 <GrowthPageViews />
               </LangBrowserRouter>
-              <Toaster position="top-center" offset={76} dir="auto" />
-            </TooltipProvider>
+              <Suspense fallback={null}><Toaster position="top-center" offset={76} dir="auto" /></Suspense>
+            </>
           </PatientProvider>
         </AuthProvider>
       </QueryClientProvider>

@@ -93,6 +93,7 @@ jobs:
           DIST_ID="$(cd "$STACK_DIR" && tofu output -raw distribution_id 2>/dev/null || true)"
           if [ -z "$WEB_BUCKET" ] || [ "$WEB_BUCKET" = "null" ]; then echo "No web bucket in this stack"; exit 0; fi
           npm ci --no-audit --no-fund
+          npx playwright install --with-deps chromium # the build prerenders the sign-in and welcome first screens (apps/web/scripts/prerender.mjs)
           npm run build -w web
           # hashed assets immutable, index.html + build-id.json (the "new version" marker) no-cache and uploaded last, then invalidate
           scripts/sync-static-site.sh apps/web/dist "$WEB_BUCKET" "$DIST_ID"

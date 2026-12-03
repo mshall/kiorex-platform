@@ -5,7 +5,11 @@ import { cn } from "@/lib/utils";
 
 const TooltipProvider = TooltipPrimitive.Provider;
 
-const Tooltip = TooltipPrimitive.Root;
+// each Tooltip carries its own Provider (Radix supports nesting), so the app no longer needs one at the root and the tooltip code (Radix popper,
+// Floating UI) loads only with the pages that show a tooltip instead of on every first screen (3 Dec 2026, phone LCP)
+const Tooltip = ({ delayDuration, ...props }: React.ComponentProps<typeof TooltipPrimitive.Root>) => (
+  <TooltipPrimitive.Provider delayDuration={delayDuration}><TooltipPrimitive.Root {...props} /></TooltipPrimitive.Provider>
+);
 
 const TooltipTrigger = TooltipPrimitive.Trigger;
 

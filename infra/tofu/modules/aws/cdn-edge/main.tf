@@ -124,6 +124,8 @@ resource "aws_cloudfront_origin_access_control" "web" {
 }
 
 # SPA deep links: serve index.html for paths without a file extension; leave /api/* unchanged.
+# Prerendered first screens (apps/web/scripts/prerender.mjs, 3 Dec 2026 phone LCP): the exact paths in apps/web/scripts/prerender-routes.json get
+# their snapshot file instead (a web unit test keeps this map and that file in step). The files are uploaded no-cache with index.html.
 # Do NOT use distribution-wide custom error responses - they would rewrite API JSON errors to HTML.
 resource "aws_cloudfront_function" "spa_rewrite" {
   name    = "${var.name}-spa-rewrite"
@@ -138,6 +140,17 @@ resource "aws_cloudfront_function" "spa_rewrite" {
         return request;
       }
       if (uri.indexOf(".") !== -1) {
+        return request;
+      }
+      var prerendered = {
+        "/en/signin": "/prerender/en/signin.html",
+        "/ar/signin": "/prerender/ar/signin.html",
+        "/en/welcome": "/prerender/en/welcome.html",
+        "/ar/welcome": "/prerender/ar/welcome.html"
+      };
+      var p = uri.replace(/\/+$/, "");
+      if (prerendered[p]) {
+        request.uri = prerendered[p];
         return request;
       }
       request.uri = "/index.html";

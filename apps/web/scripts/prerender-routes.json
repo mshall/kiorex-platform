@@ -1,0 +1,6 @@
+{
+  "/en/signin": "prerender/en/signin.html",
+  "/ar/signin": "prerender/ar/signin.html",
+  "/en/welcome": "prerender/en/welcome.html",
+  "/ar/welcome": "prerender/ar/welcome.html"
+}
