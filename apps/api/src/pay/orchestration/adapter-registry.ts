@@ -22,7 +22,7 @@ export function adapterFor(provider: ProviderEntry, account: ProviderAccount): {
   const r = REG.get(provider.adapter);
   if (!r) return { problem: `ADAPTER_NOT_DEPLOYED:${provider.adapter}` };
   if (major(r.manifest.version) !== major(provider.adapterVersion)) return { problem: `ADAPTER_VERSION:${provider.adapter}@${r.manifest.version}!=${provider.adapterVersion}` };
-  return { adapter: r.make(account, provider) };
+  try { return { adapter: r.make(account, provider) }; } catch (e) { return { problem: `ADAPTER_UNAVAILABLE:${String((e as Error)?.message ?? e).slice(0, 120)}` }; } // missing credentials or a wrong environment never throws into routing
 }
 const major = (v: string) => v.split('.')[0];
 

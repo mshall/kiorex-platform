@@ -628,6 +628,7 @@ export class BookingService implements OnModuleInit, OnModuleDestroy {
       switch (type) {
         case 'PENDING': await notify('BOOKING_PENDING_CLINIC', 'pending'); break;
         case 'APPOINTMENT_CONFIRMED':
+          await this.pay.captureOnConfirmation(b.id).catch((e) => this.log.warn(`capture on confirmation for ${b.id} not queued: ${(e as Error).message}`)); // G9 (KX_PAY_CAPTURE_ON_CONFIRM, default off)
           await notify('BOOKING_CONFIRMED', 'confirmed');
           await this.engagement.scheduleBookingReminders({ id: b.id, sub: b.sub, startsAt: b.startsAt }, params);
           break;

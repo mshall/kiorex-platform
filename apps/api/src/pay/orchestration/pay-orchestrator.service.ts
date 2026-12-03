@@ -9,6 +9,7 @@ import { classifyFailure } from '../failure-class';
 import type { PspAdapter } from '../psp';
 import { PayService } from '../pay.service';
 import { adapterFor } from './adapter-registry';
+import './adapters/kashier'; // registers the Kashier adapter (WS2 step 9)
 import { resolveSettings } from './control-plane';
 import { PayControlPlaneService, type InForce } from './pay-control-plane.service';
 import { route, type RouteDecision } from './routing';

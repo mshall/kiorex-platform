@@ -31,6 +31,8 @@ export const A = {
   corporateFunded: 'CORPORATE_FUNDED:benefit',
   /** PAY-READY: a lost chargeback on a deposit that was already paid out (Kiorex out of pocket until ops recovers it). Debit-normal expense. NEEDS_HUMAN: who bears chargebacks. */
   chargebackLoss: 'CHARGEBACK_LOSS',
+  /** WS2 (G3): a payout submitted to a rail and not yet confirmed by the bank (credit-normal liability: owed to the provider, in flight). SUBMITTED is not receipt. */
+  payoutInTransit: 'PAYOUT_IN_TRANSIT',
 };
 
 const dr = (account: string, n: number): Posting => ({ account, debit: n, credit: 0 });
@@ -143,3 +145,8 @@ export const captureIn = (b: Book, n: number): Posting[] => [dr(b.clearing, n), 
 export const feeIn = (b: Book, n: number): Posting[] => [dr(b.fees, n), cr(b.clearing, n)];
 export const refundRequestIn = (b: Book, n: number): Posting[] => [dr(b.held, n), cr(b.refundPayable, n)];
 export const refundSettleIn = (b: Book, n: number): Posting[] => [dr(b.refundPayable, n), cr(b.clearing, n)];
+
+/** WS2 payout lifecycle (G3): submitted -> in transit; confirmed by the bank -> money left; returned by the bank -> owed again. */
+export const payoutSubmitted = (clinic: string, n: number): Posting[] => [dr(A.payable(clinic), n), cr(A.payoutInTransit, n)];
+export const payoutConfirmed = (n: number): Posting[] => [dr(A.payoutInTransit, n), cr(A.clearing, n)];
+export const payoutReturned = (clinic: string, n: number): Posting[] => [dr(A.payoutInTransit, n), cr(A.payable(clinic), n)];

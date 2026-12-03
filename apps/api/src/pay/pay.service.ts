@@ -52,6 +52,8 @@ export class PayService implements OnModuleInit, OnModuleDestroy {
   /** Set by the WS2 orchestrator: the adapter of a payment's ORIGINAL provider account (captures, voids, refunds, inquiries never move to another provider), and the adapter that verifies
    *  webhooks of a provider registered only in the control plane. It refuses an operation the account's lifecycle no longer allows (for example a refund on a RETIRED account). */
   accountAdapters?: { forPayment(p: { id: string; providerAccountId: string | null; psp: string }, op: 'CAPTURE' | 'VOID' | 'REFUND' | 'INQUIRY'): Promise<PspAdapter | null>; forWebhook(psp: string): Promise<PspAdapter | null> };
+  /** G10 (WS2): set by PayUnifiedService; orders the deposit PSP candidates by organisation preference and observed success (PAY_ROUTING_POLICY) while KX_PAY_DEPOSIT_ROUTING is on. */
+  depositRouter?: (i: { clinicId: string; currency: string }) => Promise<string[]>;
   webhookInbox?: { enabled(): boolean; accept(psp: string, ev: PspWebhookEvent, rawBody: string): Promise<{ status: string }>; rejected(psp: string): void };
   private orderHandlers = new Map<string, (p: { paymentId: string; orderRef: string; amountMinor: number }) => Promise<void>>();
   constructor(private readonly prisma: PrismaService, private readonly outbox: OutboxService, private readonly kiorly: KiorlyClient, private readonly flags: FlagsService, @Optional() @Inject(REWARDS_PORT) private readonly rewards?: RewardsPort, @Optional() @Inject(SPONSORED_PAY_PORT) private readonly sponsored?: SponsoredPayPort, @Optional() @Inject(CORPORATE_BENEFIT_PORT) private readonly corporate?: CorporateBenefitPort, @Optional() @Inject(PAYMENT_SIGNALS_PORT) private readonly signals?: PaymentSignalsPort, @Optional() private readonly pspConfig?: PspConfigService, @Optional() private readonly recon?: PayReconcileService, @Optional() @Inject(COMMISSION_NETTING_PORT) private readonly netting?: CommissionNettingPort, @Optional() @Inject(PAYOUT_ROUTE_GATE_PORT) private readonly routeGate?: PayoutRouteGatePort) {}
@@ -64,6 +66,10 @@ export class PayService implements OnModuleInit, OnModuleDestroy {
     this.outbox.register('kiorly.payout_recorded', (e) => this.notifyKiorlyPayout(e.payload));
     this.outbox.register('pay.refund_requested', (e) => this.settleRefund(e.payload.refundId));
     this.outbox.register('pay.refund_settled', async () => undefined);
+    this.outbox.register('pay.capture_on_confirm', async (e) => { // G9: captured once; a payment that is no longer AUTHORIZED (already captured, voided) needs nothing
+      const p = await this.prisma.paymentIntent.findUnique({ where: { id: e.payload.paymentId } });
+      if (p?.status === 'AUTHORIZED') await this.captureAuthorized(p.id, 'system:booking-confirmed');
+    });
     this.outbox.register('pay.corporate_move', async (e) => { // PAY-READY: the corporate benefit ledger follows the payment (redeem on capture, reverse on refund / forfeit, release on a failed payment); idempotent per key, retried by the outbox
       const c = this.corporate; if (!c) return;
       const { op, bookingId, amountMinor, key, reason } = e.payload as { op: 'redeem' | 'reverse' | 'release'; bookingId: string; amountMinor?: number; key: string; reason?: string };
@@ -108,7 +114,13 @@ export class PayService implements OnModuleInit, OnModuleDestroy {
   /** Idempotent per booking: returns the existing open intent. Caller (booking) gates on kiorex.pay_deposits. */
   async createDepositIntent(i: { bookingId: string; sub: string; clinicId: string; amountMinor: number; currency: string; psp?: string; rewardMinor?: number; sponsoredMinor?: number; corporateMinor?: number }): Promise<PaymentIntent> {
     assertPayableAmount(i.amountMinor); assertPayableCurrency(i.currency);
-    const chosenList = this.pspConfig ? await this.pspConfig.candidates({ currency: i.currency, requested: i.psp }) : [await this.pspFor(i.currency, i.psp).then((c) => ({ psp: c.name as never, settings: c.settings }))];
+    let chosenList = this.pspConfig ? await this.pspConfig.candidates({ currency: i.currency, requested: i.psp }) : [await this.pspFor(i.currency, i.psp).then((c) => ({ psp: c.name as never, settings: c.settings }))];
+    if (process.env.KX_PAY_DEPOSIT_ROUTING === 'true' && !i.psp && this.depositRouter && chosenList.length > 1) { // G10: the deposit checkout uses the unified routing order (eligibility still comes from the platform settings)
+      const order = await this.depositRouter({ clinicId: i.clinicId, currency: i.currency }).catch(() => [] as string[]);
+      const rank = (n: string) => { const k = order.indexOf(n); return k < 0 ? 1e6 : k; };
+      const routed = chosenList.filter((c) => order.includes(c.psp)).sort((a, b) => rank(a.psp) - rank(b.psp));
+      if (routed.length) chosenList = routed; // a PSP the organisation blocked is not offered; with nothing left the platform order stands (never fail a deposit because of a preference)
+    }
     // Two concurrent checkouts of one booking (double click, two tabs) must not create two charges: serialise per booking, then re-read.
     return this.prisma.$transaction(async (tx) => {
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`deposit-intent:${i.bookingId}`}))`;
@@ -722,6 +734,8 @@ export class PayService implements OnModuleInit, OnModuleDestroy {
         // COM-1: commission owed to Kiorex is kept out of this payout when the organisation's mode is NET_FROM_PAYOUT (0 when no port, no open run or another mode)
         const deducted = this.netting ? Math.min(Math.max(await this.netting.reserveForPayout(tx, { clinicId, payoutId: id, payoutRef, grossMinor: amount, currency: items[0].currency }), 0), amount) : 0;
         const cash = amount - deducted;
+        // WS2 (G3, KX_PAY_PAYOUT_LIFECYCLE): the payout starts REQUESTED; approval, a rail, the bank's confirmation and reconciliation follow (PayPayoutService). Nothing is posted until money leaves.
+        if (process.env.KX_PAY_PAYOUT_LIFECYCLE === 'true') { await tx.payout.create({ data: { id, payoutRef, clinicId, amountMinor: cash, commissionDeductedMinor: deducted, currency: items[0].currency, periodKey, paymentRefs: refs, status: 'REQUESTED' } }); return; }
         await tx.payout.create({ data: { id, payoutRef, clinicId, amountMinor: cash, commissionDeductedMinor: deducted, currency: items[0].currency, periodKey, paymentRefs: refs } });
         if (cash > 0) await this.postLedger(tx, { key: `payout:${id}`, kind: 'PAYOUT', postings: payoutPosting(clinicId, cash), clinicId, currency: items[0].currency });
         await this.outbox.enqueue(tx, { type: 'kiorly.payout_recorded', target: 'KIORLY', aggregateType: 'Payout', aggregateId: id, payload: { payoutId: id }, dedupeKey: `kiorly.payout_recorded:${id}` });
@@ -754,6 +768,18 @@ export class PayService implements OnModuleInit, OnModuleDestroy {
     await this.prisma.auditLog.create({ data: { actor, action: 'pay.capture_requested', resource: 'PaymentIntent', resourceId: p.id, metadata: { ref: out.pspCaptureRef } } });
     await this.pollOne(p.id).catch(() => undefined); // the callback usually follows; the poll closes the gap when it does not
     return { paymentId: p.id, requested: true };
+  }
+
+  /**
+   * G9 (WS2): the booking was confirmed by the clinic: an AUTHORISED deposit (manual capture mode) is captured now. Flag KX_PAY_CAPTURE_ON_CONFIRM (default off). Queued on the outbox
+   * (deduplicated per payment, retried on failure) so a confirmation never waits on the PSP and a capture is requested once per payment.
+   */
+  async captureOnConfirmation(bookingId: string): Promise<'OFF' | 'NOTHING_TO_CAPTURE' | 'QUEUED'> {
+    if (process.env.KX_PAY_CAPTURE_ON_CONFIRM !== 'true') return 'OFF';
+    const p = await this.prisma.paymentIntent.findFirst({ where: { bookingId, status: 'AUTHORIZED' } });
+    if (!p) return 'NOTHING_TO_CAPTURE';
+    await this.prisma.$transaction((tx) => this.outbox.enqueue(tx, { type: 'pay.capture_on_confirm', aggregateType: 'PaymentIntent', aggregateId: p.id, payload: { paymentId: p.id, bookingId }, dedupeKey: `pay.capture_on_confirm:${p.id}` }));
+    return 'QUEUED';
   }
 
   /** Void an authorised (uncaptured) payment: the hold on the card is released. Idempotent. */
@@ -821,7 +847,7 @@ export class PayService implements OnModuleInit, OnModuleDestroy {
    *  LOST : the PSP took the money back: the ledger moves it out (from HELD if still held, from the provider's payable if released but not paid out, as CHARGEBACK_LOSS if already paid out);
    *         the sponsored and corporate shares go back; the reward holds stay for ops. NEEDS_HUMAN: who bears a lost chargeback.
    */
-  async recordDispute(psp: string, ev: PspWebhookEvent, state: 'OPEN' | 'WON' | 'LOST'): Promise<string> {
+  async recordDispute(psp: string, ev: PspWebhookEvent, state: 'OPEN' | 'WON' | 'LOST', source: 'WEBHOOK' | 'SETTLEMENT' | 'MANUAL' = 'WEBHOOK'): Promise<string> {
     const p = await this.findIntent(ev);
     if (!p) throw notFound('PAYMENT_NOT_FOUND', 'Unknown payment');
     const ref = ev.dispute?.ref ?? ev.eventId;
@@ -832,7 +858,7 @@ export class PayService implements OnModuleInit, OnModuleDestroy {
     const priorHolds = (existing?.holds ?? {}) as { referralHeld?: number };
     const signal = await this.signals?.onPaymentDispute({ paymentId: p.id, bookingId: p.bookingId, sub: p.sub, state, amountMinor: amount, currency: p.currency, psp, disputeRef: ref, priorHolds }).catch(() => null);
     await this.prisma.$transaction(async (tx) => {
-      await tx.paymentDispute.upsert({ where: { psp_pspDisputeRef: { psp, pspDisputeRef: ref } }, create: { id, paymentId: p.id, psp, pspDisputeRef: ref, state, amountMinor: amount, currency: p.currency, reasonCode: ev.dispute?.reasonCode, evidenceDueAt: ev.dispute?.evidenceDueAt ? new Date(ev.dispute.evidenceDueAt) : undefined, holds: (signal ?? undefined) as never, ...(state !== 'OPEN' ? { resolvedAt: new Date() } : {}) }, update: { state, resolvedAt: state === 'OPEN' ? null : new Date(), ...(signal ? { holds: { ...priorHolds, ...(state === 'OPEN' ? signal : { releasedLots: signal.releasedLots, referralReleased: signal.referralReleased, heldLots: (priorHolds as any).heldLots ?? 0, referralHeld: (priorHolds as any).referralHeld ?? 0, sponsoredLine: signal.sponsoredLine }) } as never } : {}) } });
+      await tx.paymentDispute.upsert({ where: { psp_pspDisputeRef: { psp, pspDisputeRef: ref } }, create: { id, paymentId: p.id, psp, pspDisputeRef: ref, state, amountMinor: amount, currency: p.currency, source, providerAccountId: p.providerAccountId, liability: 'UNDECIDED', reasonCode: ev.dispute?.reasonCode, evidenceDueAt: ev.dispute?.evidenceDueAt ? new Date(ev.dispute.evidenceDueAt) : undefined, holds: (signal ?? undefined) as never, ...(state !== 'OPEN' ? { resolvedAt: new Date() } : {}) }, update: { state, resolvedAt: state === 'OPEN' ? null : new Date(), ...(signal ? { holds: { ...priorHolds, ...(state === 'OPEN' ? signal : { releasedLots: signal.releasedLots, referralReleased: signal.referralReleased, heldLots: (priorHolds as any).heldLots ?? 0, referralHeld: (priorHolds as any).referralHeld ?? 0, sponsoredLine: signal.sponsoredLine }) } as never } : {}) } });
       if (state === 'OPEN') await tx.paymentIntent.update({ where: { id: p.id }, data: { disputeState: 'OPEN' } });
       else if (state === 'WON') await tx.paymentIntent.update({ where: { id: p.id }, data: { disputeState: 'WON' } });
       else await this.applyChargebackLoss(tx, p, amount, id);
@@ -959,7 +985,7 @@ export class PayService implements OnModuleInit, OnModuleDestroy {
     for (const c of r.chargebacks) {
       const pay = await this.prisma.paymentIntent.findFirst({ where: { psp: i.psp, pspRef: c.pspRef.replace(/#\d+$/, '') }, select: { id: true } });
       if (!pay) continue;
-      const res = await this.recordDispute(i.psp, { eventId: `settlement:${r.fileId}:${c.pspRef}`, type: 'dispute.lost', pspRef: c.pspRef, paymentId: pay.id, amountMinor: c.amountMinor, occurredAt: new Date(`${c.date}T00:00:00Z`).toISOString(), dispute: { ref: `cb:${c.pspRef}` } }, 'LOST').catch(() => 'ERROR');
+      const res = await this.recordDispute(i.psp, { eventId: `settlement:${r.fileId}:${c.pspRef}`, type: 'dispute.lost', pspRef: c.pspRef, paymentId: pay.id, amountMinor: c.amountMinor, occurredAt: new Date(`${c.date}T00:00:00Z`).toISOString(), dispute: { ref: `cb:${c.pspRef}` } }, 'LOST', 'SETTLEMENT').catch(() => 'ERROR');
       if (res !== 'ERROR') disputes++;
     }
     return { ...r, disputesRecorded: disputes };

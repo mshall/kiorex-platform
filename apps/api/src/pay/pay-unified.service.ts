@@ -33,7 +33,8 @@ export class PayUnifiedService implements OnModuleInit {
   onModuleInit() {
     // a link payment is a vertical-less order: nothing downstream waits for it, the capture is the record
     this.pay.onOrderCaptured('LINK', async () => undefined);
-    this.pay.afterFinal = (id) => { void this.assessPayment(id); }; // SHADOW fraud scoring runs beside the payment path and can never fail or delay it
+    this.pay.afterFinal = (id) => { void this.assessPayment(id); };
+    this.pay.depositRouter = (i) => this.orderedCandidates({ currency: i.currency, organisationId: i.clinicId }); // G10 (KX_PAY_DEPOSIT_ROUTING) // SHADOW fraud scoring runs beside the payment path and can never fail or delay it
   }
 
   // ───────────── Phase 2: matching ─────────────

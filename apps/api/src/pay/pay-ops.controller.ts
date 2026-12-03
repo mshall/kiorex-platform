@@ -9,6 +9,8 @@ import { TEST_SCENARIOS } from './pay-test-cards';
 import { PspConfigService } from './psp-config.service';
 import { PayService } from './pay.service';
 import { PayWebhookInboxService } from './pay-webhook-inbox.service';
+import { PayPayoutService } from './pay-payouts.service';
+import { PayMetricsService } from './pay-metrics.service';
 import { PSP_NAMES } from './psp-config';
 
 const OBJ = { schema: { type: 'object', additionalProperties: true } } as const;
@@ -29,6 +31,11 @@ class DisputeBody {
   @IsOptional() @IsString() @MaxLength(64) reasonCode?: string;
   @IsOptional() @IsDateString() evidenceDueAt?: string;
 }
+class PayPayoutApproveBody { @IsString() @Matches(/^ben_[A-Za-z0-9_-]{4,60}$/) beneficiaryRef!: string }
+class PayPayoutBatchBody { @IsString({ each: true }) @MaxLength(40, { each: true }) payoutIds!: string[] }
+class PayPayoutEvidenceBody { @IsString() @MinLength(4) @MaxLength(120) evidenceRef!: string }
+class PayPayoutCodeBody { @IsString() @MinLength(2) @MaxLength(60) code!: string }
+class PayLiabilityBody { @IsIn(['PLATFORM', 'MERCHANT', 'PROVIDER']) liability!: 'PLATFORM' | 'MERCHANT' | 'PROVIDER' }
 class PayReplayBody { @IsString() @MinLength(10) @MaxLength(300) reason!: string }
 class PayReasonBody { @IsOptional() @IsString() @MaxLength(300) reason?: string }
 
@@ -37,7 +44,7 @@ class PayReasonBody { @IsOptional() @IsString() @MaxLength(300) reason?: string 
 @OpsOnly()
 @Controller('admin/payments')
 export class PayOpsController {
-  constructor(private readonly pay: PayService, private readonly conn: PayConnectionService, private readonly config: PspConfigService, private readonly recon: PayReconcileService, private readonly inbox: PayWebhookInboxService) {}
+  constructor(private readonly pay: PayService, private readonly conn: PayConnectionService, private readonly config: PspConfigService, private readonly recon: PayReconcileService, private readonly inbox: PayWebhookInboxService, private readonly payouts: PayPayoutService, private readonly metrics: PayMetricsService) {}
 
   @ApiOkResponse(OBJ)
   @Get('connection-check') @ApiOperation({ summary: 'Payments connection check: PSP readiness, secret references (never values), webhook URLs, signature self-test; `live=true` adds one read-only authenticated probe per enabled PSP (real mode only)' })
@@ -78,7 +85,7 @@ export class PayOpsController {
   async dispute(@CurrentUser() u: AuthUser, @Param('paymentId') paymentId: string, @Body() b: DisputeBody) {
     const p = await this.pay.getIntent(paymentId);
     if (!p.pspRef) throw badRequest('NO_PSP_REF', 'Payment has no PSP reference');
-    const status = await this.pay.recordDispute(p.psp, { eventId: `ops:${p.id}:${b.reference}:${b.state}`, type: b.state === 'OPEN' ? 'dispute.opened' : b.state === 'WON' ? 'dispute.won' : 'dispute.lost', pspRef: p.pspRef, paymentId: p.id, amountMinor: b.amountMinor ?? p.amountMinor, occurredAt: new Date().toISOString(), dispute: { ref: b.reference, ...(b.reasonCode ? { reasonCode: b.reasonCode } : {}), ...(b.evidenceDueAt ? { evidenceDueAt: b.evidenceDueAt } : {}) } }, b.state);
+    const status = await this.pay.recordDispute(p.psp, { eventId: `ops:${p.id}:${b.reference}:${b.state}`, type: b.state === 'OPEN' ? 'dispute.opened' : b.state === 'WON' ? 'dispute.won' : 'dispute.lost', pspRef: p.pspRef, paymentId: p.id, amountMinor: b.amountMinor ?? p.amountMinor, occurredAt: new Date().toISOString(), dispute: { ref: b.reference, ...(b.reasonCode ? { reasonCode: b.reasonCode } : {}), ...(b.evidenceDueAt ? { evidenceDueAt: b.evidenceDueAt } : {}) } }, b.state, 'MANUAL'); // G8: manual intake from the PSP dashboard until Paymob and Fawry notices are known
     await this.pay.auditOps(u.sub, 'pay.ops_dispute', p.id, { state: b.state, reference: b.reference });
     return { status };
   }
@@ -109,4 +116,17 @@ export class PayOpsController {
   @ApiOkResponse(OBJ)
   @Post('webhook-inbox/drain') @HttpCode(200) @ApiOperation({ summary: 'Run the webhook inbox retry job now' })
   inboxDrain() { return this.inbox.drain(); }
+  // ───────────── WS2 payouts (G3, KX_PAY_PAYOUT_LIFECYCLE) and dispute intake (G8) ─────────────
+  @ApiOkResponse(OBJ) @Post('payouts/:id/approve') @HttpCode(200) payoutApprove(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body() b: PayPayoutApproveBody) { return this.payouts.approve(id, u.sub, b.beneficiaryRef); }
+  @ApiOkResponse(OBJ) @Post('payouts/batches') @HttpCode(201) @ApiOperation({ summary: 'Submit approved payouts as one payout-file batch (another person than the approver); returns the bank-agnostic CSV. Moves no money by itself' })
+  payoutBatch(@CurrentUser() u: AuthUser, @Body() b: PayPayoutBatchBody) { return this.payouts.submitBatch(b.payoutIds, u.sub); }
+  @ApiOkResponse(OBJ) @Post('payouts/:id/confirm') @HttpCode(200) payoutConfirm(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body() b: PayPayoutEvidenceBody) { return this.payouts.confirm(id, u.sub, b.evidenceRef); }
+  @ApiOkResponse(OBJ) @Post('payouts/:id/returned') @HttpCode(200) payoutReturned(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body() b: PayPayoutCodeBody) { return this.payouts.returned(id, u.sub, b.code); }
+  @ApiOkResponse(OBJ) @Post('payouts/:id/failed') @HttpCode(200) payoutFailed(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body() b: PayPayoutCodeBody) { return this.payouts.fail(id, u.sub, b.code); }
+  @ApiOkResponse(OBJ) @Post('payouts/:id/reconciled') @HttpCode(200) payoutReconciled(@CurrentUser() u: AuthUser, @Param('id') id: string) { return this.payouts.reconcile(id, u.sub); }
+  @ApiOkResponse(OBJ) @Post('disputes/:id/evidence') @HttpCode(200) disputeEvidence(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body() b: PayPayoutEvidenceBody) { return this.payouts.submitDisputeEvidence(id, u.sub, b.evidenceRef); }
+  @ApiOkResponse(OBJ) @Post('disputes/:id/liability') @HttpCode(200) disputeLiability(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body() b: PayLiabilityBody) { return this.payouts.decideLiability(id, u.sub, b.liability); }
+  @ApiOkResponse(ARR) @Get('disputes-due') disputesDue(@Query('days') days?: string) { return this.payouts.disputesDueSoon(days ? Math.min(Math.max(Number(days) || 3, 1), 30) : 3); }
+  @ApiOkResponse(OBJ) @Get('metrics') @ApiOperation({ summary: 'Kiorly Pay metrics snapshot (aggregates only; no payer or clinical data)' }) metricsJson() { return this.metrics.snapshot(); }
+  @Get('metrics.prom') @Header('content-type', 'text/plain; version=0.0.4') @ApiOperation({ summary: 'Kiorly Pay metrics in Prometheus text format' }) metricsProm() { return this.metrics.prometheus(); }
 }
