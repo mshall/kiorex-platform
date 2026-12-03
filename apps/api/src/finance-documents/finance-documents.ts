@@ -4,6 +4,7 @@
 // Scope (founder decision ADR-011 / FD-02): these are Kiorex's own payment records and fee documents for the business's accountant.
 // They carry a VAT line only when finance has configured one; nothing here is sent anywhere.
 import { buildBilingualPdf, type PdfRow, type PdfSection } from '../commissions/commissions-public';
+import type { PayControlPlaneDoc } from '../pay/pay-control-plane-public';
 import { minorExponent } from '../policy/policy-public';
 
 export type DocLang = 'en' | 'ar';
@@ -22,7 +23,24 @@ const money = (minor: number, currency: string) => `${formatMinor(minor, currenc
 const day = (d: Date | null | undefined) => (d ? d.toISOString().slice(0, 10) : '-');
 
 /** A tax line a finance user configured (basis points: 1400 = 14%). `null` = not configured: the document says so and adds no tax. */
-export type ConfiguredTax = { rateBps: number; labelEn: string; labelAr: string; registrationNo?: string | null } | null;
+export type ConfiguredTax = { rateBps: number; labelEn: string; labelAr: string } | null;
+/** Who issues a Kiorex document: the platform legal entity of the market (WS2 control plane), or the bare brand when none is configured. */
+export type DocIssuer = { nameEn: string; nameAr: string; legalEntityId?: string; registrationNo?: string | null };
+export const DEFAULT_ISSUER: DocIssuer = { nameEn: 'Kiorex', nameAr: 'كيوريكس' };
+
+/**
+ * Issuer and tax line of a commission invoice for a market, from the control-plane document in force:
+ * countryProfiles[country].platformLegalEntityId -> legalEntities. No profile, no entity, or no configured tax = no tax line.
+ */
+export function invoiceIssuerFor(doc: Pick<PayControlPlaneDoc, 'countryProfiles' | 'legalEntities'> | null | undefined, market: string): { issuer: DocIssuer; tax: ConfiguredTax } {
+  const cc = (market ?? '').toUpperCase();
+  const cp = doc?.countryProfiles?.find((c) => c.country.toUpperCase() === cc);
+  const le = cp?.platformLegalEntityId ? doc?.legalEntities?.find((l) => l.id === cp.platformLegalEntityId) : undefined;
+  if (!le || le.country.toUpperCase() !== cc) return { issuer: DEFAULT_ISSUER, tax: null };
+  const t = le.commissionInvoiceTax;
+  const tax: ConfiguredTax = t && Number.isInteger(t.rateBps) && t.rateBps >= 0 && t.rateBps <= 10_000 && t.labelEn && t.labelAr ? { rateBps: t.rateBps, labelEn: t.labelEn, labelAr: t.labelAr } : null;
+  return { issuer: { nameEn: le.name, nameAr: le.nameAr?.trim() || le.name, legalEntityId: le.id, registrationNo: le.taxRegistrationRef ?? null }, tax };
+}
 
 /** 1400 bps -> "14%", 1250 -> "12.5%" (exact, no floating point). */
 export function percentOfBps(bps: number): string {
@@ -133,7 +151,7 @@ export type CommissionInvoiceData = {
   paidMinor: number;
   lines: CommissionInvoiceLine[];
   tax: ConfiguredTax;
-  issuer: { nameEn: string; nameAr: string };
+  issuer: DocIssuer;
 };
 
 const C = {
@@ -176,7 +194,7 @@ export function commissionInvoiceSection(d: CommissionInvoiceData, lang: DocLang
     { kind: 'pair', label: L.org, value: d.orgRef },
     { kind: 'pair', label: L.period, value: d.periodKey },
   ];
-  if (d.tax?.registrationNo) rows.push({ kind: 'pair', label: L.taxReg, value: d.tax.registrationNo });
+  if (d.issuer.registrationNo) rows.push({ kind: 'pair', label: L.taxReg, value: d.issuer.registrationNo });
   rows.push({ kind: 'rule' }, { kind: 'text', text: `${L.lines} (${d.claimsCount})`, size: 11, bold: true }, { kind: 'columns', cells: [L.date, L.ref, L.amount], widths: w, size: 9, bold: true });
   for (const l of d.lines.slice(0, MAX_INVOICE_LINES)) rows.push({ kind: 'columns', cells: [day(l.date), l.reference, money(l.amountMinor, c)], widths: w, size: 9 });
   if (d.lines.length > MAX_INVOICE_LINES) rows.push({ kind: 'text', text: `+${d.lines.length - MAX_INVOICE_LINES} ${L.more}`, size: 8 });

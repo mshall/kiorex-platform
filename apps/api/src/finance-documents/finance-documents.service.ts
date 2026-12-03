@@ -1,18 +1,20 @@
 import { Injectable } from '@nestjs/common';
 import { conflict, notFound } from '../common/errors';
+import { PayControlPlaneService } from '../pay/pay-public';
 import { PrismaService } from '../prisma/prisma.service';
-import { commissionInvoicePdf, paymentReceiptPdf, RECEIPT_STATUSES, type CommissionInvoiceData, type DocLang, type PaymentReceiptData } from './finance-documents';
+import { commissionInvoicePdf, invoiceIssuerFor, paymentReceiptPdf, RECEIPT_STATUSES, type CommissionInvoiceData, type DocLang, type PaymentReceiptData } from './finance-documents';
 
 export type DocActor = { kind: 'PATIENT' | 'OPS' | 'PARTNER'; id: string };
 
 /**
  * G22: reads existing records and renders them as bilingual documents. Read-only over data that already exists, so no feature flag
  * (FlagsService: "never used for reads of existing data"); every download is written to the audit log. No tax line until finance
- * configures one for the issuing legal entity (LG-COM VAT on commission invoices is still open), and the document then says "not configured".
+ * configures one on the market's platform legal entity (WS2 control plane `countryProfiles[].platformLegalEntityId`); otherwise the invoice says "not configured"
+ * and is issued as plain "Kiorex". The control plane serves its last-known-good version; if even that fails the download fails rather than print a wrong issuer.
  */
 @Injectable()
 export class FinanceDocumentsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService, private readonly controlPlane: PayControlPlaneService) {}
 
   /** The patient's own receipt. Another patient's payment, or one that was never paid, is 404 / 409 (no existence leak across patients). */
   async paymentReceipt(paymentId: string, patientSub: string, lang?: DocLang): Promise<{ filename: string; pdf: Buffer }> {
@@ -38,16 +40,18 @@ export class FinanceDocumentsService {
       this.prisma.commissionClaim.findMany({ where: { runId: run.id }, orderBy: [{ attendedAt: 'asc' }, { id: 'asc' }], select: { appointmentId: true, attendedAt: true, confirmedAt: true, amountMinor: true } }),
       this.prisma.commissionAttempt.findFirst({ where: { runId: run.id, kind: 'INVOICE', status: 'SUCCEEDED' }, orderBy: { createdAt: 'asc' }, select: { executedAt: true, createdAt: true } }),
     ]);
+    const { doc } = await this.controlPlane.inForce();
+    const { issuer, tax } = invoiceIssuerFor(doc, run.market);
     const data: CommissionInvoiceData = {
       invoiceNo: run.invoiceNo, runId: run.id, orgRef: run.orgRef, periodKey: run.periodKey, currency: run.currency,
       issuedAt: issue?.executedAt ?? issue?.createdAt ?? null, dueAt: run.invoiceDueAt,
       claimsCount: run.claimsCount, claimsMinor: run.claimsMinor, collectedMinor: run.collectedMinor, deductedMinor: run.deductedMinor, invoicedMinor: run.invoicedMinor, paidMinor: run.paidMinor,
       lines: claims.map((c) => ({ date: c.attendedAt ?? c.confirmedAt, reference: c.appointmentId, amountMinor: c.amountMinor })),
-      tax: null,
-      issuer: { nameEn: 'Kiorex', nameAr: 'كيوريكس' },
+      tax,
+      issuer,
     };
     const pdf = commissionInvoicePdf(data, opts.lang);
-    await this.audit(actor, 'finance.document.commission_invoice', 'CommissionRun', run.id, { invoiceNo: run.invoiceNo, org: run.orgRef, lang: opts.lang ?? 'en+ar' });
+    await this.audit(actor, 'finance.document.commission_invoice', 'CommissionRun', run.id, { invoiceNo: run.invoiceNo, org: run.orgRef, lang: opts.lang ?? 'en+ar', issuer: issuer.legalEntityId ?? 'DEFAULT', taxBps: tax?.rateBps ?? null });
     return { filename: `kiorex-commission-invoice-${run.invoiceNo}.pdf`, pdf };
   }
 

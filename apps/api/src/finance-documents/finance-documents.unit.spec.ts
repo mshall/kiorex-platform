@@ -1,5 +1,5 @@
 import {
-  commissionInvoicePdf, commissionInvoiceSection, commissionInvoiceTotals, formatMinor, MAX_INVOICE_LINES, paymentReceiptPdf, paymentReceiptSection, percentOfBps, receiptTotals, taxOf,
+  commissionInvoicePdf, commissionInvoiceSection, commissionInvoiceTotals, DEFAULT_ISSUER, formatMinor, invoiceIssuerFor, MAX_INVOICE_LINES, paymentReceiptPdf, paymentReceiptSection, percentOfBps, receiptTotals, taxOf,
   type CommissionInvoiceData, type PaymentReceiptData,
 } from './finance-documents';
 import { FinanceDocumentsService } from './finance-documents.service';
@@ -83,11 +83,11 @@ describe('commission invoice', () => {
     expect(texts(commissionInvoiceSection(invoice(), 'ar').rows)).toContain('غير مُعدّة');
   });
   it('with a configured tax: tax on the invoiced amount, label and registration in each language', () => {
-    const d = invoice({ tax: { rateBps: 1_400, labelEn: 'VAT', labelAr: 'ضريبة القيمة المضافة', registrationNo: 'REG-TEST-1' } });
+    const d = invoice({ tax: { rateBps: 1_400, labelEn: 'VAT', labelAr: 'ضريبة القيمة المضافة' }, issuer: { nameEn: 'Kiorex Test LLC', nameAr: 'كيوريكس تجربة', registrationNo: 'REG-TEST-1' } });
     expect(commissionInvoiceTotals(d)).toEqual({ taxMinor: 840, totalMinor: 6_840, openMinor: 5_840 });
     const en = texts(commissionInvoiceSection(d, 'en').rows); const ar = texts(commissionInvoiceSection(d, 'ar').rows);
     expect(en).toContain('VAT (14%)'); expect(en).toContain('8.40 EGP'); expect(en).toContain('REG-TEST-1');
-    expect(ar).toContain('ضريبة القيمة المضافة (14%)'); expect(commissionInvoiceSection(d, 'ar').direction).toBe('rtl');
+    expect(ar).toContain('ضريبة القيمة المضافة (14%)'); expect(ar).toContain('كيوريكس تجربة'); expect(ar).toContain('REG-TEST-1'); expect(en).toContain('Kiorex Test LLC'); expect(commissionInvoiceSection(d, 'ar').direction).toBe('rtl');
   });
   it('open balance never goes below zero (overpaid)', () => { expect(commissionInvoiceTotals(invoice({ paidMinor: 9_000 })).openMinor).toBe(0); });
   it('caps the printed lines and points to the CSV export for the rest', () => {
@@ -104,10 +104,36 @@ describe('commission invoice', () => {
   });
 });
 
+describe('invoice issuer from the control plane (WS2 legal entities)', () => {
+  const le = { id: 'le_eg', name: 'Kiorex Test LLC', nameAr: 'كيوريكس تجربة', country: 'EG', taxRegistrationRef: 'REG-TEST-1', commissionInvoiceTax: { rateBps: 1_400, labelEn: 'VAT', labelAr: 'ضريبة القيمة المضافة' } };
+  const doc = (o: { le?: object; cp?: object } = {}) => ({ legalEntities: [{ ...le, ...o.le }], countryProfiles: [{ country: 'EG', platformLegalEntityId: 'le_eg', ...o.cp }] }) as any;
+  it('market profile -> platform legal entity -> issuer, registration and tax', () => {
+    expect(invoiceIssuerFor(doc(), 'eg')).toEqual({ issuer: { nameEn: 'Kiorex Test LLC', nameAr: 'كيوريكس تجربة', legalEntityId: 'le_eg', registrationNo: 'REG-TEST-1' }, tax: { rateBps: 1_400, labelEn: 'VAT', labelAr: 'ضريبة القيمة المضافة' } });
+  });
+  it('no document, no profile for the market, or no named entity: plain Kiorex, no tax line', () => {
+    expect(invoiceIssuerFor(null, 'EG')).toEqual({ issuer: DEFAULT_ISSUER, tax: null });
+    expect(invoiceIssuerFor(doc(), 'SA')).toEqual({ issuer: DEFAULT_ISSUER, tax: null });
+    expect(invoiceIssuerFor(doc({ cp: { platformLegalEntityId: undefined } }), 'EG')).toEqual({ issuer: DEFAULT_ISSUER, tax: null });
+    expect(invoiceIssuerFor(doc({ cp: { platformLegalEntityId: 'le_missing' } }), 'EG')).toEqual({ issuer: DEFAULT_ISSUER, tax: null });
+  });
+  it('an entity of another country is never used as issuer', () => {
+    expect(invoiceIssuerFor(doc({ le: { country: 'AE' } }), 'EG')).toEqual({ issuer: DEFAULT_ISSUER, tax: null });
+  });
+  it('tax null or malformed = not configured; the entity still issues', () => {
+    const r = invoiceIssuerFor(doc({ le: { commissionInvoiceTax: null } }), 'EG');
+    expect(r.tax).toBeNull(); expect(r.issuer.legalEntityId).toBe('le_eg');
+    expect(invoiceIssuerFor(doc({ le: { commissionInvoiceTax: { rateBps: 14.5, labelEn: 'VAT', labelAr: 'ض' } } }), 'EG').tax).toBeNull();
+    expect(invoiceIssuerFor(doc({ le: { commissionInvoiceTax: { rateBps: 1_400, labelEn: 'VAT', labelAr: '' } } }), 'EG').tax).toBeNull();
+  });
+  it('no Arabic name falls back to the legal name', () => {
+    expect(invoiceIssuerFor(doc({ le: { nameAr: undefined } }), 'EG').issuer.nameAr).toBe('Kiorex Test LLC');
+  });
+});
+
 describe('FinanceDocumentsService (access and audit)', () => {
   const pay = { id: 'pay_t1', sub: 'pat_1', status: 'CAPTURED', purpose: 'DEPOSIT', currency: 'EGP', amountMinor: 15_000, rewardMinor: 0, sponsoredMinor: 0, corporateMinor: 0, refundedMinor: 0, capturedAt: new Date(), bookingId: 'bk_1', orderRef: null, cardBrand: null, cardLast4: null };
-  const run = { id: 'crn_1', orgRef: 'org_a', periodKey: '2026-12-01', currency: 'EGP', invoiceNo: 'KXC-1', invoiceDueAt: new Date(), status: 'INVOICE_OPEN', claimsCount: 1, claimsMinor: 1_000, collectedMinor: 0, deductedMinor: 0, invoicedMinor: 1_000, paidMinor: 0 };
-  function make(over: { pay?: object | null; run?: object | null } = {}) {
+  const run = { id: 'crn_1', orgRef: 'org_a', market: 'EG', periodKey: '2026-12-01', currency: 'EGP', invoiceNo: 'KXC-1', invoiceDueAt: new Date(), status: 'INVOICE_OPEN', claimsCount: 1, claimsMinor: 1_000, collectedMinor: 0, deductedMinor: 0, invoicedMinor: 1_000, paidMinor: 0 };
+  function make(over: { pay?: object | null; run?: object | null; cp?: object } = {}) {
     const audit: any[] = [];
     const prisma: any = {
       paymentIntent: { findUnique: async () => ('pay' in over ? over.pay : pay) },
@@ -116,7 +142,8 @@ describe('FinanceDocumentsService (access and audit)', () => {
       commissionAttempt: { findFirst: async () => ({ executedAt: new Date(), createdAt: new Date() }) },
       auditLog: { create: async (a: any) => { audit.push(a.data); return a.data; } },
     };
-    return { svc: new FinanceDocumentsService(prisma), audit };
+    const controlPlane: any = { inForce: async () => ({ doc: 'cp' in over ? over.cp : { legalEntities: [], countryProfiles: [] } }) };
+    return { svc: new FinanceDocumentsService(prisma, controlPlane), audit };
   }
   it('a patient gets their own receipt, audited', async () => {
     const { svc, audit } = make();
@@ -142,6 +169,15 @@ describe('FinanceDocumentsService (access and audit)', () => {
     expect((await svc.commissionInvoice('crn_1', { kind: 'PARTNER', id: 'CLINIC:org_a' }, { orgRef: 'org_a' })).pdf.length).toBeGreaterThan(1000);
     await expect(svc.commissionInvoice('crn_1', { kind: 'PARTNER', id: 'CLINIC:org_b' }, { orgRef: 'org_b' })).rejects.toMatchObject({ code: 'COMMISSION_RUN_NOT_FOUND' });
     expect(audit.map((a) => a.actor)).toEqual(['ops:u1', 'partner:CLINIC:org_a']);
+  });
+  it('the configured issuer and tax reach the invoice and the audit record', async () => {
+    const cp = { legalEntities: [{ id: 'le_eg', name: 'Kiorex Test LLC', country: 'EG', commissionInvoiceTax: { rateBps: 1_400, labelEn: 'VAT', labelAr: 'ض' } }], countryProfiles: [{ country: 'EG', platformLegalEntityId: 'le_eg' }] };
+    const { svc, audit } = make({ cp });
+    await svc.commissionInvoice('crn_1', { kind: 'OPS', id: 'u1' });
+    expect(audit[0].metadata).toMatchObject({ issuer: 'le_eg', taxBps: 1_400 });
+    const { svc: plain, audit: a2 } = make();
+    await plain.commissionInvoice('crn_1', { kind: 'OPS', id: 'u1' });
+    expect(a2[0].metadata).toMatchObject({ issuer: 'DEFAULT', taxBps: null });
   });
   it('a run with no issued invoice is 409', async () => {
     await expect(make({ run: { ...run, invoiceNo: null, invoicedMinor: 0, status: 'COLLECTED' } }).svc.commissionInvoice('crn_1', { kind: 'OPS', id: 'u1' })).rejects.toMatchObject({ code: 'INVOICE_NOT_ISSUED' });
