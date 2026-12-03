@@ -30,6 +30,8 @@ export interface OutboundMessage {
   unsubscribeUrl?: string;
   /** EMAIL: optional HTML alternative of `body`. */
   html?: string;
+  /** Provider order for this message (the hub's per-purpose order from the channel document); the failover chain tries these first, the rest keep their place. */
+  providerOrder?: string[];
 }
 export interface SendResult {
   providerRef: string; ok: boolean; error?: string;

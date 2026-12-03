@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { MessagesSquare } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ApiError } from "@/api/errors";
-import { useCommSenders, useCommTemplates, useCommunications, useDecideSender, useDecideTemplate } from "@/api/comms";
+import { useCommAuditSeal, useCommAuditVerify, useCommCosts, useCommSenders, useCommTemplates, useCommunications, useDecideSender, useDecideTemplate } from "@/api/comms";
 import { CardSkeleton, EmptyState, ErrorState } from "@/components/states";
 import { PageHeader, StatusChip, type Tone } from "@/components/kit";
 import { formatDateTime } from "@/lib/format";
@@ -13,7 +13,9 @@ const PRODUCTS = ["", "kiorly-clinic", "kiorly-pharmacy", "kiorly-lab", "kiorly-
 const STATES = ["", "ACCEPTED", "SCHEDULED", "SENT", "DELIVERED", "READ", "FAILED", "SUPPRESSED", "CANCELLED", "EXPIRED"] as const;
 const TONE: Record<string, Tone> = { DELIVERED: "success", READ: "success", SENT: "info", ACCEPTED: "info", SCHEDULED: "info", IN_PROGRESS: "info", FAILED: "danger", SUPPRESSED: "warning", CANCELLED: "neutral", EXPIRED: "neutral", ACTIVE: "success", PENDING: "warning", REJECTED: "danger", RETIRED: "neutral" };
 const selectCls = "h-11 rounded-xl border border-input bg-card px-3 text-sm";
-type Tab = "messages" | "templates" | "senders";
+type Tab = "messages" | "templates" | "senders" | "costs" | "audit";
+const isoDay = (d: Date) => d.toISOString().slice(0, 10);
+const money = (minor: number, currency: string, lang: string) => new Intl.NumberFormat(lang === "ar" ? "ar-EG" : "en-GB", { style: "currency", currency }).format(minor / 100);
 
 /**
  * ADR-101 communications hub for operations: messages (ids, codes and channels only), the template and sender-profile queues with the two-person decision.
@@ -26,6 +28,8 @@ export default function CommsPage() {
   const list = useCommunications(product, state);
   const templates = useCommTemplates(); const senders = useCommSenders();
   const decideT = useDecideTemplate(); const decideS = useDecideSender();
+  const [from, setFrom] = useState(isoDay(new Date(Date.now() - 30 * 86400_000))); const [to, setTo] = useState(isoDay(new Date(Date.now() + 86400_000)));
+  const costs = useCommCosts(from, to, product); const audit = useCommAuditVerify(); const seal = useCommAuditSeal();
   const fail = (e: unknown) => toast.error(e instanceof ApiError && e.code === "TWO_PERSON_RULE" ? t("comms.twoPerson") : e instanceof Error ? e.message : String(e));
   const decide = (kind: "t" | "s", id: string, decision: "APPROVE" | "REJECT") => {
     let note: string | undefined;
@@ -38,7 +42,7 @@ export default function CommsPage() {
     <div data-testid="comms-page">
       <PageHeader title={t("comms.title")} hint={t("comms.hint")} icon={<MessagesSquare />} />
       <div role="tablist" className="mb-4 flex gap-2">
-        {(["messages", "templates", "senders"] as const).map((k) => <Button key={k} role="tab" aria-selected={tab === k} variant={tab === k ? "default" : "outline"} onClick={() => setTab(k)} data-testid={`comms-tab-${k}`}>{t(`comms.tabs.${k}`)}</Button>)}
+        {(["messages", "templates", "senders", "costs", "audit"] as const).map((k) => <Button key={k} role="tab" aria-selected={tab === k} variant={tab === k ? "default" : "outline"} onClick={() => setTab(k)} data-testid={`comms-tab-${k}`}>{t(`comms.tabs.${k}`)}</Button>)}
       </div>
       {tab === "messages" && (
         <>
@@ -85,6 +89,41 @@ export default function CommsPage() {
             </tr>))}</tbody>
         </table></div>
       ))}
+      {tab === "costs" && (
+        <div data-testid="comms-costs">
+          <p className="mb-3 text-sm text-muted-foreground">{t("comms.costs.hint")}</p>
+          <div className="mb-3 flex flex-wrap gap-3">
+            <label className="flex items-center gap-2 text-sm">{t("comms.costs.from")}<input type="date" className={selectCls} value={from} onChange={(e) => setFrom(e.target.value)} /></label>
+            <label className="flex items-center gap-2 text-sm">{t("comms.costs.to")}<input type="date" className={selectCls} value={to} onChange={(e) => setTo(e.target.value)} /></label>
+          </div>
+          {costs.isLoading ? <CardSkeleton rows={3} /> : costs.error ? <ErrorState error={costs.error} onRetry={() => void costs.refetch()} /> : !costs.data?.lines.length ? <EmptyState title={t("comms.empty")} /> : (
+            <>
+              <div className="mb-3 flex flex-wrap gap-4 text-sm" data-testid="comms-cost-totals">
+                {costs.data.totals.map((x) => <span key={x.currency}><strong>{t("comms.costs.total")}:</strong> <span dir="ltr">{money(x.costMinor, x.currency, i18n.language)}</span></span>)}
+                <span>{t("comms.costs.noRate")}: {costs.data.messagesWithoutRate}</span>
+              </div>
+              <div className="overflow-x-auto rounded-2xl border bg-card"><table className="w-full text-sm" data-testid="comms-cost-table">
+                <thead><tr><th className={th}>{t("comms.cols.product")}</th><th className={th}>{t("comms.cols.org")}</th><th className={th}>{t("comms.cols.channels")}</th><th className={th}>{t("comms.cols.purpose")}</th><th className={th}>{t("comms.costs.provider")}</th><th className={th}>{t("comms.costs.messages")}</th><th className={th}>{t("comms.costs.units")}</th><th className={th}>{t("comms.costs.cost")}</th></tr></thead>
+                <tbody>{costs.data.lines.map((l, i) => (
+                  <tr key={i} className="border-t"><td className={td}>{l.product}</td><td className={td}><span dir="ltr">{l.orgId}</span></td><td className={td}>{l.channel}</td><td className={td}>{l.purpose}</td><td className={td}>{l.provider ?? "-"}</td><td className={td}>{l.messages}</td><td className={td}>{l.units}</td><td className={td}><span dir="ltr">{l.costMinor !== undefined && l.currency ? money(l.costMinor, l.currency, i18n.language) : "-"}</span></td></tr>
+                ))}</tbody>
+              </table></div>
+            </>
+          )}
+        </div>
+      )}
+      {tab === "audit" && (
+        <div data-testid="comms-audit" className="rounded-2xl border bg-card p-4">
+          <p className="mb-3 text-sm text-muted-foreground">{t("comms.audit.hint")}</p>
+          <div className="mb-3 flex gap-2">
+            <Button onClick={() => void audit.refetch()}>{t("comms.audit.verify")}</Button>
+            <Button variant="outline" onClick={() => seal.mutate(undefined, { onSuccess: () => { toast.success(t("comms.done")); void audit.refetch(); }, onError: fail })}>{t("comms.audit.seal")}</Button>
+          </div>
+          {audit.isLoading ? <CardSkeleton rows={1} /> : audit.error ? <ErrorState error={audit.error} onRetry={() => void audit.refetch()} /> : (
+            <pre dir="ltr" className="overflow-x-auto text-xs" data-testid="comms-audit-result">{JSON.stringify(audit.data, null, 2)}</pre>
+          )}
+        </div>
+      )}
     </div>
   );
 }

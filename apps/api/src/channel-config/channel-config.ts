@@ -1,5 +1,6 @@
 import { ALL_CHANNELS, CHANNELS, CHANNEL_MODES, ENVIRONMENTS, providerSpec, providersFor, type AnyChannel, type Channel, type ChannelEnvironment, type ChannelMode, type FieldSpec } from './provider-catalog';
 import { looksLikeSecretValue, parseSecretRef, SecretResolver, SecretResolutionError } from './secret-ref';
+import { COMMS_PURPOSES } from '@kiorex/contracts';
 
 /**
  * Per-environment channel configuration (one JSON document per environment, loaded from CHANNEL_CONFIG_FILE or CHANNEL_CONFIG_JSON), validated at boot and FAIL CLOSED:
@@ -14,7 +15,17 @@ import { looksLikeSecretValue, parseSecretRef, SecretResolver, SecretResolutionE
  * Switching a channel from simulated to a real provider is therefore editing `mode` and the provider block, nothing else; the founder-supplied values are the secret references' targets.
  */
 export interface ProviderValues { [key: string]: string }
-export interface ChannelEntry { mode: ChannelMode; order?: string[]; providers?: Record<string, ProviderValues> }
+/** Rate card line for cost per message (ADR-101 hub extras): minor units of `currency`; perUnitMinor is per billable unit (SMS segment), perMessageMinor per message. */
+export interface ProviderRate { currency: string; perMessageMinor?: number; perUnitMinor?: number }
+export interface ChannelEntry {
+  mode: ChannelMode; order?: string[]; providers?: Record<string, ProviderValues>;
+  /** Messaging channels only: provider order per message purpose (contracts COMMS_PURPOSES), applied to the channel's failover chain; providers not listed keep their place after the listed ones. */
+  purposeOrder?: Record<string, string[]>;
+  /** Messaging channels only: rate card per provider id, or `default` for any provider without a line (also simulated sends). */
+  rates?: Record<string, ProviderRate>;
+}
+/** Channels of the document that carry the hub's per-purpose order and rate card. */
+export const COMMS_DOC_CHANNELS = ['whatsapp_messages', 'email', 'sms'] as const;
 export interface ChannelConfigDoc { version: 1; environment: ChannelEnvironment; channels: Partial<Record<AnyChannel, ChannelEntry>> }
 type Env = Record<string, string | undefined>;
 
@@ -55,7 +66,8 @@ export function validateChannelConfig(doc: unknown, env: Env = process.env): Cha
     const e = d.channels[channel] as ChannelEntry | undefined; const base = `channels.${channel}`;
     if (e === undefined) { if (legacy) warnings.push(`${base}: not configured (the process env contract applies; the channel stays as it is today)`); continue; }
     if (!e || typeof e !== 'object' || Array.isArray(e)) { P(base, 'must be an object'); continue; }
-    for (const k of Object.keys(e)) if (!['mode', 'order', 'providers', '_note'].includes(k)) P(`${base}.${k}`, 'unknown key');
+    for (const k of Object.keys(e)) if (!['mode', 'order', 'providers', 'purposeOrder', 'rates', '_note'].includes(k)) P(`${base}.${k}`, 'unknown key');
+    validateCommsExtras(channel, e, base, P);
     if (!(CHANNEL_MODES as readonly string[]).includes(e.mode)) { P(`${base}.mode`, `must be one of ${CHANNEL_MODES.join(', ')}`); continue; }
     modeOf[channel] = e.mode;
     if (!ALLOWED_MODES[environment].includes(e.mode)) P(`${base}.mode`, e.mode === 'live' ? `live is only allowed in prod (this is ${environment}): rehearse with sandbox` : `sandbox is not allowed in prod: prod runs live or (before launch) simulated`);
@@ -123,4 +135,34 @@ export async function hydrateChannelConfig(doc: ChannelConfigDoc, resolver: Secr
 export function founderValues(channel: Channel, providerId: string): Array<{ key: string; kind: 'secret-reference' | 'setting'; required: string; needed: string; secretPurpose?: string }> {
   const spec = providerSpec(channel, providerId); if (!spec) return [];
   return spec.fields.map((fs) => ({ key: fs.key, kind: fs.secret ? 'secret-reference' as const : 'setting' as const, required: fs.required ? (fs.requiredIn ? `required in ${fs.requiredIn.join(' / ')}` : 'required') : 'optional', needed: fs.founder, ...(fs.purpose ? { secretPurpose: fs.purpose } : {}) }));
+}
+
+/** purposeOrder and rates (ADR-101 hub extras): only on the messaging channels, known purposes and providers, whole non-negative minor amounts, ISO currency. */
+function validateCommsExtras(channel: AnyChannel, e: ChannelEntry, base: string, P: (path: string, msg: string) => void) {
+  if (e.purposeOrder === undefined && e.rates === undefined) return;
+  if (!(COMMS_DOC_CHANNELS as readonly string[]).includes(channel)) { P(base, `purposeOrder and rates are only allowed on ${COMMS_DOC_CHANNELS.join(', ')}`); return; }
+  const known = new Set(providersFor(channel).map((p) => p.id));
+  const purposes = new Set<string>(COMMS_PURPOSES.map((p) => p.code));
+  if (e.purposeOrder !== undefined) {
+    if (!e.purposeOrder || typeof e.purposeOrder !== 'object' || Array.isArray(e.purposeOrder)) P(`${base}.purposeOrder`, 'must be an object of purpose -> provider ids');
+    else for (const [purpose, ids] of Object.entries(e.purposeOrder)) {
+      const pp = `${base}.purposeOrder.${purpose}`;
+      if (!purposes.has(purpose)) { P(pp, 'unknown purpose (contracts COMMS_PURPOSES)'); continue; }
+      if (!Array.isArray(ids) || !ids.length || !ids.every((x) => typeof x === 'string')) { P(pp, 'must be a non-empty array of provider ids'); continue; }
+      if (new Set(ids).size !== ids.length) P(pp, 'duplicate provider');
+      for (const id of ids) if (!known.has(id)) P(pp, `unknown provider "${String(id).slice(0, 40)}" (known: ${[...known].join(', ')})`);
+    }
+  }
+  if (e.rates !== undefined) {
+    if (!e.rates || typeof e.rates !== 'object' || Array.isArray(e.rates)) { P(`${base}.rates`, 'must be an object of provider id -> rate'); return; }
+    for (const [id, r] of Object.entries(e.rates)) {
+      const rp = `${base}.rates.${id}`;
+      if (id !== 'default' && !known.has(id)) { P(rp, `unknown provider (known: ${[...known].join(', ')}, or default)`); continue; }
+      if (!r || typeof r !== 'object') { P(rp, 'must be an object'); continue; }
+      for (const k of Object.keys(r)) if (!['currency', 'perMessageMinor', 'perUnitMinor'].includes(k)) P(`${rp}.${k}`, 'unknown key');
+      if (!/^[A-Z]{3}$/.test(String(r.currency))) P(`${rp}.currency`, 'must be an ISO 4217 code such as EGP');
+      for (const k of ['perMessageMinor', 'perUnitMinor'] as const) { const v = r[k]; if (v !== undefined && !(Number.isInteger(v) && v >= 0 && v <= 10_000_000)) P(`${rp}.${k}`, 'must be a whole number of minor units between 0 and 10000000'); }
+      if (r.perMessageMinor === undefined && r.perUnitMinor === undefined) P(rp, 'needs perMessageMinor or perUnitMinor');
+    }
+  }
 }

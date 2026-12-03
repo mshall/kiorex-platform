@@ -4603,6 +4603,10 @@ model CommunicationAttempt {
   messageLogId    String?
   status          String // SENT DELIVERED READ FAILED
   failureCode     String?
+  /// ADR-101 hub extras: billable units (SMS segments; 1 otherwise) and the cost from the channel document's rate card; null = unknown, never invented
+  units           Int?
+  costMinor       Int?
+  currency        String?
   at              DateTime      @default(now())
 
   @@index([communicationId])

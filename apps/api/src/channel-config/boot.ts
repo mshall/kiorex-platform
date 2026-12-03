@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { Logger } from '@nestjs/common';
 import { hydrateChannelConfig, validateChannelConfig, ChannelConfigError, type ChannelConfigDoc, type HydrateResult } from './channel-config';
+import { setCommsSettings } from './comms-settings';
 import { AwsSecretsManagerBackend, EnvSecretBackend, HuaweiCsmsBackend, SecretResolver, type SecretBackend } from './secret-ref';
 
 type Env = Record<string, string | undefined>;
@@ -45,6 +46,7 @@ export async function bootChannelConfig(env: Env = process.env, resolver: Secret
   const h = await hydrateChannelConfig(doc as ChannelConfigDoc, resolver);
   if (h.unresolved.length) throw new ChannelConfigError(h.unresolved.map((u) => `secret reference did not resolve: ${u}`));
   for (const [k, v] of Object.entries(h.env)) env[k] = v;
+  setCommsSettings(doc as ChannelConfigDoc); // hub extras: provider order per purpose and the rate card
   for (const w of rep.warnings) log.warn(w);
   log.log(`channel modes (${(doc as ChannelConfigDoc).environment}): ${Object.entries(h.modes).map(([c, m]) => `${c}=${m}`).join(' ')}`);
   return { applied: true, modes: h.modes as Record<string, string>, warnings: rep.warnings, set: Object.keys(h.env), messagingConfigPatch: h.messagingConfigPatch };

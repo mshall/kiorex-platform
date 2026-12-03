@@ -90,13 +90,20 @@ export class UnconfiguredAdapter implements MessagingAdapter {
  * Several providers for one channel (config `channels.<CH>.providers`): the first that accepts the message wins. The next provider is tried only for a PROVIDER-level
  * failure (network, 5xx, rate limit, our credential refused, not configured); a rejected recipient or a bad payload would fail identically elsewhere and is returned as is.
  */
+/** Puts the listed providers first, in the listed order; unlisted providers keep their relative order after them (failover is never removed). */
+export function orderChain<T extends { provider: string }>(chain: T[], order?: string[]): T[] {
+  if (!order?.length) return chain;
+  const rank = (p: string) => { const i = order.indexOf(p); return i < 0 ? order.length : i; };
+  return chain.map((c, i) => ({ c, i })).sort((a, b) => rank(a.c.provider) - rank(b.c.provider) || a.i - b.i).map((x) => x.c);
+}
+
 export class FailoverAdapter implements MessagingAdapter {
   readonly mode = 'real' as const;
   constructor(public readonly channel: MsgChannel, private readonly chain: Array<{ provider: string; adapter: MessagingAdapter }>) {}
   get providers(): string[] { return this.chain.map((c) => c.provider); }
   async send(m: OutboundMessage, ctx?: SendContext): Promise<SendResult> {
     let last: SendResult = { ok: false, providerRef: '', error: 'NO_PROVIDER' };
-    for (const { provider, adapter } of this.chain) {
+    for (const { provider, adapter } of orderChain(this.chain, m.providerOrder)) {
       try { last = { ...(await adapter.send(m, ctx)), provider }; } catch { last = { ok: false, providerRef: '', error: 'PROVIDER_ERROR', provider }; }
       if (last.ok || last.recipientRejected || !classifyTransportError(last.error).providerLevel) return last;
     }

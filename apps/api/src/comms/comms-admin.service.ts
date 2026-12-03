@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { CommsAuditChain } from './comms-audit';
 import { COMMS_OPS_REGISTERED_PURPOSES, COMMS_PURPOSES, COMMS_VARIABLE_TYPES, templateOfKey } from '@kiorex/contracts';
 import { PhiGuard } from '@kiorex/contracts/notify';
 import { ApiError } from '../common/errors';
@@ -22,6 +23,10 @@ const PURPOSE_CODES = new Set<string>(COMMS_PURPOSES.map((p) => p.code));
 @Injectable()
 export class CommsAdminService {
   constructor(private readonly prisma: PrismaService) {}
+
+  private chain?: CommsAuditChain;
+  /** E48: hash chain over the comms.* audit rows (comms-audit.ts). */
+  get auditChain(): CommsAuditChain { return (this.chain ??= new CommsAuditChain(this.prisma)); }
 
   private audit(actor: string, action: string, id: string, metadata: Record<string, unknown> = {}) {
     return this.prisma.auditLog.create({ data: { actor, action: `comms.${action}`, resource: 'Comms', resourceId: id, metadata: metadata as never } });

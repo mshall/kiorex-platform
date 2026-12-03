@@ -10,3 +10,5 @@ export type { ChannelConfigDoc, ChannelEntry } from './channel-config';
 export { defaultSecretResolver, loadChannelConfigDoc } from './boot';
 export { SecretResolver, parseSecretRef } from './secret-ref';
 export { looksLikeSecretValue } from './secret-ref';
+export { setCommsSettings, providerOrderFor, rateFor } from './comms-settings';
+export type { ProviderRate } from './channel-config';

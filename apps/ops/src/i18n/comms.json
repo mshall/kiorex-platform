@@ -1,36 +1,124 @@
 {
  "en": {
-  "nav": { "comms": "Communications" },
+  "nav": {
+   "comms": "Communications"
+  },
   "comms": {
    "title": "Communications",
    "hint": "Messages the products sent through the Kiorex hub: purpose, state and the channels tried. This screen never shows a phone number, an e-mail address, variables or message text.",
-   "tabs": { "messages": "Messages", "templates": "Templates", "senders": "Sender profiles" },
-   "filters": { "product": "Product", "state": "State", "all": "All" },
-   "cols": { "created": "Created", "product": "Product", "org": "Organisation", "purpose": "Purpose", "state": "State", "channels": "Channels tried", "template": "Template", "version": "Version", "status": "Status", "maker": "Proposed by", "checker": "Decided by", "from": "E-mail name", "sms": "SMS sender", "actions": "Decision" },
+   "tabs": {
+    "messages": "Messages",
+    "templates": "Templates",
+    "senders": "Sender profiles",
+    "costs": "Costs",
+    "audit": "Audit chain"
+   },
+   "filters": {
+    "product": "Product",
+    "state": "State",
+    "all": "All"
+   },
+   "cols": {
+    "created": "Created",
+    "product": "Product",
+    "org": "Organisation",
+    "purpose": "Purpose",
+    "state": "State",
+    "channels": "Channels tried",
+    "template": "Template",
+    "version": "Version",
+    "status": "Status",
+    "maker": "Proposed by",
+    "checker": "Decided by",
+    "from": "E-mail name",
+    "sms": "SMS sender",
+    "actions": "Decision"
+   },
    "shadow": "shadow",
    "empty": "Nothing to show yet.",
    "approve": "Approve",
    "reject": "Reject",
    "reasonPrompt": "Why is this rejected? (at least 3 characters)",
    "twoPerson": "A different super admin must decide.",
-   "done": "Decision recorded."
+   "done": "Decision recorded.",
+   "costs": {
+    "hint": "Accepted messages with their billable units (SMS segments) and the cost from the rate card in the channel document. A line without a rate shows no cost; nothing is estimated.",
+    "from": "From",
+    "to": "To",
+    "total": "Total",
+    "noRate": "Messages without a rate",
+    "units": "Units",
+    "messages": "Messages",
+    "provider": "Provider",
+    "cost": "Cost"
+   },
+   "audit": {
+    "hint": "Hash chain over the communication audit records (requests, routing, attempts, outcomes, opt-outs, template and sender decisions). Sealed every hour; verify recomputes every sealed segment.",
+    "verify": "Verify now",
+    "seal": "Seal now",
+    "result": "Result"
+   }
   }
  },
  "ar": {
-  "nav": { "comms": "الاتصالات" },
+  "nav": {
+   "comms": "الاتصالات"
+  },
   "comms": {
    "title": "الاتصالات",
    "hint": "الرسائل التي أرسلتها المنتجات عبر مركز كيوريكس: الغرض والحالة والقنوات التي جُرّبت. لا تعرض هذه الشاشة أي رقم هاتف أو بريد إلكتروني أو متغيرات أو نص رسالة.",
-   "tabs": { "messages": "الرسائل", "templates": "القوالب", "senders": "ملفات المُرسِل" },
-   "filters": { "product": "المنتج", "state": "الحالة", "all": "الكل" },
-   "cols": { "created": "الإنشاء", "product": "المنتج", "org": "المؤسسة", "purpose": "الغرض", "state": "الحالة", "channels": "القنوات المجرَّبة", "template": "القالب", "version": "الإصدار", "status": "الحالة", "maker": "اقترحه", "checker": "قرّره", "from": "اسم البريد", "sms": "مُرسِل الرسائل", "actions": "القرار" },
+   "tabs": {
+    "messages": "الرسائل",
+    "templates": "القوالب",
+    "senders": "ملفات المُرسِل",
+    "costs": "التكلفة",
+    "audit": "سلسلة التدقيق"
+   },
+   "filters": {
+    "product": "المنتج",
+    "state": "الحالة",
+    "all": "الكل"
+   },
+   "cols": {
+    "created": "الإنشاء",
+    "product": "المنتج",
+    "org": "المؤسسة",
+    "purpose": "الغرض",
+    "state": "الحالة",
+    "channels": "القنوات المجرَّبة",
+    "template": "القالب",
+    "version": "الإصدار",
+    "status": "الحالة",
+    "maker": "اقترحه",
+    "checker": "قرّره",
+    "from": "اسم البريد",
+    "sms": "مُرسِل الرسائل",
+    "actions": "القرار"
+   },
    "shadow": "تجريبي",
    "empty": "لا يوجد ما يُعرض بعد.",
    "approve": "اعتماد",
    "reject": "رفض",
    "reasonPrompt": "سبب الرفض؟ (3 أحرف على الأقل)",
    "twoPerson": "يجب أن يقرر مشرف أعلى آخر.",
-   "done": "تم تسجيل القرار."
+   "done": "تم تسجيل القرار.",
+   "costs": {
+    "hint": "الرسائل المقبولة مع الوحدات المحتسبة (أجزاء الرسائل القصيرة) والتكلفة من جدول الأسعار في مستند القنوات. السطر الذي لا يوجد له سعر لا تظهر له تكلفة، ولا يُقدَّر شيء.",
+    "from": "من",
+    "to": "إلى",
+    "total": "الإجمالي",
+    "noRate": "رسائل بلا سعر",
+    "units": "الوحدات",
+    "messages": "الرسائل",
+    "provider": "المزوّد",
+    "cost": "التكلفة"
+   },
+   "audit": {
+    "hint": "سلسلة تجزئة فوق سجلات تدقيق الاتصالات (الطلبات، التوجيه، المحاولات، النتائج، إلغاء الاشتراك، قرارات القوالب والمرسلين). تُختم كل ساعة؛ والتحقق يعيد حساب كل مقطع مختوم.",
+    "verify": "تحقق الآن",
+    "seal": "اختم الآن",
+    "result": "النتيجة"
+   }
   }
  }
 }

@@ -18,6 +18,8 @@ import { CommsAdminService } from './comms-admin.service';
 import { parseSecretRef } from '../channel-config/channel-config-public';
 import { purposeClass, route, type Suppression } from './comms-routing';
 import { WebPushSender, type WebPushSubscription } from './web-push.sender';
+import { attemptCost } from './comms-cost';
+import { providerOrderFor, rateFor } from '../channel-config/channel-config-public';
 
 const CALLBACK = 'comms.status_callback';
 const PRE_HANDOFF = new Set(['ACCEPTED', 'SCHEDULED']);
@@ -64,7 +66,11 @@ export class CommsService implements OnModuleInit, OnModuleDestroy {
     await this.escalateStalled(now);
     await this.prisma.commsNonce.deleteMany({ where: { seenAt: { lt: new Date(now.getTime() - 10 * 60_000) } } });
     await this.prisma.communication.updateMany({ where: { finalAt: { lt: new Date(now.getTime() - 7 * 86400_000) }, purgedAt: null }, data: { contactEnc: null, variablesEnc: null, purgedAt: now } });
+    // OTP codes are never kept: an OTP communication's variables (the code) are purged once it is final or expired; the fallback channel needs them until then
+    await this.prisma.communication.updateMany({ where: { purpose: 'OTP', variablesEnc: { not: null }, OR: [{ finalAt: { not: null } }, { expiresAt: { lt: now } }] }, data: { variablesEnc: null } });
+    if (now.getTime() - this.lastSealAt >= 3600_000) { this.lastSealAt = now.getTime(); await this.admin.auditChain.seal('system:comms').catch((e) => this.log.warn(`comms audit seal: ${(e as Error).message}`)); } // E48, hourly
   }
+  private lastSealAt = 0;
 
   private async audit(actor: string, action: string, id: string, metadata: Record<string, unknown>) {
     await this.prisma.auditLog.create({ data: { actor, action: `comms.${action}`, resource: 'Communication', resourceId: id, metadata: metadata as any } });
@@ -182,7 +188,7 @@ export class CommsService implements OnModuleInit, OnModuleDestroy {
         for (const sub of contact.webPush ?? []) {
           n++;
           const res = await this.webPush.send({ messageId: `${c.id}:${n}`, sub, templateId: c.templateKey, locale: c.locale, title: r.subject, body: r.text, urgency: cls === 'SAFETY' || cls === 'SECURITY' ? 'high' : 'normal', ttlSeconds: c.expiresAt ? Math.max(0, Math.floor((c.expiresAt.getTime() - Date.now()) / 1000)) : undefined });
-          await this.prisma.communicationAttempt.create({ data: { communicationId: c.id, attemptNo: n, channel, provider: res.provider, messageLogId: res.id, status: res.ok ? 'SENT' : 'FAILED', failureCode: res.ok ? null : mapFailure(res.error) } });
+          await this.prisma.communicationAttempt.create({ data: { communicationId: c.id, attemptNo: n, channel, provider: res.provider, messageLogId: res.id, status: res.ok ? 'SENT' : 'FAILED', failureCode: res.ok ? null : mapFailure(res.error), ...(res.ok ? attemptCost(channel, r.text, rateFor(channel, res.provider)) : {}) } });
           await this.audit('system:comms', 'attempt', c.id, { channel, attemptNo: n, ok: res.ok });
           if (res.ok) { await this.prisma.communication.update({ where: { id: c.id }, data: { state: 'SENT' } }); return; }
         }
@@ -192,8 +198,8 @@ export class CommsService implements OnModuleInit, OnModuleDestroy {
       const targets = channel === 'PUSH' ? (contact.push ?? []).map((p) => p.token) : [channel === 'EMAIL' ? contact.email : contact.phone].filter(Boolean) as string[];
       for (const to of targets) {
         n++;
-        const res = await this.hub.send({ messageId: `${c.id}:${n}`, channel: channel as never, to, templateId: c.templateKey, locale: c.locale, body: r.text, subject: r.subject, market: c.market, variables: Object.fromEntries(Object.entries(vars).map(([k, v]) => [k, String(v)])), messageClass: cls === 'SAFETY' ? 'SECURITY' : (cls as never), ...(sender ? { sender } : {}) });
-        await this.prisma.communicationAttempt.create({ data: { communicationId: c.id, attemptNo: n, channel, provider: (res as { provider?: string }).provider ?? null, messageLogId: (res as { id?: string }).id, status: res.ok ? 'SENT' : 'FAILED', failureCode: res.ok ? null : mapFailure((res as { error?: string }).error) } });
+        const res = await this.hub.send({ messageId: `${c.id}:${n}`, providerOrder: providerOrderFor(channel, c.purpose), channel: channel as never, to, templateId: c.templateKey, locale: c.locale, body: r.text, subject: r.subject, market: c.market, variables: Object.fromEntries(Object.entries(vars).map(([k, v]) => [k, String(v)])), messageClass: cls === 'SAFETY' ? 'SECURITY' : (cls as never), ...(sender ? { sender } : {}) });
+        await this.prisma.communicationAttempt.create({ data: { communicationId: c.id, attemptNo: n, channel, provider: (res as { provider?: string }).provider ?? null, messageLogId: (res as { id?: string }).id, status: res.ok ? 'SENT' : 'FAILED', failureCode: res.ok ? null : mapFailure((res as { error?: string }).error), ...(res.ok ? attemptCost(channel, r.text, rateFor(channel, (res as { provider?: string }).provider)) : {}) } });
         await this.audit('system:comms', 'attempt', c.id, { channel, attemptNo: n, ok: res.ok });
         if (res.ok) { await this.prisma.communication.update({ where: { id: c.id }, data: { state: 'SENT' } }); return; }
       }
@@ -448,14 +454,22 @@ export class CommsService implements OnModuleInit, OnModuleDestroy {
   }
   /** Messages and billable units per channel and purpose from the attempts. Provider cost is absent until a provider reports it (never invented). */
   async usage(product: string, orgId: string, from: Date, to: Date) {
-    const rows = await this.prisma.communicationAttempt.findMany({ where: { status: { not: 'FAILED' }, at: { gte: from, lt: to }, communication: { product, orgId, dryRun: false } }, include: { communication: { select: { purpose: true } } } });
-    const lines = new Map<string, { channel: string; purpose: string; provider?: string; messages: number; units: number }>();
+    return { orgId, from: from.toISOString(), to: to.toISOString(), lines: await this.usageLines({ product, orgId }, from, to) };
+  }
+
+  /** Accepted attempts grouped by (channel, purpose, provider[, product, org]): messages, billable units and the rate-card cost. Cost is reported only when every attempt of the line has one in one currency (never invented). */
+  async usageLines(scope: { product?: string; orgId?: string }, from: Date, to: Date, byTenant = false) {
+    const rows = await this.prisma.communicationAttempt.findMany({ where: { status: { not: 'FAILED' }, at: { gte: from, lt: to }, communication: { dryRun: false, ...(scope.product ? { product: scope.product } : {}), ...(scope.orgId ? { orgId: scope.orgId } : {}) } }, include: { communication: { select: { purpose: true, product: true, orgId: true } } } });
+    type Line = { product?: string; orgId?: string; channel: string; purpose: string; provider?: string; messages: number; units: number; costMinor?: number; currency?: string; costKnown: boolean; currencies: Set<string> };
+    const lines = new Map<string, Line>();
     for (const a of rows) {
-      const k = `${a.channel}|${a.communication.purpose}|${a.provider ?? ''}`;
-      const l = lines.get(k) ?? { channel: a.channel, purpose: a.communication.purpose, ...(a.provider ? { provider: a.provider } : {}), messages: 0, units: 0 };
-      l.messages++; l.units++; lines.set(k, l);
+      const k = `${byTenant ? `${a.communication.product}|${a.communication.orgId}|` : ''}${a.channel}|${a.communication.purpose}|${a.provider ?? ''}`;
+      const l = lines.get(k) ?? { ...(byTenant ? { product: a.communication.product, orgId: a.communication.orgId } : {}), channel: a.channel, purpose: a.communication.purpose, ...(a.provider ? { provider: a.provider } : {}), messages: 0, units: 0, costMinor: 0, costKnown: true, currencies: new Set<string>() };
+      l.messages++; l.units += a.units ?? 1;
+      if (a.costMinor == null || !a.currency) l.costKnown = false; else { l.costMinor = (l.costMinor ?? 0) + a.costMinor; l.currencies.add(a.currency); }
+      lines.set(k, l);
     }
-    return { orgId, from: from.toISOString(), to: to.toISOString(), lines: [...lines.values()] };
+    return [...lines.values()].map(({ costKnown, currencies, costMinor, ...l }) => (costKnown && currencies.size === 1 ? { ...l, costMinor, currency: [...currencies][0] } : l));
   }
 
   /** In-process callers (Passport OTP, platform notifications) use the same pipeline as product kiorex (brief A part 7). */

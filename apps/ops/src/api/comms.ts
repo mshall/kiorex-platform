@@ -14,3 +14,10 @@ export const useCommSenders = () => useQuery({ queryKey: [...KEY, "senders"], qu
 const useInv = () => { const qc = useQueryClient(); return () => void qc.invalidateQueries({ queryKey: KEY }); };
 export const useDecideTemplate = () => { const inv = useInv(); return useMutation({ mutationFn: (v: { id: string; decision: "APPROVE" | "REJECT"; note?: string }) => rawApi<CommTemplate>("POST", `/admin/comms/templates/${v.id}/decision`, { decision: v.decision, ...(v.note ? { note: v.note } : {}) }), onSuccess: inv }); };
 export const useDecideSender = () => { const inv = useInv(); return useMutation({ mutationFn: (v: { id: string; decision: "APPROVE" | "REJECT"; note?: string }) => rawApi<CommSender>("POST", `/admin/comms/senders/${v.id}/decision`, { decision: v.decision, ...(v.note ? { note: v.note } : {}) }), onSuccess: inv }); };
+
+/** Cost per message (rate card of the channel document) and the communication audit chain (E48). */
+export interface CommCostLine { product?: string; orgId?: string; channel: string; purpose: string; provider?: string; messages: number; units: number; costMinor?: number; currency?: string }
+export interface CommCosts { from: string; to: string; lines: CommCostLine[]; totals: Array<{ currency: string; costMinor: number }>; messagesWithoutRate: number }
+export const useCommCosts = (from: string, to: string, product: string) => useQuery({ queryKey: [...KEY, "costs", from, to, product], queryFn: () => rawApi<CommCosts>("GET", `/admin/comms/costs?${new URLSearchParams({ from, to, ...(product ? { product } : {}) })}`) });
+export const useCommAuditVerify = () => useQuery({ queryKey: [...KEY, "audit"], queryFn: () => rawApi<Record<string, unknown>>("GET", "/admin/comms/audit/verify") });
+export const useCommAuditSeal = () => { const inv = useInv(); return useMutation({ mutationFn: () => rawApi<Record<string, unknown>>("POST", "/admin/comms/audit/seal", {}), onSuccess: inv }); };
