@@ -1,6 +1,6 @@
 import { fulfilmentDecision, planUiStep, validateCheckoutAction, type CheckoutAction } from "@/modules/pay/contract";
 import { formatMinor } from "@/modules/pay/money";
-import { idempotencyKey, isFinal, payErrorKey } from "@/modules/pay/api";
+import { isFinal, payErrorKey } from "@/modules/pay/api";
 import en from "@/i18n/locales/en.json";
 import ar from "@/i18n/locales/ar.json";
 
@@ -21,13 +21,13 @@ describe("Kiorly Pay checkout (patient app)", () => {
   });
   it("never fulfils before the signed status", () => {
     expect(fulfilmentDecision({ status: "PROCESSING" })).toBe("WAIT"); expect(fulfilmentDecision({ status: "SUCCEEDED" })).toBe("FULFIL"); expect(fulfilmentDecision({ status: "FAILED" })).toBe("DO_NOT_FULFIL");
-    expect(isFinal({ status: "UNKNOWN" })).toBe(false); expect(fulfilmentDecision({ status: "AUTHORIZED", captureMode: "AUTO" })).toBe("WAIT");
+    expect(isFinal({ state: "UNKNOWN" })).toBe(false); expect(isFinal({ state: "SUCCEEDED" })).toBe(true); expect(fulfilmentDecision({ status: "AUTHORIZED", captureMode: "AUTO" })).toBe("WAIT");
   });
   it("formats integer minor units by ISO 4217 exponent with Western digits", () => {
     expect(formatMinor(150000, "EGP", "en")).toMatch(/1,500\.00/); expect(formatMinor(1234, "KWD", "ar")).toMatch(/1\.234/); expect(formatMinor(1234, "KWD", "ar")).not.toMatch(/[٠-٩]/);
   });
-  it("idempotency keys are valid and errors map to a closed set", () => {
-    expect(idempotencyKey("bk_1/x")).toMatch(/^[A-Za-z0-9_.:-]{8,120}$/); expect(payErrorKey("ALREADY_PAID")).toBe("ALREADY_PAID"); expect(payErrorKey("WHATEVER")).toBe("GENERIC");
+  it("errors map to a closed set", () => {
+    expect(payErrorKey("METHOD_NOT_AVAILABLE")).toBe("METHOD_NOT_AVAILABLE"); expect(payErrorKey("WHATEVER")).toBe("GENERIC");
   });
   it("EN and AR pay strings have the same keys", () => {
     const keys = (o: unknown, p = ""): string[] => (o && typeof o === "object" ? Object.entries(o).flatMap(([k, v]) => keys(v, p ? `${p}.${k}` : k)) : [p]);

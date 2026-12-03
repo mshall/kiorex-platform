@@ -1906,7 +1906,36 @@
       "SAVED_METHOD_REVOKED": "تمت إزالة تلك البطاقة. اختر طريقة دفع أخرى.",
       "PROVIDER_UNAVAILABLE": "نظام الدفع مشغول الآن. لم يُخصم شيء؛ حاول بعد قليل.",
       "IDEMPOTENCY_CONFLICT": "بدأت هذه الدفعة بالفعل. تحقق من حالتها قبل المحاولة مرة أخرى.",
-      "GENERIC": "تعذّر بدء الدفع. لم يُخصم أي مبلغ."
+      "GENERIC": "تعذّر بدء الدفع. لم يُخصم أي مبلغ.",
+      "PAYMENT_NOT_FOUND": "لم يتم العثور على هذه الدفعة.",
+      "INVALID_METHOD": "طريقة الدفع هذه غير معروفة.",
+      "NOT_ORCHESTRATED": "تُكمل هذه الدفعة في صفحة الدفع الخاصة بها.",
+      "SAVED_METHOD_NOT_FOUND": "لم يتم العثور على تلك البطاقة.",
+      "PAY_UNAVAILABLE": "نظام الدفع مشغول الآن. لم يُخصم شيء؛ حاول بعد قليل."
+    },
+    "family": {
+      "card": "بطاقة",
+      "wallet": "محفظة الهاتف",
+      "qr": "الدفع برمز QR",
+      "cash_reference": "الدفع برقم مرجعي في منفذ",
+      "bank_transfer": "تحويل بنكي",
+      "instalments": "التقسيط",
+      "bnpl": "ادفع لاحقًا",
+      "link": "رابط الدفع",
+      "offline_cash": "نقدًا"
+    },
+    "subject": {
+      "BOOKING_DEPOSIT": "عربون الموعد",
+      "PHARMACY_ORDER": "طلب صيدلية",
+      "LAB_BOOKING": "تحاليل",
+      "DENTAL_INVOICE": "فاتورة أسنان",
+      "RADIOLOGY_BOOKING": "موعد أشعة",
+      "HOME_VISIT": "زيارة منزلية",
+      "OTHER": "دفعة"
+    },
+    "savedStatus": {
+      "SUSPENDED": "موقوفة",
+      "EXPIRED": "منتهية"
     }
   }
 }

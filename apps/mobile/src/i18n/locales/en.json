@@ -1874,7 +1874,36 @@
       "SAVED_METHOD_REVOKED": "That card was removed. Choose another way to pay.",
       "PROVIDER_UNAVAILABLE": "Payments are busy right now. Nothing was charged; try again shortly.",
       "IDEMPOTENCY_CONFLICT": "This payment was already started. Check its status before trying again.",
-      "GENERIC": "We could not start the payment. Nothing was charged."
+      "GENERIC": "We could not start the payment. Nothing was charged.",
+      "PAYMENT_NOT_FOUND": "This payment was not found.",
+      "INVALID_METHOD": "That way to pay is not recognised.",
+      "NOT_ORCHESTRATED": "This payment is completed on its own payment page.",
+      "SAVED_METHOD_NOT_FOUND": "That card was not found.",
+      "PAY_UNAVAILABLE": "Payments are busy right now. Nothing was charged; try again shortly."
+    },
+    "family": {
+      "card": "Card",
+      "wallet": "Mobile wallet",
+      "qr": "Pay by QR",
+      "cash_reference": "Pay with a reference at an outlet",
+      "bank_transfer": "Bank transfer",
+      "instalments": "Instalments",
+      "bnpl": "Pay later",
+      "link": "Payment link",
+      "offline_cash": "Cash"
+    },
+    "subject": {
+      "BOOKING_DEPOSIT": "Appointment deposit",
+      "PHARMACY_ORDER": "Pharmacy order",
+      "LAB_BOOKING": "Lab tests",
+      "DENTAL_INVOICE": "Dental invoice",
+      "RADIOLOGY_BOOKING": "Imaging appointment",
+      "HOME_VISIT": "Home visit",
+      "OTHER": "Payment"
+    },
+    "savedStatus": {
+      "SUSPENDED": "Suspended",
+      "EXPIRED": "Expired"
     }
   }
 }
