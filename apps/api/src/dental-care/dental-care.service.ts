@@ -1,8 +1,8 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
-import { badRequest, notFound, unavailable } from '../common/errors';
+import { ApiError, badRequest, notFound, unavailable } from '../common/errors';
 import { newId } from '../common/ids';
 import { PrismaService } from '../prisma/prisma.service';
-import { DENTAL_CARE_PORT, DentalCarePort, DentalHome, DentalPortError } from './dental-care.port';
+import { DENTAL_CARE_PORT, DentalCarePort, DentalHome, DentalPaymentStart, DentalPortError } from './dental-care.port';
 
 export interface DentalHomeResult { id: string; linkId: string; clinic: { id: string; name: string }; plans: DentalHome['plans']; appointments: DentalHome['appointments']; recalls: DentalHome['recalls']; unavailable?: boolean }
 /**
@@ -52,4 +52,23 @@ export class DentalCareService {
     await this.port.revoke(l.orgRef, l.patientRef, sub, key).catch((e) => this.log.warn(`revoke ${l.id} not delivered: ${(e as Error).message}`));
     return { id: l.id, revoked: true };
   }
+
+  // ───────────── WS5: Kiorly Pay on the clinic's invoices, through the patient's own link (Dental's shapes passed through) ─────────────
+  /** Dental's answer codes reach the app with their status (FEATURE_DISABLED with its key, METHOD_NOT_ALLOWED, AMOUNT_NOT_PAYABLE...); an unreachable clinic is 503 DENTAL_UNAVAILABLE. */
+  private payErr(e: unknown): never {
+    if (e instanceof DentalPortError && !e.transient && e.status && e.status >= 400 && e.status < 500 && e.code !== 'NOT_LINKED') throw new ApiError(e.status, e.code, e.message, e.details);
+    return this.err(e);
+  }
+  async invoices(sub: string, linkId: string) { const l = await this.mine(sub, linkId); return this.port.invoices(l.orgRef, l.patientRef, sub).catch((e) => this.payErr(e)); }
+  async startPayment(sub: string, linkId: string, invoiceId: string, b: DentalPaymentStart, key: string) {
+    if (!/^[A-Za-z0-9_.:~-]{1,80}$/.test(invoiceId)) throw notFound('INVOICE_NOT_FOUND', 'Unknown invoice');
+    const l = await this.mine(sub, linkId);
+    return this.port.startPayment(l.orgRef, l.patientRef, sub, invoiceId, b, `${l.id}:${key}`).catch((e) => this.payErr(e));
+  }
+  async payments(sub: string, linkId: string) { const l = await this.mine(sub, linkId); return this.port.payments(l.orgRef, l.patientRef, sub).catch((e) => this.payErr(e)); }
+  async payment(sub: string, linkId: string, intentId: string) {
+    if (!/^[A-Za-z0-9_.:~-]{1,120}$/.test(intentId)) throw notFound('PAYMENT_NOT_FOUND', 'Unknown payment');
+    const l = await this.mine(sub, linkId); return this.port.payment(l.orgRef, l.patientRef, sub, intentId).catch((e) => this.payErr(e));
+  }
+  async refunds(sub: string, linkId: string) { const l = await this.mine(sub, linkId); return this.port.refunds(l.orgRef, l.patientRef, sub).catch((e) => this.payErr(e)); }
 }
