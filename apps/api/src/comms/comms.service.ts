@@ -13,7 +13,7 @@ import { MessagingHub } from '../messaging/messaging-public';
 import { OutboxService } from '../outbox/outbox-public';
 import { PrismaService } from '../prisma/prisma.service';
 import { PgRateLimiter } from '../common/rate-limit';
-import { checkVariables, render, TEMPLATE_PREFIX } from './comms-templates';
+import { checkVariables, render, TEMPLATE_PREFIX, withLinks } from './comms-templates';
 import { CommsAdminService } from './comms-admin.service';
 import { parseSecretRef } from '../channel-config/channel-config-public';
 import { purposeClass, route, type Suppression } from './comms-routing';
@@ -97,7 +97,7 @@ export class CommsService implements OnModuleInit, OnModuleDestroy {
     const vc = checkVariables(tpl, vars);
     if (vc.code) throw err(422, vc.code, 'Template variables refused', { details: vc.paths });
     const locale = body.locale === 'en' ? 'en' : 'ar';
-    const rendered = render(tpl, locale, vars);
+    const rendered = render(tpl, locale, withLinks(tpl.key, vars));
     const hits = [...phi.scan('SMS', { text: rendered.text } as any), ...phi.scan('SMS', { text: Object.values(vars).join(' ') } as any)];
     if (hits.length) throw err(422, 'PHI_NOT_ALLOWED', 'Clinical content or identifiers are not allowed in variables', { details: [...new Set(hits)] });
 
@@ -178,7 +178,7 @@ export class CommsService implements OnModuleInit, OnModuleDestroy {
     const contact = JSON.parse(decryptField(c.contactEnc!)) as Contact;
     const vars = JSON.parse(decryptField(c.variablesEnc!)) as Record<string, string | number>;
     const tpl = (await this.admin.resolve(c.templateKey))!;
-    const r = render(tpl, c.locale === 'en' ? 'en' : 'ar', vars);
+    const r = render(tpl, c.locale === 'en' ? 'en' : 'ar', withLinks(c.templateKey, vars)); // a link token becomes a URL on the product's public host, or is left out
     const cls = purposeClass(c.purpose);
     const prof = await this.admin.activeSender(c.orgId, c.market); // ADR-101 step 7: the approved sender identity of the organisation
     const sender = prof ? { emailFromName: prof.emailFromName, replyTo: prof.replyTo, smsSenderId: prof.smsSenderId } : undefined;
@@ -327,6 +327,8 @@ export class CommsService implements OnModuleInit, OnModuleDestroy {
       channels: d.channels, notBefore: d.notBefore, expiresAt: d.expiresAt, dedupe: d.dedupeKey ? { key: d.dedupeKey, windowSeconds: d.dedupeWindowSeconds ?? 3600 } : undefined,
       deepLink: d.deepLinkKind && d.deepLinkRef ? { kind: d.deepLinkKind, ref: d.deepLinkRef } : undefined, correlationId: d.correlationId, dryRun: d.dryRun,
     }).filter(([, v]) => v !== undefined));
+    // ADR-101 / contracts 1.44.0: a one-time code never travels in an event. OTP must come by signed request; on the event path it is refused and the code dropped.
+    if (d.purpose === 'OTP') { delete body.variables; await this.recordFailed(product, body, 'NO_ROUTE'); await this.audit(product, 'otp_event_refused', String(d.idempotencyKey ?? ''), {}); return 'APPLIED'; }
     if (d.contactRef) {
       const found = await this.lookupRecipient(product, String(d.contactRef), String(d.purpose));
       if (found === 'GONE' || found === 'UNAVAILABLE') { await this.recordFailed(product, body, 'NO_ROUTE'); return 'APPLIED'; }

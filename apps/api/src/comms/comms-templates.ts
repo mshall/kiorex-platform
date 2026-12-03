@@ -16,7 +16,7 @@ const t = (key: string, purposes: string[], variables: Record<string, CommsVarTy
   ({ key, version: 1, purposes, variables, required, text: { en, ar }, subject: { en: subjectEn, ar: subjectAr } });
 
 /** Template key prefix per product (the contract key pattern has no hyphen): `clinic.appointment_reminder`. */
-export const TEMPLATE_PREFIX: Readonly<Record<string, string>> = { kiorex: 'kiorex', 'kiorly-clinic': 'clinic', 'kiorly-pharmacy': 'pharmacy', 'kiorly-lab': 'lab', 'kiorly-radiology': 'radiology', 'kiorly-dental': 'dental' };
+export const TEMPLATE_PREFIX: Readonly<Record<string, string>> = { kiorex: 'kiorex', 'kiorly-clinic': 'clinic', 'kiorly-pharmacy': 'pharmacy', 'kiorly-lab': 'lab', 'kiorly-radiology': 'radiology', 'kiorly-dental': 'dental', 'kiorex-account': 'account' };
 const PRODUCTS = Object.values(TEMPLATE_PREFIX);
 const perProduct = (name: string, purposes: string[], variables: Record<string, CommsVarType>, required: string[], en: string, ar: string, sEn: string, sAr: string) =>
   PRODUCTS.map((p) => t(`${p}.${name}`, purposes, variables, required, en, ar, sEn, sAr));
@@ -38,13 +38,26 @@ export const COMMS_TEMPLATES: readonly CommsTemplate[] = [
   ...perProduct('recall_reminder', ['RECALL_REMINDER'], { org: 'orgName' }, ['org'], 'It is time for your check-up at {org}. Book in the app.', 'حان وقت المتابعة في {org}. احجز من التطبيق.', 'Time for a check-up', 'موعد المتابعة'),
   ...perProduct('family_update', ['FAMILY_UPDATE'], { org: 'orgName', date: 'date', time: 'time' }, ['org'], 'An update from {org} about a family member{date? on {date}}{time? at {time}}. Open the app for details.', 'تحديث من {org} عن أحد أفراد العائلة{date? يوم {date}}{time? الساعة {time}}. افتح التطبيق للتفاصيل.', 'Family update', 'تحديث عائلي'),
   ...perProduct('review_invitation', ['REVIEW_INVITATION'], { org: 'orgName' }, ['org'], 'How was your visit to {org}? Share your rating in the app.', 'كيف كانت زيارتك إلى {org}؟ شارك تقييمك في التطبيق.', 'Rate your visit', 'قيّم زيارتك'),
-  ...perProduct('supplier_order', ['SUPPLIER_ORDER'], { org: 'orgName', reference: 'reference' }, ['org', 'reference'], '{org} sent you document {reference}. Please open your supplier portal or e-mail for the details.', 'أرسلت {org} إليكم المستند {reference}. يرجى فتح بوابة المورد أو البريد الإلكتروني للتفاصيل.', 'New document {reference}', 'مستند جديد {reference}'),
+  ...perProduct('supplier_order', ['SUPPLIER_ORDER'], { org: 'orgName', reference: 'reference', link: 'linkToken', date: 'date' }, ['org', 'reference'], '{org} sent you document {reference}{date? for delivery on {date}}.{link? View it here (read only, expires): {link}}{nolink? Please open your supplier portal or e-mail for the details.}', 'أرسلت {org} إليكم المستند {reference}{date? للتسليم يوم {date}}.{link? اعرضه هنا (للقراءة فقط، ينتهي): {link}}{nolink? يرجى فتح بوابة المورد أو البريد الإلكتروني للتفاصيل.}', 'New document {reference}', 'مستند جديد {reference}'),
   ...perProduct('report_delivery', ['REPORT_DELIVERY'], { org: 'orgName', date: 'date' }, ['org'], 'Your report for {org} is ready{date? ({date})}.', 'تقريرك الخاص بـ {org} جاهز{date? ({date})}.', 'Your report is ready', 'تقريرك جاهز'),
 ];
 
 export const templateOf = (key: string): CommsTemplate | undefined => COMMS_TEMPLATES.find((x) => x.key === key);
 
 /** `{name}` substitutes; `{name? text}` is emitted only when the variable is present. */
+/**
+ * Contracts 1.43.0: a `link` variable is an opaque signed token. The hub renders it as `<base><token>` where the base is the product's public page host
+ * (COMMS_LINK_BASE_URL_<PREFIX>, https only, e.g. COMMS_LINK_BASE_URL_PHARMACY=https://pharmacy.example/o/). Without a base the link is left out and the
+ * template's `{nolink? ...}` wording applies, so a message never carries a bare token.
+ */
+export function withLinks(templateKey: string, vars: Record<string, string | number>, env: Record<string, string | undefined> = process.env): Record<string, string | number> {
+  if (vars.link === undefined || vars.link === '') return { ...vars, nolink: '1' };
+  const prefix = templateKey.split('.')[0]!.toUpperCase();
+  const base = (env[`COMMS_LINK_BASE_URL_${prefix}`] ?? '').trim();
+  if (!/^https:\/\/[^\s]+$/.test(base)) { const { link: _l, ...rest } = vars; return { ...rest, nolink: '1' }; }
+  return { ...vars, link: `${base}${encodeURIComponent(String(vars.link))}` };
+}
+
 export function render(tpl: CommsTemplate, locale: 'en' | 'ar', vars: Record<string, string | number>): { text: string; subject: string } {
   const sub = (s: string) => s.replace(/\{(\w+)\?\s?([^{}]*(?:\{\w+\}[^{}]*)*)\}/g, (_, n: string, inner: string) => (vars[n] !== undefined && vars[n] !== '' ? ` ${inner}`.replace(/^\s+/, ' ') : '')).replace(/\{(\w+)\}/g, (_, n: string) => String(vars[n] ?? ''));
   return { text: sub(tpl.text[locale]).replace(/\s+([.,])/g, '$1').replace(/\s{2,}/g, ' ').trim(), subject: sub(tpl.subject[locale]).trim() };

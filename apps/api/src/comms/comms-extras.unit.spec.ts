@@ -58,3 +58,19 @@ describe('failover chain order and cost', () => {
     expect(attemptCost('SMS', 'hi', undefined)).toEqual({ units: 1, costMinor: null, currency: null });
   });
 });
+
+describe('supplier order link (contracts 1.43.0) rendering', () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { render, templateOf, withLinks } = require('./comms-templates') as typeof import('./comms-templates');
+  const tpl = templateOf('pharmacy.supplier_order')!;
+  const vars = { org: 'Nile Pharmacy', reference: 'PO-1042', link: 'sl1.abc_DEF-123', date: '9 March 2027' };
+  it('with the product page host set, the token becomes a URL on that host; without it the token never appears and the portal wording is used', () => {
+    const withHost = render(tpl, 'en', withLinks(tpl.key, vars, { COMMS_LINK_BASE_URL_PHARMACY: 'https://pharmacy.example/o/' })).text;
+    expect(withHost).toContain('https://pharmacy.example/o/sl1.abc_DEF-123'); expect(withHost).toContain('9 March 2027'); expect(withHost).not.toMatch(/supplier portal/);
+    const noHost = render(tpl, 'en', withLinks(tpl.key, vars, {})).text;
+    expect(noHost).not.toContain('sl1.abc'); expect(noHost).toMatch(/supplier portal/);
+    expect(render(tpl, 'en', withLinks(tpl.key, vars, { COMMS_LINK_BASE_URL_PHARMACY: 'http://insecure.example/o/' })).text).not.toContain('sl1.abc');
+    const noLink = render(tpl, 'ar', withLinks(tpl.key, { org: 'صيدلية النيل', reference: 'PO-1042' }, { COMMS_LINK_BASE_URL_PHARMACY: 'https://pharmacy.example/o/' })).text;
+    expect(noLink).toContain('PO-1042'); expect(noLink).not.toContain('https://');
+  });
+});

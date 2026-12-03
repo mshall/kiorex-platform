@@ -75,6 +75,22 @@ describe('ADR-101 hub extras', () => {
     expect((await chain.verify()).ok).toBe(false);
   });
 
+  it('Passport (kiorex-account) sends OTP with the account. prefix by signed request, WhatsApp then SMS; any other purpose is refused; OTP on the event path is refused and the code dropped', async () => {
+    await c.prisma.commsProductConfig.create({ data: { product: 'kiorex-account', orgIds: ['passport'] } });
+    const sign = (body: Record<string, unknown>) => { const full = '/api/v1/comms/v1/requests'; const raw = JSON.stringify(body); const s = signControlPlaneRequest({ productKey: 'ff_kiorex-account_dev', productSecret: 'ff_dev_secret_change_me', method: 'POST', path: full, body: raw }); return c.http().post(full).set(s.headers).set('Idempotency-Key', String(body.idempotencyKey)).set('content-type', 'application/json').send(raw); };
+    const otp = { idempotencyKey: 'otp_01JF9B0001:send', orgId: 'passport', purpose: 'OTP', templateKey: 'account.otp', locale: 'ar', recipient: { ref: 'otp_01JF9B0001', kind: 'PATIENT', phone: '+201001234567' }, variables: { code: '482913' }, consent: { basis: 'SECURITY' } };
+    const r = await sign(otp).expect(202);
+    expect(r.body.plannedChannels).toEqual(['WHATSAPP', 'SMS']);
+    expect((await c.prisma.messageLog.findFirstOrThrow({ where: { templateId: 'account.otp' } })).channel).toBe('WHATSAPP');
+    const refused = await sign({ ...otp, idempotencyKey: 'acct_rem_0001', purpose: 'APPOINTMENT_REMINDER', templateKey: 'account.appointment_reminder', consent: { basis: 'TRANSACTIONAL' } });
+    expect(refused.status).toBe(403); expect(refused.body.code).toBe('PURPOSE_NOT_ALLOWED');
+    const ev = await c.get(CommsService).requestFromEvent('kiorly-clinic', { idempotencyKey: 'clinic_otp_event_1', orgId: 'org_1', purpose: 'OTP', templateKey: 'clinic.otp', recipientRef: 'pat_1', recipientKind: 'PATIENT', contactRef: 'pat_1', variables: { code: '771144' }, consentBasis: 'SECURITY' });
+    expect(ev).toBe('APPLIED');
+    const row = await c.prisma.communication.findFirstOrThrow({ where: { idempotencyKey: 'clinic_otp_event_1' } });
+    expect(row).toMatchObject({ state: 'FAILED', failureCode: 'NO_ROUTE', variablesEnc: null });
+    expect(await c.prisma.messageLog.count({ where: { templateId: 'clinic.otp' } })).toBe(0);
+  });
+
   it('OTP codes are not kept: once the OTP communication is final its variables are purged at the next tick', async () => {
     const r = await call({ idempotencyKey: `otp:${Math.random().toString(36).slice(2, 10)}`, orgId: 'org_1', purpose: 'OTP', templateKey: 'clinic.otp', recipient: { ref: 'pat_1', kind: 'PATIENT', phone: '+201001234567' }, variables: { code: '482913' }, consent: { basis: 'SECURITY' } }).expect(202);
     const id = r.body.communicationId;
