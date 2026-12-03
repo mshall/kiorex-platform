@@ -34,6 +34,9 @@ const CommissionPolicyPage = lazy(() => import("@/pages/CommissionPolicyPage"));
 const HomeGatePage = lazy(() => import("@/pages/HomeGatePage"));
 const FlagsPage = lazy(() => import("@/pages/FlagsPage"));
 const OnboardingPage = lazy(() => import("@/pages/OnboardingPage"));
+const StaffPage = lazy(() => import("@/pages/internal/InternalPages").then((m) => ({ default: m.StaffPage })));
+const AccessReviewPage = lazy(() => import("@/pages/internal/InternalPages").then((m) => ({ default: m.AccessReviewPage })));
+const SupportLookupPage = lazy(() => import("@/pages/internal/InternalPages").then((m) => ({ default: m.SupportLookupPage })));
 const OnboardingBatchPage = lazy(() => import("@/pages/OnboardingBatchPage"));
 const PartnerOnboardingPage = lazy(() => import("@/pages/PartnerOnboardingPage"));
 const LeadOnboardingListPage = lazy(() => import("@/pages/LeadOnboardingPages").then((m) => ({ default: m.LeadOnboardingListPage })));
@@ -145,6 +148,9 @@ export function AppRoutes() {
           <Route path="home-gate" element={<HomeGatePage />} />
           <Route path="flags" element={<FlagsPage />} />
           <Route path="onboarding" element={<OnboardingPage />} />
+          <Route path="staff" element={<StaffPage />} />
+          <Route path="access-review" element={<AccessReviewPage />} />
+          <Route path="support-lookup" element={<SupportLookupPage />} />
           <Route path="onboarding/:id" element={<OnboardingBatchPage />} />
           <Route path="partner-onboarding" element={<PartnerOnboardingPage />} />
           <Route path="partner-onboarding/:id" element={<PartnerOnboardingDetailPage />} />

@@ -3,7 +3,8 @@ import { Link, Navigate, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "@/auth/AuthProvider";
 import { PageHeader } from "@/components/PageHeader";
-import { dashboardRole, heldRoles, type ConsoleRole } from "@/lib/roleAccess";
+import { DASHBOARDS_BY_ROLE, ROLE_BRAND, dashboardRole, heldRoles, type ConsoleRole } from "@/lib/roleAccess";
+import type { Brand } from "@/api/internal";
 import { cn } from "@/lib/utils";
 
 const SuperAdminDashboard = lazy(() => import("./dashboards/SuperAdminDashboard"));
@@ -11,6 +12,10 @@ const OpsAdminDashboard = lazy(() => import("./dashboards/OpsAdminDashboard"));
 const FinanceDashboard = lazy(() => import("./dashboards/FinanceDashboard"));
 const GrowthDashboard = lazy(() => import("./dashboards/GrowthDashboard"));
 const KiorlyDashboard = lazy(() => import("./dashboards/KiorlyDashboard"));
+const InternalDashboard = lazy(() => import("./dashboards/InternalDashboard"));
+
+/** Roles that had a dashboard before the department dashboards (3 Dec 2026): it stays their first tab ("overview"). */
+const LEGACY: readonly string[] = ["super_admin", "ops_admin", "finance", "growth_admin", "kiorly_admin", "kiorly_ops"];
 
 /** Home of the console: every role lands on its OWN dashboard (ADR-062). A person who holds several roles sees the first and can switch with ?role=. */
 export default function RoleHomePage() {
@@ -26,10 +31,34 @@ export default function RoleHomePage() {
           {held.map((r) => <Link key={r} to={`/home?role=${r}`} aria-current={r === role ? "page" : undefined} className={cn("inline-flex min-h-11 items-center rounded-lg border px-3 text-sm", r === role ? "bg-accent font-semibold" : "hover:bg-accent")}>{t(`roleHome.roles.${r}`)}</Link>)}
         </nav>
       )}
-      <Dashboard role={role} />
+      <DepartmentTabs role={role} />
     </div>
   );
 }
+/** Every role lands on its own dashboard; a role with several (HR: directory and access review; super admin: every department of both brands) switches with ?dash=&brand=. */
+function DepartmentTabs({ role }: { role: ConsoleRole }) {
+  const { t } = useTranslation(); const [sp] = useSearchParams();
+  const brands: Brand[] = role === "super_admin" ? ["kiorex", "kiorly"] : [ROLE_BRAND[role] as Brand];
+  const tabs = [...(LEGACY.includes(role) ? [{ id: "overview", key: "overview", brand: brands[0] }] : []), ...brands.flatMap((b) => (DASHBOARDS_BY_ROLE[role] ?? []).map((k) => ({ id: `${b}:${k}`, key: k, brand: b })))];
+  const want = sp.get("dash") && sp.get("brand") ? `${sp.get("brand")}:${sp.get("dash")}` : null;
+  const cur = tabs.find((x) => x.id === want) ?? tabs[0];
+  return (
+    <>
+      {tabs.length > 1 && (
+        <nav className="mb-4 flex gap-2 overflow-x-auto pb-1" aria-label={t("internal.tabsLabel")} data-testid="dash-tabs">
+          {tabs.map((x) => (
+            <Link key={x.id} to={x.id === "overview" ? `/home?role=${role}` : `/home?role=${role}&dash=${x.key}&brand=${x.brand}`} aria-current={x.id === cur.id ? "page" : undefined} data-testid={`dash-tab-${x.id}`}
+              className={cn("inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg border px-3 text-sm", x.id === cur.id ? "border-primary bg-primary/10 font-semibold text-primary" : "hover:bg-accent")}>
+              {x.id === "overview" ? t("internal.overview") : t(`internal.dashboards.${x.key}`)}{role === "super_admin" && x.id !== "overview" && <span className="rounded bg-muted px-1.5 text-[10px] uppercase tracking-wide text-muted-foreground">{x.brand === "kiorly" ? "Kiorly" : "Kiorex"}</span>}
+            </Link>
+          ))}
+        </nav>
+      )}
+      {cur.id === "overview" ? <Dashboard role={role} /> : <InternalDashboard key={cur.id} dashKey={cur.key} brand={cur.brand} />}
+    </>
+  );
+}
+
 function Dashboard({ role }: { role: ConsoleRole }) {
   switch (role) {
     case "super_admin": return <SuperAdminDashboard />;
@@ -38,5 +67,6 @@ function Dashboard({ role }: { role: ConsoleRole }) {
     case "growth_admin": return <GrowthDashboard />;
     case "kiorly_admin": return <KiorlyDashboard admin />;
     case "kiorly_ops": return <KiorlyDashboard admin={false} />;
+    default: return null; // department roles have no legacy overview (DepartmentTabs renders their dashboards)
   }
 }

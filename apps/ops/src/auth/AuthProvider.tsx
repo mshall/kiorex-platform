@@ -8,6 +8,8 @@ export interface AuthCtx {
   user: AuthUser | null;
   login: (returnTo?: string) => Promise<void>;
   logout: () => Promise<void>;
+  /** KA-10: sign in again at Passport (TOTP) so the token carries a fresh acr=mfa / auth_time, then come back here. */
+  stepUp?: (returnTo?: string) => Promise<void>;
   completeLogin: () => Promise<string>;
 }
 export const AuthContext = createContext<AuthCtx | null>(null);
@@ -47,6 +49,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await getManager().signinRedirect();
   }, []);
 
+  const stepUp = useCallback(async (returnTo?: string) => {
+    sessionStorage.setItem(RETURN_KEY, returnTo ?? window.location.pathname + window.location.search);
+    await getManager().signinRedirect({ prompt: "login", acr_values: "urn:kiorex:acr:mfa" });
+  }, []);
+
   const logout = useCallback(async () => {
     // signoutRedirect() drops the local user first. If that flipped status to "signedOut", RequireOps would immediately
     // start a new sign-in redirect, cancelling the /session/end navigation: the Passport session would survive and the
@@ -71,7 +78,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return back;
   }, []);
 
-  const value = useMemo(() => ({ status, user, login, logout, completeLogin }), [status, user, login, logout, completeLogin]);
+  const value = useMemo(() => ({ status, user, login, logout, stepUp, completeLogin }), [status, user, login, logout, stepUp, completeLogin]);
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 

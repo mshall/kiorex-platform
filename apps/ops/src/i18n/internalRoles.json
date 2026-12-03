@@ -1,0 +1,632 @@
+{
+ "en": {
+  "nav": {
+   "staff": "Staff directory",
+   "accessReview": "Access review",
+   "supportLookup": "Safe lookup",
+   "groupPeople": "People"
+  },
+  "roleHome": {
+   "roles": {
+    "support": "Support",
+    "marketing": "Marketing",
+    "sales": "Sales",
+    "legal": "Legal & compliance",
+    "hr": "HR",
+    "kiorly_marketing": "Kiorly marketing",
+    "kiorly_sales": "Kiorly sales",
+    "kiorly_finance": "Kiorly finance",
+    "kiorly_legal": "Kiorly legal & compliance",
+    "kiorly_hr": "Kiorly HR",
+    "kiorly_support": "Kiorly support"
+   },
+   "titles": {
+    "support": "Support",
+    "marketing": "Marketing",
+    "sales": "Sales",
+    "legal": "Legal & compliance",
+    "hr": "HR",
+    "kiorly_marketing": "Kiorly marketing",
+    "kiorly_sales": "Kiorly sales",
+    "kiorly_finance": "Kiorly finance",
+    "kiorly_legal": "Kiorly legal & compliance",
+    "kiorly_hr": "Kiorly HR",
+    "kiorly_support": "Kiorly support"
+   },
+   "hints": {
+    "support": "Partner and patient queues and the safe reference lookup. No patient data by default.",
+    "marketing": "SEO, campaigns, funnels and consented analytics.",
+    "sales": "Leads, pipeline, partner deals and commissions.",
+    "legal": "Consents, DPA status, data-subject requests, audit seal and the regulatory checklist.",
+    "hr": "Internal staff directory, onboarding and offboarding, access reviews.",
+    "kiorly_marketing": "SEO, campaigns, funnels and consented analytics.",
+    "kiorly_sales": "Leads, pipeline, partner deals and commissions.",
+    "kiorly_finance": "Ledger, payouts, refunds, comms cost and reconciliation.",
+    "kiorly_legal": "Consents, DPA status, data-subject requests, audit seal and the regulatory checklist.",
+    "kiorly_hr": "Internal staff directory, onboarding and offboarding, access reviews.",
+    "kiorly_support": "Partner and patient queues and the safe reference lookup. No patient data by default."
+   }
+  },
+  "internal": {
+   "overview": "Overview",
+   "tabsLabel": "Dashboards",
+   "brand": "Brand",
+   "notBuilt": "Not built yet. This source does not exist in the platform; it is shown here so the gap is visible, never as a zero.",
+   "nothingYet": "Nothing yet.",
+   "noData": "No data",
+   "manual": "Tracked manually",
+   "days_one": "{{count}} day",
+   "days_other": "{{count}} days",
+   "auditedNote": "Your view of this dashboard is recorded in the audit log. Aggregates only: no patient data.",
+   "dashboards": {
+    "operations": "Operations",
+    "marketing": "Marketing",
+    "sales": "Sales",
+    "finance": "Finance",
+    "legal": "Legal & compliance",
+    "hr": "HR",
+    "support": "Support",
+    "access-review": "Access review"
+   },
+   "sections": {
+    "partnerQueue": {
+     "title": "Partner onboarding queue",
+     "hint": "Connection requests not live yet"
+    },
+    "licenceEvidence": {
+     "title": "Facility licence evidence",
+     "hint": "Unverified labs, imaging licences expiring or without evidence"
+    },
+    "incidents": {
+     "title": "Incidents",
+     "hint": "Safety alerts not resolved"
+    },
+    "commsHealth": {
+     "title": "Comms and outbox health",
+     "hint": "Retry queue, dead letters, failed messages in 24 h"
+    },
+    "slaBreaches": {
+     "title": "SLA breaches"
+    },
+    "seoSettings": {
+     "title": "SEO settings",
+     "hint": "Titles, robots, redirects, sitemaps (maker-checker)"
+    },
+    "seoQuality": {
+     "title": "SEO quality"
+    },
+    "campaigns": {
+     "title": "Campaigns"
+    },
+    "partnerFunnel": {
+     "title": "Partner funnel"
+    },
+    "joinRequests": {
+     "title": "Join requests"
+    },
+    "consentedAnalytics": {
+     "title": "Consented analytics",
+     "hint": "Visitors who allowed analytics, last 30 days"
+    },
+    "content": {
+     "title": "Content"
+    },
+    "leads": {
+     "title": "Leads"
+    },
+    "pipeline": {
+     "title": "Pipeline"
+    },
+    "partnerDeals": {
+     "title": "Partner deals"
+    },
+    "commissions": {
+     "title": "Commissions",
+     "hint": "Amounts by collection state"
+    },
+    "ledger": {
+     "title": "Kiorex Pay ledger"
+    },
+    "settlements": {
+     "title": "Settlements"
+    },
+    "payouts": {
+     "title": "Payouts"
+    },
+    "refunds": {
+     "title": "Refunds"
+    },
+    "commsCost": {
+     "title": "Comms cost per message",
+     "hint": "Last 30 days, from the channel rate card"
+    },
+    "reconciliation": {
+     "title": "Reconciliation exceptions"
+    },
+    "consents": {
+     "title": "Consents"
+    },
+    "dpaStatus": {
+     "title": "DPA status"
+    },
+    "dataSubjectRequests": {
+     "title": "Data-subject requests"
+    },
+    "auditSeal": {
+     "title": "Audit seal",
+     "hint": "Hash-chained audit log; verifying needs a fresh MFA check"
+    },
+    "regulatoryChecklist": {
+     "title": "Regulatory checklist"
+    },
+    "staffDirectory": {
+     "title": "Staff directory"
+    },
+    "onboardingOffboarding": {
+     "title": "Onboarding and offboarding"
+    },
+    "accessReviews": {
+     "title": "Access reviews"
+    },
+    "tickets": {
+     "title": "Tickets"
+    },
+    "queues": {
+     "title": "Support queues"
+    },
+    "safeLookup": {
+     "title": "Safe lookup",
+     "hint": "Status by reference; never a name, phone or national ID"
+    },
+    "roleHolders": {
+     "title": "Role holders"
+    },
+    "reviewFindings": {
+     "title": "Findings"
+    }
+   },
+   "figures": {
+    "open": "Open",
+    "awaitingApproval": "Awaiting approval",
+    "changesRequested": "Changes requested",
+    "labUnverified": "Labs unverified",
+    "imagingExpiring30d": "Imaging licences expiring in 30 days",
+    "imagingNoEvidence": "Imaging without licence evidence",
+    "openIncidents": "Open incidents",
+    "outboxPending": "Outbox pending",
+    "outboxFailed": "Outbox retrying",
+    "outboxDead": "Dead letters",
+    "commsFailed24h": "Failed messages (24 h)",
+    "outboxStale1h": "Outbox older than 1 h",
+    "partnersIdle5d": "Partners idle 5+ days",
+    "joinRequestsUnanswered2d": "Join requests unanswered 2+ days",
+    "consentRate30d": "Analytics consent rate",
+    "consentDecisions30d": "Consent decisions",
+    "joinRequests30d": "Join requests (30 days)",
+    "pagesChecked": "Pages checked",
+    "avgScore": "Average score",
+    "pagesBelow70": "Pages below 70",
+    "wentLive30d": "Went live (30 days)",
+    "attempts30d": "Messages (30 days)",
+    "cost30d": "Cost (30 days)",
+    "costPerMessage": "Cost per message",
+    "ledgerTx30d": "Ledger transactions (30 days)",
+    "lastSettlementLines": "Last settlement lines",
+    "lastSettlementRejected": "Rejected lines",
+    "lastSettlementAt": "Last settlement",
+    "exceptions": "Open exceptions",
+    "overdue30d": "Overdue 30+ days",
+    "lastSealSeq": "Last seal",
+    "sealedUpTo": "Sealed up to",
+    "activeStaff": "Active staff",
+    "offboarded": "Offboarded",
+    "daysSinceReview": "Since last review",
+    "lastDecision": "Last decision",
+    "joinRequestsNew": "New join requests",
+    "partnerLeadsNew": "New partner requests",
+    "dataRequestsOpen": "Open data requests",
+    "signInsNotInDirectory": "Sign-ins not in the directory"
+   },
+   "prefix": {
+    "status": "Status",
+    "collection": "Collection",
+    "stage": "Stage",
+    "dept": "Department",
+    "EXPORT": "Export",
+    "DELETION": "Deletion",
+    "marketing": "Marketing",
+    "analytics": "Analytics"
+   },
+   "values": {
+    "ACTIVE": "Active",
+    "OFFBOARDED": "Offboarded",
+    "CONFIRMED": "Confirmed",
+    "CHANGES_REQUIRED": "Changes required",
+    "granted": "granted",
+    "withdrawn": "withdrawn",
+    "COMPLETED": "completed",
+    "PENDING": "pending",
+    "NEW": "new",
+    "LIVE": "live"
+   },
+   "checklist": {
+    "pdpl_registration": "PDPL registration",
+    "dpo_appointed": "Data protection officer appointed",
+    "cross_border_transfer": "Cross-border transfer basis",
+    "breach_notification_72h": "Breach notification within 72 h",
+    "health_data_licence": "Health data licence",
+    "records_retention": "Records retention schedule",
+    "dpa_with_partners": "DPAs with partners",
+    "consent_texts_versioned": "Consent texts versioned"
+   },
+   "stepUp": {
+    "body": "This action needs a fresh security check. Sign in again with your authenticator code; you come back here.",
+    "go": "Verify again"
+   },
+   "errors": {
+    "FORBIDDEN_GRANT": "Only a super admin can grant an HR role.",
+    "ROLE_INVALID": "Pick a role of this brand.",
+    "STAFF_EXISTS": "This e-mail is already in the directory.",
+    "FORBIDDEN_BRAND": "This brand is not yours.",
+    "REASON_REQUIRED": "A reason is required.",
+    "SELF_OFFBOARD": "You cannot offboard yourself."
+   },
+   "staff": {
+    "title": "Staff directory",
+    "hint": "Internal people of this brand and the least-privilege role each one holds.",
+    "onboard": "Onboard",
+    "name": "Name",
+    "email": "Work e-mail",
+    "role": "Role",
+    "pickRole": "Pick a role",
+    "status": "Status",
+    "offboard": "Offboard",
+    "reason": "Reason",
+    "passportNote": "The role is granted in Passport after onboarding here. Offboarding needs a fresh security check."
+   },
+   "review": {
+    "title": "Access review",
+    "hint": "Who holds which internal role, sign-ins nobody onboarded, and when the last review was signed.",
+    "attest": "Sign the review",
+    "note": "Note (optional)",
+    "confirm": "Access is correct",
+    "changes": "Changes required"
+   },
+   "lookup": {
+    "title": "Safe lookup",
+    "hint": "Status by a booking, order, payment, join-request or partner reference. Every lookup is audited.",
+    "ref": "Reference",
+    "go": "Look up",
+    "none": "No record with this reference.",
+    "masked": "Masked: no names, phone numbers or national IDs are shown.",
+    "fields": {
+     "ref": "Reference",
+     "kind": "Type",
+     "status": "Status",
+     "channel": "Channel",
+     "date": "Date",
+     "amountMinor": "Amount (minor units)",
+     "currency": "Currency",
+     "providerType": "Provider type",
+     "market": "Market",
+     "partnerKind": "Partner type"
+    }
+   }
+  }
+ },
+ "ar": {
+  "nav": {
+   "staff": "دليل الموظفين",
+   "accessReview": "مراجعة الصلاحيات",
+   "supportLookup": "البحث الآمن",
+   "groupPeople": "الأشخاص"
+  },
+  "roleHome": {
+   "roles": {
+    "support": "الدعم",
+    "marketing": "التسويق",
+    "sales": "المبيعات",
+    "legal": "الشؤون القانونية والامتثال",
+    "hr": "الموارد البشرية",
+    "kiorly_marketing": "تسويق Kiorly",
+    "kiorly_sales": "مبيعات Kiorly",
+    "kiorly_finance": "مالية Kiorly",
+    "kiorly_legal": "قانونية وامتثال Kiorly",
+    "kiorly_hr": "موارد بشرية Kiorly",
+    "kiorly_support": "دعم Kiorly"
+   },
+   "titles": {
+    "support": "الدعم",
+    "marketing": "التسويق",
+    "sales": "المبيعات",
+    "legal": "الشؤون القانونية والامتثال",
+    "hr": "الموارد البشرية",
+    "kiorly_marketing": "تسويق Kiorly",
+    "kiorly_sales": "مبيعات Kiorly",
+    "kiorly_finance": "مالية Kiorly",
+    "kiorly_legal": "قانونية وامتثال Kiorly",
+    "kiorly_hr": "موارد بشرية Kiorly",
+    "kiorly_support": "دعم Kiorly"
+   },
+   "hints": {
+    "support": "قوائم الشركاء والمرضى والبحث الآمن بالمرجع. لا بيانات مرضى افتراضيًا.",
+    "marketing": "تحسين محركات البحث والحملات ومسارات التحويل والتحليلات بموافقة.",
+    "sales": "العملاء المحتملون ومسار الصفقات وصفقات الشركاء والعمولات.",
+    "legal": "الموافقات وحالة اتفاقيات معالجة البيانات وطلبات أصحاب البيانات وختم السجل وقائمة الامتثال.",
+    "hr": "دليل الموظفين الداخلي والتعيين وإنهاء الخدمة ومراجعات الصلاحيات.",
+    "kiorly_marketing": "تحسين محركات البحث والحملات ومسارات التحويل والتحليلات بموافقة.",
+    "kiorly_sales": "العملاء المحتملون ومسار الصفقات وصفقات الشركاء والعمولات.",
+    "kiorly_finance": "السجل والمدفوعات والاستردادات وتكلفة الرسائل والتسوية.",
+    "kiorly_legal": "الموافقات وحالة اتفاقيات معالجة البيانات وطلبات أصحاب البيانات وختم السجل وقائمة الامتثال.",
+    "kiorly_hr": "دليل الموظفين الداخلي والتعيين وإنهاء الخدمة ومراجعات الصلاحيات.",
+    "kiorly_support": "قوائم الشركاء والمرضى والبحث الآمن بالمرجع. لا بيانات مرضى افتراضيًا."
+   }
+  },
+  "internal": {
+   "overview": "نظرة عامة",
+   "tabsLabel": "لوحات المتابعة",
+   "brand": "العلامة",
+   "notBuilt": "لم يُبنَ بعد. هذا المصدر غير موجود في المنصة، ويظهر هنا لتبقى الفجوة واضحة لا كصفر.",
+   "nothingYet": "لا شيء بعد.",
+   "noData": "لا بيانات",
+   "manual": "يُتابَع يدويًا",
+   "days_one": "يوم واحد",
+   "days_other": "{{count}} يوم",
+   "auditedNote": "يُسجَّل اطلاعك على هذه اللوحة في سجل التدقيق. أرقام مجمعة فقط بدون بيانات مرضى.",
+   "dashboards": {
+    "operations": "العمليات",
+    "marketing": "التسويق",
+    "sales": "المبيعات",
+    "finance": "المالية",
+    "legal": "القانونية والامتثال",
+    "hr": "الموارد البشرية",
+    "support": "الدعم",
+    "access-review": "مراجعة الصلاحيات"
+   },
+   "sections": {
+    "partnerQueue": {
+     "title": "قائمة انضمام الشركاء",
+     "hint": "طلبات ربط لم تُفعَّل بعد"
+    },
+    "licenceEvidence": {
+     "title": "إثبات تراخيص المنشآت",
+     "hint": "معامل غير موثقة وتراخيص أشعة تنتهي أو بلا إثبات"
+    },
+    "incidents": {
+     "title": "الحوادث",
+     "hint": "تنبيهات سلامة لم تُحل"
+    },
+    "commsHealth": {
+     "title": "صحة الرسائل وصندوق الإرسال",
+     "hint": "قائمة إعادة المحاولة والرسائل الميتة والرسائل الفاشلة خلال 24 ساعة"
+    },
+    "slaBreaches": {
+     "title": "تجاوزات مستوى الخدمة"
+    },
+    "seoSettings": {
+     "title": "إعدادات تحسين محركات البحث",
+     "hint": "العناوين وملف robots وإعادات التوجيه وخرائط الموقع (منشئ ومراجع)"
+    },
+    "seoQuality": {
+     "title": "جودة تحسين محركات البحث"
+    },
+    "campaigns": {
+     "title": "الحملات"
+    },
+    "partnerFunnel": {
+     "title": "مسار الشركاء"
+    },
+    "joinRequests": {
+     "title": "طلبات الانضمام"
+    },
+    "consentedAnalytics": {
+     "title": "تحليلات بموافقة",
+     "hint": "الزوار الذين سمحوا بالتحليلات خلال آخر 30 يومًا"
+    },
+    "content": {
+     "title": "المحتوى"
+    },
+    "leads": {
+     "title": "العملاء المحتملون"
+    },
+    "pipeline": {
+     "title": "مسار الصفقات"
+    },
+    "partnerDeals": {
+     "title": "صفقات الشركاء"
+    },
+    "commissions": {
+     "title": "العمولات",
+     "hint": "المبالغ حسب حالة التحصيل"
+    },
+    "ledger": {
+     "title": "سجل Kiorex Pay"
+    },
+    "settlements": {
+     "title": "التسويات"
+    },
+    "payouts": {
+     "title": "المدفوعات للشركاء"
+    },
+    "refunds": {
+     "title": "الاستردادات"
+    },
+    "commsCost": {
+     "title": "تكلفة الرسالة",
+     "hint": "آخر 30 يومًا حسب تسعيرة القنوات"
+    },
+    "reconciliation": {
+     "title": "استثناءات التسوية"
+    },
+    "consents": {
+     "title": "الموافقات"
+    },
+    "dpaStatus": {
+     "title": "حالة اتفاقيات معالجة البيانات"
+    },
+    "dataSubjectRequests": {
+     "title": "طلبات أصحاب البيانات"
+    },
+    "auditSeal": {
+     "title": "ختم سجل التدقيق",
+     "hint": "سجل تدقيق مسلسل بالتجزئة؛ التحقق يحتاج تأكيدًا أمنيًا جديدًا"
+    },
+    "regulatoryChecklist": {
+     "title": "قائمة الامتثال التنظيمي"
+    },
+    "staffDirectory": {
+     "title": "دليل الموظفين"
+    },
+    "onboardingOffboarding": {
+     "title": "التعيين وإنهاء الخدمة"
+    },
+    "accessReviews": {
+     "title": "مراجعات الصلاحيات"
+    },
+    "tickets": {
+     "title": "التذاكر"
+    },
+    "queues": {
+     "title": "قوائم الدعم"
+    },
+    "safeLookup": {
+     "title": "البحث الآمن",
+     "hint": "الحالة حسب المرجع؛ بدون اسم أو هاتف أو رقم قومي"
+    },
+    "roleHolders": {
+     "title": "حاملو الأدوار"
+    },
+    "reviewFindings": {
+     "title": "الملاحظات"
+    }
+   },
+   "figures": {
+    "open": "مفتوحة",
+    "awaitingApproval": "بانتظار الموافقة",
+    "changesRequested": "مطلوب تعديلات",
+    "labUnverified": "معامل غير موثقة",
+    "imagingExpiring30d": "تراخيص أشعة تنتهي خلال 30 يومًا",
+    "imagingNoEvidence": "أشعة بلا إثبات ترخيص",
+    "openIncidents": "حوادث مفتوحة",
+    "outboxPending": "بانتظار الإرسال",
+    "outboxFailed": "قيد إعادة المحاولة",
+    "outboxDead": "رسائل ميتة",
+    "commsFailed24h": "رسائل فاشلة (24 ساعة)",
+    "outboxStale1h": "أقدم من ساعة",
+    "partnersIdle5d": "شركاء متوقفون 5 أيام فأكثر",
+    "joinRequestsUnanswered2d": "طلبات انضمام بلا رد يومين فأكثر",
+    "consentRate30d": "نسبة الموافقة على التحليلات",
+    "consentDecisions30d": "قرارات الموافقة",
+    "joinRequests30d": "طلبات الانضمام (30 يومًا)",
+    "pagesChecked": "صفحات مفحوصة",
+    "avgScore": "متوسط الدرجة",
+    "pagesBelow70": "صفحات أقل من 70",
+    "wentLive30d": "فُعّلت (30 يومًا)",
+    "attempts30d": "رسائل (30 يومًا)",
+    "cost30d": "التكلفة (30 يومًا)",
+    "costPerMessage": "تكلفة الرسالة",
+    "ledgerTx30d": "قيود السجل (30 يومًا)",
+    "lastSettlementLines": "سطور آخر تسوية",
+    "lastSettlementRejected": "سطور مرفوضة",
+    "lastSettlementAt": "آخر تسوية",
+    "exceptions": "استثناءات مفتوحة",
+    "overdue30d": "متأخرة 30 يومًا فأكثر",
+    "lastSealSeq": "آخر ختم",
+    "sealedUpTo": "مختوم حتى",
+    "activeStaff": "موظفون نشطون",
+    "offboarded": "انتهت خدمتهم",
+    "daysSinceReview": "منذ آخر مراجعة",
+    "lastDecision": "آخر قرار",
+    "joinRequestsNew": "طلبات انضمام جديدة",
+    "partnerLeadsNew": "طلبات شركاء جديدة",
+    "dataRequestsOpen": "طلبات بيانات مفتوحة",
+    "signInsNotInDirectory": "تسجيلات دخول خارج الدليل"
+   },
+   "prefix": {
+    "status": "الحالة",
+    "collection": "التحصيل",
+    "stage": "المرحلة",
+    "dept": "القسم",
+    "EXPORT": "تصدير",
+    "DELETION": "حذف",
+    "marketing": "التسويق",
+    "analytics": "التحليلات"
+   },
+   "values": {
+    "ACTIVE": "نشط",
+    "OFFBOARDED": "انتهت خدمته",
+    "CONFIRMED": "مؤكدة",
+    "CHANGES_REQUIRED": "مطلوب تعديلات",
+    "granted": "ممنوحة",
+    "withdrawn": "مسحوبة",
+    "COMPLETED": "مكتمل",
+    "PENDING": "معلّق",
+    "NEW": "جديد",
+    "LIVE": "مفعّل"
+   },
+   "checklist": {
+    "pdpl_registration": "التسجيل وفق قانون حماية البيانات",
+    "dpo_appointed": "تعيين مسؤول حماية البيانات",
+    "cross_border_transfer": "أساس النقل عبر الحدود",
+    "breach_notification_72h": "الإخطار بالاختراق خلال 72 ساعة",
+    "health_data_licence": "ترخيص البيانات الصحية",
+    "records_retention": "جدول الاحتفاظ بالسجلات",
+    "dpa_with_partners": "اتفاقيات معالجة البيانات مع الشركاء",
+    "consent_texts_versioned": "نصوص الموافقة بإصدارات"
+   },
+   "stepUp": {
+    "body": "يحتاج هذا الإجراء تأكيدًا أمنيًا جديدًا. سجّل الدخول مجددًا برمز تطبيق المصادقة وستعود إلى هنا.",
+    "go": "تأكيد مجددًا"
+   },
+   "errors": {
+    "FORBIDDEN_GRANT": "مدير النظام الأعلى وحده يمنح دور الموارد البشرية.",
+    "ROLE_INVALID": "اختر دورًا من هذه العلامة.",
+    "STAFF_EXISTS": "هذا البريد موجود في الدليل.",
+    "FORBIDDEN_BRAND": "هذه العلامة ليست ضمن صلاحياتك.",
+    "REASON_REQUIRED": "السبب مطلوب.",
+    "SELF_OFFBOARD": "لا يمكنك إنهاء خدمتك بنفسك."
+   },
+   "staff": {
+    "title": "دليل الموظفين",
+    "hint": "الأشخاص الداخليون لهذه العلامة وأقل دور يحتاجه كل منهم.",
+    "onboard": "تعيين",
+    "name": "الاسم",
+    "email": "بريد العمل",
+    "role": "الدور",
+    "pickRole": "اختر دورًا",
+    "status": "الحالة",
+    "offboard": "إنهاء الخدمة",
+    "reason": "السبب",
+    "passportNote": "يُمنح الدور في Passport بعد التعيين هنا. إنهاء الخدمة يحتاج تأكيدًا أمنيًا جديدًا."
+   },
+   "review": {
+    "title": "مراجعة الصلاحيات",
+    "hint": "من يحمل أي دور داخلي، وتسجيلات دخول لم يعيّنها أحد، وموعد آخر مراجعة موقعة.",
+    "attest": "توقيع المراجعة",
+    "note": "ملاحظة (اختياري)",
+    "confirm": "الصلاحيات صحيحة",
+    "changes": "مطلوب تعديلات"
+   },
+   "lookup": {
+    "title": "البحث الآمن",
+    "hint": "الحالة حسب مرجع الحجز أو الطلب أو الدفع أو طلب الانضمام أو الشريك. كل بحث مسجَّل.",
+    "ref": "المرجع",
+    "go": "بحث",
+    "none": "لا يوجد سجل بهذا المرجع.",
+    "masked": "مخفي: لا تظهر الأسماء أو أرقام الهواتف أو الأرقام القومية.",
+    "fields": {
+     "ref": "المرجع",
+     "kind": "النوع",
+     "status": "الحالة",
+     "channel": "القناة",
+     "date": "التاريخ",
+     "amountMinor": "المبلغ (أصغر وحدة)",
+     "currency": "العملة",
+     "providerType": "نوع مقدم الخدمة",
+     "market": "السوق",
+     "partnerKind": "نوع الشريك"
+    }
+   }
+  }
+ }
+}

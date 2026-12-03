@@ -31,8 +31,8 @@ export async function rawApi<T = unknown>(method: string, path: string, body?: u
   if (body !== undefined && !opts.binary) headers["content-type"] = "application/json";
   if (opts.binary) headers["content-type"] = "application/octet-stream";
   const res = await globalThis.fetch(`/api/v1${path}`, { method, headers, body: body === undefined ? undefined : opts.binary ? (body as BodyInit) : JSON.stringify(body) });
-  if (res.status === 401) onUnauthorized();
   const text = await res.text(); const data = text ? JSON.parse(text) : undefined;
+  if (res.status === 401 && (data as { code?: string } | undefined)?.code !== "STEP_UP_REQUIRED") onUnauthorized(); // a step-up 401 asks for a fresh MFA check, it is not a signed-out session
   if (!res.ok) throw toApiError(res.status, data);
   return data as T;
 }
