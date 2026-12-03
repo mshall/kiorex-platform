@@ -165,9 +165,13 @@ describe('growth rewards ledger (GRW-P2-B2)', () => {
       const l = await promo('sub_amira', 4000);
       const listed = (await c.http().get(`${BASE}/growth/v1/referral/rewards`).set(patient).expect(200)).body;
       expect(listed.items[0]).toMatchObject({ id: l.lotId, mode: 'COUPON', status: 'ACTIVE', remainingMinor: 4000, couponState: 'UNREVEALED' });
-      expect(JSON.stringify(listed)).not.toMatch(/[0-9A-HJKMNP-TV-Z]{10}/);
+      expect(Object.keys(listed.items[0])).not.toContain('code');
       const shown = await c.http().post(`${BASE}/growth/v1/rewards/${l.lotId}/reveal`).set(patient).expect(200);
       expect(shown.body.code).toMatch(/^[0-9A-HJKMNP-TV-Z]{10}$/);
+      // the listing before the reveal did not carry the code. Checked for THIS code: a pattern test for any 10-character run also matched digits inside a
+      // random hex id by chance (full run 3 Dec 2026: rwl_..6324851718..)
+      expect(JSON.stringify(listed)).not.toContain(shown.body.code);
+      expect(JSON.stringify((await c.http().get(`${BASE}/growth/v1/referral/rewards`).set(patient).expect(200)).body)).not.toContain(shown.body.code); // nor after it
       const row = await c.prisma.rewardLot.findUniqueOrThrow({ where: { id: l.lotId } });
       expect(row.couponCodeSealed).toBeNull(); expect(row.couponCodeHash).toBe(couponHash(shown.body.code)); expect(row.couponRevealedAt).not.toBeNull();
       const again = await c.http().post(`${BASE}/growth/v1/rewards/${l.lotId}/reveal`).set(patient);
