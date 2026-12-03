@@ -453,6 +453,14 @@ export class PayService implements OnModuleInit, OnModuleDestroy {
     // GRW-P2-S: and how much of it the provider's sponsored discount covered (`tender.sponsoredDiscountMinor`, contracts 1.12.0); gross = card + patient credit + sponsored
     // PAY-READY: the corporate benefit is part of the GROSS deposit (provider income unchanged); `tender.corporateBenefitMinor` is additive and sent only when a benefit applied (contracts bump + Clinic acceptance are a go-live item, LG-INT-PAY)
     const body = { amount: toMajor(p.amountMinor + p.rewardMinor + p.sponsoredMinor + p.corporateMinor), currency: p.currency, paymentRef: p.id, paidAt: (p.capturedAt ?? new Date()).toISOString(), ...(p.rewardMinor > 0 || p.sponsoredMinor > 0 || p.corporateMinor > 0 ? { tender: { cardMinor: p.amountMinor, patientCreditMinor: p.rewardMinor, ...(p.sponsoredMinor > 0 ? { sponsoredDiscountMinor: p.sponsoredMinor } : {}), ...(p.corporateMinor > 0 ? { corporateBenefitMinor: p.corporateMinor } : {}) } } : {}) };
+    if (p.bookingId) { // XP-PAY-O1 (WS5): a capture that arrived after the booking had already ended is refunded by the booking module; the Clinic is not told a deposit was paid for it
+      const b = await this.prisma.bookingIntent.findUnique({ where: { id: p.bookingId }, select: { status: true, terminalAt: true } });
+      const endedBeforeCapture = !!b && (b.status === 'INTENT' || ((b.status === 'CANCELLED' || b.status === 'EXPIRED') && !!b.terminalAt && !!p.capturedAt && b.terminalAt.getTime() <= p.capturedAt.getTime()));
+      if (endedBeforeCapture) {
+        if (!(await this.prisma.auditLog.count({ where: { action: 'pay.deposit_paid_not_sent_inactive_booking', resourceId: p.id } }))) await this.prisma.auditLog.create({ data: { actor: 'system', action: 'pay.deposit_paid_not_sent_inactive_booking', resource: 'PaymentIntent', resourceId: p.id, metadata: { bookingId: p.bookingId, bookingStatus: b!.status } } });
+        return; // a booking cancelled AFTER the capture still gets deposit_paid: its refund or forfeit at the Clinic needs the deposit
+      }
+    }
     try {
       if (p.bookingId) await this.kiorly.depositPaid(p.bookingId, body);
       else if (p.payLinkToken) await this.kiorly.depositLinkPaid(p.payLinkToken, body);

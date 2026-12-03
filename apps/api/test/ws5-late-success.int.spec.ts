@@ -76,4 +76,38 @@ describe('WS5 late success: closed orders and bookings are refunded, never fulfi
       expect((await c.prisma.pharmacyOrder.findUniqueOrThrow({ where: { id: 'kx_ph_late2' } })).status).toBe('CANCELLED');
     } finally { delete process.env.KX_PAY_ORCHESTRATION; delete process.env.KX_PAY_MARKETPLACE_ORCHESTRATED; delete process.env.GROWTH_CONFIG_DAILY_VERSION_BUDGET; }
   });
+
+  it('booking deposit, orchestrated: the booking expired before a late capture: refunded once, and the Clinic is NOT told a deposit was paid (XP-PAY-O1)', async () => {
+    process.env.KX_PAY_ORCHESTRATION = 'true'; process.env.KX_PAY_MARKETPLACE_ORCHESTRATED = 'true'; process.env.GROWTH_CONFIG_DAILY_VERSION_BUDGET = '50';
+    try {
+      SyntheticPspAdapter.reset(); c.get(GrowthConfigService).invalidate();
+      const d = baseDoc(); d.routing.rules = [{ id: 'synth_first', match: {}, order: ['acct_synth_eg'] }] as never;
+      d.merchants.push({ id: 'm_cl9', tenantRef: 'cl_9', product: 'kiorex', country: 'EG', operatingModel: 'MARKETPLACE', status: 'ACTIVE', kybStatus: 'PROVIDER_MANAGED_PENDING', accounts: [{ providerAccountId: 'acct_synth_eg', status: 'ACTIVE' }] } as never);
+      await activate(c, d);
+      const start = new Date(Date.now() + 2 * 86400_000);
+      await c.prisma.bookingIntent.create({ data: { id: 'kx_bk_late1', sub: 'sub_amira', providerId: 'lst_x', clinicId: 'cl_9', clinicianId: 'dr_x', typeId: 'typ_x', startsAt: start, endsAt: new Date(start.getTime() + 1800_000), status: 'PENDING_CLINIC', depositStatus: 'REQUIRED', depositAmountMinor: 5000, currency: 'EGP' } as never });
+      const p = await c.get(PayService).createDepositIntent({ bookingId: 'kx_bk_late1', sub: 'sub_amira', clinicId: 'cl_9', amountMinor: 5000, currency: 'EGP' });
+      expect(p).toMatchObject({ purpose: 'DEPOSIT', product: 'kiorex' });
+      await c.prisma.bookingIntent.update({ where: { id: 'kx_bk_late1' }, data: { status: 'EXPIRED', terminalAt: new Date(Date.now() - 1000) } }); // the Clinic's confirmation timeout (as BookingService.move records it)
+      await c.get(PayService).refundForBooking('kx_bk_late1', 'BOOKING_EXPIRED'); // what expiry does to an open deposit: the payment is marked FAILED
+      const fresh = await c.prisma.paymentIntent.findUniqueOrThrow({ where: { id: p.id } });
+      const ev = JSON.stringify({ eventId: `cap_${p.id}`, type: 'payment.captured', pspRef: fresh.pspRef, paymentId: p.id, amountMinor: 5000, currency: 'EGP', occurredAt: new Date().toISOString() });
+      await c.http().post('/api/v1/pay/webhooks/synth').set('content-type', 'application/json').set('x-synthetic-signature', SyntheticPspAdapter.sign(ev)).send(ev).expect(200);
+      await flush();
+      expect(await c.prisma.refund.count({ where: { paymentId: p.id } })).toBe(1); // money back once (unchanged)
+      expect(c.kiorly.calls.filter((x) => x.path.endsWith('/deposit-paid'))).toHaveLength(0); // the Clinic is not told a deposit was paid for a dead booking
+      expect(await c.prisma.auditLog.count({ where: { action: 'pay.deposit_paid_not_sent_inactive_booking', resourceId: p.id } })).toBe(1);
+    } finally { delete process.env.KX_PAY_ORCHESTRATION; delete process.env.KX_PAY_MARKETPLACE_ORCHESTRATED; delete process.env.GROWTH_CONFIG_DAILY_VERSION_BUDGET; }
+  });
+
+  it('booking deposit captured while the booking was live, then cancelled before the Clinic was told: deposit_paid is still sent (its refund or forfeit needs the deposit)', async () => {
+    const start = new Date(Date.now() + 2 * 86400_000);
+    await c.prisma.bookingIntent.create({ data: { id: 'kx_bk_live1', sub: 'sub_amira', providerId: 'lst_x', clinicId: 'cl_9', clinicianId: 'dr_x', typeId: 'typ_x', startsAt: start, endsAt: new Date(start.getTime() + 1800_000), status: 'CONFIRMED', depositStatus: 'REQUIRED', depositAmountMinor: 5000, currency: 'EGP' } as never });
+    const p = await c.get(PayService).createDepositIntent({ bookingId: 'kx_bk_live1', sub: 'sub_amira', clinicId: 'cl_9', amountMinor: 5000, currency: 'EGP' });
+    await c.http().post(`/api/v1/pay/fake-checkout/${p.id}/complete`).send({ outcome: 'pay' }).expect(200); // captured now, outbox not yet delivered
+    await c.prisma.bookingIntent.update({ where: { id: 'kx_bk_live1' }, data: { status: 'CANCELLED', terminalAt: new Date(Date.now() + 1000) } }); // cancelled after the capture
+    await flush();
+    expect(c.kiorly.calls.filter((x) => x.path === '/bookings/kx_bk_live1/deposit-paid')).toHaveLength(1);
+    expect(await c.prisma.auditLog.count({ where: { action: 'pay.deposit_paid_not_sent_inactive_booking' } })).toBe(0);
+  });
 });
