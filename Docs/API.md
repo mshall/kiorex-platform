@@ -648,6 +648,20 @@
 | POST | `/api/v1/admin/integrations-center/{key}/test-send` | Adapter-level test send (mock mode only; real mode is refused) |
 | POST | `/api/v1/admin/integrations-center/{key}/propose-mode` | Ask for a mock or real mode: creates and submits an INTEGRATION_MODES maker-checker version; a different super admin approves it |
 
+## internal back office
+
+| Method | Path | Summary |
+|---|---|---|
+| GET | `/api/v1/admin/internal/me` | Internal roles of the caller, the dashboards they may open (per brand) and whether their step-up is fresh |
+| GET | `/api/v1/admin/internal/dashboards/{key}` | One role dashboard (operations, marketing, sales, finance, legal, hr, support, access-review): aggregates only, no patient data; every view is audited |
+| GET | `/api/v1/admin/internal/staff` | Internal staff directory of one brand (HR, super admin) |
+| POST | `/api/v1/admin/internal/staff` | Onboard an internal user with least-privilege roles of the brand (HR never grants super admin; only a super admin grants an HR role) |
+| POST | `/api/v1/admin/internal/staff/{id}/offboard` | Offboard an internal user (reason required, fresh MFA step-up) |
+| GET | `/api/v1/admin/internal/access-reviews` | Access reviews of one brand |
+| POST | `/api/v1/admin/internal/access-reviews` | Attest an access review (snapshot of role holders and findings; fresh MFA step-up) |
+| POST | `/api/v1/admin/internal/legal/seal-verify` | Legal: verify the audit-log seal chain (fresh MFA step-up; audited) |
+| GET | `/api/v1/admin/internal/support/lookup` | Support: masked status card for a booking, order, payment, join-request or partner reference; never a patient identifier; audited |
+
 ## lab
 
 | Method | Path | Summary |
@@ -841,6 +855,14 @@
 | POST | `/api/v1/admin/kiorly-plans/proposals/{id}/reject` | A super admin other than the proposer rejects a proposal; it stays in the history |
 | POST | `/api/v1/admin/kiorly-plans/proposals/{id}/withdraw` | The proposer withdraws a pending proposal; it stays in the history |
 | PUT | `/api/v1/admin/kiorly-plans/content` | Super admin: save the site text of the Pharmacy and Lab editions. Send { version, config }; 409 PLAN_CONTENT_STALE when someone saved first. Carries no price |
+| GET | `/api/v1/admin/seo-settings/{surface}` | Effective settings, pending approvals and the recent history of every section |
+| GET | `/api/v1/admin/seo-settings/{surface}/{section}/versions` | Every version of a section with its payload, newest first |
+| POST | `/api/v1/admin/seo-settings/{surface}/{section}/validate` | Check a payload; writes nothing |
+| POST | `/api/v1/admin/seo-settings/{surface}/{section}` | Save a new version ({ payload, reason }). ROBOTS and REDIRECTS wait for a second person; the others are live at once |
+| POST | `/api/v1/admin/seo-settings/{surface}/{section}/rollback` | New version with the payload of an older one ({ version, reason }); maker-checker sections wait for approval again |
+| POST | `/api/v1/admin/seo-settings/{surface}/versions/{id}/approve` | A different person with write rights approves a pending ROBOTS or REDIRECTS version |
+| POST | `/api/v1/admin/seo-settings/{surface}/versions/{id}/reject` | A different person rejects a pending version (kept in the history) |
+| POST | `/api/v1/admin/seo-settings/{surface}/versions/{id}/withdraw` | The maker withdraws a pending version |
 | GET | `/api/v1/admin/reference-catalogues` | The two catalogues with licence, attribution, as-of date, snapshot, counts and what the caller may do |
 | GET | `/api/v1/admin/reference-catalogues/imports/{id}` | One import with validation counts, the diff against the current version and its provenance |
 | GET | `/api/v1/admin/reference-catalogues/imports/{id}/issues` | Validation issues of an import (keyset), optional ?severity=ERROR|WARNING |
@@ -1053,6 +1075,7 @@
 | Method | Path | Summary |
 |---|---|---|
 | GET | `/api/v1/public/plans` | Public: the subscription plans of Clinic, Pharmacy and Lab for the Kiorly site (contract kiorly.public-plans.v1). Clinic comes live from the Clinic catalogue for ?market=CC (default EG); a plan without an active price says priceStatus TO_BE_ANNOUNCED and carries no number |
+| GET | `/api/v1/public/seo-settings/{surface}` | Public: effective SEO settings of a surface (kiorex-marketplace | kiorly-site), signed, 60 s cache, ETag |
 
 ## records
 

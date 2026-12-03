@@ -10252,6 +10252,313 @@
         ]
       }
     },
+    "/api/v1/admin/internal/me": {
+      "get": {
+        "operationId": "InternalDashboardsController_me",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Internal roles of the caller, the dashboards they may open (per brand) and whether their step-up is fresh",
+        "tags": [
+          "internal back office"
+        ]
+      }
+    },
+    "/api/v1/admin/internal/dashboards/{key}": {
+      "get": {
+        "operationId": "InternalDashboardsController_dashboard",
+        "parameters": [
+          {
+            "name": "key",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "brand",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "One role dashboard (operations, marketing, sales, finance, legal, hr, support, access-review): aggregates only, no patient data; every view is audited",
+        "tags": [
+          "internal back office"
+        ]
+      }
+    },
+    "/api/v1/admin/internal/staff": {
+      "get": {
+        "operationId": "InternalDashboardsController_staff",
+        "parameters": [
+          {
+            "name": "brand",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": true
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Internal staff directory of one brand (HR, super admin)",
+        "tags": [
+          "internal back office"
+        ]
+      },
+      "post": {
+        "operationId": "InternalDashboardsController_onboard",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Onboard an internal user with least-privilege roles of the brand (HR never grants super admin; only a super admin grants an HR role)",
+        "tags": [
+          "internal back office"
+        ]
+      }
+    },
+    "/api/v1/admin/internal/staff/{id}/offboard": {
+      "post": {
+        "operationId": "InternalDashboardsController_offboard",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Offboard an internal user (reason required, fresh MFA step-up)",
+        "tags": [
+          "internal back office"
+        ]
+      }
+    },
+    "/api/v1/admin/internal/access-reviews": {
+      "get": {
+        "operationId": "InternalDashboardsController_reviews",
+        "parameters": [
+          {
+            "name": "brand",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": true
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Access reviews of one brand",
+        "tags": [
+          "internal back office"
+        ]
+      },
+      "post": {
+        "operationId": "InternalDashboardsController_attest",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Attest an access review (snapshot of role holders and findings; fresh MFA step-up)",
+        "tags": [
+          "internal back office"
+        ]
+      }
+    },
+    "/api/v1/admin/internal/legal/seal-verify": {
+      "post": {
+        "operationId": "InternalDashboardsController_sealVerify",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Legal: verify the audit-log seal chain (fresh MFA step-up; audited)",
+        "tags": [
+          "internal back office"
+        ]
+      }
+    },
+    "/api/v1/admin/internal/support/lookup": {
+      "get": {
+        "operationId": "InternalDashboardsController_lookup",
+        "parameters": [
+          {
+            "name": "ref",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Support: masked status card for a booking, order, payment, join-request or partner reference; never a patient identifier; audited",
+        "tags": [
+          "internal back office"
+        ]
+      }
+    },
     "/api/v1/admin/onboarding/imports": {
       "post": {
         "operationId": "OnboardingImportController_create",
@@ -12372,6 +12679,326 @@
           }
         },
         "summary": "Super admin: save the site text of the Pharmacy and Lab editions. Send { version, config }; 409 PLAN_CONTENT_STALE when someone saved first. Carries no price",
+        "tags": [
+          "ops"
+        ]
+      }
+    },
+    "/api/v1/public/seo-settings/{surface}": {
+      "get": {
+        "operationId": "SeoSettingsPublicController_read",
+        "parameters": [
+          {
+            "name": "surface",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Public: effective SEO settings of a surface (kiorex-marketplace | kiorly-site), signed, 60 s cache, ETag",
+        "tags": [
+          "public-site"
+        ]
+      }
+    },
+    "/api/v1/admin/seo-settings/{surface}": {
+      "get": {
+        "operationId": "SeoSettingsAdminController_overview",
+        "parameters": [
+          {
+            "name": "surface",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Effective settings, pending approvals and the recent history of every section",
+        "tags": [
+          "ops"
+        ]
+      }
+    },
+    "/api/v1/admin/seo-settings/{surface}/{section}/versions": {
+      "get": {
+        "operationId": "SeoSettingsAdminController_versions",
+        "parameters": [
+          {
+            "name": "surface",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "section",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Every version of a section with its payload, newest first",
+        "tags": [
+          "ops"
+        ]
+      }
+    },
+    "/api/v1/admin/seo-settings/{surface}/{section}/validate": {
+      "post": {
+        "operationId": "SeoSettingsAdminController_validate",
+        "parameters": [
+          {
+            "name": "surface",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "section",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Check a payload; writes nothing",
+        "tags": [
+          "ops"
+        ]
+      }
+    },
+    "/api/v1/admin/seo-settings/{surface}/{section}": {
+      "post": {
+        "operationId": "SeoSettingsAdminController_propose",
+        "parameters": [
+          {
+            "name": "surface",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "section",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Save a new version ({ payload, reason }). ROBOTS and REDIRECTS wait for a second person; the others are live at once",
+        "tags": [
+          "ops"
+        ]
+      }
+    },
+    "/api/v1/admin/seo-settings/{surface}/{section}/rollback": {
+      "post": {
+        "operationId": "SeoSettingsAdminController_rollback",
+        "parameters": [
+          {
+            "name": "surface",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "section",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "New version with the payload of an older one ({ version, reason }); maker-checker sections wait for approval again",
+        "tags": [
+          "ops"
+        ]
+      }
+    },
+    "/api/v1/admin/seo-settings/{surface}/versions/{id}/approve": {
+      "post": {
+        "operationId": "SeoSettingsAdminController_approve",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "A different person with write rights approves a pending ROBOTS or REDIRECTS version",
+        "tags": [
+          "ops"
+        ]
+      }
+    },
+    "/api/v1/admin/seo-settings/{surface}/versions/{id}/reject": {
+      "post": {
+        "operationId": "SeoSettingsAdminController_reject",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "A different person rejects a pending version (kept in the history)",
+        "tags": [
+          "ops"
+        ]
+      }
+    },
+    "/api/v1/admin/seo-settings/{surface}/versions/{id}/withdraw": {
+      "post": {
+        "operationId": "SeoSettingsAdminController_withdraw",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "The maker withdraws a pending version",
         "tags": [
           "ops"
         ]
