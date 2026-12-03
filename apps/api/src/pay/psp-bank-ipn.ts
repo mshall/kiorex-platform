@@ -32,7 +32,10 @@ export class BankIpnPspAdapter implements PspAdapter {
   /** No hosted page: the web shows the transfer instructions (reference = payment id) from /pay/intents/:id/instructions. */
   async createCheckout(i: PspCheckoutInput) {
     const co = await this.core.createCheckout({ paymentId: i.paymentId, amountMinor: i.amountMinor, currency: i.currency, decimals: i.decimals });
-    return { pspRef: co.pspRef, checkoutUrl: `${cfg().webBaseUrl}/pay/instructions?payment=${encodeURIComponent(i.paymentId)}` };
+    const ins = co.instructions;
+    // WS2 (mandate section 24): the standard bank_transfer action, so an app renders the instructions without branching on the rail
+    const action = ins ? { type: 'bank_transfer' as const, reference: ins.reference, ...(ins.beneficiaryLabel ? { beneficiaryLabel: ins.beneficiaryLabel } : {}), ...(ins.accountMasked ? { accountMasked: ins.accountMasked } : {}), amountMinor: i.amountMinor, currency: i.currency, instructions: { en: ins.en, ar: ins.ar } } : undefined;
+    return { pspRef: co.pspRef, checkoutUrl: `${cfg().webBaseUrl}/pay/instructions?payment=${encodeURIComponent(i.paymentId)}`, ...(action ? { action } : {}) };
   }
   instructions(i: { paymentId: string; amountMinor: number; currency: string; decimals?: number }) { return this.core.createCheckout(i).then((c) => c.instructions!); }
   verifyWebhook(raw: string, headers: Record<string, unknown>): PspWebhookEvent | null { return this.core.verifyWebhook(raw, headers, undefined, this.nowFn()) as PspWebhookEvent | null; }

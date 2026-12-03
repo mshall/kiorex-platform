@@ -30,8 +30,18 @@ class PayConfirmBody { @IsString() @Matches(ID) orgId!: string; @IsIn(METHOD_FAM
 class PayOrgBody { @IsString() @Matches(ID) orgId!: string; @IsOptional() @IsInt() @Min(1) amountMinor?: number }
 class PayRefundBody { @IsString() @Matches(ID) orgId!: string; @IsOptional() @IsInt() @Min(1) @Max(2_147_483_647) amountMinor?: number; @IsString() @MinLength(3) @MaxLength(200) reason!: string }
 
-class PayTokenChargeBody { @IsString() @Matches(ID) orgId!: string; @IsString() @Matches(ID) ownerRef!: string; @ValidateNested() @Type(() => PayAmount) amount!: PayAmount; @IsIn(['CIT', 'MIT']) initiator!: 'CIT' | 'MIT'; @ValidateNested() @Type(() => PaySubject) subject!: PaySubject }
-class PayTokenRevokeBody { @IsString() @Matches(ID) orgId!: string; @IsString() @Matches(ID) ownerRef!: string }
+/** The payer, by the per-provider Passport pseudonym the product already holds (never a person's identity). Absent = the organisation's own saved methods. */
+class PayCustomer { @IsString() @Matches(/^kxpr_[A-Za-z0-9_-]{8,64}$/) kiorexPatientRef!: string }
+class PayTokenChargeBody { @IsString() @Matches(ID) orgId!: string; @IsOptional() @ValidateNested() @Type(() => PayCustomer) customer?: PayCustomer; @ValidateNested() @Type(() => PayAmount) amount!: PayAmount; @IsIn(['CIT', 'MIT']) initiator!: 'CIT' | 'MIT'; @ValidateNested() @Type(() => PaySubject) subject!: PaySubject }
+class PayTokenRevokeBody { @IsString() @Matches(ID) orgId!: string; @IsOptional() @ValidateNested() @Type(() => PayCustomer) customer?: PayCustomer }
+class PayLinkBody {
+  @ValidateNested() @Type(() => PayMerchantRef) merchantRef!: PayMerchantRef;
+  @ValidateNested() @Type(() => PaySubject) subject!: PaySubject;
+  @ValidateNested() @Type(() => PayAmount) amount!: PayAmount;
+  @IsOptional() @IsIn(METHOD_FAMILIES) method?: MethodFamily;
+  @IsOptional() @IsInt() @Min(300) @Max(2_592_000) expiresInSec?: number;
+}
+class PayLinkCancelBody { @IsString() @Matches(ID) orgId!: string }
 const KEY = /^[A-Za-z0-9_.:-]{8,120}$/;
 function idemKey(h: string | undefined): string { if (!h || !KEY.test(h)) throw badRequest('IDEMPOTENCY_KEY_REQUIRED', 'Idempotency-Key header (8-120 characters) is required on every POST'); return h; }
 
@@ -119,17 +129,31 @@ export class PayProductApiController {
     if (!r || r.payment.purpose !== 'ORCHESTRATED' || r.payment.clinicId !== orgId || r.payment.product !== req.product) throw new ApiError(404, 'REFUND_NOT_FOUND', 'Unknown refund');
     return { id: r.id, paymentId: r.paymentId, amountMinor: r.amountMinor, status: r.status, settledAt: r.settledAt };
   }
-  // ───────────── saved methods (G4) ─────────────
-  @ApiOkResponse(OBJ) @Get('saved-methods') @ApiOperation({ summary: 'Saved methods of a payer or organisation (brand, last4, expiry; never a PAN or a provider token)' })
-  async savedMethods(@Query('orgId') orgId: string, @Query('ownerRef') ownerRef: string) { this.on(); if (!orgId || !ownerRef) throw badRequest('INVALID_QUERY', 'orgId and ownerRef are required'); return { savedMethods: await this.orch.listTokens(ownerRef) }; }
+  // ───────────── saved methods (G4; owner = Passport subject) ─────────────
+  @ApiOkResponse(OBJ) @Get('saved-methods') @ApiOperation({ summary: 'Saved methods of a payer (by Passport pseudonym kiorexPatientRef, active Passport grant required) or of the organisation (no kiorexPatientRef); brand, last4, expiry only' })
+  async savedMethods(@Req() req: { product: string }, @Query('orgId') orgId: string, @Query('kiorexPatientRef') ref?: string) {
+    this.on(); if (!orgId || (ref !== undefined && !/^kxpr_[A-Za-z0-9_-]{8,64}$/.test(ref))) throw badRequest('INVALID_QUERY', 'orgId is required; kiorexPatientRef is a Passport pseudonym (kxpr_...)');
+    return { savedMethods: await this.orch.listTokens({ product: req.product, tenantRef: orgId }, ref ? { kiorexPatientRef: ref } : undefined) };
+  }
 
   @ApiOkResponse(OBJ) @Post('saved-methods/:id/revoke') @HttpCode(200)
-  async revoke(@Req() req: { product: string }, @Headers('idempotency-key') key: string | undefined, @Param('id') id: string, @Body() b: PayTokenRevokeBody) { this.on(); idemKey(key); return this.orch.revokeToken(id, b.ownerRef, `product:${req.product}`); }
+  async revoke(@Req() req: { product: string }, @Headers('idempotency-key') key: string | undefined, @Param('id') id: string, @Body() b: PayTokenRevokeBody) { this.on(); idemKey(key); return this.orch.revokeToken(id, { product: req.product, tenantRef: b.orgId }, b.customer, `product:${req.product}`); }
 
   @ApiOkResponse(OBJ) @Post('saved-methods/:id/charges') @HttpCode(201) @ApiOperation({ summary: 'Charge a saved method (CIT, or MIT with recorded consent); the token stays with its provider account, never failed over' })
   async chargeToken(@Req() req: { product: string }, @Headers('idempotency-key') key: string | undefined, @Param('id') id: string, @Body() b: PayTokenChargeBody) {
     this.on();
-    const p = await this.orch.chargeSavedMethod({ product: req.product, tenantRef: b.orgId, tokenId: id, ownerRef: b.ownerRef, amountMinor: b.amount.amountMinor, currency: b.amount.currency, initiator: b.initiator, idempotencyKey: idemKey(key), subject: b.subject });
+    const p = await this.orch.chargeSavedMethod({ product: req.product, tenantRef: b.orgId, tokenId: id, customer: b.customer, amountMinor: b.amount.amountMinor, currency: b.amount.currency, initiator: b.initiator, idempotencyKey: idemKey(key), subject: b.subject });
     return this.present(await this.orch.get(p.id, { tenantRef: b.orgId, product: req.product }));
   }
+
+  // ───────────── payment links (the existing /pay/links route stays for compatibility) ─────────────
+  @ApiOkResponse(OBJ) @Post('payment-links') @HttpCode(201) @ApiOperation({ summary: 'Issue a signed, expiring, amount-locked, single-use payment link (and its QR); the payer pays it as an orchestrated payment. Idempotent on Idempotency-Key' })
+  async createLink(@Req() req: { product: string }, @Headers('idempotency-key') key: string | undefined, @Body() b: PayLinkBody) {
+    this.on();
+    if (b.merchantRef.product && b.merchantRef.product !== req.product) throw new ApiError(403, 'MERCHANT_SCOPE', 'merchantRef.product must be the product that signed the request');
+    return this.orch.createPaymentLink({ product: req.product, tenantRef: b.merchantRef.orgId, merchantId: b.merchantRef.merchantId, subject: b.subject, amountMinor: b.amount.amountMinor, currency: b.amount.currency, method: b.method, ttlSec: b.expiresInSec, idempotencyKey: idemKey(key) });
+  }
+  @ApiOkResponse(OBJ) @Get('payment-links/:id') async getLink(@Req() req: { product: string }, @Param('id') id: string, @Query('orgId') orgId: string) { this.on(); return this.orch.linkView(id, { tenantRef: orgId, product: req.product }); }
+  @ApiOkResponse(OBJ) @Post('payment-links/:id/cancel') @HttpCode(200)
+  async cancelLink(@Req() req: { product: string }, @Headers('idempotency-key') key: string | undefined, @Param('id') id: string, @Body() b: PayLinkCancelBody) { this.on(); idemKey(key); return this.orch.cancelPaymentLink(id, { tenantRef: b.orgId, product: req.product }); }
 }

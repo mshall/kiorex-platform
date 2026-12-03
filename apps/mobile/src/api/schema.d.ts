@@ -1830,7 +1830,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Saved methods of a payer or organisation (brand, last4, expiry; never a PAN or a provider token) */
+        /** Saved methods of a payer (by Passport pseudonym kiorexPatientRef, active Passport grant required) or of the organisation (no kiorexPatientRef); brand, last4, expiry only */
         get: operations["PayProductApiController_savedMethods"];
         put?: never;
         post?: never;
@@ -1867,6 +1867,55 @@ export interface paths {
         put?: never;
         /** Charge a saved method (CIT, or MIT with recorded consent); the token stays with its provider account, never failed over */
         post: operations["PayProductApiController_chargeToken"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/kiorly-pay/v1/payment-links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Issue a signed, expiring, amount-locked, single-use payment link (and its QR); the payer pays it as an orchestrated payment. Idempotent on Idempotency-Key */
+        post: operations["PayProductApiController_createLink"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/kiorly-pay/v1/payment-links/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PayProductApiController_getLink"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/kiorly-pay/v1/payment-links/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PayProductApiController_cancelLink"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2911,6 +2960,108 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["PayLinkPublicController_checkout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/payments/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Own payment: state, checkout action (pay-contract CheckoutAction), refunds */
+        get: operations["PatientPayController_view"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/payments/{id}/methods": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Method families available for this payment now (capability registry); no provider names */
+        get: operations["PatientPayController_methods"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/payments/{id}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Pay with a method family; returns the checkout action. Safe to repeat. */
+        post: operations["PatientPayController_confirm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/saved-methods": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Own saved payment methods (brand, last 4, expiry; never a card number or provider token) */
+        get: operations["PatientPayController_savedMethods"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/saved-methods/{id}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Remove an own saved method (it can no longer be charged) */
+        post: operations["PatientPayController_revoke"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/refunds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Own refunds and their status */
+        get: operations["PatientPayController_refunds"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -14653,17 +14804,30 @@ export interface components {
             amountMinor?: number;
             reason: string;
         };
+        PayCustomer: {
+            kiorexPatientRef: string;
+        };
         PayTokenRevokeBody: {
             orgId: string;
-            ownerRef: string;
+            customer?: components["schemas"]["PayCustomer"];
         };
         PayTokenChargeBody: {
             orgId: string;
-            ownerRef: string;
+            customer?: components["schemas"]["PayCustomer"];
             amount: components["schemas"]["PayAmount"];
             /** @enum {string} */
             initiator: "CIT" | "MIT";
             subject: components["schemas"]["PaySubject"];
+        };
+        PayLinkBody: {
+            token: string;
+            clinicId: string;
+            amountMinor: number;
+            currency?: string;
+            externalRef?: string;
+        };
+        PayLinkCancelBody: {
+            orgId: string;
         };
         PayDocBody: {
             doc: Record<string, never>;
@@ -14692,13 +14856,6 @@ export interface components {
         PspWebhookAckDto: {
             /** @description CAPTURED | ALREADY_CAPTURED | FAILED_RECORDED | DUPLICATE | IGNORED */
             status: string;
-        };
-        PayLinkBody: {
-            token: string;
-            clinicId: string;
-            amountMinor: number;
-            currency?: string;
-            externalRef?: string;
         };
         PayLinkDto: {
             /** @enum {string} */
@@ -14823,6 +14980,11 @@ export interface components {
             /** @enum {string} */
             outcome: "CONFIRMED" | "FALSE_POSITIVE" | "DISMISSED";
             note?: string;
+        };
+        ConfirmBody: {
+            marketplaceConsent: boolean;
+            remindersConsent?: boolean;
+            notes?: string;
         };
         CommissionProposeBody: {
             /** @enum {string} */
@@ -15092,11 +15254,6 @@ export interface components {
             typeId: string;
             depositAmountMinor: number;
             currency: string;
-        };
-        ConfirmBody: {
-            marketplaceConsent: boolean;
-            remindersConsent?: boolean;
-            notes?: string;
         };
         CancelBody: {
             reason?: string;
@@ -20222,7 +20379,7 @@ export interface operations {
         parameters: {
             query?: {
                 orgId?: string;
-                ownerRef?: string;
+                kiorexPatientRef?: string;
             };
             header?: never;
             path?: never;
@@ -20281,6 +20438,83 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["PayTokenChargeBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    PayProductApiController_createLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayLinkBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    PayProductApiController_getLink: {
+        parameters: {
+            query?: {
+                orgId?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    PayProductApiController_cancelLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayLinkCancelBody"];
             };
         };
         responses: {
@@ -21803,6 +22037,146 @@ export interface operations {
             path: {
                 token: string;
             };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    PatientPayController_view: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    PatientPayController_methods: {
+        parameters: {
+            query?: {
+                country?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    PatientPayController_confirm: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    PatientPayController_savedMethods: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    PatientPayController_revoke: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    PatientPayController_refunds: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
             cookie?: never;
         };
         requestBody?: never;

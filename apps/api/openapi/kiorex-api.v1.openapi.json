@@ -4254,7 +4254,7 @@
             }
           },
           {
-            "name": "ownerRef",
+            "name": "kiorexPatientRef",
             "required": false,
             "in": "query",
             "schema": {
@@ -4275,7 +4275,7 @@
             }
           }
         },
-        "summary": "Saved methods of a payer or organisation (brand, last4, expiry; never a PAN or a provider token)",
+        "summary": "Saved methods of a payer (by Passport pseudonym kiorexPatientRef, active Passport grant required) or of the organisation (no kiorexPatientRef); brand, last4, expiry only",
         "tags": [
           "kiorly-pay"
         ]
@@ -4359,6 +4359,119 @@
           }
         },
         "summary": "Charge a saved method (CIT, or MIT with recorded consent); the token stays with its provider account, never failed over",
+        "tags": [
+          "kiorly-pay"
+        ]
+      }
+    },
+    "/api/v1/kiorly-pay/v1/payment-links": {
+      "post": {
+        "operationId": "PayProductApiController_createLink",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PayLinkBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Issue a signed, expiring, amount-locked, single-use payment link (and its QR); the payer pays it as an orchestrated payment. Idempotent on Idempotency-Key",
+        "tags": [
+          "kiorly-pay"
+        ]
+      }
+    },
+    "/api/v1/kiorly-pay/v1/payment-links/{id}": {
+      "get": {
+        "operationId": "PayProductApiController_getLink",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "orgId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "kiorly-pay"
+        ]
+      }
+    },
+    "/api/v1/kiorly-pay/v1/payment-links/{id}/cancel": {
+      "post": {
+        "operationId": "PayProductApiController_cancelLink",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PayLinkCancelBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
         "tags": [
           "kiorly-pay"
         ]
@@ -6504,6 +6617,199 @@
         },
         "tags": [
           "pay"
+        ]
+      }
+    },
+    "/api/v1/me/payments/{id}": {
+      "get": {
+        "operationId": "PatientPayController_view",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Own payment: state, checkout action (pay-contract CheckoutAction), refunds",
+        "tags": [
+          "patient-pay"
+        ]
+      }
+    },
+    "/api/v1/me/payments/{id}/methods": {
+      "get": {
+        "operationId": "PatientPayController_methods",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "country",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "pattern": "^[A-Z]{2}$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Method families available for this payment now (capability registry); no provider names",
+        "tags": [
+          "patient-pay"
+        ]
+      }
+    },
+    "/api/v1/me/payments/{id}/confirm": {
+      "post": {
+        "operationId": "PatientPayController_confirm",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Pay with a method family; returns the checkout action. Safe to repeat.",
+        "tags": [
+          "patient-pay"
+        ]
+      }
+    },
+    "/api/v1/me/saved-methods": {
+      "get": {
+        "operationId": "PatientPayController_savedMethods",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Own saved payment methods (brand, last 4, expiry; never a card number or provider token)",
+        "tags": [
+          "patient-pay"
+        ]
+      }
+    },
+    "/api/v1/me/saved-methods/{id}/revoke": {
+      "post": {
+        "operationId": "PatientPayController_revoke",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Remove an own saved method (it can no longer be charged)",
+        "tags": [
+          "patient-pay"
+        ]
+      }
+    },
+    "/api/v1/me/refunds": {
+      "get": {
+        "operationId": "PatientPayController_refunds",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Own refunds and their status",
+        "tags": [
+          "patient-pay"
         ]
       }
     },
@@ -34069,19 +34375,30 @@
           "reason"
         ]
       },
+      "PayCustomer": {
+        "type": "object",
+        "properties": {
+          "kiorexPatientRef": {
+            "type": "string",
+            "pattern": "^kxpr_[A-Za-z0-9_-]{8,64}$"
+          }
+        },
+        "required": [
+          "kiorexPatientRef"
+        ]
+      },
       "PayTokenRevokeBody": {
         "type": "object",
         "properties": {
           "orgId": {
             "type": "string"
           },
-          "ownerRef": {
-            "type": "string"
+          "customer": {
+            "$ref": "#/components/schemas/PayCustomer"
           }
         },
         "required": [
-          "orgId",
-          "ownerRef"
+          "orgId"
         ]
       },
       "PayTokenChargeBody": {
@@ -34090,8 +34407,8 @@
           "orgId": {
             "type": "string"
           },
-          "ownerRef": {
-            "type": "string"
+          "customer": {
+            "$ref": "#/components/schemas/PayCustomer"
           },
           "amount": {
             "$ref": "#/components/schemas/PayAmount"
@@ -34109,10 +34426,51 @@
         },
         "required": [
           "orgId",
-          "ownerRef",
           "amount",
           "initiator",
           "subject"
+        ]
+      },
+      "PayLinkBody": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "clinicId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "amountMinor": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 2147483647
+          },
+          "currency": {
+            "type": "string"
+          },
+          "externalRef": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "token",
+          "clinicId",
+          "amountMinor"
+        ]
+      },
+      "PayLinkCancelBody": {
+        "type": "object",
+        "properties": {
+          "orgId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "orgId"
         ]
       },
       "PayDocBody": {
@@ -34229,37 +34587,6 @@
         },
         "required": [
           "status"
-        ]
-      },
-      "PayLinkBody": {
-        "type": "object",
-        "properties": {
-          "token": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 200
-          },
-          "clinicId": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 200
-          },
-          "amountMinor": {
-            "type": "number",
-            "minimum": 1,
-            "maximum": 2147483647
-          },
-          "currency": {
-            "type": "string"
-          },
-          "externalRef": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "token",
-          "clinicId",
-          "amountMinor"
         ]
       },
       "PayLinkDto": {
@@ -34776,6 +35103,24 @@
         },
         "required": [
           "outcome"
+        ]
+      },
+      "ConfirmBody": {
+        "type": "object",
+        "properties": {
+          "marketplaceConsent": {
+            "type": "boolean"
+          },
+          "remindersConsent": {
+            "type": "boolean"
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "marketplaceConsent"
         ]
       },
       "CommissionProposeBody": {
@@ -35724,24 +36069,6 @@
           "typeId",
           "depositAmountMinor",
           "currency"
-        ]
-      },
-      "ConfirmBody": {
-        "type": "object",
-        "properties": {
-          "marketplaceConsent": {
-            "type": "boolean"
-          },
-          "remindersConsent": {
-            "type": "boolean"
-          },
-          "notes": {
-            "type": "string",
-            "maxLength": 500
-          }
-        },
-        "required": [
-          "marketplaceConsent"
         ]
       },
       "CancelBody": {

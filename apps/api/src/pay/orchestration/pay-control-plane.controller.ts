@@ -43,3 +43,4 @@ export class PayControlPlaneController {
   @ApiOkResponse(OBJ) @Get('attempts') attempts(@Query('state') state?: string) { return this.prisma.paymentAttempt.findMany({ where: state ? { state } : {}, orderBy: { startedAt: 'desc' }, take: 200 }); }
   @ApiOkResponse(OBJ) @Post('resolve-unknown') @HttpCode(200) @ApiOperation({ summary: 'Ask the ORIGINAL provider about every UNKNOWN attempt now' }) resolve() { return this.orch.resolveUnknown(); }
 }
+

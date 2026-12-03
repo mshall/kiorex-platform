@@ -684,9 +684,12 @@
 | POST | `/api/v1/kiorly-pay/v1/payment-intents/{id}/cancel` |  |
 | POST | `/api/v1/kiorly-pay/v1/payment-intents/{id}/refunds` | Refund (full or partial, cumulative never above the captured amount); always with the original provider account; idempotent on Idempotency-Key |
 | GET | `/api/v1/kiorly-pay/v1/refunds/{id}` |  |
-| GET | `/api/v1/kiorly-pay/v1/saved-methods` | Saved methods of a payer or organisation (brand, last4, expiry; never a PAN or a provider token) |
+| GET | `/api/v1/kiorly-pay/v1/saved-methods` | Saved methods of a payer (by Passport pseudonym kiorexPatientRef, active Passport grant required) or of the organisation (no kiorexPatientRef); brand, last4, expiry only |
 | POST | `/api/v1/kiorly-pay/v1/saved-methods/{id}/revoke` |  |
 | POST | `/api/v1/kiorly-pay/v1/saved-methods/{id}/charges` | Charge a saved method (CIT, or MIT with recorded consent); the token stays with its provider account, never failed over |
+| POST | `/api/v1/kiorly-pay/v1/payment-links` | Issue a signed, expiring, amount-locked, single-use payment link (and its QR); the payer pays it as an orchestrated payment. Idempotent on Idempotency-Key |
+| GET | `/api/v1/kiorly-pay/v1/payment-links/{id}` |  |
+| POST | `/api/v1/kiorly-pay/v1/payment-links/{id}/cancel` |  |
 
 ## lab
 
@@ -1079,6 +1082,17 @@
 | GET | `/api/v1/me/kiorly-links` | KXM-AC-07 Kiorly record links (never auto-merged) |
 | POST | `/api/v1/me/export` | KXM-AC-06 data export |
 | POST | `/api/v1/me/deletion` | KXM-AC-06 in-app account deletion with optional export |
+
+## patient-pay
+
+| Method | Path | Summary |
+|---|---|---|
+| GET | `/api/v1/me/payments/{id}` | Own payment: state, checkout action (pay-contract CheckoutAction), refunds |
+| GET | `/api/v1/me/payments/{id}/methods` | Method families available for this payment now (capability registry); no provider names |
+| POST | `/api/v1/me/payments/{id}/confirm` | Pay with a method family; returns the checkout action. Safe to repeat. |
+| GET | `/api/v1/me/saved-methods` | Own saved payment methods (brand, last 4, expiry; never a card number or provider token) |
+| POST | `/api/v1/me/saved-methods/{id}/revoke` | Remove an own saved method (it can no longer be charged) |
+| GET | `/api/v1/me/refunds` | Own refunds and their status |
 
 ## pay
 

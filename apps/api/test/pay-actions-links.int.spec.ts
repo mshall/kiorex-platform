@@ -1,0 +1,57 @@
+import { createCtx, TestCtx } from './harness';
+import { SyntheticPspAdapter } from '../src/pay/orchestration/adapter-registry';
+import { GrowthConfigService } from '../src/growth/growth-public';
+import { activate, API, baseDoc, signed } from './pay-orchestration-fixtures';
+import { validateCheckoutAction } from '@kiorex/pay-contract';
+
+/** WS2: the standard checkout actions (mandate section 24) and payment links through the product API. SIMULATED (synthetic provider). */
+describe('Kiorly Pay checkout actions and payment links', () => {
+  let c: TestCtx;
+  const P = 'kiorly-clinic';
+  beforeAll(async () => { process.env.KX_PAY_ORCHESTRATION = 'true'; process.env.GROWTH_CONFIG_DAILY_VERSION_BUDGET = '50'; c = await createCtx(); });
+  afterAll(async () => { delete process.env.KX_PAY_ORCHESTRATION; await c.close(); });
+  beforeEach(async () => { await c.reset(); SyntheticPspAdapter.reset(); c.get(GrowthConfigService).invalidate(); });
+  const doc = () => { const d = baseDoc(); d.routing.rules = [{ id: 'synth_first', match: {}, order: ['acct_synth_eg'] }]; for (const a of d.providerAccounts) a.capabilities[0].methods = ['card', 'wallet', 'cash_reference', 'bank_transfer', 'qr']; d.countryProfiles[0].methods = ['card', 'wallet', 'cash_reference', 'bank_transfer', 'qr']; return d; };
+  const create = (method: string, extra: Record<string, unknown> = {}) => signed(c, P, 'POST', `${API}/payment-intents`, { merchantRef: { orgId: 'org_1' }, subject: { type: 'appointment', id: `a_${method}_${Math.random().toString(36).slice(2, 7)}` }, amount: { amountMinor: 12000, currency: 'EGP' }, method, ...extra }).expect(201);
+
+  it('every standard action reaches the product in the contract shape: redirect, mobile SDK, QR, cash reference, bank transfer, authentication challenge, pending', async () => {
+    await activate(c, doc());
+    const got: Record<string, any> = {
+      redirect: (await create('card')).body.nextAction,
+      mobile_sdk_init: (await create('card', { channel: 'ios' })).body.nextAction,
+      qr: (await create('qr')).body.nextAction,
+      cash_reference: (await create('cash_reference')).body.nextAction,
+      bank_transfer: (await create('bank_transfer')).body.nextAction,
+    };
+    SyntheticPspAdapter.authNext.add('acct_synth_eg');
+    got.auth_challenge = (await create('card')).body.nextAction;
+    SyntheticPspAdapter.script.set('acct_synth_eg', ['timeout']);
+    got.pending = (await create('card')).body.nextAction;
+    for (const [type, a] of Object.entries(got)) { expect(a.type).toBe(type); expect(validateCheckoutAction(a)).toEqual([]); }
+    expect(got.cash_reference).toMatchObject({ amountMinor: 12000, currency: 'EGP', instructions: { en: expect.any(String), ar: expect.any(String) } });
+    expect(got.bank_transfer.accountMasked).toMatch(/^\*+\d{4}$/);
+  });
+
+  it('a link is issued, paid once as an orchestrated payment, readable and cancellable only by its product and organisation; the old /pay/links route still works', async () => {
+    await activate(c, doc());
+    const body = { merchantRef: { orgId: 'org_1' }, subject: { type: 'invoice', id: 'inv_501' }, amount: { amountMinor: 30000, currency: 'EGP' }, method: 'card', expiresInSec: 3600 };
+    const l = await signed(c, P, 'POST', `${API}/payment-links`, body, 'link-create-0001').expect(201);
+    expect(l.body).toMatchObject({ status: 'ACTIVE', amount: { amountMinor: 30000 }, qr: { kind: 'LINK' } });
+    const again = await signed(c, P, 'POST', `${API}/payment-links`, body, 'link-create-0001').expect(201);
+    expect(again.body).toMatchObject({ id: l.body.id, url: l.body.url }); // idempotent replay returns the same URL
+    await signed(c, P, 'GET', `${API}/payment-links/${l.body.id}?orgId=org_2`).expect(404);
+    await signed(c, 'kiorly-pharmacy', 'GET', `${API}/payment-links/${l.body.id}?orgId=org_1`).expect(404);
+    const token = String(l.body.url).split('/pay/l/')[1];
+    const co = await c.http().post(`/api/v1/pay/l/${token}/checkout`).send({}).expect(200);
+    expect(co.body.nextAction.type).toBe('redirect');
+    const p = await c.prisma.paymentIntent.findUniqueOrThrow({ where: { id: co.body.paymentId }, include: { attempts: true } });
+    expect(p).toMatchObject({ purpose: 'ORCHESTRATED', product: P, providerAccountId: 'acct_synth_eg', productRef: 'invoice:inv_501' });
+    expect(p.attempts).toHaveLength(1);
+    await c.http().post(`/api/v1/pay/l/${token}/checkout`).send({}).expect(409); // single use
+    expect((await signed(c, P, 'GET', `${API}/payment-links/${l.body.id}?orgId=org_1`).expect(200)).body).toMatchObject({ status: 'USED', paymentId: p.id });
+    await signed(c, P, 'POST', `${API}/payment-links/${l.body.id}/cancel`, { orgId: 'org_1' }).expect(409);
+    const l2 = await signed(c, P, 'POST', `${API}/payment-links`, { ...body, subject: { type: 'invoice', id: 'inv_502' } }, 'link-create-0002').expect(201);
+    expect((await signed(c, P, 'POST', `${API}/payment-links/${l2.body.id}/cancel`, { orgId: 'org_1' }).expect(200)).body.status).toBe('CANCELLED');
+    await c.http().post(`/api/v1/pay/l/${String(l2.body.url).split('/pay/l/')[1]}/checkout`).send({}).expect(409);
+  });
+});

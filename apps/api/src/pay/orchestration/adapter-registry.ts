@@ -1,6 +1,7 @@
 import { createHmac } from 'node:crypto';
 import { safeEqual } from '../../common/crypto';
 import { ProviderError } from '../../common/providers/http';
+import type { CheckoutAction } from '../psp-types';
 import { FakePspAdapter, pspAdapter, type PspAdapter, type PspCapabilities, type PspStatus, type PspWebhookEvent } from '../psp';
 import { PSP_NAMES, resolveSettings, type PspName } from '../psp-config';
 import type { ProviderAccount, ProviderEntry } from './types';
@@ -52,10 +53,21 @@ export class SyntheticPspAdapter implements PspAdapter {
     if (o === 'reject') throw new ProviderError('REJECTED', false, 402);
     if (o === 'bad_request') throw new ProviderError('INVALID_REQUEST', false, 400);
   }
-  async createCheckout(i: { paymentId: string; amountMinor: number; currency: string }) {
+  /** Every standard checkout action, by method family and channel (mandate section 24), so the product API and the apps can be tested against all of them. `auth` in the script = a 3DS step-up. */
+  static readonly authNext = new Set<string>();
+  async createCheckout(i: { paymentId: string; amountMinor: number; currency: string; channel?: string; methodFamily?: string }) {
     this.next('checkout', i.paymentId, i.amountMinor);
-    SyntheticPspAdapter.state.set(i.paymentId, { state: 'PENDING', amountMinor: i.amountMinor, currency: i.currency, pspRef: `syn_${this.accountId}_${i.paymentId}` });
-    return { pspRef: `syn_${this.accountId}_${i.paymentId}`, checkoutUrl: `https://synthetic.invalid/checkout/${i.paymentId}` };
+    const pspRef = `syn_${this.accountId}_${i.paymentId}`; const url = `https://synthetic.invalid/checkout/${i.paymentId}`;
+    SyntheticPspAdapter.state.set(i.paymentId, { state: 'PENDING', amountMinor: i.amountMinor, currency: i.currency, pspRef });
+    const exp = new Date(Date.now() + 48 * 3600_000).toISOString();
+    const ins = (en: string, ar: string) => ({ en, ar });
+    let action: CheckoutAction | undefined;
+    if (SyntheticPspAdapter.authNext.delete(this.accountId)) action = { type: 'auth_challenge', url: `https://synthetic.invalid/3ds/${i.paymentId}`, expiresAt: exp };
+    else if (i.methodFamily === 'cash_reference') action = { type: 'cash_reference', reference: `SYN${i.paymentId.slice(-8).toUpperCase()}`, expiresAt: exp, amountMinor: i.amountMinor, currency: i.currency, instructions: ins('Pay this reference at any partner outlet before it expires.', 'ادفع هذا الرقم المرجعي في أي منفذ شريك قبل انتهاء صلاحيته.') };
+    else if (i.methodFamily === 'bank_transfer') action = { type: 'bank_transfer', reference: i.paymentId, beneficiaryLabel: 'Synthetic Bank Beneficiary', accountMasked: '****0000', amountMinor: i.amountMinor, currency: i.currency, instructions: ins('Transfer the exact amount with the reference.', 'حوّل المبلغ بالضبط مع الرقم المرجعي.') };
+    else if (i.methodFamily === 'qr') action = { type: 'qr', kind: 'PROVIDER', content: `SYNQR|${i.paymentId}|${i.amountMinor}|${i.currency}`, expiresAt: exp };
+    else if (i.channel === 'ios' || i.channel === 'android') action = { type: 'mobile_sdk_init', sdk: 'synthetic', payload: { sessionId: pspRef }, expiresAt: exp };
+    return { pspRef, checkoutUrl: url, ...(action ? { action } : {}) };
   }
   verifyWebhook(raw: string, headers: Record<string, unknown>): PspWebhookEvent | null {
     const sig = String(headers['x-synthetic-signature'] ?? '');

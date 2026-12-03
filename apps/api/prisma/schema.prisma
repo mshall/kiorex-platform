@@ -479,6 +479,8 @@ model PaymentIntent {
   method             String?
   idempotencyKey     String?   @unique
   requestHash        String?
+  /// WS2 (mandate section 24): the standard checkout action the product renders (redirect, mobile_sdk_init, qr, cash_reference, bank_transfer, auth_challenge, pending); contract shape of @kiorex/pay-contract CheckoutAction. Never a card number.
+  nextAction         Json?
 
   refunds Refund[]
   disputes PaymentDispute[]
@@ -693,6 +695,14 @@ model PayLinkIssue {
   paymentIntentId String?
   createdBy       String
   createdAt       DateTime  @default(now())
+  /// WS2: a link issued through the product payment API is paid as an orchestrated payment (routing, attempts, product events). product = the signing product key.
+  product         String?
+  merchantId      String?
+  method          String?
+  subjectType     String?
+  idempotencyKey  String?   @unique
+  /// The link token, AES-GCM encrypted (it is a bearer credential): only to answer an idempotent replay of the create call with the same URL. Never returned by a list.
+  tokenEnc        String?
 
   @@index([organisationId, createdAt])
   @@index([subjectId])
@@ -838,6 +848,8 @@ model PaymentMethodToken {
   providerAccountId String
   providerTokenRef  String
   methodFamily      String    @default("card")
+  /// WS2: a PATIENT token's ownerRef is the Passport subject (sub); a token saved for a dependant carries the dependant id (the Passport pseudonym includes it).
+  dependantId       String?
   brand             String?
   last4             String?
   expMonth          Int?

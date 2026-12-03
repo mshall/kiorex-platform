@@ -118,6 +118,8 @@ export class PayUnifiedService implements OnModuleInit {
     return { id, status: 'CANCELLED' };
   }
   /** Redeem (signature, expiry, amount lock, rail, SINGLE USE via one atomic UPDATE) and start the checkout. Refused links are never consumed; a checkout that fails after consuming gives the link back. */
+  /** Set by the WS2 orchestrator: a link issued through the product payment API is paid as an orchestrated payment (routing, attempts, checkout action, product events). */
+  orchestratedLink?: (link: { id: string; product: string; organisationId: string; merchantId: string | null; subjectType: string | null; subjectId: string; amountMinor: number; currency: string; method: string | null }, sub?: string) => Promise<{ paymentId: string; checkoutUrl: string | null; status: string; nextAction?: unknown }>;
   async redeemAndCheckout(token: string, sub?: string) {
     const row0 = await this.linkStatus(token);
     if (row0.status !== 'ACTIVE') throw conflict(`LINK_${row0.status}`, `Payment link refused (${row0.status})`); // the stored state (cancelled, shortened, used) wins over the token's own expiry
@@ -127,6 +129,12 @@ export class PayUnifiedService implements OnModuleInit {
     const res = await redeemLink(linkSecret(), token, { amountMinor: row0.amountMinor, currency: row0.currency, subject: c.subject, rail: c.rail }, store);
     if (!res.ok) throw conflict(`LINK_${res.reason as LinkRefusal}`, `Payment link refused (${res.reason})`);
     try {
+      const row = await this.prisma.payLinkIssue.findUniqueOrThrow({ where: { id: c.id } });
+      if (row.product && this.orchestratedLink) { // WS2: product-API link
+        const r = await this.orchestratedLink({ id: row.id, product: row.product, organisationId: row.organisationId, merchantId: row.merchantId, subjectType: row.subjectType, subjectId: row.subjectId, amountMinor: row.amountMinor, currency: row.currency, method: row.method }, sub);
+        await this.prisma.payLinkIssue.update({ where: { id: c.id }, data: { paymentIntentId: r.paymentId } });
+        return r;
+      }
       const chosen = (await this.orderedCandidates({ currency: c.currency, organisationId: c.org, rail: c.rail }))[0];
       if (!chosen) throw badRequest('PSP_NOT_AVAILABLE', 'No payment provider is available for this link');
       const intent = await this.pay.createLinkIntent({ linkId: c.id, sub, clinicId: c.org ?? 'unknown', amountMinor: c.amountMinor, currency: c.currency, psp: chosen, orderRef: `${c.ctx}:${c.subject}`, rail: c.rail === 'wallet' ? 'wallet' : 'card' });

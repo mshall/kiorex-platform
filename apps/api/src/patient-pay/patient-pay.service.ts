@@ -107,7 +107,7 @@ export class PatientPayService {
     this.on();
     const t = await this.prisma.paymentMethodToken.findUnique({ where: { id }, select: { ownerKind: true, ownerRef: true } });
     if (!t || t.ownerKind !== 'PATIENT' || t.ownerRef !== sub) throw notFound('SAVED_METHOD_NOT_FOUND', 'Unknown saved method');
-    return this.orch.revokeToken(id, sub, `patient:${sub}`);
+    return this.orch.revokeMyToken(sub, id); // WS2: the patient's own token (Passport subject)
   }
 
   // ───────────── refunds (mandate section 33): status of the patient's own refunds ─────────────
