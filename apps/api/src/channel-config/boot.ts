@@ -8,11 +8,12 @@ import { AwsSecretsManagerBackend, EnvSecretBackend, HuaweiCsmsBackend, SecretRe
 type Env = Record<string, string | undefined>;
 
 
-/** Backends the deployment makes available: env always; AWS Secrets Manager when AWS_REGION is set; Huawei CSMS when HUAWEI_CSMS_PROJECT_ID + HUAWEI_REGION are set (token from HUAWEI_IAM_TOKEN or the file HUAWEI_IAM_TOKEN_FILE). */
+/** Backends the deployment makes available: env always; AWS Secrets Manager when AWS_REGION is set; Huawei CSMS when HUAWEI_CSMS_ENDPOINT and a project id (HUAWEI_PROJECT_ID or HUAWEI_CSMS_PROJECT_ID) are set (token from the workload agency, common/cloud-credentials). No CSMS host is guessed: without the endpoint the store is absent and `huawei-csms:` references fail closed (NO_BACKEND). */
 export function defaultSecretResolver(env: Env = process.env, fetchImpl: typeof fetch = fetch): SecretResolver {
   const b: SecretBackend[] = [new EnvSecretBackend(env)];
   if (env.AWS_REGION) b.push(new AwsSecretsManagerBackend({ region: env.AWS_REGION, credentials: awsWorkloadCredentials(env, fetchImpl), fetchImpl }));
-  if (env.HUAWEI_CSMS_PROJECT_ID && env.HUAWEI_REGION) b.push(new HuaweiCsmsBackend({ region: env.HUAWEI_REGION, projectId: env.HUAWEI_CSMS_PROJECT_ID, fetchImpl, token: huaweiWorkloadToken(env) }));
+  const huaweiProject = env.HUAWEI_PROJECT_ID ?? env.HUAWEI_CSMS_PROJECT_ID;
+  if (env.HUAWEI_CSMS_ENDPOINT && huaweiProject) b.push(new HuaweiCsmsBackend({ endpoint: env.HUAWEI_CSMS_ENDPOINT, projectId: huaweiProject, region: env.HUAWEI_REGION, fetchImpl, token: huaweiWorkloadToken(env), previousStage: env.HUAWEI_CSMS_PREVIOUS_STAGE }));
   return new SecretResolver(b);
 }
 

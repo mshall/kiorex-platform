@@ -111,7 +111,7 @@ Kiorly never holds funds; funds flow, fees and refund windows stay NEEDS_HUMAN (
 | Huawei Cloud CSMS (Egypt production) | `huawei-csms:/kiorex/<env>/<purpose>[#jsonKey]` | `GET /v1/{project}/secrets/{name}/versions/latest` with an IAM token; name = path with `/` replaced by `-` (`kiorex-prod-stripe-secret-key`) |
 | Injected variable (local, ECS / CCE secret injection) | `env:NAME` | reads the variable |
 
-Selection at boot: `AWS_REGION` enables Secrets Manager; `HUAWEI_CSMS_PROJECT_ID` + `HUAWEI_REGION` (+ `HUAWEI_IAM_TOKEN` or `HUAWEI_IAM_TOKEN_FILE`) enables CSMS. Both are exercised against local mocks that verify the SigV4 signature / the token header; **neither has met the real service.** The CSMS response shape (`version.secret_string`) is from the vendor documentation: verify on the first read.
+Selection at boot: `AWS_REGION` enables Secrets Manager; `HUAWEI_CSMS_ENDPOINT` + `HUAWEI_PROJECT_ID` (or `HUAWEI_CSMS_PROJECT_ID`) (+ `HUAWEI_IAM_TOKEN` or `HUAWEI_IAM_TOKEN_FILE`) enables CSMS. No CSMS host is guessed: take the endpoint from Huawei's official Regions and Endpoints page. Since 3 Dec 2026 the backends and the resolver are the shared `@kiorex/engines` `secretStore` (one implementation with pay; version ids, store-reported expiry, the IaC `__UNSET__` sentinel = missing). Both are exercised against local mocks that verify the SigV4 signature / the token header; **neither has met the real service.** The CSMS response shape (`version.secret_string`) is from the vendor documentation: verify on the first read.
 
 ## 6. Switching one channel to a real provider (the whole procedure)
 

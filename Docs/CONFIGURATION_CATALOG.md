@@ -284,7 +284,7 @@ Per-environment configuration of payments, WhatsApp messages, the WhatsApp assis
 | `channels.<channel>.order` | document | provider ids (payments: ordered list; others: exactly one primary) | failover providers of messaging stay in `MESSAGING_CHANNELS` (maker-checker) |
 | `channels.<channel>.providers.<id>.<field>` | document | plain settings and secret references | catalogue in `src/channel-config/provider-catalog.ts`; unknown fields, inline secrets and malformed references are refused |
 | `CHANNEL_CONFIG_FILE`, `CHANNEL_CONFIG_JSON`, `CHANNEL_ENV` | deployment | path / JSON / `dev|test|staging|prod` | `CHANNEL_ENV` defaults from `NODE_ENV`; the document must match it |
-| `AWS_REGION`, `HUAWEI_CSMS_PROJECT_ID`, `HUAWEI_REGION`, `HUAWEI_IAM_TOKEN(_FILE)` | deployment | secret-store selection | `aws-sm:` and `huawei-csms:` references need their backend |
+| `AWS_REGION`, `HUAWEI_CSMS_ENDPOINT`, `HUAWEI_PROJECT_ID` (or `HUAWEI_CSMS_PROJECT_ID`), `HUAWEI_REGION`, `HUAWEI_IAM_TOKEN(_FILE)`, `HUAWEI_CSMS_PREVIOUS_STAGE` | deployment | secret-store selection (CSMS needs the explicit endpoint) | `aws-sm:` and `huawei-csms:` references need their backend |
 | `<KIND>_TEST_MODE`, `<KIND>_TEST_ALLOWLIST` | derived from `sandbox` (or set by hand) | `true`, comma list | messaging real adapters send only to the allow-list; re-read every send |
 | `DELIVERY_MAX_ATTEMPTS`, `DELIVERY_RETRY_BASE_MS`, `DELIVERY_RETRY_MAX_MS` | deployment | 5, 60000, 21600000 | retry budget before a message becomes a dead letter |
 | `EMAIL_PROVIDER=smtp` + `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_CLIENT_NAME` | deployment (secrets by reference) | starttls (587), tls (465), none (loopback only) | new provider; no delivery webhooks |

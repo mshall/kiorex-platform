@@ -1,4 +1,4 @@
-import { signV4 } from '../common/providers/vendors/sigv4';
+import { providerHost, secretStore } from '@kiorex/engines';
 
 /**
  * Secret REFERENCES. Channel configuration never holds a secret value: only a reference such as
@@ -44,84 +44,99 @@ export function looksLikeSecretValue(v: string): boolean {
 
 export const redact = (v: string | null | undefined): string => (v ? `[redacted:${v.length}]` : '[unset]');
 
-export interface SecretBackend { readonly store: SecretStore; get(path: string): Promise<string | null> }
+/**
+ * Backends and the resolver run on the shared cloud-neutral secret store (@kiorex/engines `secretStore`, Kiorly Pay G15 / scenario J step 7, WS4 3 Dec 2026). This file keeps
+ * the platform's public API (comms, providers, web-push) and its STRICT reference grammar above (a reference must name its store); the cache, the AWS SigV4 client and the
+ * Huawei CSMS client are the engine's, so there is one implementation (ADR-100 D1) with version ids, store-reported expiry, the IaC `__UNSET__` sentinel and rotation events.
+ */
+export interface SecretBackend {
+  readonly store: SecretStore;
+  get(path: string): Promise<string | null>;
+  /** The engine store behind this backend (version, expiry, previous version). Backends without one are adapted by value only. */
+  port?(): secretStore.SecretStorePort;
+}
+export type SecretErrorCode = 'NO_BACKEND' | 'NOT_FOUND' | 'BACKEND_ERROR' | 'BAD_REF' | 'BAD_JSON_KEY' | 'EXPIRED';
 export class SecretResolutionError extends Error {
-  constructor(public readonly ref: string, public readonly code: 'NO_BACKEND' | 'NOT_FOUND' | 'BACKEND_ERROR' | 'BAD_REF' | 'BAD_JSON_KEY') { super(`SECRET_${code}: ${ref}`); this.name = 'SecretResolutionError'; }
+  constructor(public readonly ref: string, public readonly code: SecretErrorCode) { super(`SECRET_${code}: ${ref}`); this.name = 'SecretResolutionError'; }
 }
 
-export interface ResolverOptions { ttlMs?: number; now?: () => number }
+const ENGINE_CODE: Record<secretStore.SecretErrorCode, SecretErrorCode> = {
+  BAD_REF: 'BAD_REF', NO_STORE: 'NO_BACKEND', LOCAL_STORE_REFUSED: 'NO_BACKEND', WRONG_ENVIRONMENT: 'NO_BACKEND', NOT_FOUND: 'NOT_FOUND', BACKEND_ERROR: 'BACKEND_ERROR',
+  BAD_JSON_KEY: 'BAD_JSON_KEY', EXPIRED: 'EXPIRED', NAME_TOO_LONG: 'BAD_REF',
+};
+const portOf = (b: SecretBackend): secretStore.SecretStorePort =>
+  b.port?.() ?? { kind: b.store, get: async (p: string) => { const v = await b.get(p); return v === null || v === '' ? null : { value: v }; } };
+
+export interface ResolverOptions { ttlMs?: number; now?: () => number; onEvent?: (e: secretStore.SecretEvent) => void }
 export class SecretResolver {
-  private cache = new Map<string, { until: number; value: string }>();
-  private readonly byStore = new Map<SecretStore, SecretBackend>();
-  constructor(backends: SecretBackend[], private readonly opt: ResolverOptions = {}) { for (const b of backends) this.byStore.set(b.store, b); }
-  hasBackend(store: SecretStore) { return this.byStore.has(store); }
+  private readonly stores = new Set<SecretStore>();
+  private readonly engine: secretStore.SecretResolver;
+  constructor(backends: SecretBackend[], opt: ResolverOptions = {}) {
+    for (const b of backends) this.stores.add(b.store);
+    // Every reference reaches the engine already pinned to its store (the strict grammar above decided it), so `bound` is never used for routing; no local store is registered.
+    this.engine = new secretStore.SecretResolver(backends.map(portOf), { bound: 'env', productionClass: true, ttlMs: opt.ttlMs ?? 300_000, now: opt.now, onEvent: opt.onEvent });
+  }
+  hasBackend(store: SecretStore) { return this.stores.has(store); }
+  private pinned(raw: string): { ref: ParsedSecretRef; pinned: string } {
+    const ref = parseSecretRef(raw); if (!ref) throw new SecretResolutionError(String(raw).slice(0, 80), 'BAD_REF');
+    if (!this.stores.has(ref.store)) throw new SecretResolutionError(ref.raw, 'NO_BACKEND'); // includes `secret:` with no SECRET_STORE bound
+    return { ref, pinned: `${ref.store}:${ref.path}${ref.jsonKey ? `#${ref.jsonKey}` : ''}` };
+  }
   /** Value of a reference. Throws SecretResolutionError (reference only, never a value). */
   async resolve(raw: string): Promise<string> {
-    const ref = parseSecretRef(raw); if (!ref) throw new SecretResolutionError(String(raw).slice(0, 80), 'BAD_REF');
-    const now = (this.opt.now ?? Date.now)(); const hit = this.cache.get(ref.raw);
-    if (hit && hit.until > now) return hit.value;
-    const backend = this.byStore.get(ref.store); if (!backend) throw new SecretResolutionError(ref.raw, 'NO_BACKEND');
-    let v: string | null;
-    try { v = await backend.get(ref.path); } catch { throw new SecretResolutionError(ref.raw, 'BACKEND_ERROR'); }
-    if (v === null || v === '') throw new SecretResolutionError(ref.raw, 'NOT_FOUND');
-    if (ref.jsonKey) { try { const j = JSON.parse(v); const x = j?.[ref.jsonKey]; if (typeof x !== 'string' || !x) throw 0; v = x; } catch { throw new SecretResolutionError(ref.raw, 'BAD_JSON_KEY'); } }
-    this.cache.set(ref.raw, { until: now + (this.opt.ttlMs ?? 300_000), value: v });
-    return v;
+    const { ref, pinned } = this.pinned(raw);
+    try { return (await this.engine.resolve(pinned)).reveal(); }
+    catch (e) { if (e instanceof secretStore.SecretStoreError) throw new SecretResolutionError(ref.raw, ENGINE_CODE[e.code]); throw new SecretResolutionError(ref.raw, 'BACKEND_ERROR'); }
   }
   /** Presence only (status pages): never returns the value. */
   async describe(raw: string): Promise<{ ref: string; store: SecretStore | null; state: 'SET' | 'MISSING' | 'NO_BACKEND' | 'ERROR' | 'INVALID' }> {
     const ref = parseSecretRef(raw); if (!ref) return { ref: String(raw).slice(0, 80), store: null, state: 'INVALID' };
     try { await this.resolve(raw); return { ref: ref.raw, store: ref.store, state: 'SET' }; }
-    catch (e) { const c = (e as SecretResolutionError).code; return { ref: ref.raw, store: ref.store, state: c === 'NOT_FOUND' || c === 'BAD_JSON_KEY' ? 'MISSING' : c === 'NO_BACKEND' ? 'NO_BACKEND' : 'ERROR' }; }
+    catch (e) { const c = (e as SecretResolutionError).code; return { ref: ref.raw, store: ref.store, state: c === 'NOT_FOUND' || c === 'BAD_JSON_KEY' || c === 'EXPIRED' ? 'MISSING' : c === 'NO_BACKEND' ? 'NO_BACKEND' : 'ERROR' }; }
   }
-  clear() { this.cache.clear(); }
+  /** Drop one cached value (rotation event) or all of them. */
+  invalidate(raw?: string) { if (raw === undefined) { this.engine.invalidate(); return; } try { this.engine.invalidate(this.pinned(raw).pinned); } catch { /* not resolvable here: nothing cached */ } }
+  clear() { this.engine.invalidate(); }
 }
 
 export class EnvSecretBackend implements SecretBackend {
   readonly store = 'env' as const;
   constructor(private readonly env: Record<string, string | undefined> = process.env) {}
   async get(name: string) { return (this.env[name] ?? '') || null; }
+  port() { return new secretStore.EnvStore(this.env); }
 }
 
 type FetchLike = (url: string, init?: RequestInit) => Promise<Response>;
+const transportOf = (f?: FetchLike) => providerHost.makeFetchTransport(f ?? fetch);
 
 /**
- * AWS Secrets Manager over HTTPS (SigV4, no SDK): POST secretsmanager.<region>.amazonaws.com  X-Amz-Target: secretsmanager.GetSecretValue {SecretId}. Credentials come from the task role
- * (`credentials()` reads the container credentials endpoint / instance profile in the platform wiring; tests pass fixed ones). `baseUrl` is overridden to a local mock in contract tests.
+ * AWS Secrets Manager GetSecretValue (SigV4 over HTTPS, no SDK), through the engine's AwsSecretsManagerStore. Credentials come from the workload role
+ * (`credentials()`, platform wiring in common/cloud-credentials); `baseUrl` is a VPC endpoint or the local contract mock. Secret id = the path without its leading "/".
  */
 export class AwsSecretsManagerBackend implements SecretBackend {
   readonly store = 'aws-sm' as const;
-  constructor(private readonly o: { region: string; credentials: () => Promise<{ accessKeyId: string; secretAccessKey: string; sessionToken?: string }>; fetchImpl?: FetchLike; baseUrl?: string; /** prefix for the secret id, e.g. none */ idFor?: (path: string) => string }) {}
-  async get(path: string): Promise<string | null> {
-    const url = this.o.baseUrl ?? `https://secretsmanager.${this.o.region}.amazonaws.com`;
-    const body = JSON.stringify({ SecretId: (this.o.idFor ?? ((p) => p.replace(/^\//, '')))(path) });
-    const c = await this.o.credentials();
-    const headers = { 'content-type': 'application/x-amz-json-1.1', 'x-amz-target': 'secretsmanager.GetSecretValue' };
-    const signed = signV4({ method: 'POST', url, body, region: this.o.region, service: 'secretsmanager', accessKeyId: c.accessKeyId, secretAccessKey: c.secretAccessKey, sessionToken: c.sessionToken, headers });
-    const res = await (this.o.fetchImpl ?? fetch)(url, { method: 'POST', headers: { ...headers, ...signed }, body });
-    if (res.status === 400) { const j: any = await res.json().catch(() => ({})); if (String(j?.__type ?? '').includes('ResourceNotFoundException')) return null; throw new Error('aws-sm 400'); }
-    if (!res.ok) throw new Error(`aws-sm ${res.status}`);
-    const j: any = await res.json();
-    return typeof j?.SecretString === 'string' ? j.SecretString : null;
+  private readonly impl: secretStore.AwsSecretsManagerStore;
+  constructor(o: { region: string; credentials: () => Promise<{ accessKeyId: string; secretAccessKey: string; sessionToken?: string }>; fetchImpl?: FetchLike; baseUrl?: string }) {
+    this.impl = new secretStore.AwsSecretsManagerStore({ region: o.region, credentials: o.credentials, transport: transportOf(o.fetchImpl), ...(o.baseUrl ? { baseUrl: o.baseUrl } : {}) });
   }
+  async get(path: string) { return (await this.impl.get(path))?.value ?? null; }
+  port() { return this.impl; }
 }
 
 /**
- * Huawei Cloud CSMS (Cloud Secret Management Service): GET https://csms.<region>.myhuaweicloud.com/v1/{project_id}/secrets/{secret_name}/versions/latest with `X-Auth-Token` (IAM token from the
- * workload's agency, supplied by `token()`). The response carries `version.secret_string`. The path `/kiorex/prod/stripe-secret-key` is stored as secret name `kiorex-prod-stripe-secret-key`
- * (CSMS names allow letters, digits, `-`, `_`, `.` only). Egypt production runs on Huawei: this is the same reference grammar as AWS.
+ * Huawei Cloud CSMS ShowSecretVersion (`GET {endpoint}/v1/{project_id}/secrets/{name}/versions/latest`, `X-Auth-Token` from the workload agency), through the engine's
+ * HuaweiCsmsStore. The endpoint is REQUIRED (HUAWEI_CSMS_ENDPOINT, taken from Huawei's official Regions and Endpoints page): no host is guessed, so a missing endpoint fails closed.
+ * `/kiorex/prod/stripe-secret-key` is the secret name `kiorex-prod-stripe-secret-key` (max 64 characters, [A-Za-z0-9_-]).
  */
 export class HuaweiCsmsBackend implements SecretBackend {
   readonly store = 'huawei-csms' as const;
-  constructor(private readonly o: { region: string; projectId: string; token: () => Promise<string>; fetchImpl?: FetchLike; baseUrl?: string }) {}
-  static secretName(path: string) { return path.replace(/^\//, '').replace(/\//g, '-'); }
-  async get(path: string): Promise<string | null> {
-    const base = this.o.baseUrl ?? `https://csms.${this.o.region}.myhuaweicloud.com`;
-    const url = `${base}/v1/${encodeURIComponent(this.o.projectId)}/secrets/${encodeURIComponent(HuaweiCsmsBackend.secretName(path))}/versions/latest`;
-    const res = await (this.o.fetchImpl ?? fetch)(url, { method: 'GET', headers: { 'x-auth-token': await this.o.token(), accept: 'application/json' } });
-    if (res.status === 404) return null;
-    if (!res.ok) throw new Error(`csms ${res.status}`);
-    const j: any = await res.json();
-    return typeof j?.version?.secret_string === 'string' ? j.version.secret_string : null;
+  private readonly impl: secretStore.HuaweiCsmsStore;
+  constructor(o: { projectId: string; token: () => Promise<string>; endpoint?: string; /** same as endpoint (contract mocks) */ baseUrl?: string; region?: string; fetchImpl?: FetchLike; previousStage?: string }) {
+    const endpoint = o.endpoint ?? o.baseUrl;
+    if (!endpoint) throw new Error('huawei-csms needs an explicit endpoint (HUAWEI_CSMS_ENDPOINT)');
+    this.impl = new secretStore.HuaweiCsmsStore({ endpoint, projectId: o.projectId, token: o.token, transport: transportOf(o.fetchImpl), ...(o.previousStage ? { previousStage: o.previousStage } : {}) });
   }
+  static secretName(path: string) { return secretStore.HuaweiCsmsStore.secretName(path); }
+  async get(path: string) { return (await this.impl.get(path))?.value ?? null; }
+  port() { return this.impl; }
 }
