@@ -6,7 +6,7 @@ import type { CommissionNettingPort } from '../common/commission-netting-port';
 import { RealModeNotApprovedError } from '../common/providers/mode-guard';
 import { KiorlyClient } from '../kiorly/kiorly-public';
 import { OutboxService } from '../outbox/outbox-public';
-import { postLedgerTx } from '../pay/pay-public';
+import { postLedgerTx, reverseLedgerTx } from '../pay/pay-public';
 import { PrismaService, type Tx } from '../prisma/prisma.service';
 import { CommissionClaimsService } from './commission-claims.service';
 import { COMMISSION_COLLECTOR, type CommissionCollectorPort } from './commission-collector';
@@ -205,6 +205,32 @@ export class CommissionCollectionService implements OnModuleInit, CommissionNett
       await tx.commissionClaim.update({ where: { id: c.id }, data: { collectedMinor: collected, ...(collected === c.amountMinor ? { collectionStatus: to } : {}) } });
       if (collected === c.amountMinor) await this.claims.timeline(tx, c.orgRef, c.id, to === 'PAID' ? 'INVOICE_PAID' : 'COLLECTED', { runId, amountMinor: c.amountMinor });
     }
+  }
+
+  /**
+   * WS2 (G3): a payout FAILED before any money left. The commission netted from it was never really collected: each run gets its deduction back (and reopens if it had closed),
+   * the claims it was allocated to are un-allocated newest first, the DEDUCT attempts are marked FAILED, and the COMMISSION_NETTED posting is REVERSED (never edited). Idempotent per payout.
+   * A RETURNED payout keeps its netting: the commission was settled inside the ledger; only the cash part is re-paid.
+   */
+  async releaseForPayout(txArg: unknown, i: { clinicId: string; payoutId: string; payoutRef: string; reason: string }): Promise<number> {
+    const tx = txArg as Tx;
+    if (await tx.ledgerTx.findUnique({ where: { idempotencyKey: `reversal:commission-net:${i.payoutId}` } })) return 0;
+    const rows = await tx.commissionTimeline.findMany({ where: { subjectType: 'RUN', event: 'DEDUCTED_FROM_PAYOUT' } });
+    const mine = rows.filter((r) => (r.detail as { payoutRef?: string } | null)?.payoutRef === i.payoutRef);
+    let total = 0;
+    for (const t of mine) {
+      const amount = Number((t.detail as { amountMinor?: number }).amountMinor ?? 0); if (amount <= 0) continue;
+      const run = await tx.commissionRun.findUnique({ where: { id: t.subjectId } }); if (!run) continue;
+      await tx.commissionRun.update({ where: { id: run.id }, data: { deductedMinor: { decrement: Math.min(amount, run.deductedMinor) }, ...(run.status === 'COLLECTED' ? { status: 'COLLECTING' } : {}) } });
+      let left = amount;
+      const claims = await tx.commissionClaim.findMany({ where: { runId: run.id, collectedMinor: { gt: 0 } }, orderBy: [{ confirmedAt: 'desc' }, { id: 'desc' }] });
+      for (const c of claims) { if (left <= 0) break; const back = Math.min(left, c.collectedMinor); left -= back; await tx.commissionClaim.update({ where: { id: c.id }, data: { collectedMinor: c.collectedMinor - back, ...(c.collectionStatus === 'COLLECTED' ? { collectionStatus: 'IN_RUN' } : {}) } }); }
+      await tx.commissionAttempt.updateMany({ where: { runId: run.id, kind: 'DEDUCT', idempotencyKey: `ded:${i.payoutId}:${run.id}` }, data: { status: 'FAILED', failureCode: 'PAYOUT_FAILED' } });
+      await this.claims.timeline(tx, run.orgRef, run.id, 'PAYOUT_NETTING_RELEASED', { payoutRef: i.payoutRef, amountMinor: amount, reason: i.reason.slice(0, 120) }, 'RUN');
+      total += amount;
+    }
+    if (await tx.ledgerTx.findUnique({ where: { idempotencyKey: `commission-net:${i.payoutId}` } })) await reverseLedgerTx(tx, `commission-net:${i.payoutId}`, `payout ${i.payoutRef} failed: ${i.reason}`.slice(0, 300));
+    return total;
   }
 
   // ───────────────────────── net-from-payout (port used by Pay's payout run) ─────────────────────────

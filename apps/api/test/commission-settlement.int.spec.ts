@@ -50,6 +50,34 @@ describe('commission settlement statement, cash visits, two-way parity', () => {
     expect(s.payouts[0]).toMatchObject({ payoutRef: 'po_s1_ref', bankReference: 'po_s1_ref', reconciliation: 'MATCHED' });
   });
 
+  it('WS2 G3: a payout that FAILS before money left gives its netted commission back (runs reopen, claims un-allocated, netting reversed); the next payout nets it once', async () => {
+    process.env.KX_PAY_PAYOUT_LIFECYCLE = 'true';
+    try {
+      await charge('100.00', 'ONLINE');
+      await c.get(CommissionCollectionService).runForOrg(ORG, NOW);
+      const { PayService, postLedgerTx, ledger } = await import('../src/pay/pay-public');
+      await c.prisma.paymentIntent.create({ data: { id: 'pay_net1', clinicId: ORG, amountMinor: 30000, currency: 'EGP', psp: 'paymob', pspRef: 'r_net1', status: 'CAPTURED', capturedAt: NOW, releasedAt: NOW, releaseKind: 'COMPLETED' } });
+      await c.prisma.$transaction(async (tx) => { await postLedgerTx(tx, { key: 'capture:pay_net1', kind: 'CAPTURE', postings: ledger.capture(ORG, 30000), paymentId: 'pay_net1' }); await postLedgerTx(tx, { key: 'release:pay_net1', kind: 'RELEASE', postings: ledger.release(ORG, 30000), paymentId: 'pay_net1' }); });
+      const payable = async () => { const r = (await c.prisma.ledgerEntry.aggregate({ where: { account: `PAYABLE:${ORG}` }, _sum: { debitMinor: true, creditMinor: true } }))._sum; return (r.creditMinor ?? 0) - (r.debitMinor ?? 0); };
+      await c.get(PayService).runPayouts(new Date('2026-12-13T06:00:00Z'));
+      const po = await c.prisma.payout.findFirstOrThrow();
+      expect(po).toMatchObject({ status: 'REQUESTED', commissionDeductedMinor: 10000, amountMinor: 20000 });
+      expect(await payable()).toBe(20000);
+      await c.http().post(`/api/v1/admin/payments/payouts/${po.id}/failed`).set(ops).send({ code: 'BANK_HOLIDAY' }).expect(200);
+      const run = await c.prisma.commissionRun.findFirstOrThrow();
+      expect(run).toMatchObject({ deductedMinor: 0, status: 'COLLECTING' });
+      expect((await c.prisma.commissionClaim.findMany()).every((x) => x.collectedMinor === 0)).toBe(true);
+      expect(await payable()).toBe(30000); // the reversal gave the provider back what the netting took
+      await c.http().post(`/api/v1/admin/payments/payouts/${po.id}/failed`).set(ops).send({ code: 'AGAIN' }).expect(409); // a failed payout stays failed
+      await c.get(PayService).runPayouts(new Date('2026-12-20T06:00:00Z'));
+      const po2 = await c.prisma.payout.findFirstOrThrow({ where: { NOT: { id: po.id } } });
+      expect(po2).toMatchObject({ commissionDeductedMinor: 10000, amountMinor: 20000 }); // netted once, not twice
+      expect((await c.prisma.commissionRun.findFirstOrThrow()).deductedMinor).toBe(10000);
+      const g = await c.prisma.ledgerEntry.groupBy({ by: ['currency'], _sum: { debitMinor: true, creditMinor: true } });
+      for (const x of g) expect(x._sum.debitMinor).toBe(x._sum.creditMinor);
+    } finally { delete process.env.KX_PAY_PAYOUT_LIFECYCLE; }
+  });
+
   it('LG-COM-20: a cash transfer (bank / InstaPay / card terminal at the clinic) is cash-type for accrual and netting, shown as its own kind; plain cash and an older client stay plain cash; unknown stays unknown and is counted as an exception', async () => {
     await charge('40.00', 'CASH'); // older client: no tenderMethod
     await charge('10.00', 'CASH', undefined, { tenderMethod: 'CASH' });

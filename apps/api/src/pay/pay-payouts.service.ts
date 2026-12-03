@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable, Optional } from '@nestjs/common';
+import { COMMISSION_NETTING_PORT, type CommissionNettingPort } from '../common/commission-netting-port';
 import { badRequest, conflict, forbidden, notFound } from '../common/errors';
 import { newId } from '../common/ids';
 import { OutboxService } from '../outbox/outbox-public';
@@ -32,7 +33,7 @@ export const payoutFileRail: PayoutRail = {
  */
 @Injectable()
 export class PayPayoutService {
-  constructor(private readonly prisma: PrismaService, private readonly outbox: OutboxService) {}
+  constructor(private readonly prisma: PrismaService, private readonly outbox: OutboxService, @Optional() @Inject(COMMISSION_NETTING_PORT) private readonly netting?: CommissionNettingPort) {}
 
   private async move(id: string, from: string[], to: string, data: Record<string, unknown> = {}) {
     const r = await this.prisma.payout.updateMany({ where: { id, status: { in: from } }, data: { status: to, ...data } });
@@ -94,8 +95,9 @@ export class PayPayoutService {
     const p = await this.move(id, ['REQUESTED', 'APPROVED', 'SUBMITTED', 'PROCESSING'], 'FAILED', { failedAt: new Date(), failureCode: code.slice(0, 60) });
     await this.prisma.$transaction(async (tx) => {
       if (before && ['SUBMITTED', 'PROCESSING'].includes(before.status) && p.amountMinor > 0) await postLedgerTx(tx, { key: `payout-failed:${p.id}`, kind: 'PAYOUT_FAILED', postings: payoutReturned(p.clinicId, p.amountMinor), clinicId: p.clinicId, currency: p.currency });
-      // the deposits are free for the next payout run
+      // the deposits are free for the next payout run, and the commission netted from this payout is owed again (else the next run would deduct it twice)
       await tx.paymentIntent.updateMany({ where: { payoutId: id }, data: { payoutId: null } });
+      if (p.commissionDeductedMinor > 0 && this.netting?.releaseForPayout) await this.netting.releaseForPayout(tx, { clinicId: p.clinicId, payoutId: p.id, payoutRef: p.payoutRef, reason: code });
       await tx.auditLog.create({ data: { actor, action: 'pay.payout_failed', resource: 'Payout', resourceId: id, metadata: { code } } });
     });
     return p;
