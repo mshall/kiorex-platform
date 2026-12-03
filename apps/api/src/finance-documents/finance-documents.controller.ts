@@ -7,6 +7,7 @@ import type { DocLang } from './finance-documents';
 import { FinanceDocumentsService } from './finance-documents.service';
 
 const PDF = { description: 'PDF (English, then Arabic right-to-left; or one language with ?lang=)', schema: { type: 'string', format: 'binary' } } as const;
+const CSV = { description: 'CSV (UTF-8 with BOM)', schema: { type: 'string' } } as const;
 const LANG = { name: 'lang', required: false, enum: ['en', 'ar'] } as const;
 type Res = { setHeader(k: string, v: string): void };
 function lang(v?: string): DocLang | undefined {
@@ -32,6 +33,24 @@ export class FinanceDocumentsController {
   @ApiOperation({ summary: 'Commission invoice of one run, English and Arabic (audited)' })
   async opsInvoice(@CurrentUser() u: AuthUser, @Param('id') id: string, @Res({ passthrough: true }) res: Res, @Query('lang') l?: string) {
     return send(res, await this.docs.commissionInvoice(id, { kind: 'OPS', id: u.sub }, { lang: lang(l) }));
+  }
+
+  @Roles(...commissionRolesFor('export')) @Get('admin/commissions/invoices.csv') @Header('content-type', 'text/csv; charset=utf-8')
+  @ApiQuery({ name: 'from', required: false, description: 'Period closed on or after, YYYY-MM-DD' }) @ApiQuery({ name: 'to', required: false, description: 'Period closed on or before, YYYY-MM-DD' })
+  @ApiQuery({ name: 'org', required: false }) @ApiQuery({ name: 'market', required: false }) @ApiOkResponse(CSV)
+  @ApiOperation({ summary: 'Accountant export of issued commission invoices: net, VAT as configured at issue, total, paid, open, issuer and its tax registration (audited)' })
+  async opsInvoicesCsv(@CurrentUser() u: AuthUser, @Res({ passthrough: true }) res: Res, @Query('from') from?: string, @Query('to') to?: string, @Query('org') org?: string, @Query('market') market?: string) {
+    const r = await this.docs.commissionInvoicesCsv({ kind: 'OPS', id: u.sub }, { from, to, orgRef: org || undefined, market: market || undefined });
+    res.setHeader('content-disposition', `attachment; filename="${r.filename}"`); return r.csv;
+  }
+
+  @Public() @Get('partner/commissions/invoices.csv') @Header('content-type', 'text/csv; charset=utf-8')
+  @ApiQuery({ name: 'from', required: false }) @ApiQuery({ name: 'to', required: false }) @ApiOkResponse(CSV)
+  @ApiOperation({ summary: 'Accountant export of the signed partner\'s own commission invoices (same columns as the ops export)' })
+  async partnerInvoicesCsv(@Req() req: PartnerStatementReq, @Res({ passthrough: true }) res: Res, @Query('from') from?: string, @Query('to') to?: string) {
+    const a = await this.partner.authenticate(req);
+    const r = await this.docs.commissionInvoicesCsv({ kind: 'PARTNER', id: `${a.product}:${a.orgRef}` }, { from, to, orgRef: a.orgRef });
+    res.setHeader('content-disposition', `attachment; filename="${r.filename}"`); return r.csv;
   }
 
   @Public() @Get('partner/commissions/invoices/:runId') @Header('content-type', 'application/pdf') @ApiQuery(LANG) @ApiOkResponse(PDF)

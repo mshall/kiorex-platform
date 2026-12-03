@@ -221,3 +221,38 @@ export function renderBilingual<T>(data: T, section: (d: T, lang: DocLang) => Pd
 }
 export const paymentReceiptPdf = (d: PaymentReceiptData, lang?: DocLang) => renderBilingual(d, paymentReceiptSection, lang);
 export const commissionInvoicePdf = (d: CommissionInvoiceData, lang?: DocLang) => renderBilingual(d, commissionInvoiceSection, lang);
+
+// ─────────────────────────── accountant export (CSV) ───────────────────────────
+
+export const MAX_EXPORT_ROWS = 20_000;
+export type InvoiceExportRow = {
+  invoiceNo: string; issuedAt: Date | null; dueAt: Date | null; orgRef: string; market: string; periodKey: string; currency: string;
+  invoicedMinor: number; paidMinor: number; tax: ConfiguredTax; issuer: DocIssuer; runId: string;
+};
+export const INVOICE_EXPORT_HEADER = [
+  'invoice_no', 'issue_date', 'due_date', 'organisation_ref', 'market', 'period_closed_on', 'currency', 'net_amount', 'vat_label', 'vat_rate_percent', 'vat_amount', 'total',
+  'paid', 'open', 'issuer_legal_entity_id', 'issuer_name', 'issuer_name_ar', 'issuer_tax_registration', 'run_id',
+] as const;
+
+/** One CSV cell: quoted, quotes doubled; text that a spreadsheet would run as a formula (=, +, -, @, tab, CR) is prefixed with an apostrophe. Numbers pass as they are. */
+export function csvCell(v: string | number | null | undefined): string {
+  if (v === null || v === undefined) return '';
+  if (typeof v === 'number') return String(v);
+  const t = /^[=+\-@\t\r]/.test(v) && !/^-?\d+(\.\d+)?$/.test(v) ? `'${v}` : v;
+  return `"${t.replace(/"/g, '""')}"`;
+}
+
+/** Accountant CSV (UTF-8 with BOM so spreadsheet tools open Arabic names correctly). Amounts in major units with the currency's exponent; VAT as configured when issued. */
+export function commissionInvoicesCsv(rows: InvoiceExportRow[]): string {
+  const lines = [INVOICE_EXPORT_HEADER.join(',')];
+  for (const r of rows) {
+    const t = commissionInvoiceTotals({ claimsMinor: 0, collectedMinor: 0, deductedMinor: 0, invoicedMinor: r.invoicedMinor, paidMinor: r.paidMinor, tax: r.tax } as CommissionInvoiceData);
+    const m = (minor: number) => formatMinor(minor, r.currency);
+    lines.push([
+      csvCell(r.invoiceNo), csvCell(day(r.issuedAt)), csvCell(day(r.dueAt)), csvCell(r.orgRef), csvCell(r.market), csvCell(r.periodKey), csvCell(r.currency),
+      m(r.invoicedMinor), csvCell(r.tax?.labelEn ?? ''), r.tax ? percentOfBps(r.tax.rateBps).replace('%', '') : '', m(t.taxMinor), m(t.totalMinor),
+      m(r.paidMinor), m(t.openMinor), csvCell(r.issuer.legalEntityId ?? ''), csvCell(r.issuer.nameEn), csvCell(r.issuer.nameAr), csvCell(r.issuer.registrationNo ?? ''), csvCell(r.runId),
+    ].join(','));
+  }
+  return `\uFEFF${lines.join('\r\n')}\r\n`;
+}

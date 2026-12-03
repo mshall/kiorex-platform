@@ -1,5 +1,5 @@
 import {
-  commissionInvoicePdf, commissionInvoiceSection, commissionInvoiceTotals, DEFAULT_ISSUER, formatMinor, invoiceIssuerFor, MAX_INVOICE_LINES, paymentReceiptPdf, paymentReceiptSection, percentOfBps, receiptTotals, taxOf,
+  commissionInvoicePdf, commissionInvoiceSection, commissionInvoicesCsv, commissionInvoiceTotals, csvCell, DEFAULT_ISSUER, INVOICE_EXPORT_HEADER, formatMinor, invoiceIssuerFor, MAX_INVOICE_LINES, paymentReceiptPdf, paymentReceiptSection, percentOfBps, receiptTotals, taxOf,
   type CommissionInvoiceData, type PaymentReceiptData,
 } from './finance-documents';
 import { FinanceDocumentsService } from './finance-documents.service';
@@ -130,20 +130,50 @@ describe('invoice issuer from the control plane (WS2 legal entities)', () => {
   });
 });
 
+describe('accountant CSV of commission invoices', () => {
+  const row = (o: object = {}) => ({ invoiceNo: 'KXC-1', issuedAt: new Date('2026-12-02T00:00:00Z'), dueAt: new Date('2026-12-16T00:00:00Z'), orgRef: 'org_a', market: 'EG', periodKey: '2026-12-01', currency: 'EGP', invoicedMinor: 6_000, paidMinor: 1_000, tax: null, issuer: DEFAULT_ISSUER, runId: 'crn_1', ...o }) as any;
+  const parse = (csv: string) => csv.replace(/^\uFEFF/, '').trim().split('\r\n');
+  it('header plus one row per invoice; BOM and CRLF for spreadsheet tools', () => {
+    const csv = commissionInvoicesCsv([row(), row({ invoiceNo: 'KXC-2', runId: 'crn_2' })]);
+    expect(csv.startsWith('\uFEFF')).toBe(true);
+    const lines = parse(csv);
+    expect(lines[0]).toBe(INVOICE_EXPORT_HEADER.join(','));
+    expect(lines).toHaveLength(3);
+    expect(lines[1]).toBe('"KXC-1","2026-12-02","2026-12-16","org_a","EG","2026-12-01","EGP",60.00,"",,0.00,60.00,10.00,50.00,"","Kiorex","كيوريكس","","crn_1"');
+  });
+  it('VAT as configured, with issuer and registration', () => {
+    const l = parse(commissionInvoicesCsv([row({ tax: { rateBps: 1_400, labelEn: 'VAT', labelAr: 'ض' }, issuer: { nameEn: 'Kiorex Test LLC', nameAr: 'كيوريكس تجربة', legalEntityId: 'le_eg', registrationNo: 'REG-TEST-1' } })]))[1];
+    expect(l).toContain('60.00,"VAT",14,8.40,68.40,10.00,58.40,"le_eg","Kiorex Test LLC","كيوريكس تجربة","REG-TEST-1"');
+  });
+  it('3-decimal currency keeps its precision', () => {
+    expect(parse(commissionInvoicesCsv([row({ currency: 'KWD', invoicedMinor: 1_234, paidMinor: 0 })]))[1]).toContain(',1.234,');
+  });
+  it('cells: quotes doubled, formula-looking text neutralised, numbers untouched', () => {
+    expect(csvCell('a"b')).toBe('"a""b"');
+    expect(csvCell('=HYPERLINK("x")')).toBe(`"'=HYPERLINK(""x"")"`);
+    expect(csvCell('@SUM(A1)')).toBe(`"'@SUM(A1)"`);
+    expect(csvCell('-12.50')).toBe('"-12.50"');
+    expect(csvCell(-3)).toBe('-3');
+    expect(csvCell(null)).toBe('');
+  });
+  it('an empty export is just the header', () => { expect(parse(commissionInvoicesCsv([]))).toEqual([INVOICE_EXPORT_HEADER.join(',')]); });
+});
+
 describe('FinanceDocumentsService (access and audit)', () => {
+  const ISSUED = new Date('2026-12-02T09:00:00Z');
   const pay = { id: 'pay_t1', sub: 'pat_1', status: 'CAPTURED', purpose: 'DEPOSIT', currency: 'EGP', amountMinor: 15_000, rewardMinor: 0, sponsoredMinor: 0, corporateMinor: 0, refundedMinor: 0, capturedAt: new Date(), bookingId: 'bk_1', orderRef: null, cardBrand: null, cardLast4: null };
   const run = { id: 'crn_1', orgRef: 'org_a', market: 'EG', periodKey: '2026-12-01', currency: 'EGP', invoiceNo: 'KXC-1', invoiceDueAt: new Date(), status: 'INVOICE_OPEN', claimsCount: 1, claimsMinor: 1_000, collectedMinor: 0, deductedMinor: 0, invoicedMinor: 1_000, paidMinor: 0 };
   function make(over: { pay?: object | null; run?: object | null; cp?: object } = {}) {
-    const audit: any[] = [];
+    const audit: any[] = []; const runWheres: any[] = []; const asOf: (Date | undefined)[] = [];
     const prisma: any = {
       paymentIntent: { findUnique: async () => ('pay' in over ? over.pay : pay) },
-      commissionRun: { findUnique: async () => ('run' in over ? over.run : run) },
+      commissionRun: { findUnique: async () => ('run' in over ? over.run : run), findMany: async (a: any) => { runWheres.push(a.where); return [run, { ...run, id: 'crn_2', invoiceNo: 'KXC-2' }]; } },
       commissionClaim: { findMany: async () => [{ appointmentId: 'apt_1', attendedAt: new Date(), confirmedAt: null, amountMinor: 1_000 }] },
-      commissionAttempt: { findFirst: async () => ({ executedAt: new Date(), createdAt: new Date() }) },
+      commissionAttempt: { findFirst: async () => ({ executedAt: ISSUED, createdAt: ISSUED }), findMany: async () => [{ runId: 'crn_1', executedAt: ISSUED, createdAt: ISSUED }] },
       auditLog: { create: async (a: any) => { audit.push(a.data); return a.data; } },
     };
-    const controlPlane: any = { inForce: async () => ({ doc: 'cp' in over ? over.cp : { legalEntities: [], countryProfiles: [] } }) };
-    return { svc: new FinanceDocumentsService(prisma, controlPlane), audit };
+    const controlPlane: any = { inForce: async (at?: Date) => { asOf.push(at); return { doc: 'cp' in over ? over.cp : { legalEntities: [], countryProfiles: [] } }; } };
+    return { svc: new FinanceDocumentsService(prisma, controlPlane), audit, runWheres, asOf };
   }
   it('a patient gets their own receipt, audited', async () => {
     const { svc, audit } = make();
@@ -178,6 +208,30 @@ describe('FinanceDocumentsService (access and audit)', () => {
     const { svc: plain, audit: a2 } = make();
     await plain.commissionInvoice('crn_1', { kind: 'OPS', id: 'u1' });
     expect(a2[0].metadata).toMatchObject({ issuer: 'DEFAULT', taxBps: null });
+  });
+  it('the invoice reads the configuration in force at its issue time, not today', async () => {
+    const { svc, asOf } = make();
+    await svc.commissionInvoice('crn_1', { kind: 'OPS', id: 'u1' });
+    expect(asOf).toEqual([ISSUED]);
+  });
+  it('accountant export: filters, issue-time configuration per run, audit; a run without an issue attempt uses today', async () => {
+    const { svc, audit, runWheres, asOf } = make();
+    const r = await svc.commissionInvoicesCsv({ kind: 'OPS', id: 'u1' }, { from: '2026-11-01', to: '2026-12-31', market: 'eg' });
+    expect(r.rows).toBe(2); expect(r.csv).toContain('"KXC-2"');
+    expect(runWheres[0]).toMatchObject({ invoiceNo: { not: null }, invoicedMinor: { gt: 0 }, market: 'EG', periodKey: { gte: '2026-11-01', lte: '2026-12-31' } });
+    expect(runWheres[0].orgRef).toBeUndefined();
+    expect(asOf).toEqual([ISSUED, undefined]);
+    expect(audit[0]).toMatchObject({ actor: 'ops:u1', action: 'finance.document.invoice_export', resourceId: 'ALL', metadata: { rows: 2 } });
+  });
+  it('partner export is scoped to its own organisation', async () => {
+    const { svc, runWheres, audit } = make();
+    await svc.commissionInvoicesCsv({ kind: 'PARTNER', id: 'CLINIC:org_a' }, { orgRef: 'org_a' });
+    expect(runWheres[0].orgRef).toBe('org_a'); expect(audit[0].resourceId).toBe('org_a');
+  });
+  it('a malformed period is 400 and nothing is read', async () => {
+    const { svc, runWheres } = make();
+    await expect(svc.commissionInvoicesCsv({ kind: 'OPS', id: 'u1' }, { from: '2026/11/01' })).rejects.toMatchObject({ code: 'INVALID_PERIOD' });
+    expect(runWheres).toEqual([]);
   });
   it('a run with no issued invoice is 409', async () => {
     await expect(make({ run: { ...run, invoiceNo: null, invoicedMinor: 0, status: 'COLLECTED' } }).svc.commissionInvoice('crn_1', { kind: 'OPS', id: 'u1' })).rejects.toMatchObject({ code: 'INVOICE_NOT_ISSUED' });

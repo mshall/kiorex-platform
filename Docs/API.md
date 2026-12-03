@@ -204,6 +204,8 @@
 |---|---|---|
 | GET | `/api/v1/pay/intents/{id}/receipt.pdf` | Own payment receipt (paid, partly refunded or refunded payments), English and Arabic |
 | GET | `/api/v1/admin/commissions/runs/{id}/invoice.pdf` | Commission invoice of one run, English and Arabic (audited) |
+| GET | `/api/v1/admin/commissions/invoices.csv` | Accountant export of issued commission invoices: net, VAT as configured at issue, total, paid, open, issuer and its tax registration (audited) |
+| GET | `/api/v1/partner/commissions/invoices.csv` | Accountant export of the signed partner's own commission invoices (same columns as the ops export) |
 | GET | `/api/v1/partner/commissions/invoices/{runId}` | Commission invoice of the signed partner's own organisation (same Kiorly request signature as the partner settlement statement; another organisation's run is 404) |
 
 ## growth
@@ -670,6 +672,19 @@
 | POST | `/api/v1/admin/internal/legal/seal-verify` | Legal: verify the audit-log seal chain (fresh MFA step-up; audited) |
 | GET | `/api/v1/admin/internal/support/lookup` | Support: masked status card for a booking, order, payment, join-request or partner reference; never a patient identifier; audited |
 
+## kiorly-pay
+
+| Method | Path | Summary |
+|---|---|---|
+| GET | `/api/v1/kiorly-pay/v1/methods` | Method families available for a payment context (capability registry: every eligibility layer holds); no provider names unless branding is required |
+| POST | `/api/v1/kiorly-pay/v1/payment-intents` | Create a payment intent (idempotent on Idempotency-Key); with `method` it is confirmed at once |
+| GET | `/api/v1/kiorly-pay/v1/payment-intents/{id}` |  |
+| POST | `/api/v1/kiorly-pay/v1/payment-intents/{id}/confirm` |  |
+| POST | `/api/v1/kiorly-pay/v1/payment-intents/{id}/capture` | Capture an authorised payment with its own provider account (G9: the booking confirmation calls this) |
+| POST | `/api/v1/kiorly-pay/v1/payment-intents/{id}/cancel` |  |
+| POST | `/api/v1/kiorly-pay/v1/payment-intents/{id}/refunds` | Refund (full or partial, cumulative never above the captured amount); always with the original provider account; idempotent on Idempotency-Key |
+| GET | `/api/v1/kiorly-pay/v1/refunds/{id}` |  |
+
 ## lab
 
 | Method | Path | Summary |
@@ -746,6 +761,17 @@
 | PATCH | `/api/v1/admin/kiorly-markets/{id}/second-approver` | Turn the optional second-approver rule on or off |
 | POST | `/api/v1/admin/kiorly-markets/{id}/change-requests/{requestId}/approve` |  |
 | POST | `/api/v1/admin/kiorly-markets/{id}/change-requests/{requestId}/reject` |  |
+| GET | `/api/v1/admin/payments/control-plane` | The payment configuration in force, its version and source (ACTIVE, PROPOSED_DEFAULT or LAST_KNOWN_GOOD), deployed adapters and active kill switches |
+| POST | `/api/v1/admin/payments/control-plane/dry-run` | Validate a proposed document against the one in force: schema, lifecycle transitions, retirement obligations, and a routing simulation of recent payments. Writes nothing |
+| POST | `/api/v1/admin/payments/control-plane/proposals` | Maker: propose a new version (validated, then submitted for a second super admin) |
+| POST | `/api/v1/admin/payments/control-plane/proposals/{versionId}/approve` | Checker: approve (another super admin than the author; re-checked against the configuration in force now) |
+| GET | `/api/v1/admin/payments/control-plane/accounts/{id}/retirement` |  |
+| POST | `/api/v1/admin/payments/control-plane/kill-switches` | Emergency stop of new payments for a provider account or provider:<id> (one person; follow-ups such as refunds and webhooks continue) |
+| POST | `/api/v1/admin/payments/control-plane/kill-switches/{id}/request-lift` |  |
+| POST | `/api/v1/admin/payments/control-plane/kill-switches/{id}/lift` | Lift a stop: a second person, not the one who requested the lift |
+| GET | `/api/v1/admin/payments/control-plane/decisions` |  |
+| GET | `/api/v1/admin/payments/control-plane/attempts` |  |
+| POST | `/api/v1/admin/payments/control-plane/resolve-unknown` | Ask the ORIGINAL provider about every UNKNOWN attempt now |
 | GET | `/api/v1/admin/payments/connection-check` | Payments connection check: PSP readiness, secret references (never values), webhook URLs, signature self-test; `live=true` adds one read-only authenticated probe per enabled PSP (real mode only) |
 | GET | `/api/v1/admin/payments/settings` | Resolved payment settings per PSP and market (env < console), with problems |
 | PUT | `/api/v1/admin/payments/settings/{psp}` | Change settings of one PSP (enabled, order, fees, 3DS, capture mode, refund window, timeouts, retries, tolerance, sandbox/live, settlement format); audited; secrets are refused |
@@ -760,6 +786,20 @@
 | POST | `/api/v1/admin/payments/{paymentId}/void` | Void an authorised payment |
 | POST | `/api/v1/admin/payments/refunds/{refundId}/retry` | Retry a FAILED refund |
 | GET | `/api/v1/admin/payments/test-scenarios` | The sandbox test scenario matrix (what to run and what Kiorex must show) |
+| GET | `/api/v1/admin/payments/webhook-inbox` | WS2 durable PSP webhook inbox (KX_PAY_WEBHOOK_INBOX): metadata of received, failed and dead-lettered events; never the event body |
+| POST | `/api/v1/admin/payments/webhook-inbox/{id}/replay` | Replay a FAILED or DEAD PSP event through the idempotent state machine; a written reason is required and audited |
+| POST | `/api/v1/admin/payments/webhook-inbox/drain` | Run the webhook inbox retry job now |
+| POST | `/api/v1/admin/payments/payouts/{id}/approve` |  |
+| POST | `/api/v1/admin/payments/payouts/batches` | Submit approved payouts as one payout-file batch (another person than the approver); returns the bank-agnostic CSV. Moves no money by itself |
+| POST | `/api/v1/admin/payments/payouts/{id}/confirm` |  |
+| POST | `/api/v1/admin/payments/payouts/{id}/returned` |  |
+| POST | `/api/v1/admin/payments/payouts/{id}/failed` |  |
+| POST | `/api/v1/admin/payments/payouts/{id}/reconciled` |  |
+| POST | `/api/v1/admin/payments/disputes/{id}/evidence` |  |
+| POST | `/api/v1/admin/payments/disputes/{id}/liability` |  |
+| GET | `/api/v1/admin/payments/disputes-due` |  |
+| GET | `/api/v1/admin/payments/metrics` | Kiorly Pay metrics snapshot (aggregates only; no payer or clinical data) |
+| GET | `/api/v1/admin/payments/metrics.prom` | Kiorly Pay metrics in Prometheus text format |
 | POST | `/api/v1/admin/payments/matching/ipn` | Upload a bank IPN file (CSV / JSON): rows are matched to payments; exact matches apply, the rest wait for finance |
 | GET | `/api/v1/admin/payments/matching/queue` |  |
 | POST | `/api/v1/admin/payments/matching/{id}/confirm` |  |

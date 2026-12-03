@@ -3900,6 +3900,680 @@
         ]
       }
     },
+    "/api/v1/kiorly-pay/v1/methods": {
+      "get": {
+        "operationId": "PayProductApiController_methods",
+        "parameters": [
+          {
+            "name": "orgId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "country",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "currency",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "amountMinor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "merchantId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Method families available for a payment context (capability registry: every eligibility layer holds); no provider names unless branding is required",
+        "tags": [
+          "kiorly-pay"
+        ]
+      }
+    },
+    "/api/v1/kiorly-pay/v1/payment-intents": {
+      "post": {
+        "operationId": "PayProductApiController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PayCreateIntentBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Create a payment intent (idempotent on Idempotency-Key); with `method` it is confirmed at once",
+        "tags": [
+          "kiorly-pay"
+        ]
+      }
+    },
+    "/api/v1/kiorly-pay/v1/payment-intents/{id}": {
+      "get": {
+        "operationId": "PayProductApiController_get",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "orgId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "kiorly-pay"
+        ]
+      }
+    },
+    "/api/v1/kiorly-pay/v1/payment-intents/{id}/confirm": {
+      "post": {
+        "operationId": "PayProductApiController_confirm",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PayConfirmBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "kiorly-pay"
+        ]
+      }
+    },
+    "/api/v1/kiorly-pay/v1/payment-intents/{id}/capture": {
+      "post": {
+        "operationId": "PayProductApiController_capture",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PayOrgBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Capture an authorised payment with its own provider account (G9: the booking confirmation calls this)",
+        "tags": [
+          "kiorly-pay"
+        ]
+      }
+    },
+    "/api/v1/kiorly-pay/v1/payment-intents/{id}/cancel": {
+      "post": {
+        "operationId": "PayProductApiController_cancel",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PayOrgBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "kiorly-pay"
+        ]
+      }
+    },
+    "/api/v1/kiorly-pay/v1/payment-intents/{id}/refunds": {
+      "post": {
+        "operationId": "PayProductApiController_refund",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PayRefundBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Refund (full or partial, cumulative never above the captured amount); always with the original provider account; idempotent on Idempotency-Key",
+        "tags": [
+          "kiorly-pay"
+        ]
+      }
+    },
+    "/api/v1/kiorly-pay/v1/refunds/{id}": {
+      "get": {
+        "operationId": "PayProductApiController_getRefund",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "orgId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "kiorly-pay"
+        ]
+      }
+    },
+    "/api/v1/admin/payments/control-plane": {
+      "get": {
+        "operationId": "PayControlPlaneController_inForce",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "The payment configuration in force, its version and source (ACTIVE, PROPOSED_DEFAULT or LAST_KNOWN_GOOD), deployed adapters and active kill switches",
+        "tags": [
+          "ops"
+        ]
+      }
+    },
+    "/api/v1/admin/payments/control-plane/dry-run": {
+      "post": {
+        "operationId": "PayControlPlaneController_dryRun",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PayDocBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Validate a proposed document against the one in force: schema, lifecycle transitions, retirement obligations, and a routing simulation of recent payments. Writes nothing",
+        "tags": [
+          "ops"
+        ]
+      }
+    },
+    "/api/v1/admin/payments/control-plane/proposals": {
+      "post": {
+        "operationId": "PayControlPlaneController_propose",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PayProposeBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Maker: propose a new version (validated, then submitted for a second super admin)",
+        "tags": [
+          "ops"
+        ]
+      }
+    },
+    "/api/v1/admin/payments/control-plane/proposals/{versionId}/approve": {
+      "post": {
+        "operationId": "PayControlPlaneController_approve",
+        "parameters": [
+          {
+            "name": "versionId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Checker: approve (another super admin than the author; re-checked against the configuration in force now)",
+        "tags": [
+          "ops"
+        ]
+      }
+    },
+    "/api/v1/admin/payments/control-plane/accounts/{id}/retirement": {
+      "get": {
+        "operationId": "PayControlPlaneController_retirement",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "ops"
+        ]
+      }
+    },
+    "/api/v1/admin/payments/control-plane/kill-switches": {
+      "post": {
+        "operationId": "PayControlPlaneController_killOn",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PayKillBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Emergency stop of new payments for a provider account or provider:<id> (one person; follow-ups such as refunds and webhooks continue)",
+        "tags": [
+          "ops"
+        ]
+      }
+    },
+    "/api/v1/admin/payments/control-plane/kill-switches/{id}/request-lift": {
+      "post": {
+        "operationId": "PayControlPlaneController_requestLift",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "ops"
+        ]
+      }
+    },
+    "/api/v1/admin/payments/control-plane/kill-switches/{id}/lift": {
+      "post": {
+        "operationId": "PayControlPlaneController_lift",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Lift a stop: a second person, not the one who requested the lift",
+        "tags": [
+          "ops"
+        ]
+      }
+    },
+    "/api/v1/admin/payments/control-plane/decisions": {
+      "get": {
+        "operationId": "PayControlPlaneController_decisions",
+        "parameters": [
+          {
+            "name": "paymentId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "ops"
+        ]
+      }
+    },
+    "/api/v1/admin/payments/control-plane/attempts": {
+      "get": {
+        "operationId": "PayControlPlaneController_attempts",
+        "parameters": [
+          {
+            "name": "state",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "ops"
+        ]
+      }
+    },
+    "/api/v1/admin/payments/control-plane/resolve-unknown": {
+      "post": {
+        "operationId": "PayControlPlaneController_resolve",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Ask the ORIGINAL provider about every UNKNOWN attempt now",
+        "tags": [
+          "ops"
+        ]
+      }
+    },
     "/api/v1/pay/intents/{id}": {
       "get": {
         "operationId": "PayController_intent",
@@ -4717,6 +5391,488 @@
           }
         },
         "summary": "The sandbox test scenario matrix (what to run and what Kiorex must show)",
+        "tags": [
+          "ops"
+        ]
+      }
+    },
+    "/api/v1/admin/payments/webhook-inbox": {
+      "get": {
+        "operationId": "PayOpsController_inboxList",
+        "parameters": [
+          {
+            "name": "state",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": true
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "WS2 durable PSP webhook inbox (KX_PAY_WEBHOOK_INBOX): metadata of received, failed and dead-lettered events; never the event body",
+        "tags": [
+          "ops"
+        ]
+      }
+    },
+    "/api/v1/admin/payments/webhook-inbox/{id}/replay": {
+      "post": {
+        "operationId": "PayOpsController_inboxReplay",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PayReplayBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Replay a FAILED or DEAD PSP event through the idempotent state machine; a written reason is required and audited",
+        "tags": [
+          "ops"
+        ]
+      }
+    },
+    "/api/v1/admin/payments/webhook-inbox/drain": {
+      "post": {
+        "operationId": "PayOpsController_inboxDrain",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Run the webhook inbox retry job now",
+        "tags": [
+          "ops"
+        ]
+      }
+    },
+    "/api/v1/admin/payments/payouts/{id}/approve": {
+      "post": {
+        "operationId": "PayOpsController_payoutApprove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PayPayoutApproveBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "ops"
+        ]
+      }
+    },
+    "/api/v1/admin/payments/payouts/batches": {
+      "post": {
+        "operationId": "PayOpsController_payoutBatch",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PayPayoutBatchBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Submit approved payouts as one payout-file batch (another person than the approver); returns the bank-agnostic CSV. Moves no money by itself",
+        "tags": [
+          "ops"
+        ]
+      }
+    },
+    "/api/v1/admin/payments/payouts/{id}/confirm": {
+      "post": {
+        "operationId": "PayOpsController_payoutConfirm",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PayPayoutEvidenceBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "ops"
+        ]
+      }
+    },
+    "/api/v1/admin/payments/payouts/{id}/returned": {
+      "post": {
+        "operationId": "PayOpsController_payoutReturned",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PayPayoutCodeBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "ops"
+        ]
+      }
+    },
+    "/api/v1/admin/payments/payouts/{id}/failed": {
+      "post": {
+        "operationId": "PayOpsController_payoutFailed",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PayPayoutCodeBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "ops"
+        ]
+      }
+    },
+    "/api/v1/admin/payments/payouts/{id}/reconciled": {
+      "post": {
+        "operationId": "PayOpsController_payoutReconciled",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "ops"
+        ]
+      }
+    },
+    "/api/v1/admin/payments/disputes/{id}/evidence": {
+      "post": {
+        "operationId": "PayOpsController_disputeEvidence",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PayPayoutEvidenceBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "ops"
+        ]
+      }
+    },
+    "/api/v1/admin/payments/disputes/{id}/liability": {
+      "post": {
+        "operationId": "PayOpsController_disputeLiability",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PayLiabilityBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "ops"
+        ]
+      }
+    },
+    "/api/v1/admin/payments/disputes-due": {
+      "get": {
+        "operationId": "PayOpsController_disputesDue",
+        "parameters": [
+          {
+            "name": "days",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": true
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "ops"
+        ]
+      }
+    },
+    "/api/v1/admin/payments/metrics": {
+      "get": {
+        "operationId": "PayOpsController_metricsJson",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Kiorly Pay metrics snapshot (aggregates only; no payer or clinical data)",
+        "tags": [
+          "ops"
+        ]
+      }
+    },
+    "/api/v1/admin/payments/metrics.prom": {
+      "get": {
+        "operationId": "PayOpsController_metricsProm",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Kiorly Pay metrics in Prometheus text format",
         "tags": [
           "ops"
         ]
@@ -6642,6 +7798,102 @@
           }
         },
         "summary": "Commission invoice of one run, English and Arabic (audited)",
+        "tags": [
+          "finance-documents"
+        ]
+      }
+    },
+    "/api/v1/admin/commissions/invoices.csv": {
+      "get": {
+        "operationId": "FinanceDocumentsController_opsInvoicesCsv",
+        "parameters": [
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "description": "Period closed on or after, YYYY-MM-DD",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": false,
+            "in": "query",
+            "description": "Period closed on or before, YYYY-MM-DD",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "org",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "market",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "CSV (UTF-8 with BOM)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Accountant export of issued commission invoices: net, VAT as configured at issue, total, paid, open, issuer and its tax registration (audited)",
+        "tags": [
+          "finance-documents"
+        ]
+      }
+    },
+    "/api/v1/partner/commissions/invoices.csv": {
+      "get": {
+        "operationId": "FinanceDocumentsController_partnerInvoicesCsv",
+        "parameters": [
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "CSV (UTF-8 with BOM)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Accountant export of the signed partner's own commission invoices (same columns as the ops export)",
         "tags": [
           "finance-documents"
         ]
@@ -32497,6 +33749,256 @@
           "templates"
         ]
       },
+      "PayMerchantRef": {
+        "type": "object",
+        "properties": {
+          "product": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{1,40}$"
+          },
+          "orgId": {
+            "type": "string"
+          },
+          "merchantId": {
+            "type": "string"
+          },
+          "branchId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "orgId"
+        ]
+      },
+      "PaySubject": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "pattern": "^[A-Za-z_]{2,40}$"
+          },
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "id"
+        ]
+      },
+      "PayAmount": {
+        "type": "object",
+        "properties": {
+          "amountMinor": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 2147483647
+          },
+          "currency": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$"
+          }
+        },
+        "required": [
+          "amountMinor",
+          "currency"
+        ]
+      },
+      "PayCreateIntentBody": {
+        "type": "object",
+        "properties": {
+          "merchantRef": {
+            "$ref": "#/components/schemas/PayMerchantRef"
+          },
+          "subject": {
+            "$ref": "#/components/schemas/PaySubject"
+          },
+          "amount": {
+            "$ref": "#/components/schemas/PayAmount"
+          },
+          "captureMode": {
+            "type": "string",
+            "enum": [
+              "AUTO",
+              "MANUAL"
+            ]
+          },
+          "method": {
+            "type": "string",
+            "enum": [
+              "card",
+              "wallet",
+              "cash_reference",
+              "bank_transfer",
+              "qr",
+              "bnpl",
+              "pos"
+            ]
+          },
+          "country": {
+            "type": "string",
+            "pattern": "^[A-Z]{2}$"
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "web",
+              "ios",
+              "android",
+              "pos"
+            ]
+          },
+          "returnUrl": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "metadata": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "merchantRef",
+          "subject",
+          "amount"
+        ]
+      },
+      "PayConfirmBody": {
+        "type": "object",
+        "properties": {
+          "orgId": {
+            "type": "string"
+          },
+          "method": {
+            "type": "string",
+            "enum": [
+              "card",
+              "wallet",
+              "cash_reference",
+              "bank_transfer",
+              "qr",
+              "bnpl",
+              "pos"
+            ]
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "web",
+              "ios",
+              "android",
+              "pos"
+            ]
+          },
+          "country": {
+            "type": "string",
+            "pattern": "^[A-Z]{2}$"
+          }
+        },
+        "required": [
+          "orgId",
+          "method"
+        ]
+      },
+      "PayOrgBody": {
+        "type": "object",
+        "properties": {
+          "orgId": {
+            "type": "string"
+          },
+          "amountMinor": {
+            "type": "number",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "orgId"
+        ]
+      },
+      "PayRefundBody": {
+        "type": "object",
+        "properties": {
+          "orgId": {
+            "type": "string"
+          },
+          "amountMinor": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 2147483647
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "orgId",
+          "reason"
+        ]
+      },
+      "PayDocBody": {
+        "type": "object",
+        "properties": {
+          "doc": {
+            "type": "object"
+          },
+          "contexts": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          }
+        },
+        "required": [
+          "doc"
+        ]
+      },
+      "PayProposeBody": {
+        "type": "object",
+        "properties": {
+          "doc": {
+            "type": "object"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 10,
+            "maxLength": 500
+          },
+          "effectiveFrom": {
+            "type": "string"
+          },
+          "ticket": {
+            "type": "string",
+            "maxLength": 80
+          }
+        },
+        "required": [
+          "doc",
+          "reason"
+        ]
+      },
+      "PayKillBody": {
+        "type": "object",
+        "properties": {
+          "target": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 90
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 10,
+            "maxLength": 300
+          }
+        },
+        "required": [
+          "target",
+          "reason"
+        ]
+      },
       "PayIntentDto": {
         "type": "object",
         "properties": {
@@ -32866,6 +34368,88 @@
             "maxLength": 300
           }
         }
+      },
+      "PayReplayBody": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "minLength": 10,
+            "maxLength": 300
+          }
+        },
+        "required": [
+          "reason"
+        ]
+      },
+      "PayPayoutApproveBody": {
+        "type": "object",
+        "properties": {
+          "beneficiaryRef": {
+            "type": "string",
+            "pattern": "^ben_[A-Za-z0-9_-]{4,60}$"
+          }
+        },
+        "required": [
+          "beneficiaryRef"
+        ]
+      },
+      "PayPayoutBatchBody": {
+        "type": "object",
+        "properties": {
+          "payoutIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 40
+            }
+          }
+        },
+        "required": [
+          "payoutIds"
+        ]
+      },
+      "PayPayoutEvidenceBody": {
+        "type": "object",
+        "properties": {
+          "evidenceRef": {
+            "type": "string",
+            "minLength": 4,
+            "maxLength": 120
+          }
+        },
+        "required": [
+          "evidenceRef"
+        ]
+      },
+      "PayPayoutCodeBody": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 60
+          }
+        },
+        "required": [
+          "code"
+        ]
+      },
+      "PayLiabilityBody": {
+        "type": "object",
+        "properties": {
+          "liability": {
+            "type": "string",
+            "enum": [
+              "PLATFORM",
+              "MERCHANT",
+              "PROVIDER"
+            ]
+          }
+        },
+        "required": [
+          "liability"
+        ]
       },
       "PayIpnFileBody": {
         "type": "object",
