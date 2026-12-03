@@ -1,3 +1,4 @@
+import { internalEvents } from './internal-events-assert';
 import { validateAcquisitionBlock } from '@kiorex/contracts';
 import { createCtx, futureSlot, TestCtx } from './harness';
 import { FakePartner } from './fake-partner';
@@ -34,6 +35,10 @@ describe('product ingest and decision (GRW-P4-B2)', () => {
       expect(await svc.decide(base({ sub: S2 }))).toMatchObject({ origin: 'UNATTRIBUTED' });
       await seedTouch(c, { kind: 'ORGANIC_SEARCH', sub: S2, ageMs: DAY });
       expect(await svc.decide(base({ sub: S2 }))).toMatchObject({ origin: 'MARKETPLACE' });
+      // G-P1-02: one ProductAcquisitionFact per new decision, contract-valid, the order and the evidence by reference only (no person)
+      const facts = await internalEvents(c, 'ProductAcquisitionFact');
+      expect(facts.map((f) => [f.product, f.origin, f.outcome])).toEqual([['PHARMACY', 'PROVIDER_LED', 'ORDERED'], ['PHARMACY', 'UNATTRIBUTED', 'ORDERED'], ['PHARMACY', 'MARKETPLACE', 'ORDERED']]);
+      expect(facts[0]).toMatchObject({ orgRef: ORG, decisionId: row.id, evidenceHash: row.inputsHash, orderRef: row.factId });
     });
 
     it('lab bookings decide the same way, and a fact kind that does not belong to the product is refused', async () => {

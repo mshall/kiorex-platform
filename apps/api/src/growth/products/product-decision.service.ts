@@ -1,6 +1,7 @@
 import { Injectable, Logger, Optional } from '@nestjs/common';
 import { FlagsService } from '../../control-plane/control-plane-public';
 import { PrismaService } from '../../prisma/prisma.service';
+import { emitInternalEventSafe } from '../../outbox/outbox-public';
 import { AttributionPolicyResolver, type AttributionPolicyPayload } from '../attribution/policy';
 import { AttributionService } from '../attribution/attribution.service';
 import type { DecisionTouch } from '../attribution/decide';
@@ -73,6 +74,10 @@ export class GrowthProductBookingService implements ProductGrowthPort {
     }
     try {
       const row = await this.prisma.growthProductDecision.create({ data: { market, product: f.product, factKind: f.factKind, factId: f.factId, origin, reasonCode: reason, policyVersionId: policy.versionId, inputsHash, evidenceTouchIds: d.consideredTouchIds, parentDecisionId } });
+      // G-P1-02: the contract fact of how the partner order was acquired (the same block already travels inline with the order). The contract knows three origins and
+      // three partner products; a CROSS_PRODUCT decision (ADR-056, proposed) or a Clinic fact is not representable, so none is written for it.
+      if (['PROVIDER_LED', 'MARKETPLACE', 'UNATTRIBUTED'].includes(origin) && ['PHARMACY', 'LAB', 'NURSE'].includes(f.product) && f.orgRef)
+        await emitInternalEventSafe(this.prisma, { type: 'ProductAcquisitionFact', aggregateType: 'ProductAcquisition', aggregateId: row.id, dedupeKey: row.id, data: { factId: row.id, product: f.product, orgRef: f.orgRef, orderRef: f.factId, origin, reason, decisionId: row.id, policyVersion: policy.versionId, evidenceHash: inputsHash, outcome: 'ORDERED', occurredAt: iso(row.createdAt) } });
       if (cont && parent) await this.cross!.recordLink({ cont, product: f.product, factId: f.factId, factCreatedAt: f.createdAt, decision: row, parent: { decisionId: parent.id, origin: parent.origin }, market }); // never throws: counted and logged inside
       return { id: row.id, origin: row.origin, created: true };
     } catch (e) {

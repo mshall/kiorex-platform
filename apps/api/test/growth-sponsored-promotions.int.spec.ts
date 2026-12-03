@@ -1,3 +1,4 @@
+import { internalEvents } from './internal-events-assert';
 import { createCtx, futureSlot, seedProvider, TestCtx } from './harness';
 
 const H = { marketplaceConsent: true, remindersConsent: true };
@@ -167,6 +168,8 @@ describe('growth sponsored promotions (GRW-P2-S, Kiorex side)', () => {
       await decide(admin, 'prm_r3', { kind: 'SCOPE', decision: 'APPROVED' }).expect(403); // and the high-value approver cannot also decide the scope
       expect(c.kiorly.promotionReviews.map((r) => [r.reviewKind, r.decision, r.decidedBy])).toEqual([['CONTENT', 'APPROVED', 'ops:gro_1'], ['HIGH_VALUE', 'APPROVED', 'ops:adm_a']]);
       expect(await c.prisma.auditLog.count({ where: { action: 'growth.promotion_review.high_value.approved' } })).toBe(1);
+      // G-P1-02: one contract record per decision the Clinic accepted (refused or invalid attempts record nothing); ids and codes only
+      expect((await internalEvents(c, 'PromotionReviewDecided')).map((d) => [d.promotionId, d.reviewKind, d.decision])).toEqual([['prm_r3', 'CONTENT', 'APPROVED'], ['prm_r3', 'HIGH_VALUE', 'APPROVED']]);
       await decide(growth, 'prm_r3', { kind: 'CONTENT', decision: 'APPROVED' }).expect(200); // a replay of the same decision by the same person is the same answer
       await decide(admin2, 'prm_r3', { kind: 'CONTENT', decision: 'REJECTED', note: 'no' }).expect(409); // decided: final
     });

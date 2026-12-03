@@ -3,6 +3,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import { Prisma } from '../../prisma/generated/client';
 import { conflict, forbidden, notFound, unprocessable } from '../../common/errors';
 import { PrismaService } from '../../prisma/prisma.service';
+import { emitInternalEventSafe } from '../../outbox/outbox-public';
 import { rolesFor } from '../admin/growth-access';
 import { GrowthConfigService } from '../config/growth-config.service';
 import { guardTexts } from './promotion-content-guard';
@@ -80,7 +81,10 @@ export class PromotionReviewService {
     const sent = await this.clinic.reviewDecision({ promotionId, clinicId: await this.clinicOf(p.orgRef), version: i.version, reviewKind: i.kind, decision: i.decision, note: note || undefined, decidedBy: `ops:${a.sub}` });
     if (sent === 'UNAVAILABLE') throw unprocessable('CLINIC_UNAVAILABLE', 'The clinic system is busy; the decision was not sent. Try again.');
     if (typeof sent === 'object') throw conflict('CLINIC_REFUSED_DECISION', 'The clinic refused the decision', { clinicCode: sent.refused });
-    await this.prisma.sponsoredPromotionReview.updateMany({ where: { id: row.id, decision: null }, data: { decision: i.decision, decidedBy: a.sub, reason: note || null, decidedAt: new Date() } });
+    const decidedAt = new Date();
+    await this.prisma.sponsoredPromotionReview.updateMany({ where: { id: row.id, decision: null }, data: { decision: i.decision, decidedBy: a.sub, reason: note || null, decidedAt } });
+    // G-P1-02: the contract record of the decision the Clinic just accepted (it travelled as the signed command); ids and codes only, the reviewer and the note stay in the audit log
+    await emitInternalEventSafe(this.prisma, { type: 'PromotionReviewDecided', aggregateType: 'SponsoredPromotion', aggregateId: promotionId, dedupeKey: row.id, data: { promotionId, version: i.version, orgRef: p.orgRef, reviewKind: i.kind, decision: i.decision, decidedAt: decidedAt.toISOString() } });
     const after = await this.prisma.sponsoredPromotionReview.findMany({ where: { promotionId, promotionVersion: i.version } });
     const pol = await this.policy(p.market);
     const required = kindsOf(highValueReasons({ budgetCapMinor: Number(p.budgetCapMinor), discount: p.discount as PromoFacts['discount'] }, pol).length > 0);

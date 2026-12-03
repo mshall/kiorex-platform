@@ -12,6 +12,8 @@ import type { PrismaService, Tx } from '../prisma/prisma.service';
 export const INTERNAL_CONTRACT_EVENTS = [
   'FraudCaseOpened', 'FraudCaseResolved', 'GrowthRecommendationProposed', 'GrowthRecommendationDecided', 'GrowthJourneyPublished', 'GrowthJourneyKilled',
   'MarketOnboardingStateChanged', 'AssistantConversationEscalated',
+  // G-P1-02 (3 Dec 2026): the last three Kiorex-owned events without an emission site
+  'PromotionReviewDecided', 'ProductAcquisitionFact', 'LifecycleDecisionRecorded',
 ] as const;
 export type InternalContractEvent = (typeof INTERNAL_CONTRACT_EVENTS)[number];
 
