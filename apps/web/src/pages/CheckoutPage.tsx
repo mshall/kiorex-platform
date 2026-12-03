@@ -47,8 +47,9 @@ export default function CheckoutPage() {
   const sponsoredQuote = useSponsoredQuote(bookingId, b?.status === "HELD").data ?? null; // GRW-P2-S: null when flag OFF or nothing applies
   const { remainingMs, expired } = useCountdown(b?.status === "HELD" ? b.holdExpiresAt : null);
 
-  // Revisiting a booking that already progressed goes to its appointment page.
-  useEffect(() => { if (b && b.status !== "HELD" && b.status !== "EXPIRED") nav(`/appointments/${b.id}`, { replace: true, state: confirm.isPending || confirm.isSuccess ? { justBooked: true } : undefined }); }, [b, nav, confirm.isPending, confirm.isSuccess]);
+  // Revisiting a booking that already progressed goes to its appointment page. Not while this page is confirming it: then the confirm handler navigates
+  // (to the deposit payment when one is due). Leaving earlier unmounted the page and dropped the deposit step, so the patient landed on the appointment unpaid (WS5).
+  useEffect(() => { if (confirm.isPending || confirm.isSuccess) return; if (b && b.status !== "HELD" && b.status !== "EXPIRED") nav(`/appointments/${b.id}`, { replace: true }); }, [b, nav, confirm.isPending, confirm.isSuccess]);
 
   if (booking.isLoading) return <LoadingState />;
   if (booking.error) return <ErrorState error={booking.error} onRetry={() => void booking.refetch()} />;

@@ -3,7 +3,7 @@ import { mkdirSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import pg from "pg";
-import { signInAs } from "./session";
+import { signInAs, stack, token } from "./session";
 
 /**
  * Kiorly Pay patient web (WS5, 4 Dec 2026) on the PRIVATE stack started with KX_PAY_ORCHESTRATION=true, seeded by seed.mjs and seed-pay.mjs (UI_PG).
@@ -137,6 +137,42 @@ for (const lang of ["en", "ar"] as const) for (const vp of ["desktop", "phone"] 
     await expect(page.getByTestId("pay-refunds")).toBeVisible();
     await expect(page.getByTestId("pay-refund")).toHaveCount(2);
     await shot("3-payment-refunds"); bad.push(...await serious(page, "payment refunds"));
+    expect(bad, bad.join("\n")).toEqual([]);
+    expect(errors, errors.join("\n")).toEqual([]);
+  });
+
+  test(`pay: nurse home-visit booking -> deposit through the engine (purpose kept) -> payment page -> verified event shows paid (${lang} ${vp})`, async ({ page }) => {
+    // needs the stack started with KX_PAY_MARKETPLACE_ORCHESTRATED=true and HOME_DEPOSIT_DEFAULT_MINOR=5000 (synthetic home deposit; the real amount is a business decision), and seed-pay.mjs (merchant for the nurse listing, cl_nurse)
+    const sub = `ui_paybook_${tag}`;
+    const s = stack(); const h = { authorization: `Bearer ${await token(sub)}`, "content-type": "application/json" };
+    for (const purpose of ["MARKETPLACE_PROCESSING", "REMINDERS"]) await fetch(`${s.api}/api/v1/me/consents/${purpose}`, { method: "PUT", headers: h, body: JSON.stringify({ granted: true }) });
+    if (!((await (await fetch(`${s.api}/api/v1/me/addresses`, { headers: h })).json()) as unknown[]).length) {
+      const a = await (await fetch(`${s.api}/api/v1/me/addresses`, { method: "POST", headers: h, body: JSON.stringify({ label: "Home", governorate: "Cairo", district: "maadi", street: "Synthetic street 2", makeDefault: true }) })).json() as { id: string };
+      expect((await fetch(`${s.api}/api/v1/me/addresses/${a.id}/confirm`, { method: "POST", headers: h })).status).toBe(200);
+    }
+    const { shot, errors } = await setup(page, lang, vp, "booking-deposit", sub);
+    const bad: string[] = [];
+    await page.goto(`/${lang}/doctors/lst_nurse?loc=home`);
+    await page.getByTestId("doctor-name").waitFor();
+    if (vp === "phone" && await page.getByTestId("open-booking").isVisible().catch(() => false)) await page.getByTestId("open-booking").click();
+    await page.getByTestId("address-option").first().click();
+    await page.getByTestId("slot-calendar").getByTestId("slot-button").first().click();
+    await page.getByTestId("continue-booking").click();
+    await expect(page.getByTestId("deposit-panel")).toBeVisible({ timeout: 20_000 });
+    await page.getByTestId("consent-data").click();
+    await page.getByTestId("confirm-booking").click();
+    await expect(page).toHaveURL(/\/payments\/pay_/, { timeout: 20_000 }); // the orchestrated deposit is paid on its payment page
+    const id = page.url().split("/payments/")[1].split(/[?#]/)[0];
+    const row = (await sql(`SELECT purpose, product, "bookingId", "providerAccountId" FROM "PaymentIntent" WHERE id=$1`, [id])).rows[0];
+    expect(row).toMatchObject({ purpose: "DEPOSIT", product: "kiorex", providerAccountId: "acct_synth_ui" }); // purpose and accounting kept, provider step orchestrated
+    await expect(page.getByTestId("payment-panel")).toHaveAttribute("data-state", "REQUIRES_ACTION");
+    await expect(page.getByTestId("pay-redirect")).toHaveAttribute("href", /^https:\/\/synthetic\.invalid\/checkout\//);
+    await shot("1-deposit-payment"); bad.push(...await serious(page, "deposit payment"));
+    await page.goto(`/${lang}/payments/${id}?returned=1`);
+    await expect(page.getByTestId("pay-returned")).toBeVisible();
+    await sql(`UPDATE "PaymentIntent" SET status='CAPTURED', "capturedAt"=now() WHERE id=$1`, [id]); // what a verified provider event writes (SIMULATED)
+    await expect(page.getByTestId("pay-done")).toBeVisible({ timeout: 15_000 });
+    await shot("2-deposit-paid"); bad.push(...await serious(page, "deposit paid"));
     expect(bad, bad.join("\n")).toEqual([]);
     expect(errors, errors.join("\n")).toEqual([]);
   });
