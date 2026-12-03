@@ -293,7 +293,7 @@ describe('growth Phase 2 schema', () => {
 
   it('every Phase 2 migration is idempotent: applying each file a second time changes nothing and does not fail', async () => {
     const dir = join(__dirname, '..', 'prisma', 'migrations');
-    const files = readdirSync(dir).filter((d) => /^20261203/.test(d)).sort();
+    const files = readdirSync(dir).filter((d) => /^20261203\d{6}_growth_p2/.test(d)).sort(); // Phase 2 growth migrations by name: another area's migration of the same day (20261203120000_internal_back_office) is not one of them
     expect(files).toEqual(['20261203090000_growth_p2_campaigns', '20261203091000_growth_p2_referral_rewards', '20261203092000_growth_p2_lifecycle', '20261203093000_growth_p2_assistant', '20261203094000_growth_p2_integrations', '20261203095000_growth_p2_erase_retention_v2', '20261203096000_growth_p2_credit_ledger_v2', '20261203099100_growth_p2_assistant_fixups']);
     const cl = new Client({ connectionString: testDatabaseUrl() }); await cl.connect(); await cl.query('BEGIN'); /* replayed inside a transaction that is ROLLED BACK: the replay proves idempotency but can never leave the shared test DB unlike production (an index a later migration dropped, an old function body) */
     try { for (const f of files) { await cl.query(readFileSync(join(dir, f, 'migration.sql'), 'utf8')); await cl.query(readFileSync(join(dir, f, 'migration.sql'), 'utf8')); } } finally { await cl.query('ROLLBACK').catch(() => undefined); await cl.end(); }
