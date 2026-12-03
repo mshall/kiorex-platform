@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { BellRing, FlaskConical, MessageCircle, Pill, ShieldCheck, Video, type LucideIcon } from "lucide-react";
+import { BellRing, FlaskConical, MessageCircle, Pill, ScanLine, ShieldCheck, Smile, Video, type LucideIcon } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { useFeature } from "@/hooks/useFeature";
 import { track } from "@/lib/analytics";
@@ -50,6 +50,8 @@ export default function ServicesPage() {
       <div className="grid gap-4 sm:grid-cols-2">
         <Card to="/pharmacy" icon={Pill} title={t("pharmacy.title")} body={t("services.pharmacy")} flag="kiorex.pharmacy_orders" testId="svc-pharmacy" />
         <Card to="/lab" icon={FlaskConical} title={t("lab.title")} body={t("services.lab")} flag="kiorex.lab_bookings" testId="svc-lab" />
+        <Card to="/imaging" icon={ScanLine} title={t("imaging.title")} body={t("services.imaging")} flag="kiorex.radiology_bookings" testId="svc-imaging" />
+        <Card to="/dental" icon={Smile} title={t("dentalCare.title")} body={t("services.dental")} flag="dental.patient_app" testId="svc-dental" />
         <Card to="/telemedicine" icon={Video} title={t("tele.title")} body={t("services.tele")} flag="kiorex.telemedicine" testId="svc-tele" />
         <Card to="/records" icon={ShieldCheck} title={t("records.title")} body={t("services.records")} flag="kiorex.record_vault" testId="svc-records" />
         <Card to="/waitlist" icon={BellRing} title={t("waitlist.title")} body={t("services.waitlist")} testId="svc-waitlist" />

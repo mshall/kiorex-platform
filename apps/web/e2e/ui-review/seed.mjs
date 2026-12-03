@@ -10,10 +10,28 @@ const s = JSON.parse(readFileSync(path.join(here, ".state", "issuer-key.json"), 
 const key = await importJWK(s.privateJwk, "RS256");
 const tok = (sub, roles) => new SignJWT({ kx_roles: roles, name: sub, phone_number: "+201000000900", acr: "mfa", amr: ["otp"] }).setProtectedHeader({ alg: "RS256", kid: "ui-review" }).setIssuer(s.issuer).setAudience("kiorex-api").setSubject(sub).setIssuedAt().setExpirationTime("1h").sign(key);
 const admin = { authorization: `Bearer ${await tok("ui_super_admin", ["super_admin", "ops_admin"])}`, "content-type": "application/json" };
-const FLAGS = ["kiorex.diagnostic_wallet", "kiorex.lab_bookings", "kiorex.lab_compare", "kiorex.lab_orders", "kiorex.pharmacy_orders", "kiorex.telemedicine", "kiorex.home_visits", "kiorex.category.nursing", "kiorex.category.physiotherapy", "kiorex.visit_tracking", "kiorex.record_vault", "kiorex.reviews", "kiorex.health_passport", "kiorex.family_accounts", "kiorex.pay_deposits", "growth.ssr_public_pages", "growth.seo_landing_pages", "growth.loyalty", "growth.patient_referral", "growth.rewards", "growth.corporate"];
+const FLAGS = ["kiorex.diagnostic_wallet", "kiorex.lab_bookings", "kiorex.lab_compare", "kiorex.lab_orders", "kiorex.pharmacy_orders", "kiorex.telemedicine", "kiorex.home_visits", "kiorex.category.nursing", "kiorex.category.physiotherapy", "kiorex.visit_tracking", "kiorex.record_vault", "kiorex.reviews", "kiorex.health_passport", "kiorex.family_accounts", "kiorex.pay_deposits", "growth.ssr_public_pages", "growth.seo_landing_pages", "growth.loyalty", "growth.patient_referral", "growth.rewards", "growth.corporate", "kiorex.radiology_bookings", "dental.patient_app"];
 for (const f of FLAGS) {
   const r = await fetch(`${s.api}/api/v1/admin/flags/${f}/gate`, { method: "PUT", headers: admin, body: JSON.stringify({ gateId: "UI-REVIEW-FIXTURE-NOT-A-REAL-GATE", approver: "ui review fixture (not a human approval)", approvedOn: "2027-01-01", documentUrl: "https://example.test/ui-review-fixture" }) });
   if (!r.ok) console.log(`gate ${f}: ${r.status} ${(await r.text()).slice(0, 120)}`);
 }
 const sync = await fetch(`${s.api}/api/v1/admin/providers/sync?full=true`, { method: "POST", headers: admin });
 console.log("[ui] gates recorded; provider sync", sync.status, (await sync.text()).slice(0, 160));
+
+// Imaging (3 Dec 2026): pull the API's MOCK centres (no KX_IMAGING_HTTP_ENABLED here), verify one through maker-checker (two different ops users),
+// and give the imaging journey's patients two SYNTHETIC referrals each, as the issuing clinic's RadiologyReferralIssued event would.
+const checker = { authorization: `Bearer ${await tok("ui_ops_checker", ["super_admin", "ops_admin"])}`, "content-type": "application/json" };
+const isync = await fetch(`${s.api}/api/v1/admin/imaging/facilities/sync`, { method: "POST", headers: admin });
+const prop = await (await fetch(`${s.api}/api/v1/admin/imaging/facility-review/mock-rad-1/proposals`, { method: "POST", headers: admin, body: JSON.stringify({ action: "APPROVE" }) })).json();
+const conf = await fetch(`${s.api}/api/v1/admin/imaging/facility-review/proposals/${prop.id}/confirm`, { method: "POST", headers: checker });
+console.log("[ui] imaging sync", isync.status, "centre verification", conf.status, (await conf.text()).slice(0, 80));
+if (process.env.UI_PG) {
+  const { Client } = await import("pg");
+  const db = new Client({ connectionString: `${process.env.UI_PG}/${process.env.UI_DB ?? "kx_ui_review"}` }); await db.connect();
+  const valid = new Date(Date.now() + 30 * 86400_000), issued = new Date();
+  for (const lang of ["en", "ar"]) for (const vp of ["desktop", "phone"]) for (const [n, modality] of [["1", "CT"], ["2", "US"]]) {
+    const sub = `ui_img_${lang}_${vp}`, rid = `rr_ui_${lang}_${vp}_${n}`;
+    await db.query(`INSERT INTO "ImagingReferral" (id, "referralId", version, sub, "clinicId", modality, priority, "digestSha256", "validUntil", "issuedAt", "updatedAt") VALUES ($1,$2,1,$3,'cl_ui_review',$4,'ROUTINE',$5,$6,$7,now()) ON CONFLICT DO NOTHING`, [`kx_irf_${rid}`, rid, sub, modality, "b".repeat(64), valid, issued]);
+  }
+  await db.end(); console.log("[ui] imaging referrals seeded (synthetic)");
+} else console.log("[ui] UI_PG not set: imaging referrals not seeded");

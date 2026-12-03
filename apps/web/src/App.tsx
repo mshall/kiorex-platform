@@ -39,6 +39,9 @@ const PharmacyOrderPage = lazy(() => import("@/pages/PharmacyOrdersPage"));
 const LabPage = lazy(() => import("@/pages/LabPage"));
 const LabBookingsPage = lazy(() => import("@/pages/LabBookingsPage").then((m) => ({ default: m.LabBookingsPage })));
 const LabBookingPage = lazy(() => import("@/pages/LabBookingsPage"));
+const ImagingPage = lazy(() => import("@/pages/ImagingPage")); // imaging and dental on the web, as in the app (3 Dec 2026)
+const ImagingBookPage = lazy(() => import("@/pages/ImagingBookPage"));
+const DentalCarePage = lazy(() => import("@/pages/DentalCarePage"));
 const LabComparePage = lazy(() => import("@/pages/diagnostics/LabComparePage"));
 const LabOrdersPage = lazy(() => import("@/pages/diagnostics/LabOrdersPage"));
 const WalletPage = lazy(() => import("@/pages/diagnostics/WalletPage"));
@@ -110,6 +113,9 @@ export function AppRoutes() {
           <Route path="wallet/:id" element={guard(<WalletReportPage />)} />
           <Route path="lab/bookings" element={guard(<LabBookingsPage />)} />
           <Route path="lab/bookings/:id" element={guard(<LabBookingPage />)} />
+          <Route path="imaging" element={guard(<ImagingPage />)} />
+          <Route path="imaging/book/:referralId" element={guard(<ImagingBookPage />)} />
+          <Route path="dental" element={guard(<DentalCarePage />)} />
           <Route path="telemedicine" element={guard(<TelemedicinePage />)} />
           <Route path="telemedicine/:id" element={guard(<TeleSessionPage />)} />
           <Route path="telemedicine/:id/room" element={guard(<TeleRoomPage />)} />

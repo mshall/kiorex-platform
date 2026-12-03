@@ -21,7 +21,7 @@
   --destructive-foreground: 0 0% 100%;
   --success: 142 72% 29%;
   --success-soft: 141 84% 93%;
-  --warning: 26 90% 37%;
+  --warning: 26 90% 33%; /* 3 Dec 2026: 37% gave 4.22:1 for warning text on --warning-soft (axe, "Draft wording" chip); 33% gives about 5.5:1 */
   --warning-soft: 48 96% 89%;
   --info: 201 96% 32%;
   --info-soft: 204 94% 94%;
