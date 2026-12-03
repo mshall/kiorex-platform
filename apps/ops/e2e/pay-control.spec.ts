@@ -41,9 +41,9 @@ const API: Record<string, unknown> = {
   "GET /admin/payments/control-plane/decisions": [{ id: "prd_1", paymentId: "pay_1001", mode: "LIVE", configVersion: 7, policyLabel: "eg-v1", ruleId: "eg-card", strategy: "PRIORITY", canary: false, override: false, chosen: "pa_paymob_eg", ordered: ["pa_paymob_eg"], candidates: CANDIDATES, context: { country: "EG", currency: "EGP", method: "card" }, createdAt: now }],
   "GET /admin/payments/control-plane/attempts": [{ id: "pat_1", paymentId: "pay_1002", seq: 1, operation: "CREATE_SESSION", providerAccountId: "pa_paymob_eg", environment: "SANDBOX", amountMinor: 25_000, currency: "EGP", state: "UNKNOWN", failureClass: "TIMEOUT", startedAt: now, configVersion: 7 }],
   "GET /admin/payments/control-plane/accounts/pa_paymob_eg/retirement": { blockers: { unknownAttempts: 1, pendingAttempts: 0, openRefunds: 0, openDisputes: 1, unsettledPayouts: 0, authorisedNotCaptured: 0 }, clear: false },
-  "GET /admin/payments/disputes": [{ id: "dsp_1", paymentId: "pay_1003", amountMinor: 15_000, currency: "EGP", state: "OPEN", reasonCode: "fraudulent", evidenceDueAt: now }],
+  "GET /admin/payments/disputes": [{ id: "dsp_1", pspDisputeRef: "CB-2026-0042", paymentId: "pay_1003", amountMinor: 15_000, currency: "EGP", state: "OPEN", reasonCode: "fraudulent", evidenceDueAt: now }],
   "GET /admin/payments/disputes-due": [{ id: "dsp_1", paymentId: "pay_1003", amountMinor: 15_000, currency: "EGP", state: "OPEN", reasonCode: "fraudulent", evidenceDueAt: now }],
-  "GET /admin/payments/settlement/files": [{ id: "stf_1", psp: "paymob", lineCount: 210, status: "IMPORTED", importedAt: now }],
+  "GET /admin/payments/settlement/files": [{ id: "stf_1", psp: "paymob", format: "CSV", filename: "paymob-2026-11-30.csv", lineCount: 210, rejected: 0, mode: "sandbox", importedAt: now }],
   "GET /admin/reconciliation/runs": [{ id: "rr_1", status: "COMPLETED", mismatches: 2, createdAt: now }],
   "GET /admin/payments/webhook-inbox": [{ id: "pwi_1", psp: "paymob", eventId: "evt_1", lastError: "AMOUNT_MISMATCH", receivedAt: now }],
   "GET /admin/fee-statements": [{ partnerRef: "org_demo_1", period: "2026-11", status: "ISSUED" }],
@@ -78,7 +78,9 @@ async function signIn(page: Page, roles: string[], o: { lang?: "en" | "ar"; them
   // WS2 PAY_CONTROL_ROLES (91b0efce): reads for super_admin, ops_admin, finance; money detail for super_admin and finance only
   const READ = ["super_admin", "ops_admin", "finance"], MONEY = ["super_admin", "finance"];
   const MONEY_PATHS = /^\/admin\/payments\/(transactions|refunds|payouts|reconciliation\/exceptions)/;
-  const forbiddenForFinance = (p: string) => (MONEY_PATHS.test(p) ? !roles.some((r) => MONEY.includes(r)) : (p.startsWith("/admin/payments/control-plane") || p.startsWith("/admin/payments/control-center")) && !roles.some((r) => READ.includes(r)));
+  // the older ops endpoints (pay-ops controller, OpsOnly) refuse finance: measured on the real API, 4 Dec 2026 (pay-control-real.spec.ts)
+  const OPS_ONLY_PATHS = /^\/admin\/(payments\/(metrics|dashboard|disputes|disputes-due|settlement\/files|webhook-inbox)|reconciliation\/runs|fee-statements)/;
+  const forbiddenForFinance = (p: string) => (MONEY_PATHS.test(p) ? !roles.some((r) => MONEY.includes(r)) : OPS_ONLY_PATHS.test(p) ? !roles.some((r) => r === "super_admin" || r === "ops_admin") : (p.startsWith("/admin/payments/control-plane") || p.startsWith("/admin/payments/control-center")) && !roles.some((r) => READ.includes(r)));
   await page.route((u) => u.pathname.startsWith("/api/"), async (route) => {
     const req = route.request(); const u = new URL(req.url()); const p = u.pathname.replace(/^\/api\/v1/, ""); const key = `${req.method()} ${p}`;
     calls.push({ key, body: req.postDataJSON?.() ?? null });

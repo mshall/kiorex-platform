@@ -131,7 +131,7 @@ function Refunds() {
 
 function Disputes() {
   const { t, i18n } = useTranslation(); const q = useDisputes(); const due = useDisputesDue();
-  const rows = (d: Row[]) => d.map((r) => [<Mono key="i">{s(r.id)}</Mono>, <Mono key="p">{s(r.paymentId)}</Mono>, money(n(r.amountMinor), s(r.currency), i18n.language), <Chip key="s" tone={stTone(r.state)}>{t(`pcc.status.${s(r.state)}`, { defaultValue: s(r.state) })}</Chip>, <Mono key="r">{s(r.reasonCode)}</Mono>, when(r.evidenceDueAt as string, i18n.language)]);
+  const rows = (d: Row[]) => d.map((r) => [<Mono key="i">{s(r.pspDisputeRef ?? r.id)}</Mono>, <Mono key="p">{s(r.paymentId)}</Mono>, money(n(r.amountMinor), s(r.currency), i18n.language), <Chip key="s" tone={stTone(r.state)}>{t(`pcc.status.${s(r.state)}`, { defaultValue: s(r.state) })}</Chip>, <Mono key="r">{s(r.reasonCode)}</Mono>, when(r.evidenceDueAt as string, i18n.language)]);
   const head = [t("pcc.col.reference"), t("pcc.col.payment"), t("pcc.col.amount"), t("pcc.col.status"), t("pcc.col.reason"), t("pcc.col.evidenceDue")];
   return (
     <div className="grid grid-cols-1 gap-4">
@@ -143,7 +143,7 @@ function Disputes() {
 
 function Settlements() {
   const { t, i18n } = useTranslation(); const q = useSettlementFiles();
-  return <Panel id="settlements" title={t("pcc.fin.settlements")} hint={t("pcc.fin.settlementsHint")} q={[q]}>{q.data && <Table testid="settlements" caption={t("pcc.fin.settlements")} head={[t("pcc.col.reference"), t("pcc.col.psp"), t("pcc.col.lines"), t("pcc.col.status"), t("pcc.col.when")]} rows={q.data.map((r) => [<Mono key="i">{s(r.id)}</Mono>, s(r.psp), num(n(r.lineCount ?? r.lines)), <Chip key="s" tone={stTone(r.status)}>{t(`pcc.status.${s(r.status)}`, { defaultValue: s(r.status) })}</Chip>, when((r.importedAt ?? r.createdAt) as string, i18n.language)])} />}</Panel>;
+  return <Panel id="settlements" title={t("pcc.fin.settlements")} hint={t("pcc.fin.settlementsHint")} q={[q]}>{q.data && <Table testid="settlements" caption={t("pcc.fin.settlements")} head={[t("pcc.col.reference"), t("pcc.col.psp"), t("pcc.col.lines"), t("pcc.col.mode"), t("pcc.col.when")]} rows={q.data.map((r) => [<Mono key="i">{s(r.filename ?? r.id)}</Mono>, s(r.psp), num(n(r.lineCount ?? r.lines)), <Chip key="s" tone={r.mode === "live" ? "brand" : "neutral"}>{r.mode ? t(`pcc.env.${s(r.mode).toUpperCase()}`, { defaultValue: s(r.mode) }) : s(r.status)}</Chip>, when((r.importedAt ?? r.createdAt) as string, i18n.language)])} />}</Panel>;
 }
 
 function Payouts() {
