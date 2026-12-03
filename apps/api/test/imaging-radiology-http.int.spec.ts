@@ -157,7 +157,7 @@ describe('G-XP-01 Kiorex -> Kiorly Radiology over HTTP (flag KX_IMAGING_HTTP_ENA
     expect(rad.inbound[0]).toMatchObject({ organizationId: ORG, source: 'kiorex', event: { type: 'RadiologyReferralIssued' } }); // delivered before the booking
     expect(JSON.stringify(rad.calls)).not.toContain('sub_amira');
     expect(rad.calls.find((x) => x.path === '/partner/v1/bookings')!.scope).toBe('radiology.partner.book');
-    expect((await c.prisma.imagingReferral.findFirstOrThrow({ where: { referralId: 'rr_1' } })).issuedEnvelopeEnc).not.toContain('ct_x'); // stored encrypted
+    expect((await c.prisma.imagingReferral.findFirstOrThrow({ where: { referralId: 'rr_1' } })).issuedEnvelopeEnc).not.toContain('"consentToken"'); // stored encrypted (a JSON key with quotes never occurs in base64url ciphertext; 'ct_x' alone could, by chance)
     const tokenCallsAfterBook = pp.tokenCalls;
     await c.http().get('/api/v1/imaging/facilities/rad-nile-1/services/svc-ct/slots').set(amira).expect(200);
     expect(pp.tokenCalls).toBe(tokenCallsAfterBook); // the read scope token is reused

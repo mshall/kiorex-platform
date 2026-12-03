@@ -42,7 +42,8 @@ describe('Diagnostic Wallet (contracts 1.17.0 consumers, ADR-100; synthetic data
     await gate('kiorex.diagnostic_wallet'); await grantScope();
     expect((await structured()).body.status).toBe('APPLIED');
     const row = await c.prisma.sharedRecord.findFirstOrThrow({ where: { kind: 'LAB_STRUCTURED' } });
-    expect(row.payloadEnc).not.toMatch(/Glucose|90|Hexokinase/); // encrypted at rest
+    // encrypted at rest. Look for plaintext only: random base64url ciphertext can contain two digits such as "90" by chance (full run 3 Dec 2026), never a quote or these words
+    expect(row.payloadEnc).toMatch(/^v1\./); expect(row.payloadEnc).not.toMatch(/Glucose|Hexokinase|"value"/);
     expect(row).toMatchObject({ verifyStatus: 'VERIFIED', verifyRef: 'vr_synthetic', reportVersion: 1 });
     const list = (await c.http().get('/api/v1/me/wallet/reports').set(auth).expect(200)).body;
     expect(list.items).toHaveLength(1);
