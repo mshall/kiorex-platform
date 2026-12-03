@@ -1,5 +1,5 @@
 import {
-  CAPABILITIES, CAPABILITY_LAYERS, CURRENCY_DIGITS, ENVIRONMENTS, LIFECYCLE_STATES, LIFECYCLE_TRANSITIONS, METHOD_FAMILIES, OPERATING_MODELS, ROUTING_STRATEGIES, SCOPE_DIMENSIONS,
+  WALLET_BRANDS, CAPABILITIES, CAPABILITY_LAYERS, CURRENCY_DIGITS, ENVIRONMENTS, LIFECYCLE_STATES, LIFECYCLE_TRANSITIONS, METHOD_FAMILIES, OPERATING_MODELS, ROUTING_STRATEGIES, SCOPE_DIMENSIONS,
   type Capability, type LifecycleState, type MethodFamily, type PayControlPlaneDoc, type PaymentContext, type ProviderAccount, type Scope, type ScopeDimension,
 } from './types';
 
@@ -50,6 +50,7 @@ export function validateControlPlane(raw: unknown): string[] {
       const c = c0 as ProviderAccount['capabilities'][number];
       if (!(CAPABILITIES as readonly string[]).includes(c?.capability)) e.push(`${p}/capabilities/${j}/capability is unknown`);
       if (!arr(c?.methods).every((m) => (METHOD_FAMILIES as readonly string[]).includes(String(m)))) e.push(`${p}/capabilities/${j}/methods has an unknown method family`);
+      if (c?.brands !== undefined && (!arr(c.brands).every((b) => (WALLET_BRANDS as readonly string[]).includes(String(b))) || !arr(c.methods).includes('wallet'))) e.push(`${p}/capabilities/${j}/brands are wallet brands (${WALLET_BRANDS.join(', ')}) on a grant that includes the wallet method`);
       if (!isObj(c?.layers) || !CAPABILITY_LAYERS.every((l) => typeof (c.layers as Record<string, unknown>)[l] === 'boolean')) e.push(`${p}/capabilities/${j}/layers must give all eight eligibility layers as booleans`);
       else if (c.layers.operational && !c.layers.implemented) e.push(`${p}/capabilities/${j} cannot be operational when it is not implemented`);
       else if (a.environment === 'LIVE' && c.layers.productionApproved && !(c.layers.sandboxVerified && c.layers.contractApproved)) e.push(`${p}/capabilities/${j} production approval needs sandbox verification and contract approval first`);
@@ -203,6 +204,7 @@ export function eligibility(doc: PayControlPlaneDoc, a: ProviderAccount, ctx: Pa
   if (a.limits?.maxAmountMinor !== undefined && ctx.amountMinor > a.limits.maxAmountMinor) r.push('AMOUNT_ABOVE_MAX');
   const grant = a.capabilities.find((g) => g.capability === capability && g.methods.includes(ctx.method));
   if (!grant) r.push(`CAPABILITY_${capability}_${ctx.method}`);
+  else if (ctx.brand && !(grant.brands ?? []).includes(ctx.brand)) r.push(`BRAND_${ctx.brand}`);
   else {
     const needProd = ctx.environment === 'LIVE';
     for (const l of CAPABILITY_LAYERS) if (!grant.layers[l] && (needProd || l !== 'productionApproved')) r.push(`LAYER_${l}`);
@@ -216,11 +218,12 @@ export function eligibility(doc: PayControlPlaneDoc, a: ProviderAccount, ctx: Pa
 }
 
 /** Methods a product may offer for a context: a method appears only when at least one account is fully eligible for it (capability-based UI, no provider names). */
-export function availableMethods(doc: PayControlPlaneDoc, ctx: Omit<PaymentContext, 'method'>, o: Parameters<typeof eligibility>[3] = {}): Array<{ method: MethodFamily; brandingRequired: string[] }> {
-  const out: Array<{ method: MethodFamily; brandingRequired: string[] }> = [];
+export function availableMethods(doc: PayControlPlaneDoc, ctx: Omit<PaymentContext, 'method'>, o: Parameters<typeof eligibility>[3] = {}): Array<{ method: MethodFamily; brandingRequired: string[]; brands?: Array<{ brand: string; brandingRequired: boolean }> }> {
+  const out: Array<{ method: MethodFamily; brandingRequired: string[]; brands?: Array<{ brand: string; brandingRequired: boolean }> }> = [];
   for (const m of METHOD_FAMILIES) {
     const ok = doc.providerAccounts.filter((a) => eligibility(doc, a, { ...ctx, method: m } as PaymentContext, o).eligible);
-    if (ok.length) out.push({ method: m, brandingRequired: [...new Set(ok.map((a) => doc.providers.find((p) => p.id === a.providerId)).filter((p) => p?.brandingRequired).map((p) => p!.displayName))] });
+    const brands = m === 'wallet' ? [...new Set(ok.flatMap((a) => a.capabilities.filter((g) => g.capability === (ctx.capability ?? 'HOSTED_CHECKOUT') && g.methods.includes('wallet')).flatMap((g) => g.brands ?? [])))].map((b) => ({ brand: b, brandingRequired: b === 'apple_pay' || b === 'google_pay' })) : [];
+    if (ok.length) out.push({ method: m, ...(brands.length ? { brands } : {}), brandingRequired: [...new Set(ok.map((a) => doc.providers.find((p) => p.id === a.providerId)).filter((p) => p?.brandingRequired).map((p) => p!.displayName))] });
   }
   return out;
 }

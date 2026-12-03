@@ -14913,6 +14913,8 @@ export interface components {
             captureMode?: "AUTO" | "MANUAL";
             /** @enum {string} */
             method?: "card" | "wallet" | "cash_reference" | "bank_transfer" | "qr" | "bnpl" | "pos";
+            /** @enum {string} */
+            brand?: "apple_pay" | "google_pay" | "vodafone_cash" | "orange_cash" | "etisalat_cash";
             country?: string;
             /** @enum {string} */
             channel?: "web" | "ios" | "android" | "pos";
@@ -14925,6 +14927,8 @@ export interface components {
             orgId: string;
             /** @enum {string} */
             method: "card" | "wallet" | "cash_reference" | "bank_transfer" | "qr" | "bnpl" | "pos";
+            /** @enum {string} */
+            brand?: "apple_pay" | "google_pay" | "vodafone_cash" | "orange_cash" | "etisalat_cash";
             /** @enum {string} */
             channel?: "web" | "ios" | "android" | "pos";
             country?: string;

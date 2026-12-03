@@ -23,7 +23,7 @@ import { outboundFetch } from '../../common/outbound-http';
 import { paySecretResolver } from '../pay-secrets';
 import { PayControlPlaneService, type InForce } from './pay-control-plane.service';
 import { route, type RouteDecision } from './routing';
-import { lifecycleAllows, CURRENCY_DIGITS, type Merchant, type MethodFamily, type PayEnvironment, type PaymentContext, type ProviderOperation } from './types';
+import { lifecycleAllows, CURRENCY_DIGITS, type WalletBrand, type Merchant, type MethodFamily, type PayEnvironment, type PaymentContext, type ProviderOperation } from './types';
 
 /** Who pays for a saved-method operation: a patient by Passport pseudonym, or an organisation (SaaS billing). Neither = the merchant's own organisation. */
 export interface PayerRef { kiorexPatientRef?: string; orgRef?: string }
@@ -47,7 +47,7 @@ export const MAX_ATTEMPTS_PER_CONFIRM = 3;
 
 export interface CreatePaymentInput {
   product: string; tenantRef: string; merchantId?: string; subject: { type: string; id: string }; amountMinor: number; currency: string; country?: string;
-  captureMode?: 'AUTO' | 'MANUAL'; method?: MethodFamily; returnUrl?: string; channel?: PaymentContext['channel']; idempotencyKey: string; requestHash: string;
+  captureMode?: 'AUTO' | 'MANUAL'; method?: MethodFamily; brand?: WalletBrand; returnUrl?: string; channel?: PaymentContext['channel']; idempotencyKey: string; requestHash: string;
 }
 export type IntentState = 'REQUIRES_METHOD' | 'REQUIRES_ACTION' | 'PROCESSING' | 'AUTHORIZED' | 'SUCCEEDED' | 'PARTIALLY_REFUNDED' | 'REFUNDED' | 'CANCELED' | 'FAILED' | 'UNKNOWN';
 
@@ -140,7 +140,7 @@ export class PayOrchestratorService implements OnModuleInit, OnModuleDestroy {
     const id = newId('pay');
     try {
       const p = await this.prisma.paymentIntent.create({ data: { id, clinicId: i.tenantRef, merchantId: m.id, operatingModel: m.operatingModel, product: i.product, productRef: `${i.subject.type}:${i.subject.id}`.slice(0, 200), amountMinor: i.amountMinor, currency: i.currency, psp: 'unrouted', purpose: 'ORCHESTRATED', orderRef: `${i.subject.type}:${i.subject.id}`.slice(0, 200), captureMode: i.captureMode ?? 'AUTO', method: i.method ?? null, configVersion: cp.version, idempotencyKey: `${i.product}:${i.tenantRef}:${i.idempotencyKey}`, requestHash: i.requestHash, status: 'CREATED' } });
-      return i.method ? this.confirm(p.id, { method: i.method, channel: i.channel, country: i.country, tenantRef: i.tenantRef, product: i.product }) : p;
+      return i.method ? this.confirm(p.id, { method: i.method, brand: i.brand, channel: i.channel, country: i.country, tenantRef: i.tenantRef, product: i.product }) : p;
     } catch (e) {
       if ((e as { code?: string }).code === 'P2002') return this.create(i); // a concurrent request with the same key won the race: answer with its payment
       throw e;
@@ -154,7 +154,8 @@ export class PayOrchestratorService implements OnModuleInit, OnModuleDestroy {
   }
 
   /** Route and call the provider. Safe to repeat: an intent that already has a live session, an in-flight or an unknown attempt is answered as it is, never sent again. */
-  async confirm(id: string, o: { method: MethodFamily; channel?: PaymentContext['channel']; country?: string; tenantRef: string; product: string; forceAccountId?: string }): Promise<PaymentIntent> {
+  async confirm(id: string, o: { method: MethodFamily; brand?: WalletBrand; channel?: PaymentContext['channel']; country?: string; tenantRef: string; product: string; forceAccountId?: string }): Promise<PaymentIntent> {
+    if (o.brand && o.method !== 'wallet') throw badRequest('BRAND_NEEDS_WALLET', 'A wallet brand (Apple Pay, Google Pay, ...) is sent with method wallet');
     const lockKey = `orch-confirm:${id}`;
     const claimed = await this.prisma.$transaction(async (tx) => {
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${lockKey}))`;
@@ -169,7 +170,7 @@ export class PayOrchestratorService implements OnModuleInit, OnModuleDestroy {
     const p = claimed.p;
     const cp = await this.cp.inForce();
     const m = this.merchantOf(cp.doc, { product: p.product!, tenantRef: p.clinicId, merchantId: p.merchantId ?? undefined });
-    const ctx: PaymentContext = { product: p.product!, tenantRef: p.clinicId, merchantId: m.id, country: o.country ?? m.country, currency: p.currency, amountMinor: p.amountMinor, method: o.method, environment: this.environment(), channel: o.channel, bucketKey: p.id, capability: 'HOSTED_CHECKOUT' };
+    const ctx: PaymentContext = { product: p.product!, tenantRef: p.clinicId, merchantId: m.id, country: o.country ?? m.country, currency: p.currency, amountMinor: p.amountMinor, method: o.method, environment: this.environment(), channel: o.channel, bucketKey: p.id, capability: 'HOSTED_CHECKOUT', ...(o.brand ? { brand: o.brand } : {}) };
     const merchantAccountIds = new Set(m.accounts.filter((a) => a.status === 'ACTIVE' && (!a.methods || a.methods.includes(o.method))).map((a) => a.providerAccountId));
     const exclude = new Set<string>();
     const suspended = await this.cp.suspendedTargets();
@@ -190,7 +191,7 @@ export class PayOrchestratorService implements OnModuleInit, OnModuleDestroy {
       const adapter = (adapterFor(prov, acct) as { adapter: PspAdapter }).adapter;
       try {
         const settings = resolvedCaptureSettings(cp, ctx, acct.id, p.captureMode);
-        const co = await adapter.createCheckout({ paymentId: p.id, amountMinor: p.amountMinor, currency: p.currency, captureMode: settings.captureMode, threeDsMode: settings.threeDsMode, decimals: CURRENCY_DIGITS[p.currency], rail: o.method === 'wallet' ? 'wallet' : 'card', channel: o.channel, methodFamily: o.method });
+        const co = await adapter.createCheckout({ paymentId: p.id, amountMinor: p.amountMinor, currency: p.currency, captureMode: settings.captureMode, threeDsMode: settings.threeDsMode, decimals: CURRENCY_DIGITS[p.currency], rail: o.method === 'wallet' ? 'wallet' : 'card', ...(o.brand ? { method: o.brand } : {}), channel: o.channel, methodFamily: o.method });
         // mandate section 24: the adapter's standard action, else a QR of our hosted page for the qr family, else a redirect; validated against the contract before it is stored
         const action: CheckoutAction = co.action ?? (o.method === 'qr' ? { type: 'qr', kind: 'LINK', content: co.checkoutUrl } : { type: 'redirect', url: co.checkoutUrl });
         const actionProblems = validateCheckoutAction(action);

@@ -57,4 +57,18 @@ describe('Kiorly Pay checkout actions and payment links', () => {
     expect((await signed(c, P, 'POST', `${API}/payment-links/${l2.body.id}/cancel`, { orgId: 'org_1' }).expect(200)).body.status).toBe('CANCELLED');
     await c.http().post(`/api/v1/pay/l/${String(l2.body.url).split('/pay/l/')[1]}/checkout`).send({}).expect(409);
   });
+
+  it('G12: Apple Pay and Google Pay are wallet brands granted per provider account; the methods list shows them with their branding; an ungranted brand is not offered', async () => {
+    const d = doc(); d.providerAccounts[1].capabilities[0].brands = ['apple_pay'];
+    await activate(c, d);
+    const m = await signed(c, P, 'GET', `${API}/methods?orgId=org_1&country=EG&currency=EGP&amountMinor=1000`).expect(200);
+    expect(m.body.methods.find((x: { method: string }) => x.method === 'wallet').brands).toEqual([{ brand: 'apple_pay', brandingRequired: true }]);
+    const ap = await create('wallet', { brand: 'apple_pay' });
+    expect(ap.body.status).toBe('REQUIRES_ACTION');
+    expect(SyntheticPspAdapter.calls.at(-1)).toMatchObject({ account: 'acct_synth_eg', op: 'checkout' });
+    const gp = await signed(c, P, 'POST', `${API}/payment-intents`, { merchantRef: { orgId: 'org_1' }, subject: { type: 'appointment', id: 'a_gp' }, amount: { amountMinor: 12000, currency: 'EGP' }, method: 'wallet', brand: 'google_pay' });
+    expect(gp.status).toBe(422); expect(gp.body.code).toBe('NO_ELIGIBLE_PROVIDER'); // no account grants Google Pay: nothing sent
+    const bad = await signed(c, P, 'POST', `${API}/payment-intents`, { merchantRef: { orgId: 'org_1' }, subject: { type: 'appointment', id: 'a_bad' }, amount: { amountMinor: 1, currency: 'EGP' }, method: 'card', brand: 'apple_pay' });
+    expect(bad.status).toBe(400); expect(bad.body.code).toBe('BRAND_NEEDS_WALLET');
+  });
 });

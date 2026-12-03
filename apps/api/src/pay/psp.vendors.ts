@@ -39,9 +39,14 @@ export class PaymobPspAdapter implements PspAdapter {
   private t(retries?: number) { return transport('paymob', this.env.PAYMOB_SECRET_KEY ?? '', this.env, this.s, retries); }
   async createCheckout(i: PspCheckoutInput) {
     const t = this.t();
-    const wallet = i.rail === 'wallet' ? readyWalletMethods(walletConfigFromEnv(this.env, 'paymob')).find((m) => !i.method || m.key === i.method) : undefined;
-    if (i.rail === 'wallet' && !wallet) throw new Error('NEEDS_HUMAN: no Paymob wallet integration is configured for this method (PAYMOB_WALLET_INTEGRATION_IDS)');
-    const integrationIds = wallet ? [wallet.integrationId as number] : ids(i.captureMode === 'MANUAL' && this.env.PAYMOB_AUTH_INTEGRATION_IDS ? this.env.PAYMOB_AUTH_INTEGRATION_IDS : this.env.PAYMOB_INTEGRATION_IDS);
+    // G12: Apple Pay and Google Pay are Paymob "Quick Payments" methods, enabled per merchant account by Paymob and identified by integration ids copied from the Accept dashboard
+    // (developers.paymob.com overview and "Getting integration credentials"). Configuration only: PAYMOB_QUICK_PAY_INTEGRATION_IDS="apple_pay:<id>,google_pay:<id>". The id travels in the
+    // intention exactly like the card and wallet integration ids. Paymob's confirmation of that mechanism for Quick Payments is BLOCKED_EXTERNAL (not in the public pages read 4 Dec 2026).
+    const quick = i.rail === 'wallet' && (i.method === 'apple_pay' || i.method === 'google_pay') ? quickPayIds(this.env)[i.method] : undefined;
+    if (i.rail === 'wallet' && (i.method === 'apple_pay' || i.method === 'google_pay') && !quick) throw new Error(`NEEDS_HUMAN: no Paymob ${i.method} integration is configured (PAYMOB_QUICK_PAY_INTEGRATION_IDS; Paymob enables it per merchant account)`);
+    const wallet = i.rail === 'wallet' && !quick ? readyWalletMethods(walletConfigFromEnv(this.env, 'paymob')).find((m) => !i.method || m.key === i.method) : undefined;
+    if (i.rail === 'wallet' && !quick && !wallet) throw new Error('NEEDS_HUMAN: no Paymob wallet integration is configured for this method (PAYMOB_WALLET_INTEGRATION_IDS)');
+    const integrationIds = quick ? [quick] : wallet ? [wallet.integrationId as number] : ids(i.captureMode === 'MANUAL' && this.env.PAYMOB_AUTH_INTEGRATION_IDS ? this.env.PAYMOB_AUTH_INTEGRATION_IDS : this.env.PAYMOB_INTEGRATION_IDS);
     const r = await providerRequest(t, { path: '/v1/intention/', body: paymobIntentionBody({ paymentId: i.paymentId, amountMinor: i.amountMinor, currency: i.currency, integrationIds, notificationUrl: notifyUrl('paymob'), redirectionUrl: returnUrl(i.paymentId) }), idempotencyKey: `checkout:${i.paymentId}` }, { fetchImpl: this.fetchImpl }, paymobAuth(t.apiKey));
     return parsePaymobIntention(r.json, t.apiUrl, this.env.PAYMOB_PUBLIC_KEY ?? '');
   }
@@ -181,4 +186,14 @@ export class StripePspAdapter implements PspAdapter {
     try { return parseStripeStatus(await this.session(i.pspRef)); }
     catch (e) { if ((e as { status?: number }).status === 404) return { state: 'PENDING' }; throw e; }
   }
+}
+
+/** G12: `PAYMOB_QUICK_PAY_INTEGRATION_IDS="apple_pay:123,google_pay:456"` (integration ids are configuration, not secrets). Unknown keys and non-integers are ignored. */
+export function quickPayIds(env: Env = process.env): Partial<Record<'apple_pay' | 'google_pay', number>> {
+  const out: Partial<Record<'apple_pay' | 'google_pay', number>> = {};
+  for (const part of (env.PAYMOB_QUICK_PAY_INTEGRATION_IDS ?? '').split(',').map((x) => x.trim()).filter(Boolean)) {
+    const [k, v] = part.split(':'); const id = Number(v);
+    if ((k === 'apple_pay' || k === 'google_pay') && Number.isInteger(id) && id > 0) out[k] = id;
+  }
+  return out;
 }

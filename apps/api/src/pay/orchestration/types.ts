@@ -67,7 +67,10 @@ export interface LegalEntity {
   commissionInvoiceTax?: { rateBps: number; labelEn: string; labelAr: string } | null;
 }
 export interface ProviderEntry { id: string; adapter: string; adapterVersion: string; displayName: string; brandingRequired?: boolean }
-export interface CapabilityGrant { capability: Capability; methods: MethodFamily[]; layers: CapabilityLayers }
+/** G12: brands inside the wallet family. Apple Pay and Google Pay require their brand marks (branding). */
+export const WALLET_BRANDS = ['apple_pay', 'google_pay', 'vodafone_cash', 'orange_cash', 'etisalat_cash'] as const;
+export type WalletBrand = (typeof WALLET_BRANDS)[number];
+export interface CapabilityGrant { capability: Capability; methods: MethodFamily[]; layers: CapabilityLayers; /** Wallet brands this grant covers (absent = any wallet the adapter offers; a request for a brand then needs it listed). */ brands?: WalletBrand[] }
 export interface ProviderAccount {
   id: string; providerId: string; legalEntityId: string; environment: PayEnvironment; lifecycle: LifecycleState;
   countries: string[]; currencies: string[]; operatingModels: OperatingModel[]; ownership: 'PLATFORM' | 'MERCHANT';
@@ -138,6 +141,8 @@ export const EMPTY_CONTROL_PLANE: PayControlPlaneDoc = { schemaVersion: 1, legal
 export interface PaymentContext {
   product: string; tenantRef: string; merchantId?: string; country: string; currency: string; amountMinor: number; method: MethodFamily;
   capability?: Capability; environment: PayEnvironment; vertical?: string; channel?: 'web' | 'ios' | 'android' | 'pos';
+  /** G12: a wallet brand the payer chose (Apple Pay, Google Pay, a mobile wallet). */
+  brand?: WalletBrand;
   /** Deterministic bucketing key for weighted and canary routing (the payment id), so a retry of the same payment lands on the same account. */
   bucketKey: string;
 }

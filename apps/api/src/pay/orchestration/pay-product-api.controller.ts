@@ -8,7 +8,7 @@ import { ProductKeyGuard } from '../../control-plane/control-plane-public';
 import { PayService } from '../pay.service';
 import { PayControlPlaneService } from './pay-control-plane.service';
 import { PayOrchestratorService } from './pay-orchestrator.service';
-import { CURRENCY_DIGITS, METHOD_FAMILIES, type MethodFamily } from './types';
+import { CURRENCY_DIGITS, METHOD_FAMILIES, WALLET_BRANDS, type MethodFamily, type WalletBrand } from './types';
 
 const OBJ = { schema: { type: 'object', additionalProperties: true } } as const;
 const ID = /^[A-Za-z0-9_.:-]{1,120}$/;
@@ -21,12 +21,14 @@ class PayCreateIntentBody {
   @ValidateNested() @Type(() => PayAmount) amount!: PayAmount;
   @IsOptional() @IsIn(['AUTO', 'MANUAL']) captureMode?: 'AUTO' | 'MANUAL';
   @IsOptional() @IsIn(METHOD_FAMILIES) method?: MethodFamily;
+  /** G12: a wallet brand (apple_pay, google_pay, vodafone_cash, ...) with method wallet. */
+  @IsOptional() @IsIn(WALLET_BRANDS) brand?: WalletBrand;
   @IsOptional() @IsString() @Matches(/^[A-Z]{2}$/) country?: string;
   @IsOptional() @IsIn(['web', 'ios', 'android', 'pos']) channel?: 'web' | 'ios' | 'android' | 'pos';
   @IsOptional() @IsString() @MaxLength(500) returnUrl?: string;
   @IsOptional() @IsObject() metadata?: Record<string, string>;
 }
-class PayConfirmBody { @IsString() @Matches(ID) orgId!: string; @IsIn(METHOD_FAMILIES) method!: MethodFamily; @IsOptional() @IsIn(['web', 'ios', 'android', 'pos']) channel?: 'web' | 'ios' | 'android' | 'pos'; @IsOptional() @IsString() @Matches(/^[A-Z]{2}$/) country?: string }
+class PayConfirmBody { @IsString() @Matches(ID) orgId!: string; @IsIn(METHOD_FAMILIES) method!: MethodFamily; @IsOptional() @IsIn(WALLET_BRANDS) brand?: WalletBrand; @IsOptional() @IsIn(['web', 'ios', 'android', 'pos']) channel?: 'web' | 'ios' | 'android' | 'pos'; @IsOptional() @IsString() @Matches(/^[A-Z]{2}$/) country?: string }
 class PayOrgBody { @IsString() @Matches(ID) orgId!: string; @IsOptional() @IsInt() @Min(1) amountMinor?: number }
 class PayRefundBody { @IsString() @Matches(ID) orgId!: string; @IsOptional() @IsInt() @Min(1) @Max(2_147_483_647) amountMinor?: number; @IsString() @MinLength(3) @MaxLength(200) reason!: string }
 
@@ -86,7 +88,7 @@ export class PayProductApiController {
   async create(@Req() req: { product: string }, @Headers('idempotency-key') key: string | undefined, @Body() b: PayCreateIntentBody) {
     this.on();
     if (b.merchantRef.product && b.merchantRef.product !== req.product) throw new ApiError(403, 'MERCHANT_SCOPE', 'merchantRef.product must be the product that signed the request');
-    const p = await this.orch.create({ product: req.product, tenantRef: b.merchantRef.orgId, merchantId: b.merchantRef.merchantId, subject: b.subject, amountMinor: b.amount.amountMinor, currency: b.amount.currency, country: b.country, captureMode: b.captureMode, method: b.method, returnUrl: b.returnUrl, channel: b.channel, idempotencyKey: idemKey(key), requestHash: PayOrchestratorService.requestHash(b) });
+    const p = await this.orch.create({ product: req.product, tenantRef: b.merchantRef.orgId, merchantId: b.merchantRef.merchantId, subject: b.subject, amountMinor: b.amount.amountMinor, currency: b.amount.currency, country: b.country, captureMode: b.captureMode, method: b.method, brand: b.brand, returnUrl: b.returnUrl, channel: b.channel, idempotencyKey: idemKey(key), requestHash: PayOrchestratorService.requestHash(b) });
     return this.present(await this.orch.get(p.id, { tenantRef: b.merchantRef.orgId, product: req.product }));
   }
 
@@ -97,7 +99,7 @@ export class PayProductApiController {
   @Post('payment-intents/:id/confirm') @HttpCode(200)
   async confirm(@Req() req: { product: string }, @Headers('idempotency-key') key: string | undefined, @Param('id') id: string, @Body() b: PayConfirmBody) {
     this.on(); idemKey(key);
-    await this.orch.confirm(id, { method: b.method, channel: b.channel, country: b.country, tenantRef: b.orgId, product: req.product });
+    await this.orch.confirm(id, { method: b.method, brand: b.brand, channel: b.channel, country: b.country, tenantRef: b.orgId, product: req.product });
     return this.present(await this.orch.get(id, { tenantRef: b.orgId, product: req.product }));
   }
 

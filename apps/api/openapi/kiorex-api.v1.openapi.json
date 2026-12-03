@@ -34638,6 +34638,16 @@
               "pos"
             ]
           },
+          "brand": {
+            "type": "string",
+            "enum": [
+              "apple_pay",
+              "google_pay",
+              "vodafone_cash",
+              "orange_cash",
+              "etisalat_cash"
+            ]
+          },
           "country": {
             "type": "string",
             "pattern": "^[A-Z]{2}$"
@@ -34684,6 +34694,16 @@
               "qr",
               "bnpl",
               "pos"
+            ]
+          },
+          "brand": {
+            "type": "string",
+            "enum": [
+              "apple_pay",
+              "google_pay",
+              "vodafone_cash",
+              "orange_cash",
+              "etisalat_cash"
             ]
           },
           "channel": {
