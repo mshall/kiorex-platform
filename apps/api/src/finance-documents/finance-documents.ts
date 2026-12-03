@@ -4,7 +4,7 @@
 // Scope (founder decision ADR-011 / FD-02): these are Kiorex's own payment records and fee documents for the business's accountant.
 // They carry a VAT line only when finance has configured one; nothing here is sent anywhere.
 import { buildBilingualPdf, type PdfRow, type PdfSection } from '../commissions/commissions-public';
-import { minorExponent } from '../policy/policy.calc';
+import { minorExponent } from '../policy/policy-public';
 
 export type DocLang = 'en' | 'ar';
 
