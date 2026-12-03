@@ -39,7 +39,9 @@ export NODE_ENV=production
 for t in "${TARGETS[@]}"; do
   echo "== building $t -> $OUT"
   case "$t" in
-    web) rm -rf "$OUT/web"; VITE_OIDC_CLIENT_ID="${VITE_OIDC_CLIENT_ID:-kiorex-web}" npm run build -w apps/web -- --outDir "$OUT/web" --emptyOutDir ;;
+    # web: the build script is `tsc -b && vite build && node scripts/prerender.mjs`, so `-- --outDir` would reach prerender.mjs, not vite (the release
+    # folder stayed empty after b3a0deb4). Build in place (prerender reads and writes apps/web/dist) and copy the finished bundle.
+    web) rm -rf "$OUT/web"; VITE_OIDC_CLIENT_ID="${VITE_OIDC_CLIENT_ID:-kiorex-web}" npm run build -w apps/web && cp -R apps/web/dist "$OUT/web" ;;
     ops) rm -rf "$OUT/ops"; VITE_OIDC_CLIENT_ID="${VITE_OIDC_CLIENT_ID:-kiorex-ops}" npm run build -w apps/ops -- --outDir "$OUT/ops" --emptyOutDir ;;
     widget) npm run build -w apps/widget; rm -rf "$OUT/widget"; mkdir -p "$OUT/widget"; cp -R apps/widget/dist/app apps/widget/dist/sdk "$OUT/widget/" ;;
   esac
