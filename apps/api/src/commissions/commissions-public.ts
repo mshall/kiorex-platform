@@ -2,7 +2,9 @@ export { CommissionsModule } from './commissions.module';
 export { CommissionClaimsService, isCommissionClaimEvent } from './commission-claims.service';
 export { CommissionCollectionService } from './commission-collection.service';
 export { CommissionQueryService } from './commission-query.service';
-export { canCommission, commissionCapabilitiesOf, COMMISSION_ACCESS } from './commission-access';
+export { canCommission, commissionCapabilitiesOf, commissionRolesFor, COMMISSION_ACCESS } from './commission-access';
+// G22 finance documents: the partner invoice route reuses the partner statement's request signature check.
+export { CommissionPartnerStatementService, type PartnerStatementReq, type PartnerStatementAuth } from './commission-partner-statement.service';
 
 export { CommissionRateService } from './commission-rate.service';
 export * from './commission-rate';

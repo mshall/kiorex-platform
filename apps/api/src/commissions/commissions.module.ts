@@ -29,6 +29,6 @@ import { CommissionPartnerStatementService } from './commission-partner-statemen
     { provide: COUNSEL_GATE_PORT, useExisting: CommissionPolicyService },
     { provide: PAYOUT_ROUTE_GATE_PORT, useFactory: (p: CommissionPolicyService) => ({ blockedReason: (orgRef: string, psp: string) => p.payoutRouteBlock(orgRef, psp) }), inject: [CommissionPolicyService] },
   ],
-  exports: [CommissionClaimsService, CommissionConfigService, CommissionPolicyService, PAYOUT_ROUTE_GATE_PORT, COUNSEL_GATE_PORT, CommissionRateService, CommissionQueryService, CommissionCollectionService, COMMISSION_NETTING_PORT],
+  exports: [CommissionClaimsService, CommissionConfigService, CommissionPolicyService, PAYOUT_ROUTE_GATE_PORT, COUNSEL_GATE_PORT, CommissionRateService, CommissionQueryService, CommissionCollectionService, COMMISSION_NETTING_PORT, CommissionPartnerStatementService],
 })
 export class CommissionsModule {}

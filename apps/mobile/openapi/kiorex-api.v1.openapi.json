@@ -6559,6 +6559,138 @@
         ]
       }
     },
+    "/api/v1/pay/intents/{id}/receipt.pdf": {
+      "get": {
+        "operationId": "FinanceDocumentsController_receipt",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "lang",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "en",
+                "ar"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "PDF (English, then Arabic right-to-left; or one language with ?lang=)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Own payment receipt (paid, partly refunded or refunded payments), English and Arabic",
+        "tags": [
+          "finance-documents"
+        ]
+      }
+    },
+    "/api/v1/admin/commissions/runs/{id}/invoice.pdf": {
+      "get": {
+        "operationId": "FinanceDocumentsController_opsInvoice",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "lang",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "en",
+                "ar"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "PDF (English, then Arabic right-to-left; or one language with ?lang=)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Commission invoice of one run, English and Arabic (audited)",
+        "tags": [
+          "finance-documents"
+        ]
+      }
+    },
+    "/api/v1/partner/commissions/invoices/{runId}": {
+      "get": {
+        "operationId": "FinanceDocumentsController_partnerInvoice",
+        "parameters": [
+          {
+            "name": "runId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "lang",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "en",
+                "ar"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "PDF (English, then Arabic right-to-left; or one language with ?lang=)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Commission invoice of the signed partner's own organisation (same Kiorly request signature as the partner settlement statement; another organisation's run is 404)",
+        "tags": [
+          "finance-documents"
+        ]
+      }
+    },
     "/api/v1/bookings": {
       "post": {
         "operationId": "BookingController_create",

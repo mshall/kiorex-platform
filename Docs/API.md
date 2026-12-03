@@ -198,6 +198,14 @@
 | GET | `/api/v1/me/devices` |  |
 | DELETE | `/api/v1/me/devices/{id}` |  |
 
+## finance-documents
+
+| Method | Path | Summary |
+|---|---|---|
+| GET | `/api/v1/pay/intents/{id}/receipt.pdf` | Own payment receipt (paid, partly refunded or refunded payments), English and Arabic |
+| GET | `/api/v1/admin/commissions/runs/{id}/invoice.pdf` | Commission invoice of one run, English and Arabic (audited) |
+| GET | `/api/v1/partner/commissions/invoices/{runId}` | Commission invoice of the signed partner's own organisation (same Kiorly request signature as the partner settlement statement; another organisation's run is 404) |
+
 ## growth
 
 | Method | Path | Summary |
