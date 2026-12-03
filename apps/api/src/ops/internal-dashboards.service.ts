@@ -1,0 +1,318 @@
+import { Injectable } from '@nestjs/common';
+import { AuthUser, STEP_UP_ACR } from '../common/auth';
+import { ApiError, badRequest, forbidden, notFound } from '../common/errors';
+import { PrismaService } from '../prisma/prisma.service';
+import { DASHBOARDS, INTERNAL_ROLES, canOpenDashboard, dashboardsOf, internalRole, type Brand, type DashboardKey } from '../auth/auth-public';
+import { AuditIntegrityService } from './audit-integrity.service';
+
+/**
+ * Internal back-office dashboards (3 Dec 2026). Aggregates only: counts, sums and references. No patient identifier is returned by any dashboard;
+ * the support lookup answers with a masked status card. Every dashboard view, lookup and action is written to the AuditLog (and therefore sealed).
+ * Figures whose source is not built yet are returned with `state: 'not_built'` (and the console says so) instead of a made-up zero.
+ */
+export interface Figure { key: string; value: number | string | null; tone?: 'ok' | 'warn' | 'danger'; unit?: 'minor' | 'percent' | 'days' }
+export interface Row { key: string; primary: string; secondary?: string; end?: string }
+export interface Section { id: string; to?: string; state?: 'ok' | 'not_built'; figures: Figure[]; rows?: Row[] }
+export interface Dashboard { key: DashboardKey; brand: Brand; generatedAt: string; sections: Section[] }
+
+const DAY = 86_400_000;
+const ago = (days: number) => new Date(Date.now() - days * DAY);
+const tone = (n: number, warnAt = 1, dangerAt = Infinity): Figure['tone'] => (n >= dangerAt ? 'danger' : n >= warnAt ? 'warn' : 'ok');
+const KIORLY_PRODUCT = { startsWith: 'kiorly' };
+const STAFF_ROLES_OF = (brand: Brand) => INTERNAL_ROLES.filter((r) => r.brand === brand && r.role !== 'super_admin').map((r) => r.role);
+const REVIEW_DUE_DAYS = 90;
+/** Egypt PDPL / health-data obligations tracked manually until a compliance register exists (legal dashboard). */
+const REG_CHECKLIST = ['pdpl_registration', 'dpo_appointed', 'cross_border_transfer', 'breach_notification_72h', 'health_data_licence', 'records_retention', 'dpa_with_partners', 'consent_texts_versioned'];
+
+@Injectable()
+export class InternalDashboardsService {
+  constructor(private readonly prisma: PrismaService, private readonly integrity: AuditIntegrityService) {}
+
+  private audit(u: AuthUser, action: string, resourceId: string | null, metadata: Record<string, unknown>) {
+    return this.prisma.auditLog.create({ data: { actor: u.sub, action, resource: 'InternalBackOffice', resourceId: resourceId ?? undefined, metadata: { roles: u.roles, ...metadata } as object } });
+  }
+
+  me(u: AuthUser) {
+    const roles = u.roles.filter((r) => internalRole(r));
+    return {
+      sub: u.sub, roles,
+      roleInfo: roles.map((r) => { const ir = internalRole(r)!; return { role: r, brand: ir.brand, department: ir.department, stepUp: !!ir.stepUp }; }),
+      dashboards: dashboardsOf(u.roles),
+      stepUpFresh: u.acr === STEP_UP_ACR && typeof u.authTime === 'number' && Date.now() / 1000 - u.authTime <= 300,
+    };
+  }
+
+  async dashboard(u: AuthUser, key: string, brandQ?: string): Promise<Dashboard> {
+    if (!(DASHBOARDS as readonly string[]).includes(key)) throw notFound('DASHBOARD_NOT_FOUND', 'Unknown dashboard');
+    const mine = dashboardsOf(u.roles).filter((d) => d.key === key);
+    const brand = (brandQ === 'kiorex' || brandQ === 'kiorly' ? brandQ : mine[0]?.brand) as Brand | undefined;
+    if (!brand || !canOpenDashboard(u.roles, key, brand)) throw forbidden('FORBIDDEN_DASHBOARD', 'This dashboard is not part of your role', { key, brand: brand ?? null });
+    const k = key as DashboardKey;
+    const sections = await this.build(k, brand);
+    await this.audit(u, 'internal.dashboard_viewed', `${brand}:${k}`, { key: k, brand });
+    return { key: k, brand, generatedAt: new Date().toISOString(), sections };
+  }
+
+  private build(k: DashboardKey, b: Brand): Promise<Section[]> {
+    switch (k) {
+      case 'operations': return this.operations(b);
+      case 'marketing': return this.marketing(b);
+      case 'sales': return this.sales(b);
+      case 'finance': return this.finance(b);
+      case 'legal': return this.legal(b);
+      case 'hr': return this.hr(b);
+      case 'support': return this.support(b);
+      case 'access-review': return this.accessReview(b);
+    }
+  }
+
+  // ── Operations: partner onboarding queue, facility licence evidence, incidents, comms DLQ/outbox health, SLA breaches ──
+  private async operations(b: Brand): Promise<Section[]> {
+    const pc = await this.prisma.partnerConnection.groupBy({ by: ['status'], _count: { _all: true } });
+    const by = (s: string) => pc.find((r) => r.status === s)?._count._all ?? 0;
+    const open = pc.filter((r) => !['LIVE', 'REJECTED'].includes(r.status)).reduce((a, r) => a + r._count._all, 0);
+    const awaiting = await this.prisma.partnerConnection.findMany({ where: { status: { notIn: ['LIVE', 'REJECTED'] } }, orderBy: { createdAt: 'asc' }, take: 5, select: { id: true, kind: true, market: true, status: true, createdAt: true } });
+    const [labPending, imgExpiring, imgNoEvidence] = await Promise.all([
+      this.prisma.labFacilityRecord.count({ where: { verification: { not: 'VERIFIED' } } }),
+      this.prisma.imagingFacilityRecord.count({ where: { licenceValidUntil: { lt: new Date(Date.now() + 30 * DAY) } } }),
+      this.prisma.imagingFacilityRecord.count({ where: { licenceEvidenceRef: null } }),
+    ]);
+    const commWhere = b === 'kiorly' ? { product: KIORLY_PRODUCT } : { NOT: { product: KIORLY_PRODUCT } };
+    const [outPending, outFailed, outDead, outStale, commFailed] = await Promise.all([
+      this.prisma.outboxEvent.count({ where: { status: 'PENDING' } }), this.prisma.outboxEvent.count({ where: { status: 'FAILED' } }),
+      this.prisma.outboxEvent.count({ where: { status: 'DEAD' } }), this.prisma.outboxEvent.count({ where: { status: { in: ['PENDING', 'FAILED'] }, createdAt: { lt: new Date(Date.now() - 3_600_000) } } }),
+      this.prisma.communication.count({ where: { ...commWhere, state: { in: ['FAILED', 'EXPIRED'] }, createdAt: { gt: ago(1) } } }),
+    ]);
+    const slaPartners = await this.prisma.partnerConnection.count({ where: { status: { notIn: ['LIVE', 'REJECTED'] }, updatedAt: { lt: ago(5) } } });
+    const slaLeads = b === 'kiorly' ? await this.prisma.lead.count({ where: { status: 'NEW', createdAt: { lt: ago(2) } } }) : 0;
+    const incidents = b === 'kiorex' ? await this.prisma.safetyAlert.count({ where: { status: { not: 'RESOLVED' } } }) : null;
+    return [
+      { id: 'partnerQueue', to: '/partner-onboarding', figures: [{ key: 'open', value: open }, { key: 'awaitingApproval', value: by('AWAITING_APPROVAL'), tone: tone(by('AWAITING_APPROVAL')) }, { key: 'changesRequested', value: by('CHANGES_REQUESTED') }],
+        rows: awaiting.map((r) => ({ key: r.id, primary: `${r.kind} · ${r.market}`, secondary: r.status, end: r.createdAt.toISOString().slice(0, 10) })) },
+      { id: 'licenceEvidence', to: '/lab-facilities', figures: [{ key: 'labUnverified', value: labPending, tone: tone(labPending) }, { key: 'imagingExpiring30d', value: imgExpiring, tone: tone(imgExpiring, 1, 1) }, { key: 'imagingNoEvidence', value: imgNoEvidence, tone: tone(imgNoEvidence) }] },
+      ...(incidents === null ? [] : [{ id: 'incidents', to: '/safety', figures: [{ key: 'openIncidents', value: incidents, tone: tone(incidents, 1, 1) }] } as Section]),
+      { id: 'commsHealth', to: '/comms', figures: [{ key: 'outboxPending', value: outPending }, { key: 'outboxFailed', value: outFailed, tone: tone(outFailed) }, { key: 'outboxDead', value: outDead, tone: tone(outDead, 1, 1) }, { key: 'commsFailed24h', value: commFailed, tone: tone(commFailed, 5, 50) }] },
+      { id: 'slaBreaches', figures: [{ key: 'outboxStale1h', value: outStale, tone: tone(outStale, 1, 10) }, { key: 'partnersIdle5d', value: slaPartners, tone: tone(slaPartners) }, ...(b === 'kiorly' ? [{ key: 'joinRequestsUnanswered2d', value: slaLeads, tone: tone(slaLeads) } as Figure] : [])] },
+    ];
+  }
+
+  // ── Marketing: SEO settings, campaigns, funnels, consented analytics, content ──
+  private async marketing(b: Brand): Promise<Section[]> {
+    const consents = await this.prisma.growthVisitorConsent.groupBy({ by: ['analytics'], where: { createdAt: { gt: ago(30) } }, _count: { _all: true } });
+    const yes = consents.find((c) => c.analytics)?._count._all ?? 0; const all = consents.reduce((a, c) => a + c._count._all, 0);
+    const analytics: Section = { id: 'consentedAnalytics', figures: [{ key: 'consentRate30d', value: all ? Math.round((yes / all) * 100) : null, unit: 'percent' }, { key: 'consentDecisions30d', value: all }] };
+    const seoSettings: Section = { id: 'seoSettings', to: '/seo-settings', state: 'not_built', figures: [] }; // owned by the SEO settings work; the link opens once it ships
+    if (b === 'kiorly') {
+      const funnel = await this.prisma.partnerFunnelMark.groupBy({ by: ['stage'], _count: { _all: true } });
+      const leads30 = await this.prisma.lead.count({ where: { createdAt: { gt: ago(30) } } });
+      return [seoSettings, { id: 'partnerFunnel', figures: funnel.map((f) => ({ key: `stage:${f.stage}`, value: f._count._all })) }, { id: 'joinRequests', to: '/leads', figures: [{ key: 'joinRequests30d', value: leads30 }] }, analytics];
+    }
+    const [camp, seo, seoFailing] = await Promise.all([
+      this.prisma.growthCampaign.groupBy({ by: ['status'], _count: { _all: true } }),
+      this.prisma.seoQualityReport.aggregate({ _avg: { score: true }, _count: { _all: true } }),
+      this.prisma.seoQualityReport.count({ where: { score: { lt: 70 } } }),
+    ]);
+    return [
+      seoSettings,
+      { id: 'seoQuality', to: '/growth/seo', figures: [{ key: 'pagesChecked', value: seo._count._all }, { key: 'avgScore', value: seo._avg.score === null ? null : Math.round(seo._avg.score) }, { key: 'pagesBelow70', value: seoFailing, tone: tone(seoFailing, 1, 20) }] },
+      { id: 'campaigns', to: '/growth/campaigns', figures: camp.map((c) => ({ key: `status:${c.status}`, value: c._count._all })) },
+      analytics,
+      { id: 'content', state: 'not_built', figures: [] },
+    ];
+  }
+
+  // ── Sales: leads, pipeline, partner deals, commissions ──
+  private async sales(b: Brand): Promise<Section[]> {
+    const [pl, live30, claims] = await Promise.all([
+      this.prisma.partnerLead.groupBy({ by: ['status'], _count: { _all: true } }),
+      this.prisma.partnerConnection.count({ where: { status: 'LIVE', liveAt: { gt: ago(30) } } }),
+      this.prisma.commissionClaim.groupBy({ by: ['collectionStatus', 'currency'], _sum: { amountMinor: true }, _count: { _all: true } }),
+    ]);
+    const leads: Section = b === 'kiorly'
+      ? { id: 'leads', to: '/leads', figures: (await this.prisma.lead.groupBy({ by: ['status'], _count: { _all: true } })).map((l) => ({ key: `status:${l.status}`, value: l._count._all })) }
+      : { id: 'leads', figures: (await this.prisma.corporateLead.groupBy({ by: ['status'], _count: { _all: true } })).map((l) => ({ key: `status:${l.status}`, value: l._count._all })) };
+    return [
+      leads,
+      { id: 'pipeline', to: '/partner-leads', figures: pl.map((l) => ({ key: `status:${l.status}`, value: l._count._all })) },
+      { id: 'partnerDeals', to: '/partner-onboarding', figures: [{ key: 'wentLive30d', value: live30 }] },
+      { id: 'commissions', figures: claims.map((c) => ({ key: `collection:${c.collectionStatus}:${c.currency}`, value: c._sum.amountMinor ?? 0, unit: 'minor' as const })) },
+    ];
+  }
+
+  // ── Finance: Kiorex Pay ledger, settlements, payouts, refunds, comms cost per message, reconciliation exceptions ──
+  private async finance(b: Brand): Promise<Section[]> {
+    const commWhere = b === 'kiorly' ? { product: KIORLY_PRODUCT } : { NOT: { product: KIORLY_PRODUCT } };
+    const cost = await this.prisma.communicationAttempt.aggregate({ where: { at: { gt: ago(30) }, communication: commWhere }, _sum: { costMinor: true }, _count: { _all: true } });
+    const costSection: Section = { id: 'commsCost', to: '/comms', figures: [{ key: 'attempts30d', value: cost._count._all }, { key: 'cost30d', value: cost._sum.costMinor ?? 0, unit: 'minor' }, { key: 'costPerMessage', value: cost._count._all ? Math.round((cost._sum.costMinor ?? 0) / cost._count._all) : null, unit: 'minor' }] };
+    const claims = await this.prisma.commissionClaim.groupBy({ by: ['collectionStatus'], _sum: { amountMinor: true }, _count: { _all: true } });
+    const commissionSection: Section = { id: 'commissions', to: '/commissions', figures: claims.map((c) => ({ key: `collection:${c.collectionStatus}`, value: c._sum.amountMinor ?? 0, unit: 'minor' as const })) };
+    if (b === 'kiorly') return [commissionSection, costSection];
+    const [tx30, payouts, refunds, lastSettle, recon] = await Promise.all([
+      this.prisma.ledgerTx.count({ where: { createdAt: { gt: ago(30) } } }),
+      this.prisma.payout.groupBy({ by: ['status'], _sum: { amountMinor: true }, _count: { _all: true } }),
+      this.prisma.refund.groupBy({ by: ['status'], _sum: { amountMinor: true }, _count: { _all: true } }),
+      this.prisma.pspSettlementFile.findFirst({ orderBy: { importedAt: 'desc' }, select: { psp: true, importedAt: true, lineCount: true, rejected: true } }),
+      this.prisma.reconciliationRun.findMany({ orderBy: { createdAt: 'desc' }, take: 5, select: { id: true, kind: true, status: true, discrepancies: true, createdAt: true } }),
+    ]);
+    const exceptions = recon.reduce((a, r) => a + (Array.isArray(r.discrepancies) ? r.discrepancies.length : 0), 0);
+    return [
+      { id: 'ledger', to: '/pay-ops', figures: [{ key: 'ledgerTx30d', value: tx30 }] },
+      { id: 'settlements', to: '/reconciliation', figures: [{ key: 'lastSettlementLines', value: lastSettle?.lineCount ?? null }, { key: 'lastSettlementRejected', value: lastSettle?.rejected ?? null, tone: tone(lastSettle?.rejected ?? 0) }, { key: 'lastSettlementAt', value: lastSettle?.importedAt.toISOString().slice(0, 10) ?? null }] },
+      { id: 'payouts', figures: payouts.map((p) => ({ key: `status:${p.status}`, value: p._sum.amountMinor ?? 0, unit: 'minor' as const })) },
+      { id: 'refunds', figures: refunds.map((p) => ({ key: `status:${p.status}`, value: p._sum.amountMinor ?? 0, unit: 'minor' as const, tone: p.status === 'FAILED' ? tone(p._count._all) : undefined })) },
+      costSection,
+      { id: 'reconciliation', to: '/reconciliation', figures: [{ key: 'exceptions', value: exceptions, tone: tone(exceptions, 1, 1) }], rows: recon.map((r) => ({ key: r.id, primary: r.kind, secondary: r.status, end: r.createdAt.toISOString().slice(0, 10) })) },
+      commissionSection,
+    ];
+  }
+
+  // ── Legal / compliance: consents, DPA status, data-subject requests, audit seal verify, regulatory checklist ──
+  private async legal(b: Brand): Promise<Section[]> {
+    const [consents, dsr, dsrOverdue, cp] = await Promise.all([
+      this.prisma.consentRecord.groupBy({ by: ['purpose', 'granted'], _count: { _all: true } }),
+      this.prisma.dataRequest.groupBy({ by: ['kind', 'status'], _count: { _all: true } }),
+      this.prisma.dataRequest.count({ where: { status: { not: 'COMPLETED' }, requestedAt: { lt: ago(30) } } }),
+      this.prisma.auditChainCheckpoint.findFirst({ orderBy: { seq: 'desc' }, select: { seq: true, upToAt: true, rowCount: true } }),
+    ]);
+    const seal: Section = { id: 'auditSeal', figures: [{ key: 'lastSealSeq', value: cp?.seq ?? null }, { key: 'sealedUpTo', value: cp?.upToAt.toISOString().slice(0, 10) ?? null }] };
+    const checklist: Section = { id: 'regulatoryChecklist', figures: [], rows: REG_CHECKLIST.map((k) => ({ key: k, primary: k, secondary: 'manual' })) };
+    const dpa: Section = { id: 'dpaStatus', state: 'not_built', figures: [] }; // no DPA register yet: shown as not built, never as zero
+    if (b === 'kiorly') return [dpa, seal, checklist];
+    return [
+      { id: 'consents', figures: consents.map((c) => ({ key: `${c.purpose}:${c.granted ? 'granted' : 'withdrawn'}`, value: c._count._all })) },
+      dpa,
+      { id: 'dataSubjectRequests', figures: [...dsr.map((d) => ({ key: `${d.kind}:${d.status}`, value: d._count._all })), { key: 'overdue30d', value: dsrOverdue, tone: tone(dsrOverdue, 1, 1) }] },
+      seal, checklist,
+    ];
+  }
+
+  // ── HR: internal staff directory, roles, onboarding and offboarding, access reviews ──
+  private async hr(b: Brand): Promise<Section[]> {
+    const [byDept, recent, last] = await Promise.all([
+      this.prisma.internalStaffMember.groupBy({ by: ['department', 'status'], where: { brand: b }, _count: { _all: true } }),
+      this.prisma.internalStaffMember.findMany({ where: { brand: b }, orderBy: { updatedAt: 'desc' }, take: 6, select: { id: true, displayName: true, department: true, status: true, roles: true, updatedAt: true } }),
+      this.prisma.internalAccessReview.findFirst({ where: { brand: b }, orderBy: { createdAt: 'desc' }, select: { createdAt: true, decision: true } }),
+    ]);
+    const active = byDept.filter((d) => d.status === 'ACTIVE').reduce((a, d) => a + d._count._all, 0);
+    const days = last ? Math.floor((Date.now() - last.createdAt.getTime()) / DAY) : null;
+    return [
+      { id: 'staffDirectory', to: '/staff', figures: [{ key: 'activeStaff', value: active }, ...byDept.filter((d) => d.status === 'ACTIVE').map((d) => ({ key: `dept:${d.department}`, value: d._count._all }))],
+        rows: recent.map((r) => ({ key: r.id, primary: r.displayName, secondary: `${r.department} · ${r.roles.join(', ')}`, end: r.status })) }, // internal staff names only, never patients
+      { id: 'onboardingOffboarding', to: '/staff', figures: [{ key: 'offboarded', value: byDept.filter((d) => d.status === 'OFFBOARDED').reduce((a, d) => a + d._count._all, 0) }] },
+      { id: 'accessReviews', to: '/access-review', figures: [{ key: 'daysSinceReview', value: days, unit: 'days', tone: days === null || days > REVIEW_DUE_DAYS ? 'danger' : 'ok' }, { key: 'lastDecision', value: last?.decision ?? null }] },
+    ];
+  }
+
+  // ── Support: partner and patient tickets, safe lookups (no PHI by default) ──
+  private async support(b: Brand): Promise<Section[]> {
+    const lookup: Section = { id: 'safeLookup', to: '/support-lookup', figures: [] };
+    const tickets: Section = { id: 'tickets', state: 'not_built', figures: [] }; // no ticket system yet: said plainly
+    if (b === 'kiorly') {
+      const [newLeads, changes] = await Promise.all([this.prisma.lead.count({ where: { status: 'NEW' } }), this.prisma.partnerConnection.count({ where: { status: 'CHANGES_REQUESTED' } })]);
+      return [tickets, { id: 'partnerQueue', figures: [{ key: 'joinRequestsNew', value: newLeads, tone: tone(newLeads) }, { key: 'changesRequested', value: changes }] }, lookup];
+    }
+    const [unread, dsrOpen, commFailed] = await Promise.all([
+      this.prisma.partnerLead.count({ where: { status: 'NEW' } }),
+      this.prisma.dataRequest.count({ where: { status: { not: 'COMPLETED' } } }),
+      this.prisma.communication.count({ where: { NOT: { product: KIORLY_PRODUCT }, state: { in: ['FAILED', 'EXPIRED'] }, createdAt: { gt: ago(1) } } }),
+    ]);
+    return [tickets, { id: 'queues', figures: [{ key: 'partnerLeadsNew', value: unread, tone: tone(unread) }, { key: 'dataRequestsOpen', value: dsrOpen }, { key: 'commsFailed24h', value: commFailed, tone: tone(commFailed, 5, 50) }] }, lookup];
+  }
+
+  // ── Access review (super admin and HR): role holders per brand, sign-ins nobody onboarded, review due ──
+  private async accessReview(b: Brand): Promise<Section[]> {
+    const staff = await this.prisma.internalStaffMember.findMany({ where: { brand: b, status: 'ACTIVE' }, select: { roles: true, passportSub: true } });
+    const holders = STAFF_ROLES_OF(b).map((role) => ({ key: `role:${role}`, value: staff.filter((s) => s.roles.includes(role)).length }));
+    const known = new Set(staff.map((s) => s.passportSub).filter(Boolean) as string[]);
+    const brandRoles = new Set(STAFF_ROLES_OF(b));
+    const signedIn = await this.prisma.opsStaffContact.findMany({ select: { sub: true, roles: true } });
+    const unknown = signedIn.filter((c) => c.roles.some((r) => brandRoles.has(r)) && !known.has(c.sub)).length;
+    const last = await this.prisma.internalAccessReview.findFirst({ where: { brand: b }, orderBy: { createdAt: 'desc' }, select: { createdAt: true } });
+    const days = last ? Math.floor((Date.now() - last.createdAt.getTime()) / DAY) : null;
+    return [
+      { id: 'roleHolders', to: '/access-review', figures: holders },
+      { id: 'reviewFindings', to: '/access-review', figures: [{ key: 'signInsNotInDirectory', value: unknown, tone: tone(unknown, 1, 1) }, { key: 'daysSinceReview', value: days, unit: 'days', tone: days === null || days > REVIEW_DUE_DAYS ? 'danger' : 'ok' }] },
+    ];
+  }
+
+  // ── HR actions ──
+  private hrBrandOf(u: AuthUser, brand: string): Brand {
+    if (brand !== 'kiorex' && brand !== 'kiorly') throw badRequest('BRAND_INVALID', 'brand must be kiorex or kiorly');
+    if (!canOpenDashboard(u.roles, 'hr', brand)) throw forbidden('FORBIDDEN_BRAND', 'Not your brand');
+    return brand;
+  }
+  listStaff(u: AuthUser, brand: string) {
+    const b = this.hrBrandOf(u, brand);
+    return this.prisma.internalStaffMember.findMany({ where: { brand: b }, orderBy: [{ status: 'asc' }, { displayName: 'asc' }] });
+  }
+  async onboard(u: AuthUser, body: { brand?: string; displayName?: string; workEmail?: string; department?: string; roles?: string[]; passportSub?: string }) {
+    const b = this.hrBrandOf(u, String(body?.brand ?? ''));
+    const displayName = String(body?.displayName ?? '').trim().slice(0, 120); const workEmail = String(body?.workEmail ?? '').trim().toLowerCase();
+    if (!displayName || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(workEmail)) throw badRequest('STAFF_INVALID', 'displayName and a work e-mail are required');
+    const roles = [...new Set(Array.isArray(body?.roles) ? body.roles.map(String) : [])];
+    const valid = STAFF_ROLES_OF(b);
+    if (!roles.length || roles.some((r) => !valid.includes(r))) throw badRequest('ROLE_INVALID', `roles must be ${b} internal roles`, { allowed: valid });
+    // HR never grants super admin, and a super admin is the only one who may grant another HR role (no self-propagation of HR).
+    if (roles.some((r) => r === 'hr' || r === 'kiorly_hr') && !u.roles.includes('super_admin')) throw forbidden('FORBIDDEN_GRANT', 'Only a super admin grants an HR role');
+    const department = String(body?.department ?? internalRole(roles[0])!.department);
+    try {
+      const row = await this.prisma.internalStaffMember.create({ data: { brand: b, department, displayName, workEmail, roles, passportSub: body?.passportSub?.trim() || null, onboardedBy: u.sub } });
+      await this.audit(u, 'internal.staff_onboarded', row.id, { brand: b, department, roles });
+      return row;
+    } catch (e) {
+      if ((e as { code?: string }).code === 'P2002') throw new ApiError(409, 'STAFF_EXISTS', 'This e-mail is already in the directory');
+      throw e;
+    }
+  }
+  async offboard(u: AuthUser, id: string, body: { reason?: string }) {
+    const row = await this.prisma.internalStaffMember.findUnique({ where: { id } });
+    if (!row) throw notFound('STAFF_NOT_FOUND', 'Not found');
+    this.hrBrandOf(u, row.brand);
+    const reason = String(body?.reason ?? '').trim().slice(0, 300);
+    if (!reason) throw badRequest('REASON_REQUIRED', 'A reason is required');
+    if (row.passportSub && row.passportSub === u.sub) throw forbidden('SELF_OFFBOARD', 'You cannot offboard yourself');
+    if (row.status === 'OFFBOARDED') return row;
+    const out = await this.prisma.internalStaffMember.update({ where: { id }, data: { status: 'OFFBOARDED', offboardedBy: u.sub, offboardedAt: new Date(), offboardReason: reason } });
+    await this.audit(u, 'internal.staff_offboarded', id, { brand: row.brand, roles: row.roles });
+    return out;
+  }
+  listReviews(u: AuthUser, brand: string) {
+    const b = this.hrBrandOf(u, brand);
+    return this.prisma.internalAccessReview.findMany({ where: { brand: b }, orderBy: { createdAt: 'desc' }, take: 20 });
+  }
+  async attestReview(u: AuthUser, body: { brand?: string; decision?: string; note?: string }) {
+    const b = this.hrBrandOf(u, String(body?.brand ?? ''));
+    const decision = body?.decision === 'CHANGES_REQUIRED' ? 'CHANGES_REQUIRED' : body?.decision === 'CONFIRMED' ? 'CONFIRMED' : null;
+    if (!decision) throw badRequest('DECISION_INVALID', 'decision must be CONFIRMED or CHANGES_REQUIRED');
+    const snapshot = await this.accessReview(b);
+    const row = await this.prisma.internalAccessReview.create({ data: { brand: b, reviewer: u.sub, decision, note: body?.note?.toString().slice(0, 500) || null, snapshot: snapshot as object } });
+    await this.audit(u, 'internal.access_review_attested', row.id, { brand: b, decision });
+    return row;
+  }
+
+  // ── Legal action: verify the audit seal (step-up) ──
+  async sealVerify(u: AuthUser) {
+    const r = await this.integrity.verify();
+    await this.audit(u, 'internal.audit_seal_verified', null, { ok: (r as { ok?: boolean }).ok ?? null });
+    return r;
+  }
+
+  // ── Support: masked lookup by a reference (never a name, phone or national id) ──
+  async lookup(u: AuthUser, refQ: string) {
+    const ref = String(refQ ?? '').trim();
+    if (!/^[A-Za-z0-9_-]{4,64}$/.test(ref)) throw badRequest('REF_INVALID', 'Use a booking, order, payment, join-request or partner reference');
+    const kiorlyOnly = u.roles.some((r) => r.startsWith('kiorly_')) && !u.roles.includes('super_admin');
+    let card: Record<string, unknown> | null = null;
+    if (!kiorlyOnly && ref.startsWith('kx_bk_')) { const r = await this.prisma.bookingIntent.findUnique({ where: { id: ref }, select: { status: true, channel: true, startsAt: true } }); if (r) card = { kind: 'booking', status: r.status, channel: r.channel, date: r.startsAt.toISOString().slice(0, 10) }; }
+    else if (!kiorlyOnly && ref.startsWith('kx_ph_')) { const r = await this.prisma.pharmacyOrder.findUnique({ where: { id: ref }, select: { status: true, createdAt: true } }); if (r) card = { kind: 'pharmacy_order', status: r.status, date: r.createdAt.toISOString().slice(0, 10) }; }
+    else if (!kiorlyOnly && ref.startsWith('pay_')) { const r = await this.prisma.paymentIntent.findUnique({ where: { id: ref }, select: { status: true, amountMinor: true, currency: true } }); if (r) card = { kind: 'payment', status: r.status, amountMinor: r.amountMinor, currency: r.currency }; }
+    else {
+      const l = await this.prisma.lead.findFirst({ where: { ref }, select: { status: true, providerType: true, market: true } });
+      if (l) card = { kind: 'join_request', status: l.status, providerType: l.providerType, market: l.market };
+      else { const c = await this.prisma.partnerConnection.findUnique({ where: { id: ref }, select: { status: true, kind: true, market: true } }); if (c) card = { kind: 'partner', status: c.status, partnerKind: c.kind, market: c.market }; }
+    }
+    await this.audit(u, 'internal.support_lookup', ref, { found: !!card });
+    if (!card) throw notFound('REF_NOT_FOUND', 'No record with this reference');
+    return { ref, ...card, masked: true };
+  }
+}

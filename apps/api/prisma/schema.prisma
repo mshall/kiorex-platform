@@ -4707,3 +4707,39 @@ model ImagingFacilityLink {
 
   @@index([registrationId])
 }
+
+/// Internal back office (3 Dec 2026): the directory of internal staff per brand, kept by HR. Roles listed here are what HR asked Passport to grant;
+/// the grant itself happens in Passport (kx_roles). Offboarding closes the entry and is reviewed in the access review. No patient data.
+model InternalStaffMember {
+  id             String    @id @default(cuid())
+  brand          String // kiorex | kiorly
+  department     String
+  displayName    String
+  workEmail      String
+  passportSub    String?
+  roles          String[]
+  status         String    @default("ACTIVE") // ACTIVE | OFFBOARDED
+  onboardedBy    String
+  onboardedAt    DateTime  @default(now())
+  offboardedBy   String?
+  offboardedAt   DateTime?
+  offboardReason String?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@unique([brand, workEmail])
+  @@index([brand, status])
+}
+
+/// Periodic access review: who holds which internal role per brand, attested by a reviewer (step-up). Snapshot only, no patient data.
+model InternalAccessReview {
+  id        String   @id @default(cuid())
+  brand     String
+  reviewer  String
+  decision  String // CONFIRMED | CHANGES_REQUIRED
+  note      String?
+  snapshot  Json
+  createdAt DateTime @default(now())
+
+  @@index([brand, createdAt])
+}

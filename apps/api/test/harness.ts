@@ -28,7 +28,7 @@ export const KIORLY_WEBHOOK_SECRET = 'kx_dev_webhook_secret';
 export interface TestCtx {
   app: INestApplication; prisma: PrismaService; flags: FlagsService; kiorly: FakeKiorly;
   http: () => ReturnType<typeof request>;
-  token(o?: { sub?: string; roles?: string[]; sid?: string; phone?: string; name?: string; aud?: string; iss?: string; email?: string; emailVerified?: boolean }): Promise<string>;
+  token(o?: { sub?: string; roles?: string[]; sid?: string; phone?: string; name?: string; aud?: string; iss?: string; email?: string; emailVerified?: boolean; claims?: Record<string, unknown> }): Promise<string>;
   logoutToken(o: { sub?: string; sid?: string; event?: string }): Promise<string>;
   as(sub: string, o?: { sid?: string; roles?: string[]; phone?: string; email?: string; emailVerified?: boolean }): Promise<{ Authorization: string }>;
   webhook(type: string, data: Record<string, unknown>, o?: { aggregateId?: string; eventId?: string; aggregateType?: string; badSig?: boolean }): Promise<request.Response>;
@@ -53,7 +53,7 @@ export async function createCtx(opts: { devMarketGate?: boolean } = {}): Promise
   const ctx: TestCtx = {
     app, prisma, flags, kiorly,
     http: () => request(app.getHttpServer()),
-    token: (o = {}) => sign({ kx_roles: o.roles ?? ['patient'], phone_number: o.phone ?? '+201000000001', name: o.name ?? 'Amira Samy', locale: 'ar', ...(o.sid ? { sid: o.sid } : {}), ...(o.email ? { email: o.email, email_verified: o.emailVerified === true } : {}) }, { aud: o.aud, iss: o.iss, sub: o.sub ?? 'sub_amira' }),
+    token: (o = {}) => sign({ kx_roles: o.roles ?? ['patient'], phone_number: o.phone ?? '+201000000001', name: o.name ?? 'Amira Samy', locale: 'ar', ...(o.sid ? { sid: o.sid } : {}), ...(o.email ? { email: o.email, email_verified: o.emailVerified === true } : {}), ...(o.claims ?? {}) }, { aud: o.aud, iss: o.iss, sub: o.sub ?? 'sub_amira' }),
     logoutToken: (o) => sign({ events: { 'http://schemas.openid.net/event/backchannel-logout': {} }, ...(o.event ? { event: o.event } : {}), ...(o.sid ? { sid: o.sid } : {}) }, { aud: 'kiorex-api', sub: o.sub }),
     as: async (sub, o = {}) => ({ Authorization: `Bearer ${await ctx.token({ sub, sid: o.sid, roles: o.roles, phone: o.phone, email: o.email, emailVerified: o.emailVerified })}` }),
     webhook: async (type, data, o = {}) => {

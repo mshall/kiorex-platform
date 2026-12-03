@@ -2,6 +2,7 @@ import { RequestMethod } from '@nestjs/common';
 import { ModulesContainer, Reflector } from '@nestjs/core';
 import { IS_PUBLIC, ROLES_KEY } from '../src/common/auth';
 import { KIORLY_ALLOW, kiorlyLevelOf, kiorlyRouteKey } from '../src/auth/kiorly-roles';
+import { scopedAllows } from '../src/auth/internal-roles';
 import { createCtx, TestCtx } from './harness';
 
 /**
@@ -56,7 +57,7 @@ describe('Kiorly-only roles: deny by default, explicit allow-list (ADR-062)', ()
   });
 
   it('GENERATED: every authenticated route that is not on the allow-list answers 403 FORBIDDEN_ROLE to kiorly_ops and to kiorly_admin', async () => {
-    const closed = table.filter((r) => !r.pub && !kiorlyLevelOf(kiorlyRouteKey(r.method, r.path)));
+    const closed = table.filter((r) => !r.pub && !kiorlyLevelOf(kiorlyRouteKey(r.method, r.path)) && !scopedAllows(['kiorly_ops'], kiorlyRouteKey(r.method, r.path))); // their own dashboard routes (internal-roles.ts) are open to them
     expect(closed.length).toBeGreaterThan(300);
     const ops = await tok(['kiorly_ops']); const adm = await tok(['kiorly_admin']); const bad: string[] = [];
     for (const r of closed) for (const [who, h] of [['ops', ops], ['admin', adm]] as const) {

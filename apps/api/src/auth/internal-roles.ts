@@ -1,0 +1,106 @@
+/**
+ * Internal back-office roles (founder request 3 Dec 2026): one role per department and per brand, each landing on its own dashboard in the ops console.
+ * ONE table for the guard, the dashboards API, the console (apps/ops/src/lib/roleAccess.ts mirrors it) and the role-matrix test (test/internal-roles.int.spec.ts),
+ * so they cannot drift: the test fails when the console table, the snapshot in Docs/INTERNAL_ROLES.md or the live route table disagree with this file.
+ *
+ *   brand    kiorex = the Kiorex marketplace back office (admin.<env>.kiorex.com); kiorly = the Kiorly products back office (admin.<env>.kiorly.com)
+ *   scoped   DENY BY DEFAULT: the token reaches only the routes listed in `allow` (the list REPLACES `@Roles` for it, like the Kiorly roles of ADR-062).
+ *            Roles that existed before this table (super_admin, ops_admin, finance, support, growth_admin) keep their `@Roles` behaviour and are not scoped.
+ *   dashboards  what the role may open under GET admin/internal/dashboards/:key (the service checks it; super_admin opens all of them for both brands).
+ *
+ * Kiorly roles never mix with Kiorex roles in one sign-in (FORBIDDEN_MIXED_ROLES, ADR-062), so every kiorly_* department role belongs to the Kiorly family.
+ * No dashboard returns patient identifiers; support lookups are masked and audited, and every dashboard view is audited.
+ */
+export type Brand = 'kiorex' | 'kiorly';
+export type Department = 'super' | 'operations' | 'marketing' | 'sales' | 'finance' | 'legal' | 'hr' | 'support' | 'growth';
+export const DASHBOARDS = ['operations', 'marketing', 'sales', 'finance', 'legal', 'hr', 'support', 'access-review'] as const;
+export type DashboardKey = (typeof DASHBOARDS)[number];
+export type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+export interface AllowRoute { m: Method; path: string; pending?: boolean }
+
+export interface InternalRole { role: string; brand: Brand; department: Department; scoped: boolean; dashboards: readonly DashboardKey[]; stepUp?: boolean; allow: readonly AllowRoute[] }
+
+const g = (path: string, pending = false): AllowRoute => ({ m: 'GET', path, ...(pending ? { pending } : {}) });
+const p = (path: string, pending = false): AllowRoute => ({ m: 'POST', path, ...(pending ? { pending } : {}) });
+
+/** Every internal role may read who it is and open the dashboards the service grants it. */
+const BASE: readonly AllowRoute[] = [g('auth/me'), g('admin/internal/me'), g('admin/internal/dashboards/:key')];
+
+/** SEO settings (owned by the SEO session, contract agreed 3 Dec 2026): per-surface access is checked in that service (kiorex-marketplace: marketing; kiorly-site: kiorly_marketing). Pending until it lands on main. */
+const SEO_SETTINGS: readonly AllowRoute[] = [
+  g('admin/seo-settings/:surface', true), g('admin/seo-settings/:surface/:section/versions', true), p('admin/seo-settings/:surface/:section', true),
+  p('admin/seo-settings/:surface/versions/:id/approve', true), p('admin/seo-settings/:surface/versions/:id/reject', true), p('admin/seo-settings/:surface/versions/:id/withdraw', true),
+  p('admin/seo-settings/:surface/:section/rollback', true), p('admin/seo-settings/:surface/:section/validate', true),
+];
+const SEO_QUALITY: readonly AllowRoute[] = [g('admin/growth/seo-automation/overview'), g('admin/growth/seo-automation/reports'), g('admin/growth/seo-automation/indexation'), g('admin/growth/seo-automation/vitals')];
+const CAMPAIGNS_READ: readonly AllowRoute[] = [g('admin/growth/campaigns'), g('admin/growth/campaigns/:id'), g('admin/growth/campaigns/:id/report')];
+const LEADS_READ: readonly AllowRoute[] = [g('admin/leads'), g('admin/leads/summary'), g('admin/leads/:id'), g('admin/partner-leads'), g('admin/partner-leads/funnel')];
+const SEAL_VERIFY: readonly AllowRoute[] = [g('admin/audit-integrity/verify'), g('admin/comms/audit/verify')];
+const STAFF: readonly AllowRoute[] = [g('admin/internal/staff'), p('admin/internal/staff'), p('admin/internal/staff/:id/offboard'), g('admin/internal/access-reviews'), p('admin/internal/access-reviews')];
+const LOOKUP: readonly AllowRoute[] = [g('admin/internal/support/lookup')];
+const LEGAL_ACTIONS: readonly AllowRoute[] = [p('admin/internal/legal/seal-verify')];
+
+const ALL_DASHBOARDS = DASHBOARDS;
+
+export const INTERNAL_ROLES: readonly InternalRole[] = [
+  // ── Kiorex marketplace ──
+  { role: 'super_admin', brand: 'kiorex', department: 'super', scoped: false, dashboards: ALL_DASHBOARDS, allow: [] },
+  { role: 'ops_admin', brand: 'kiorex', department: 'operations', scoped: false, dashboards: ['operations'], allow: [] },
+  { role: 'finance', brand: 'kiorex', department: 'finance', scoped: false, dashboards: ['finance'], stepUp: true, allow: [] },
+  { role: 'support', brand: 'kiorex', department: 'support', scoped: false, dashboards: ['support'], allow: [] },
+  { role: 'growth_admin', brand: 'kiorex', department: 'growth', scoped: false, dashboards: ['marketing'], allow: [] },
+  { role: 'marketing', brand: 'kiorex', department: 'marketing', scoped: true, dashboards: ['marketing'], allow: [...BASE, ...SEO_SETTINGS, ...SEO_QUALITY, ...CAMPAIGNS_READ] },
+  { role: 'sales', brand: 'kiorex', department: 'sales', scoped: true, dashboards: ['sales'], allow: [...BASE, ...LEADS_READ, g('admin/growth/corporate/accounts'), g('admin/commissions/summary')] },
+  { role: 'legal', brand: 'kiorex', department: 'legal', scoped: true, dashboards: ['legal'], stepUp: true, allow: [...BASE, ...SEAL_VERIFY, ...LEGAL_ACTIONS] },
+  { role: 'hr', brand: 'kiorex', department: 'hr', scoped: true, dashboards: ['hr', 'access-review'], stepUp: true, allow: [...BASE, ...STAFF] },
+  // ── Kiorly products (kiorly_ops and kiorly_admin are the ADR-062 roles; their routes stay in kiorly-roles.ts) ──
+  { role: 'kiorly_admin', brand: 'kiorly', department: 'operations', scoped: true, dashboards: ['operations'], allow: [...BASE] },
+  { role: 'kiorly_ops', brand: 'kiorly', department: 'operations', scoped: true, dashboards: ['operations'], allow: [...BASE] },
+  { role: 'kiorly_marketing', brand: 'kiorly', department: 'marketing', scoped: true, dashboards: ['marketing'], allow: [...BASE, ...SEO_SETTINGS] },
+  { role: 'kiorly_sales', brand: 'kiorly', department: 'sales', scoped: true, dashboards: ['sales'], allow: [...BASE, ...LEADS_READ] },
+  { role: 'kiorly_finance', brand: 'kiorly', department: 'finance', scoped: true, dashboards: ['finance'], stepUp: true, allow: [...BASE, g('admin/fee-statements'), g('admin/commissions/policy')] },
+  { role: 'kiorly_legal', brand: 'kiorly', department: 'legal', scoped: true, dashboards: ['legal'], stepUp: true, allow: [...BASE, ...LEGAL_ACTIONS] },
+  { role: 'kiorly_hr', brand: 'kiorly', department: 'hr', scoped: true, dashboards: ['hr', 'access-review'], stepUp: true, allow: [...BASE, ...STAFF] },
+  { role: 'kiorly_support', brand: 'kiorly', department: 'support', scoped: true, dashboards: ['support'], allow: [...BASE, ...LOOKUP] },
+];
+// Kiorex support reaches the masked lookup through @Roles on the route (support is not scoped).
+
+export const INTERNAL_ROLE_NAMES: readonly string[] = INTERNAL_ROLES.map((r) => r.role);
+const BY_ROLE = new Map(INTERNAL_ROLES.map((r) => [r.role, r]));
+export const internalRole = (role: string): InternalRole | undefined => BY_ROLE.get(role);
+/** Kiorex department roles that are deny-by-default (Kiorly ones are handled with the Kiorly family). */
+export const KIOREX_SCOPED_ROLES: readonly string[] = INTERNAL_ROLES.filter((r) => r.brand === 'kiorex' && r.scoped).map((r) => r.role);
+export const KIORLY_DEPARTMENT_ROLES: readonly string[] = INTERNAL_ROLES.filter((r) => r.brand === 'kiorly' && r.role !== 'kiorly_ops' && r.role !== 'kiorly_admin').map((r) => r.role);
+/** Roles that keep plain `@Roles` behaviour (a token holding one of them is decided by `@Roles` OR by the allow-list of its scoped roles). */
+export const BROAD_ROLES: readonly string[] = INTERNAL_ROLES.filter((r) => !r.scoped).map((r) => r.role);
+
+const norm = (s: string): string => s.split('/').filter(Boolean).join('/');
+export const allowKey = (m: string, path: string): string => `${m} ${norm(path)}`;
+const ALLOW_BY_ROLE = new Map(INTERNAL_ROLES.map((r) => [r.role, new Set(r.allow.map((a) => allowKey(a.m, a.path)))]));
+
+/** True when one of the scoped roles of the token lists this route. */
+export const scopedAllows = (roles: readonly string[], routeKey: string | undefined): boolean =>
+  !!routeKey && roles.some((r) => internalRole(r)?.scoped === true && ALLOW_BY_ROLE.get(r)!.has(routeKey));
+export const hasKiorexScopedRole = (roles: readonly string[]): boolean => roles.some((r) => KIOREX_SCOPED_ROLES.includes(r));
+export const hasBroadRole = (roles: readonly string[]): boolean => roles.some((r) => BROAD_ROLES.includes(r));
+
+/** Dashboards a token may open, per brand. super_admin: all of them, both brands. */
+export function dashboardsOf(roles: readonly string[]): Array<{ key: DashboardKey; brand: Brand; role: string }> {
+  const out: Array<{ key: DashboardKey; brand: Brand; role: string }> = []; const seen = new Set<string>();
+  for (const r of roles) {
+    const ir = internalRole(r); if (!ir) continue;
+    const brands: Brand[] = r === 'super_admin' ? ['kiorex', 'kiorly'] : [ir.brand];
+    for (const b of brands) for (const k of ir.dashboards) { const id = `${b}:${k}`; if (!seen.has(id)) { seen.add(id); out.push({ key: k, brand: b, role: r }); } }
+  }
+  return out;
+}
+export const canOpenDashboard = (roles: readonly string[], key: string, brand: string): boolean => dashboardsOf(roles).some((d) => d.key === key && d.brand === brand);
+/** Departments whose actions need a fresh MFA step-up (acr=urn:kiorex:acr:mfa, auth_time within 5 minutes). */
+export const STEP_UP_ROLES: readonly string[] = INTERNAL_ROLES.filter((r) => r.stepUp).map((r) => r.role);
+
+/** The role matrix as the markdown table of Docs/INTERNAL_ROLES.md (the role-matrix test regenerates it and fails when the doc drifted). */
+export function roleMatrixTable(): string {
+  const head = '| Role | Brand | Department | Deny by default | Step-up | Dashboards | Routes beyond @Roles |\n|---|---|---|---|---|---|---|';
+  const rows = INTERNAL_ROLES.map((r) => `| \`${r.role}\` | ${r.brand} | ${r.department} | ${r.scoped ? 'yes' : 'no'} | ${r.stepUp ? 'yes' : 'no'} | ${r.dashboards.join(', ')} | ${r.allow.length} |`);
+  return [head, ...rows].join('\n');
+}

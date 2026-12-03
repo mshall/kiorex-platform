@@ -1,4 +1,5 @@
 import { RequestMethod } from '@nestjs/common';
+import { KIORLY_DEPARTMENT_ROLES, scopedAllows } from './internal-roles';
 
 /**
  * Kiorly-only roles (founder decision 28 Nov 2026, option A of `_docs/KIORLY_OPS_ROLE_SPLIT_DECISION.md`, ADR-062).
@@ -16,7 +17,8 @@ import { RequestMethod } from '@nestjs/common';
  */
 export const KIORLY_OPS_ROLE = 'kiorly_ops';
 export const KIORLY_ADMIN_ROLE = 'kiorly_admin';
-export const KIORLY_ROLES: readonly string[] = [KIORLY_OPS_ROLE, KIORLY_ADMIN_ROLE];
+/** ADR-062 roles plus the Kiorly department roles of the internal back office (auth/internal-roles.ts): all of them are the Kiorly family and never mix with Kiorex roles. */
+export const KIORLY_ROLES: readonly string[] = [KIORLY_OPS_ROLE, KIORLY_ADMIN_ROLE, ...KIORLY_DEPARTMENT_ROLES];
 export const isKiorlyRole = (r: string): boolean => KIORLY_ROLES.includes(r);
 export const hasKiorlyRole = (roles: readonly string[]): boolean => roles.some(isKiorlyRole);
 /** A token that mixes a Kiorly role with any other role (a Kiorex role, `patient`, ...) is a configuration error and is refused. */
@@ -92,8 +94,10 @@ export type KiorlyDecision = { ok: true } | { ok: false; reason: 'MIXED' | 'REFU
 /** The one decision function (the guard and the tests use it). `roles` must contain a Kiorly role. */
 export function kiorlyDecision(roles: readonly string[], routeKey: string | undefined): KiorlyDecision {
   if (hasMixedRoles(roles)) return { ok: false, reason: 'MIXED' };
+  if (scopedAllows(roles, routeKey)) return { ok: true }; // a Kiorly department role's own allow-list (internal-roles.ts)
   const level = routeKey ? ALLOW.get(routeKey) : undefined;
   if (!level) return { ok: false, reason: 'REFUSED' };
+  if (!roles.includes(KIORLY_OPS_ROLE) && !roles.includes(KIORLY_ADMIN_ROLE)) return { ok: false, reason: 'REFUSED' }; // the ADR-062 list is for kiorly_ops / kiorly_admin only
   if (level === 'admin' && !roles.includes(KIORLY_ADMIN_ROLE)) return { ok: false, reason: 'REFUSED' };
   return { ok: true };
 }

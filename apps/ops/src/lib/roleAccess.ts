@@ -3,9 +3,17 @@
  * stays the authority (a refused route answers 403 FORBIDDEN_ROLE, the console then shows the "no access" page), the table only keeps the UI from offering what a role cannot open.
  * `test/ops-role-matrix.int.spec.ts` in the API proves the Kiorly rows against the real route table.
  */
-export type ConsoleRole = "super_admin" | "ops_admin" | "finance" | "growth_admin" | "kiorly_admin" | "kiorly_ops";
-export const CONSOLE_ROLES: readonly ConsoleRole[] = ["super_admin", "ops_admin", "finance", "growth_admin", "kiorly_admin", "kiorly_ops"];
-export const KIORLY_ONLY_ROLES: readonly string[] = ["kiorly_ops", "kiorly_admin"];
+/** Mirrors apps/api/src/auth/internal-roles.ts (test/internal-roles.int.spec.ts fails on drift). */
+export const CONSOLE_ROLES = ["super_admin", "ops_admin", "finance", "support", "growth_admin", "marketing", "sales", "legal", "hr",
+  "kiorly_admin", "kiorly_ops", "kiorly_marketing", "kiorly_sales", "kiorly_finance", "kiorly_legal", "kiorly_hr", "kiorly_support"] as const;
+export type ConsoleRole = (typeof CONSOLE_ROLES)[number];
+export const KIORLY_ONLY_ROLES: readonly string[] = CONSOLE_ROLES.filter((r) => r.startsWith("kiorly_"));
+export const ROLE_BRAND: Record<string, "kiorex" | "kiorly"> = Object.fromEntries(CONSOLE_ROLES.map((r) => [r, r.startsWith("kiorly_") ? "kiorly" : "kiorex"]));
+const ALL_DASH = ["operations", "marketing", "sales", "finance", "legal", "hr", "support", "access-review"];
+export const DASHBOARDS_BY_ROLE: Record<string, readonly string[]> = {
+  super_admin: ALL_DASH, ops_admin: ["operations"], finance: ["finance"], support: ["support"], growth_admin: ["marketing"], marketing: ["marketing"], sales: ["sales"], legal: ["legal"], hr: ["hr", "access-review"],
+  kiorly_admin: ["operations"], kiorly_ops: ["operations"], kiorly_marketing: ["marketing"], kiorly_sales: ["sales"], kiorly_finance: ["finance"], kiorly_legal: ["legal"], kiorly_hr: ["hr", "access-review"], kiorly_support: ["support"],
+};
 export const isConsoleRole = (r: string): r is ConsoleRole => (CONSOLE_ROLES as readonly string[]).includes(r);
 export const hasConsoleRole = (roles: readonly string[]): boolean => roles.some(isConsoleRole);
 /** A sign-in that holds Kiorly roles must hold nothing else (separate accounts); the API refuses a mixed token everywhere. */
@@ -13,7 +21,7 @@ export const isKiorlyOnly = (roles: readonly string[]): boolean => roles.some((r
 export const isMixed = (roles: readonly string[]): boolean => isKiorlyOnly(roles) && roles.some((r) => !KIORLY_ONLY_ROLES.includes(r));
 
 /** Which dashboard a person lands on when they hold several roles: the first in this order (they can switch to the others they hold). */
-export const DASHBOARD_PRIORITY: readonly ConsoleRole[] = ["super_admin", "ops_admin", "finance", "growth_admin", "kiorly_admin", "kiorly_ops"];
+export const DASHBOARD_PRIORITY: readonly ConsoleRole[] = CONSOLE_ROLES;
 export const heldRoles = (roles: readonly string[]): ConsoleRole[] => DASHBOARD_PRIORITY.filter((r) => roles.includes(r));
 export const dashboardRole = (roles: readonly string[], wanted?: string | null): ConsoleRole | null => {
   const held = heldRoles(roles);
@@ -21,17 +29,20 @@ export const dashboardRole = (roles: readonly string[], wanted?: string | null):
 };
 
 const OPS: readonly string[] = ["ops_admin", "super_admin"];
-const KIORLY: readonly string[] = KIORLY_ONLY_ROLES;
+const KIORLY: readonly string[] = ["kiorly_ops", "kiorly_admin"]; // the ADR-062 operations roles; the kiorly_* department roles are listed per path
 const MONEY: readonly string[] = ["super_admin", "finance"];
 const ALL: readonly string[] = CONSOLE_ROLES;
 
 /** Longest matching prefix wins. A path nobody lists is refused for every role (deny by default, like the API). */
 const RULES: ReadonlyArray<readonly [string, readonly string[]]> = [
   ["/home", ALL],
+  // internal back office (internal-roles.ts): HR directory and access review per brand, masked support lookup, SEO settings (owned by the SEO settings work)
+  ["/staff", ["super_admin", "hr", "kiorly_hr"]], ["/access-review", ["super_admin", "hr", "kiorly_hr"]], ["/support-lookup", ["super_admin", "support", "kiorly_support"]],
+  ["/seo", ["super_admin", "ops_admin", "marketing", "kiorly_marketing"]],
   // Kiorly-side work: Kiorex ops and super admin and the two Kiorly roles
-  ["/providers", [...OPS, ...KIORLY]], ["/leads", [...OPS, ...KIORLY]], ["/partner-leads", [...OPS, ...KIORLY]], ["/onboarding", [...OPS, ...KIORLY]], ["/partner-onboarding", [...OPS, ...KIORLY]],
-  ["/fees", [...OPS, ...KIORLY]], ["/kiorly-markets", [...OPS, ...KIORLY]], ["/kiorly-plans", [...OPS, ...KIORLY]], ["/reference-catalogues", [...OPS, ...KIORLY]], ["/lab-facilities", [...OPS, ...KIORLY]],
-  ["/commission-policy", [...MONEY, ...KIORLY]], // the Kiorly roles read the policy and the rates only; maker and checker stay super_admin
+  ["/providers", [...OPS, ...KIORLY]], ["/leads", [...OPS, ...KIORLY, "sales", "kiorly_sales"]], ["/partner-leads", [...OPS, ...KIORLY, "sales", "kiorly_sales"]], ["/onboarding", [...OPS, ...KIORLY]], ["/partner-onboarding", [...OPS, ...KIORLY]],
+  ["/fees", [...OPS, ...KIORLY, "kiorly_finance"]], ["/kiorly-markets", [...OPS, ...KIORLY]], ["/kiorly-plans", [...OPS, ...KIORLY]], ["/reference-catalogues", [...OPS, ...KIORLY]], ["/lab-facilities", [...OPS, ...KIORLY]],
+  ["/commission-policy", [...MONEY, ...KIORLY, "kiorly_finance"]], // the Kiorly roles read the policy and the rates only; maker and checker stay super_admin
   // money
   ["/commissions", MONEY], ["/pay-ops", MONEY],
   // Kiorex operations (ops_admin and super_admin only; refused for every other role by the API)

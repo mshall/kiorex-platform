@@ -1,6 +1,7 @@
 import { CanActivate, ExecutionContext, Inject, Injectable } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import { AuthUser, IS_PUBLIC, ROLES_KEY } from '../common/auth';
+import { AuthUser, IS_PUBLIC, ROLES_KEY, STEP_UP_ACR, STEP_UP_KEY, STEP_UP_MAX_AGE_S } from '../common/auth';
+import { hasBroadRole, hasKiorexScopedRole, scopedAllows } from './internal-roles';
 import { ApiError, forbidden } from '../common/errors';
 import { AuthSessionService } from './auth-session.service';
 import { TOKEN_VERIFIER, TokenVerifier } from './token-verifier';
@@ -37,6 +38,8 @@ export class JwtAuthGuard implements CanActivate {
       locale: payload.locale as string | undefined,
       sid: (payload.sid as string | undefined) ?? undefined,
       clientId: (payload.azp as string | undefined) ?? (payload.client_id as string | undefined),
+      acr: typeof payload.acr === 'string' ? payload.acr : undefined,
+      authTime: typeof payload.auth_time === 'number' ? payload.auth_time : undefined,
     };
     if (user.sid) {
       if (await this.sessions.isRevoked(user.sid)) throw new ApiError(401, 'SESSION_REVOKED', 'Session has been signed out');
@@ -48,11 +51,27 @@ export class JwtAuthGuard implements CanActivate {
     // mixes a Kiorly role with any other role is refused everywhere.
     if (hasKiorlyRole(roles)) {
       const d = kiorlyDecision(roles, routeKeyOf(ctx.getClass(), ctx.getHandler()));
-      if (d.ok) return true;
+      if (d.ok) return this.stepUp(ctx, user);
       if (d.reason === 'MIXED') throw forbidden('FORBIDDEN_MIXED_ROLES', 'A sign-in may hold Kiorex roles or Kiorly roles, never both', { required: need ?? [] });
       throw forbidden('FORBIDDEN_ROLE', 'Insufficient role', { required: need ?? [] });
     }
+    // Internal department roles (internal-roles.ts): DENY BY DEFAULT. A token holding only scoped roles reaches only their allow-list; one that also holds a broad role
+    // (super_admin, ops_admin, finance, support, growth_admin) passes when either its @Roles check or the allow-list passes.
+    if (hasKiorexScopedRole(roles)) {
+      const listed = scopedAllows(roles, routeKeyOf(ctx.getClass(), ctx.getHandler()));
+      const byRoles = hasBroadRole(roles) && (!need?.length || need.some((r) => roles.includes(r)));
+      if (!listed && !byRoles) throw forbidden('FORBIDDEN_ROLE', 'Insufficient role', { required: need ?? [] });
+      return this.stepUp(ctx, user);
+    }
     if (need?.length && !need.some((r) => roles.includes(r))) throw forbidden('FORBIDDEN_ROLE', 'Insufficient role', { required: need });
+    return this.stepUp(ctx, user);
+  }
+
+  /** KA-10: money and legal actions need a fresh MFA step-up token from Passport (POST /api/step-up). */
+  private stepUp(ctx: ExecutionContext, user: AuthUser): boolean {
+    if (!this.reflector.getAllAndOverride<boolean>(STEP_UP_KEY, [ctx.getHandler(), ctx.getClass()])) return true;
+    const fresh = user.acr === STEP_UP_ACR && typeof user.authTime === 'number' && Date.now() / 1000 - user.authTime <= STEP_UP_MAX_AGE_S;
+    if (!fresh) throw new ApiError(401, 'STEP_UP_REQUIRED', 'This action needs a fresh MFA step-up', { acr: STEP_UP_ACR, maxAgeSeconds: STEP_UP_MAX_AGE_S });
     return true;
   }
 }

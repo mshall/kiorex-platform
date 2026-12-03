@@ -1,0 +1,44 @@
+import { Body, Controller, Get, HttpCode, Param, Post, Query } from '@nestjs/common';
+import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { AuthUser, CurrentUser, Roles, StepUp } from '../common/auth';
+import { InternalDashboardsService } from './internal-dashboards.service';
+
+const OBJ = { schema: { type: 'object', additionalProperties: true } };
+const ARR = { schema: { type: 'array', items: { type: 'object', additionalProperties: true } } };
+/** Every internal role reaches `me` and its own dashboards (scoped roles through their allow-list, auth/internal-roles.ts); the service decides which dashboard. */
+const ANY_INTERNAL = ['super_admin', 'ops_admin', 'finance', 'support', 'growth_admin'];
+const HR = ['super_admin']; // hr / kiorly_hr reach these through their allow-lists (deny by default)
+
+@ApiTags('internal back office')
+@ApiBearerAuth()
+@Controller('admin/internal')
+export class InternalDashboardsController {
+  constructor(private readonly svc: InternalDashboardsService) {}
+
+  @Roles(...ANY_INTERNAL) @Get('me') @ApiOkResponse(OBJ) @ApiOperation({ summary: 'Internal roles of the caller, the dashboards they may open (per brand) and whether their step-up is fresh' })
+  me(@CurrentUser() u: AuthUser) { return this.svc.me(u); }
+
+  @Roles(...ANY_INTERNAL) @Get('dashboards/:key') @ApiOkResponse(OBJ) @ApiOperation({ summary: 'One role dashboard (operations, marketing, sales, finance, legal, hr, support, access-review): aggregates only, no patient data; every view is audited' })
+  dashboard(@CurrentUser() u: AuthUser, @Param('key') key: string, @Query('brand') brand?: string) { return this.svc.dashboard(u, key, brand); }
+
+  @Roles(...HR) @Get('staff') @ApiOkResponse(ARR) @ApiOperation({ summary: 'Internal staff directory of one brand (HR, super admin)' })
+  staff(@CurrentUser() u: AuthUser, @Query('brand') brand: string) { return this.svc.listStaff(u, brand); }
+
+  @Roles(...HR) @Post('staff') @ApiOkResponse(OBJ) @ApiOperation({ summary: 'Onboard an internal user with least-privilege roles of the brand (HR never grants super admin; only a super admin grants an HR role)' })
+  onboard(@CurrentUser() u: AuthUser, @Body() body: Record<string, any>) { return this.svc.onboard(u, body); }
+
+  @Roles(...HR) @StepUp() @Post('staff/:id/offboard') @HttpCode(200) @ApiOkResponse(OBJ) @ApiOperation({ summary: 'Offboard an internal user (reason required, fresh MFA step-up)' })
+  offboard(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body() body: { reason?: string }) { return this.svc.offboard(u, id, body); }
+
+  @Roles(...HR) @Get('access-reviews') @ApiOkResponse(ARR) @ApiOperation({ summary: 'Access reviews of one brand' })
+  reviews(@CurrentUser() u: AuthUser, @Query('brand') brand: string) { return this.svc.listReviews(u, brand); }
+
+  @Roles(...HR) @StepUp() @Post('access-reviews') @ApiOkResponse(OBJ) @ApiOperation({ summary: 'Attest an access review (snapshot of role holders and findings; fresh MFA step-up)' })
+  attest(@CurrentUser() u: AuthUser, @Body() body: Record<string, any>) { return this.svc.attestReview(u, body); }
+
+  @Roles('super_admin') @StepUp() @Post('legal/seal-verify') @HttpCode(200) @ApiOkResponse(OBJ) @ApiOperation({ summary: 'Legal: verify the audit-log seal chain (fresh MFA step-up; audited)' })
+  sealVerify(@CurrentUser() u: AuthUser) { return this.svc.sealVerify(u); }
+
+  @Roles('super_admin', 'support') @Get('support/lookup') @ApiOkResponse(OBJ) @ApiOperation({ summary: 'Support: masked status card for a booking, order, payment, join-request or partner reference; never a patient identifier; audited' })
+  lookup(@CurrentUser() u: AuthUser, @Query('ref') ref: string) { return this.svc.lookup(u, ref); }
+}
