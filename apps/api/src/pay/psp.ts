@@ -1,4 +1,5 @@
 import { createHmac } from 'node:crypto';
+import { providerBound } from './provider-bound';
 import { cfg } from '../common/config';
 import { safeEqual } from '../common/crypto';
 import { outboundFetch } from '../common/outbound-http';
@@ -81,7 +82,9 @@ export const __setPspAdapterOverride = (f: ((name: PspName, settings?: PspSettin
 
 /** The adapter for a PSP name. `settings` (resolved per PSP and market) carries timeouts, retry budgets, webhook tolerance and the sandbox/live mode. */
 /** `secrets`: the variables the vendor clients read; default = the process environment overlaid with the values resolved through the secret store (pay-secrets.ts). */
-export function pspAdapter(name: string, settings?: PspSettings, secrets?: NodeJS.ProcessEnv): PspAdapter {
+/** Threat 6: every adapter it returns is wrapped by the provider-bound allow-list (provider-bound.ts). */
+export function pspAdapter(name: string, settings?: PspSettings, secrets?: NodeJS.ProcessEnv): PspAdapter { return providerBound(pspAdapterUnbound(name, settings, secrets)); }
+function pspAdapterUnbound(name: string, settings?: PspSettings, secrets?: NodeJS.ProcessEnv): PspAdapter {
   const senv = secrets ?? paySecretEnv();
   const n = (PSP_NAMES.includes(name as PspName) ? name : 'paymob') as PspName;
   const s = settings ?? resolveSettings(n, '*');

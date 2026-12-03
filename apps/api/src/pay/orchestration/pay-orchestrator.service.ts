@@ -15,7 +15,7 @@ import { PayService } from '../pay.service';
 import { PayUnifiedService } from '../pay-unified.service';
 import { adapterFor } from './adapter-registry';
 import './adapters/kashier'; // registers the Kashier adapter (WS2 step 9)
-import { resolveSettings } from './control-plane';
+import { merchantChoice, resolveSettings, selectMerchant } from './control-plane';
 import { CONTRACT_PRODUCT, intentStateOf } from './product-events';
 import { kiorexPatientRef } from '../../passport/passport-ref-public';
 import { signWebhook } from '@kiorex/contracts';
@@ -116,10 +116,14 @@ export class PayOrchestratorService implements OnModuleInit, OnModuleDestroy {
 
   // ───────────── merchant resolution ─────────────
 
-  private merchantOf(doc: InForce['doc'], i: { product: string; tenantRef: string; merchantId?: string }): Merchant {
-    const all = i.merchantId ? [] : doc.merchants.filter((x) => x.tenantRef === i.tenantRef && x.product === i.product);
-    if (all.length > 1) throw new ApiError(422, 'MERCHANT_AMBIGUOUS', 'This organisation has several merchants for this product (for example STANDALONE and MARKETPLACE): send merchantRef.merchantId');
-    const m = i.merchantId ? doc.merchants.find((x) => x.id === i.merchantId) : all[0];
+  /**
+   * The merchant a payment belongs to. Without merchantRef.merchantId and with several ACTIVE merchants, the control plane's merchant-selection rule (or the merchant marked isDefault) decides;
+   * when nothing decides, 422 MERCHANT_AMBIGUOUS carries `merchants` (the choices, never provider names) so the product can ask and send merchantRef.merchantId.
+   */
+  merchantOf(doc: InForce['doc'], i: { product: string; tenantRef: string; merchantId?: string; country?: string }): Merchant {
+    const sel = selectMerchant(doc, i);
+    if ('choiceRequired' in sel) throw new ApiError(422, 'MERCHANT_AMBIGUOUS', 'This organisation has several merchants for this product and no default applies: choose one from `merchants` and send merchantRef.merchantId', { merchants: sel.candidates.map(merchantChoice), choiceRequired: true });
+    const m = 'merchant' in sel ? sel.merchant : undefined;
     if (!m) throw new ApiError(422, 'MERCHANT_NOT_CONFIGURED', 'No payment merchant is configured for this organisation and product');
     if (m.tenantRef !== i.tenantRef || m.product !== i.product) throw new ApiError(403, 'MERCHANT_SCOPE', 'The merchant does not belong to this organisation and product'); // tenant isolation
     if (m.status !== 'ACTIVE') throw new ApiError(422, 'MERCHANT_NOT_ACTIVE', `The merchant is ${m.status}`);
@@ -353,16 +357,16 @@ export class PayOrchestratorService implements OnModuleInit, OnModuleDestroy {
   async payerTokens(scope: { product: string; tenantRef: string }, customer?: PayerRef, onlyActive = true) {
     if (!customer || customer.orgRef) { // an organisation pays: itself (no customer), or another organisation billed by this merchant (SaaS, model C: Kiorly bills a lab or pharmacy)
       const { doc } = await this.cp.inForce();
-      const m = doc.merchants.find((x) => x.tenantRef === scope.tenantRef && x.product === scope.product);
-      if (!m) return [];
-      // the merchant's own tokens, or (SaaS) tokens another organisation enrolled WITH THIS MERCHANT: never another merchant's, even on a shared provider account
-      return this.prisma.paymentMethodToken.findMany({ where: { ownerKind: 'ORGANISATION', ownerRef: customer?.orgRef ?? scope.tenantRef, providerAccountId: { in: m.accounts.map((a) => a.providerAccountId) }, ...(customer?.orgRef ? { merchantId: m.id } : {}), ...(onlyActive ? { status: 'ACTIVE' } : { status: { not: 'REVOKED' } }) } });
+      const ms = doc.merchants.filter((x) => x.tenantRef === scope.tenantRef && x.product === scope.product); // every merchant of this organisation and product (it may have several: STANDALONE and MARKETPLACE)
+      if (!ms.length) return [];
+      // the merchants' own tokens, or (SaaS) tokens another organisation enrolled WITH ONE OF THESE MERCHANTS: never another organisation's merchant's, even on a shared provider account
+      return this.prisma.paymentMethodToken.findMany({ where: { ownerKind: 'ORGANISATION', ownerRef: customer?.orgRef ?? scope.tenantRef, providerAccountId: { in: ms.flatMap((m) => m.accounts.map((a) => a.providerAccountId)) }, ...(customer?.orgRef ? { merchantId: { in: ms.map((m) => m.id) } } : {}), ...(onlyActive ? { status: 'ACTIVE' } : { status: { not: 'REVOKED' } }) } });
     }
     if (!customer.kiorexPatientRef) return [];
     const code = CONTRACT_PRODUCT[scope.product]; if (!code) return [];
     const { doc } = await this.cp.inForce();
-    const m = doc.merchants.find((x) => x.tenantRef === scope.tenantRef && x.product === scope.product); if (!m) return [];
-    const accounts = m.accounts.map((a) => a.providerAccountId);
+    const ms = doc.merchants.filter((x) => x.tenantRef === scope.tenantRef && x.product === scope.product); if (!ms.length) return [];
+    const accounts = ms.flatMap((m) => m.accounts.map((a) => a.providerAccountId));
     const cands = await this.prisma.paymentMethodToken.findMany({ where: { ownerKind: 'PATIENT', providerAccountId: { in: accounts }, ...(onlyActive ? { status: 'ACTIVE' } : { status: { not: 'REVOKED' } }) } });
     const mine = cands.filter((t) => kiorexPatientRef(t.ownerRef, t.dependantId, scope.tenantRef, code) === customer.kiorexPatientRef);
     if (!mine.length) return [];
@@ -402,7 +406,9 @@ export class PayOrchestratorService implements OnModuleInit, OnModuleDestroy {
     if (t.status !== 'ACTIVE') throw conflict('SAVED_METHOD_NOT_ACTIVE', `The saved method is ${t.status}`);
     if (i.initiator === 'MIT' && !(t.mitAllowed && t.consentAt)) throw conflict('MIT_CONSENT_MISSING', 'A merchant-initiated charge needs the payer\'s recorded consent');
     const cp = await this.cp.inForce();
-    const m = this.merchantOf(cp.doc, { product: i.product, tenantRef: i.tenantRef });
+    // the token's own merchant; else the one merchant of this organisation that holds the token's provider account; else the merchant-selection rule
+    const holders = cp.doc.merchants.filter((x) => x.tenantRef === i.tenantRef && x.product === i.product && x.status === 'ACTIVE' && x.accounts.some((a) => a.providerAccountId === t.providerAccountId && a.status === 'ACTIVE'));
+    const m = this.merchantOf(cp.doc, { product: i.product, tenantRef: i.tenantRef, merchantId: t.merchantId ?? (holders.length === 1 ? holders[0].id : undefined) });
     const acct = cp.doc.providerAccounts.find((a) => a.id === t.providerAccountId); const prov = acct && cp.doc.providers.find((x) => x.id === acct.providerId);
     if (!acct || !prov) throw conflict('PROVIDER_ACCOUNT_UNKNOWN', 'The saved method\'s provider account is not configured');
     if (!m.accounts.some((a) => a.providerAccountId === acct.id && a.status === 'ACTIVE')) throw new ApiError(403, 'MERCHANT_SCOPE', 'The saved method belongs to a provider account this merchant does not use');

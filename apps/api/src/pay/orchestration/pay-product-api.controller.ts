@@ -8,7 +8,8 @@ import { ProductKeyGuard } from '../../control-plane/control-plane-public';
 import { PayService } from '../pay.service';
 import { PayControlPlaneService } from './pay-control-plane.service';
 import { PayOrchestratorService } from './pay-orchestrator.service';
-import { CURRENCY_DIGITS, METHOD_FAMILIES, WALLET_BRANDS, type MethodFamily, type WalletBrand } from './types';
+import { merchantChoice, selectMerchant } from './control-plane';
+import { CURRENCY_DIGITS, METHOD_FAMILIES, WALLET_BRANDS, type Merchant, type MethodFamily, type WalletBrand } from './types';
 
 const OBJ = { schema: { type: 'object', additionalProperties: true } } as const;
 const ID = /^[A-Za-z0-9_.:-]{1,120}$/;
@@ -26,6 +27,7 @@ class PayCreateIntentBody {
   @IsOptional() @IsString() @Matches(/^[A-Z]{2}$/) country?: string;
   @IsOptional() @IsIn(['web', 'ios', 'android', 'pos']) channel?: 'web' | 'ios' | 'android' | 'pos';
   @IsOptional() @IsString() @MaxLength(500) returnUrl?: string;
+  /** The product's own references. Threat 6: never sent to a payment provider (the provider-bound allow-list has no field for it); keep clinical data out of it anyway. */
   @IsOptional() @IsObject() metadata?: Record<string, string>;
 }
 class PayConfirmBody { @IsString() @Matches(ID) orgId!: string; @IsIn(METHOD_FAMILIES) method!: MethodFamily; @IsOptional() @IsIn(WALLET_BRANDS) brand?: WalletBrand; @IsOptional() @IsIn(['web', 'ios', 'android', 'pos']) channel?: 'web' | 'ios' | 'android' | 'pos'; @IsOptional() @IsString() @Matches(/^[A-Z]{2}$/) country?: string }
@@ -64,6 +66,7 @@ export class PayProductApiController {
     const x = p as Record<string, any>;
     return {
       id: x.id, status: PayOrchestratorService.stateOf(x as never), amount: { amountMinor: x.amountMinor, currency: x.currency }, refundedMinor: x.refundedMinor,
+      merchant: x.merchantId ? { merchantId: x.merchantId, operatingModel: x.operatingModel ?? null } : null,
       captureMode: x.captureMode, method: x.method, nextAction: PayOrchestratorService.nextAction(x as never), subject: x.productRef, createdAt: x.createdAt,
       ...(Array.isArray(x.attempts) ? { attempts: x.attempts.map((a: any) => ({ seq: a.seq, operation: a.operation, state: a.state, failureClass: a.failureClass })) } : {}),
     };
@@ -76,11 +79,16 @@ export class PayProductApiController {
     this.on();
     if (!orgId || !/^[A-Z]{2}$/.test(country ?? '') || !(currency in CURRENCY_DIGITS) || !/^\d{1,10}$/.test(amount ?? '')) throw badRequest('INVALID_QUERY', 'orgId, country, currency and amountMinor are required');
     const { doc } = await this.cp.inForce();
-    const m = merchantId ? doc.merchants.find((x) => x.id === merchantId) : doc.merchants.find((x) => x.tenantRef === orgId && x.product === req.product);
-    if (!m || m.tenantRef !== orgId || m.product !== req.product || m.status !== 'ACTIVE') return { methods: [] };
+    // merchant choice (gap: 422 MERCHANT_AMBIGUOUS): every ACTIVE merchant of this organisation and product with its own methods, and the one the control plane's rule selects (if any)
+    const sel = selectMerchant(doc, { product: req.product, tenantRef: orgId, country, merchantId });
     const env = process.env.KX_PAY_ENVIRONMENT === 'LIVE' || process.env.KX_PAY_ENVIRONMENT === 'SANDBOX' ? process.env.KX_PAY_ENVIRONMENT : 'SIMULATED';
-    const methods = await this.cp.methods({ product: req.product, tenantRef: orgId, merchantId: m.id, country, currency, amountMinor: Number(amount), environment: env as never, bucketKey: 'methods' }, new Set(m.accounts.filter((a) => a.status === 'ACTIVE').map((a) => a.providerAccountId)));
-    return { methods };
+    const methodsOf = (m: Merchant) => this.cp.methods({ product: req.product, tenantRef: orgId, merchantId: m.id, country, currency, amountMinor: Number(amount), environment: env as never, bucketKey: 'methods' }, new Set(m.accounts.filter((a) => a.status === 'ACTIVE').map((a) => a.providerAccountId)));
+    const own = (m: Merchant) => m.tenantRef === orgId && m.product === req.product && m.status === 'ACTIVE';
+    if ('none' in sel) return { methods: [], merchant: null, choiceRequired: false, merchants: [] };
+    const merchants = await Promise.all(sel.candidates.filter(own).map(async (m) => ({ ...merchantChoice(m), methods: await methodsOf(m) })));
+    if ('choiceRequired' in sel) return { methods: [], merchant: null, choiceRequired: true, merchants };
+    if (!own(sel.merchant)) return { methods: [], merchant: null, choiceRequired: false, merchants: [] }; // another organisation's merchant: nothing (tenant isolation)
+    return { methods: await methodsOf(sel.merchant), merchant: { ...merchantChoice(sel.merchant), selectedBy: sel.selectedBy }, choiceRequired: false, merchants };
   }
 
   @ApiOkResponse(OBJ)

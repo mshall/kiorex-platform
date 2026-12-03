@@ -88,6 +88,10 @@ export interface Merchant {
   id: string; tenantRef: string; product: string; country: string; legalEntityId?: string; operatingModel: OperatingModel;
   status: 'ONBOARDING' | 'ACTIVE' | 'SUSPENDED' | 'CLOSED'; kybStatus: 'NOT_STARTED' | 'PROVIDER_MANAGED_PENDING' | 'APPROVED' | 'REJECTED';
   riskClass?: 'LOW' | 'MEDIUM' | 'HIGH'; accounts: MerchantAccountLink[];
+  /** The organisation's default merchant for this product when it has several (for example STANDALONE and MARKETPLACE). At most one per organisation and product. */
+  isDefault?: boolean;
+  /** Shown to the product (and the payer) when a merchant must be chosen; never a provider name. */
+  displayName?: { en: string; ar: string };
   /** Mandate section 17: onboarding tracked by REFERENCE only (documents live with the provider or in the document store; KYC data is minimised, never copied here). */
   onboarding?: {
     businessRegistrationRef?: string; commercialAgreementRef?: string; feeScheduleRef?: string; commissionAgreementRef?: string;
@@ -96,6 +100,16 @@ export interface Merchant {
     providerOnboarding?: Array<{ providerAccountId: string; state: 'NOT_STARTED' | 'SUBMITTED' | 'PROVIDER_REVIEW' | 'APPROVED' | 'REJECTED'; providerMerchantRef?: string }>;
     approvedBy?: string; approvedAt?: string; restrictions?: string[];
   };
+}
+/**
+ * Which merchant pays when an organisation has several for one product and the product did not send merchantRef.merchantId. The most specific rule wins (tenantRef, then product, then country,
+ * then a rule with no scope). Strategies: DEFAULT_MERCHANT (the merchant marked isDefault, or `merchantId`), PREFER_OPERATING_MODEL (the first model in `preferOperatingModels` that has exactly
+ * one ACTIVE merchant), REQUIRE_CHOICE (the product must choose). With no rule, a merchant marked isDefault wins; otherwise the product must choose.
+ */
+export interface MerchantSelectionRule {
+  scope?: { product?: string; tenantRef?: string; country?: string };
+  strategy: 'DEFAULT_MERCHANT' | 'PREFER_OPERATING_MODEL' | 'REQUIRE_CHOICE';
+  merchantId?: string; preferOperatingModels?: OperatingModel[];
 }
 export interface CountryPaymentProfile {
   country: string; currencies: string[]; defaultCurrency: string; settlementCurrencies: string[]; methods: MethodFamily[]; timeZone: string;
@@ -132,6 +146,8 @@ export interface PayControlPlaneDoc {
   restrictions: Restriction[];
   /** Where Kiorly Pay tells a product about its payments (contract events PaymentIntentStatusChanged, PaymentRefundStatusChanged), signed with the product's callback secret (reference only). */
   productCallbacks?: ProductCallback[];
+  /** How a merchant is chosen when an organisation has several for one product (maker-checker like the rest of the document). */
+  merchantSelection?: MerchantSelectionRule[];
 }
 export interface ProductCallback { product: string; url: string; secretRef: string }
 

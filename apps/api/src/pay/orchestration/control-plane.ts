@@ -1,6 +1,6 @@
 import {
   WALLET_BRANDS, CAPABILITIES, CAPABILITY_LAYERS, CURRENCY_DIGITS, ENVIRONMENTS, LIFECYCLE_STATES, LIFECYCLE_TRANSITIONS, METHOD_FAMILIES, OPERATING_MODELS, ROUTING_STRATEGIES, SCOPE_DIMENSIONS,
-  type Capability, type LifecycleState, type MethodFamily, type PayControlPlaneDoc, type PaymentContext, type ProviderAccount, type Scope, type ScopeDimension,
+  type Capability, type LifecycleState, type Merchant, type MerchantSelectionRule, type MethodFamily, type PayControlPlaneDoc, type PaymentContext, type ProviderAccount, type Scope, type ScopeDimension,
 } from './types';
 
 /**
@@ -116,6 +116,27 @@ export function validateControlPlane(raw: unknown): string[] {
     });
   }
   d.overrides.forEach((o, i) => { e.push(...scopeErrors(o.scope, `/overrides/${i}/scope`)); if (!isObj(o.settings)) e.push(`/overrides/${i}/settings must be an object`); else e.push(...settingsErrors(o.settings, `/overrides/${i}/settings`)); });
+  const defaults = new Map<string, number>();
+  d.merchants.forEach((m, i) => {
+    if (m.isDefault !== undefined && typeof m.isDefault !== 'boolean') e.push(`/merchants/${i}/isDefault must be true or false`);
+    if (m.isDefault === true) { const k = `${m.tenantRef}|${m.product}`; if (defaults.has(k)) e.push(`/merchants/${i}/isDefault: merchant ${d.merchants[defaults.get(k)!].id} is already the default for this organisation and product`); else defaults.set(k, i); }
+    if (m.displayName !== undefined && !(isObj(m.displayName) && [m.displayName.en, m.displayName.ar].every((x) => typeof x === 'string' && x.trim().length > 0 && x.length <= 80))) e.push(`/merchants/${i}/displayName needs en and ar (1-80 characters)`);
+  });
+  if (d.merchantSelection !== undefined && !Array.isArray(d.merchantSelection)) e.push('/merchantSelection must be an array');
+  arr(d.merchantSelection).forEach((r0, i) => {
+    const r = r0 as MerchantSelectionRule; const p = `/merchantSelection/${i}`;
+    if (!isObj(r)) { e.push(`${p} must be an object`); return; }
+    if (r.scope !== undefined) { if (!isObj(r.scope)) e.push(`${p}/scope must be an object`); else for (const k of Object.keys(r.scope)) if (!['product', 'tenantRef', 'country'].includes(k)) e.push(`${p}/scope/${k} is not a merchant-selection scope (product, tenantRef, country)`); }
+    if (r.scope?.country !== undefined && !CC.test(r.scope.country)) e.push(`${p}/scope/country must be an ISO country code`);
+    if (!['DEFAULT_MERCHANT', 'PREFER_OPERATING_MODEL', 'REQUIRE_CHOICE'].includes(r.strategy)) e.push(`${p}/strategy must be DEFAULT_MERCHANT, PREFER_OPERATING_MODEL or REQUIRE_CHOICE`);
+    if (r.merchantId !== undefined) {
+      const m = d.merchants.find((x) => x.id === r.merchantId);
+      if (r.strategy !== 'DEFAULT_MERCHANT') e.push(`${p}/merchantId is only used by DEFAULT_MERCHANT`);
+      if (!m) e.push(`${p}/merchantId is unknown`);
+      else if (!r.scope?.tenantRef || m.tenantRef !== r.scope.tenantRef || (r.scope.product && m.product !== r.scope.product)) e.push(`${p}/merchantId needs a scope with that merchant's tenantRef (and product): a named merchant never applies to another organisation`);
+    }
+    if (r.strategy === 'PREFER_OPERATING_MODEL' && !(Array.isArray(r.preferOperatingModels) && r.preferOperatingModels.length && r.preferOperatingModels.every((x) => (OPERATING_MODELS as readonly string[]).includes(x)))) e.push(`${p}/preferOperatingModels must list operating models`);
+  });
   const cbSeen = new Set<string>();
   arr(d.productCallbacks).forEach((c0, i) => {
     const c = c0 as { product?: string; url?: string; secretRef?: string }; const p = `/productCallbacks/${i}`;
@@ -229,3 +250,40 @@ export function availableMethods(doc: PayControlPlaneDoc, ctx: Omit<PaymentConte
 }
 
 export const lifecycleOf = (doc: PayControlPlaneDoc, accountId: string): LifecycleState | null => doc.providerAccounts.find((a) => a.id === accountId)?.lifecycle ?? null;
+
+/** What a product sees of a merchant it may choose (never a provider name or account). */
+export interface MerchantChoice { merchantId: string; operatingModel: Merchant['operatingModel']; country: string; legalEntityId: string | null; displayName: { en: string; ar: string } | null; isDefault: boolean }
+export const merchantChoice = (m: Merchant): MerchantChoice => ({ merchantId: m.id, operatingModel: m.operatingModel, country: m.country, legalEntityId: m.legalEntityId ?? null, displayName: m.displayName ?? null, isDefault: m.isDefault === true });
+
+export type MerchantSelection =
+  | { merchant: Merchant; selectedBy: 'EXPLICIT' | 'ONLY_MERCHANT' | 'DEFAULT_MERCHANT' | 'OPERATING_MODEL'; candidates: Merchant[]; rule?: number }
+  | { choiceRequired: true; candidates: Merchant[]; rule?: number }
+  | { none: true };
+
+/**
+ * Which merchant a payment belongs to when the product did not name one (gap: 422 MERCHANT_AMBIGUOUS). Candidates are the organisation's ACTIVE merchants for the product.
+ * One candidate: it. Several: the most specific merchant-selection rule decides (DEFAULT_MERCHANT, PREFER_OPERATING_MODEL or REQUIRE_CHOICE); with no rule a merchant marked isDefault wins;
+ * otherwise the product must choose from `candidates`. Never guesses: a rule that cannot pick exactly one merchant answers choiceRequired. Pure.
+ */
+export function selectMerchant(doc: PayControlPlaneDoc, i: { product: string; tenantRef: string; country?: string; merchantId?: string }): MerchantSelection {
+  const all = doc.merchants.filter((x) => x.tenantRef === i.tenantRef && x.product === i.product);
+  const candidates = all.filter((x) => x.status === 'ACTIVE');
+  if (i.merchantId) { const m = doc.merchants.find((x) => x.id === i.merchantId); return m ? { merchant: m, selectedBy: 'EXPLICIT', candidates } : { none: true }; }
+  if (!candidates.length) return all.length ? { merchant: all[0], selectedBy: 'ONLY_MERCHANT', candidates } : { none: true }; // the caller refuses a merchant that is not ACTIVE
+  if (candidates.length === 1) return { merchant: candidates[0], selectedBy: 'ONLY_MERCHANT', candidates };
+  const countries = [...new Set(candidates.map((m) => m.country))]; const country = i.country ?? (countries.length === 1 ? countries[0] : undefined);
+  const score = (r: MerchantSelectionRule) => (r.scope?.tenantRef ? 4 : 0) + (r.scope?.product ? 2 : 0) + (r.scope?.country ? 1 : 0);
+  const matching = (doc.merchantSelection ?? []).map((r, idx) => ({ r, idx })).filter(({ r }) => (!r.scope?.tenantRef || r.scope.tenantRef === i.tenantRef) && (!r.scope?.product || r.scope.product === i.product) && (!r.scope?.country || r.scope.country === country));
+  const best = matching.sort((a, b) => score(b.r) - score(a.r) || a.idx - b.idx)[0];
+  const flagged = candidates.filter((m) => m.isDefault === true);
+  if (!best) return flagged.length === 1 ? { merchant: flagged[0], selectedBy: 'DEFAULT_MERCHANT', candidates } : { choiceRequired: true, candidates };
+  if (best.r.strategy === 'DEFAULT_MERCHANT') {
+    const m = best.r.merchantId ? candidates.find((x) => x.id === best.r.merchantId) : flagged.length === 1 ? flagged[0] : undefined;
+    return m ? { merchant: m, selectedBy: 'DEFAULT_MERCHANT', candidates, rule: best.idx } : { choiceRequired: true, candidates, rule: best.idx };
+  }
+  if (best.r.strategy === 'PREFER_OPERATING_MODEL') {
+    for (const om of best.r.preferOperatingModels ?? []) { const ms = candidates.filter((m) => m.operatingModel === om); if (ms.length === 1) return { merchant: ms[0], selectedBy: 'OPERATING_MODEL', candidates, rule: best.idx }; if (ms.length > 1) break; }
+    return { choiceRequired: true, candidates, rule: best.idx };
+  }
+  return { choiceRequired: true, candidates, rule: best.idx };
+}

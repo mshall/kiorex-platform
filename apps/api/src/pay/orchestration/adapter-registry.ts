@@ -3,6 +3,7 @@ import { safeEqual } from '../../common/crypto';
 import { ProviderError } from '../../common/providers/http';
 import type { CheckoutAction } from '../psp-types';
 import { FakePspAdapter, pspAdapter, type PspAdapter, type PspCapabilities, type PspStatus, type PspWebhookEvent } from '../psp';
+import { providerBound } from '../provider-bound';
 import { PSP_NAMES, resolveSettings, type PspName } from '../psp-config';
 import type { ProviderAccount, ProviderEntry } from './types';
 
@@ -23,7 +24,7 @@ export function adapterFor(provider: ProviderEntry, account: ProviderAccount): {
   const r = REG.get(provider.adapter);
   if (!r) return { problem: `ADAPTER_NOT_DEPLOYED:${provider.adapter}` };
   if (major(r.manifest.version) !== major(provider.adapterVersion)) return { problem: `ADAPTER_VERSION:${provider.adapter}@${r.manifest.version}!=${provider.adapterVersion}` };
-  try { return { adapter: r.make(account, provider) }; } catch (e) { return { problem: `ADAPTER_UNAVAILABLE:${String((e as Error)?.message ?? e).slice(0, 120)}` }; } // missing credentials or a wrong environment never throws into routing
+  try { return { adapter: providerBound(r.make(account, provider)) }; } catch (e) { return { problem: `ADAPTER_UNAVAILABLE:${String((e as Error)?.message ?? e).slice(0, 120)}` }; } // missing credentials or a wrong environment never throws into routing
 }
 const major = (v: string) => v.split('.')[0];
 
