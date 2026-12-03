@@ -208,7 +208,7 @@ describe('growth schema (migration 20261128100000_growth_core)', () => {
     it('running the SQL a second time changes nothing and does not error', async () => {
       const sql = readFileSync(join(__dirname, '..', 'prisma', 'migrations', '20261128100000_growth_core', 'migration.sql'), 'utf8');
       const client = new Client({ connectionString: testDatabaseUrl().replace(/\?schema=.*$/, '') });
-      await client.connect();
+      await client.connect(); await client.query('BEGIN'); // replayed inside a transaction that is ROLLED BACK: the replay proves idempotency but can never leave the shared test DB unlike production (an index a later migration dropped, an old function body)
       try {
         const before = (await client.query(`SELECT count(*)::int AS n FROM pg_constraint`)).rows[0].n;
         const indexesBefore = (await client.query(`SELECT indexname FROM pg_indexes WHERE schemaname = current_schema() ORDER BY 1`)).rows.map((r) => r.indexname as string);
@@ -233,7 +233,7 @@ describe('growth schema (migration 20261128100000_growth_core)', () => {
         expect(indexesBefore.filter((i) => !indexesAfter.includes(i))).toEqual([]);
         expect(indexesAfter).not.toContain('GrowthAttributionDecision_bookingId_policyVersionId_key');
         expect((await client.query(`SELECT count(*)::int AS n FROM pg_trigger WHERE tgname IN ('growth_touchpoint_immutable','growth_attribution_decision_immutable')`)).rows[0].n).toBe(2);
-      } finally { await client.end(); }
+      } finally { await client.query('ROLLBACK').catch(() => undefined); await client.end(); }
     });
 
     it('contains no DROP, TRUNCATE or destructive ALTER of an existing table', () => {

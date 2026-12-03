@@ -55,8 +55,8 @@ describe('growth rewards ledger (GRW-P2-B2)', () => {
       expect(sql).not.toMatch(/CREATE OR REPLACE FUNCTION (growth_erase_subject|growth_purge_expired|reward_ledger_guard|reward_ledger_balance_guard|reward_lot_balance|reward_issue_guard|growth_p2_append_only)/); // the replay chain of growth-schema.int.spec.ts needs no change
       expect(sql).not.toMatch(/DROP INDEX|CREATE UNIQUE INDEX(?! IF NOT EXISTS)/);
       const l = await promo('sub_a', 1000);
-      const cl = new Client({ connectionString: testDatabaseUrl() }); await cl.connect();
-      try { await cl.query(sql); await cl.query(sql); } finally { await cl.end(); }
+      const cl = new Client({ connectionString: testDatabaseUrl() }); await cl.connect(); await cl.query('BEGIN'); /* replayed inside a transaction that is ROLLED BACK: the replay proves idempotency but can never leave the shared test DB unlike production (an index a later migration dropped, an old function body) */
+      try { await cl.query(sql); await cl.query(sql); } finally { await cl.query('ROLLBACK').catch(() => undefined); await cl.end(); }
       expect(await entries(l.lotId)).toHaveLength(1);
       expect(await c.prisma.$queryRaw<{ n: bigint }[]>`SELECT COUNT(*)::bigint AS n FROM pg_constraint WHERE conname = 'RewardLot_refund_credit_funding_check'`).toEqual([{ n: 1n }]);
       await expect(c.prisma.rewardLot.create({ data: { sub: 'x', kind: 'PROMO', mode: 'COUPON', amountMinor: 5, ruleVersionId: 'v', funding: 'PATIENT_REFUND', expiresAt: new Date(Date.now() + DAY) } })).rejects.toThrow(); // PATIENT_REFUND is only for REFUND_CREDIT and RESTORED

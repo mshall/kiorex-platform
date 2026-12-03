@@ -157,8 +157,8 @@ describe('growth Phase 3 schema (wave 7)', () => {
   it('every wave 7 migration is idempotent when replayed (twice, in order)', async () => {
     const dir = join(__dirname, '..', 'prisma', 'migrations'); const files = readdirSync(dir).filter((f) => /^20270107\d{6}_/.test(f)).sort();
     expect(files.length).toBeGreaterThanOrEqual(6);
-    const cl = new Client({ connectionString: testDatabaseUrl() }); await cl.connect();
-    try { for (const f of files) { await cl.query(readFileSync(join(dir, f, 'migration.sql'), 'utf8')); await cl.query(readFileSync(join(dir, f, 'migration.sql'), 'utf8')); } } finally { await cl.end(); }
+    const cl = new Client({ connectionString: testDatabaseUrl() }); await cl.connect(); await cl.query('BEGIN'); /* replayed inside a transaction that is ROLLED BACK: the replay proves idempotency but can never leave the shared test DB unlike production (an index a later migration dropped, an old function body) */
+    try { for (const f of files) { await cl.query(readFileSync(join(dir, f, 'migration.sql'), 'utf8')); await cl.query(readFileSync(join(dir, f, 'migration.sql'), 'utf8')); } } finally { await cl.query('ROLLBACK').catch(() => undefined); await cl.end(); }
     await c.prisma.growthExperiment.count();
   });
   it('migration names sort strictly after every earlier migration and no two share a prefix', () => {

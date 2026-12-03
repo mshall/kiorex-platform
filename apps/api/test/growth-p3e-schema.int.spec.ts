@@ -34,8 +34,8 @@ describe('growth P3-E schema (wave 8, automation and recommendations)', () => {
   });
   it('replays idempotently (twice) and sorts after every earlier migration with a unique prefix', async () => {
     const dir = join(__dirname, '..', 'prisma', 'migrations'); const f = '20270128090000_growth_p3_automation_recommendations';
-    const cl = new Client({ connectionString: testDatabaseUrl() }); await cl.connect();
-    try { const sql = readFileSync(join(dir, f, 'migration.sql'), 'utf8'); await cl.query(sql); await cl.query(sql); } finally { await cl.end(); }
+    const cl = new Client({ connectionString: testDatabaseUrl() }); await cl.connect(); await cl.query('BEGIN'); /* replayed inside a transaction that is ROLLED BACK: the replay proves idempotency but can never leave the shared test DB unlike production (an index a later migration dropped, an old function body) */
+    try { const sql = readFileSync(join(dir, f, 'migration.sql'), 'utf8'); await cl.query(sql); await cl.query(sql); } finally { await cl.query('ROLLBACK').catch(() => undefined); await cl.end(); }
     const names = readdirSync(dir).filter((x) => /^\d{14}_/.test(x)).sort(); const prefixes = names.map((n) => n.slice(0, 14));
     expect(new Set(prefixes).size).toBe(prefixes.length);
     expect(names.filter((n) => n < f).every((n) => n.slice(0, 8) <= '20270107')).toBe(true);

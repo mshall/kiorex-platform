@@ -3,7 +3,9 @@ import { testDatabaseUrl } from './db-url';
 process.env.DATABASE_URL = testDatabaseUrl();
 process.env.JOBS_ENABLED = 'false';
 process.env.PSP_MODE = 'sandbox-fake';
-process.env.KIORLY_TIMEOUT_MS = '400';
+// 3 s, not 400 ms: under full-suite load the in-process fake Clinic can take longer than 400 ms to answer, which turned a normal call into a timeout and a 503
+// (gate D financial-invariants, 3 Dec 2026). Tests that need an unresponsive Clinic use the fake's hang modes, which wait this long.
+process.env.KIORLY_TIMEOUT_MS = '3000';
 process.env.OIDC_ISSUER = 'http://localhost:4400';
 process.env.OIDC_AUDIENCE = 'kiorex-api';
 // per-run private vault directory (like the per-run database): two jest runs on one machine must not share encrypted files

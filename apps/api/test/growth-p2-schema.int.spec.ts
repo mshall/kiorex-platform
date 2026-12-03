@@ -82,8 +82,8 @@ describe('growth Phase 2 schema', () => {
       let idx = await q();
       expect(idx.map((i) => i.indexname)).toEqual(['GrowthMetricDaily_dim2_key']);
       for (const col of ['city', 'providerRef', 'doctorRef', 'branchRef', 'channel', 'platform', 'product', 'campaignId']) expect(idx[0].indexdef).toContain(col);
-      const cl = new Client({ connectionString: testDatabaseUrl() }); await cl.connect();
-      try { await cl.query(readFileSync(join(__dirname, '..', 'prisma', 'migrations', '20261203090000_growth_p2_campaigns', 'migration.sql'), 'utf8')); } finally { await cl.end(); }
+      const cl = new Client({ connectionString: testDatabaseUrl() }); await cl.connect(); await cl.query('BEGIN'); /* replayed inside a transaction that is ROLLED BACK: the replay proves idempotency but can never leave the shared test DB unlike production (an index a later migration dropped, an old function body) */
+      try { await cl.query(readFileSync(join(__dirname, '..', 'prisma', 'migrations', '20261203090000_growth_p2_campaigns', 'migration.sql'), 'utf8')); expect((await cl.query(`SELECT indexname FROM pg_indexes WHERE tablename = 'GrowthMetricDaily' AND indexdef LIKE '%UNIQUE%' AND indexname <> 'GrowthMetricDaily_pkey'`)).rows.map((r) => r.indexname)).toEqual(['GrowthMetricDaily_dim2_key']); } finally { await cl.query('ROLLBACK').catch(() => undefined); await cl.end(); }
       idx = await q();
       expect(idx.map((i) => i.indexname)).toEqual(['GrowthMetricDaily_dim2_key']);
       await c.prisma.growthMetricDaily.create({ data: { day: new Date('2027-01-05'), metric: 'PageViewed', campaignId: '' } });
@@ -295,8 +295,8 @@ describe('growth Phase 2 schema', () => {
     const dir = join(__dirname, '..', 'prisma', 'migrations');
     const files = readdirSync(dir).filter((d) => /^20261203/.test(d)).sort();
     expect(files).toEqual(['20261203090000_growth_p2_campaigns', '20261203091000_growth_p2_referral_rewards', '20261203092000_growth_p2_lifecycle', '20261203093000_growth_p2_assistant', '20261203094000_growth_p2_integrations', '20261203095000_growth_p2_erase_retention_v2', '20261203096000_growth_p2_credit_ledger_v2', '20261203099100_growth_p2_assistant_fixups']);
-    const cl = new Client({ connectionString: testDatabaseUrl() }); await cl.connect();
-    try { for (const f of files) { await cl.query(readFileSync(join(dir, f, 'migration.sql'), 'utf8')); await cl.query(readFileSync(join(dir, f, 'migration.sql'), 'utf8')); } } finally { await cl.end(); }
+    const cl = new Client({ connectionString: testDatabaseUrl() }); await cl.connect(); await cl.query('BEGIN'); /* replayed inside a transaction that is ROLLED BACK: the replay proves idempotency but can never leave the shared test DB unlike production (an index a later migration dropped, an old function body) */
+    try { for (const f of files) { await cl.query(readFileSync(join(dir, f, 'migration.sql'), 'utf8')); await cl.query(readFileSync(join(dir, f, 'migration.sql'), 'utf8')); } } finally { await cl.query('ROLLBACK').catch(() => undefined); await cl.end(); }
     expect(await c.prisma.growthCampaign.count()).toBe(0);
   });
 });

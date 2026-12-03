@@ -91,8 +91,9 @@ describe('growth Phase 4 schema, loyalty and partnerships (wave 9)', () => {
   });
   it('the migration is idempotent when replayed twice, and again with rows present', async () => {
     const dir = join(__dirname, '..', 'prisma', 'migrations'); const f = readdirSync(dir).find((x) => x.endsWith('_growth_p4_loyalty'))!;
-    const sql = readFileSync(join(dir, f, 'migration.sql'), 'utf8'); const cl = new Client({ connectionString: testDatabaseUrl() }); await cl.connect();
-    try { await cl.query(sql); await cl.query(sql); const a = await acct(); await cl.query(sql); expect(await c.prisma.loyaltyAccount.count({ where: { id: a.id } })).toBe(1); } finally { await cl.end(); }
+    const a = await acct(); // a row present before the replays (created outside the transaction, which locks the table)
+    const sql = readFileSync(join(dir, f, 'migration.sql'), 'utf8'); const cl = new Client({ connectionString: testDatabaseUrl() }); await cl.connect(); await cl.query('BEGIN'); /* replayed inside a transaction that is ROLLED BACK: the replay proves idempotency but can never leave the shared test DB unlike production (an index a later migration dropped, an old function body) */
+    try { await cl.query(sql); await cl.query(sql); await cl.query(sql); expect((await cl.query('SELECT count(*)::int AS n FROM "LoyaltyAccount" WHERE id = $1', [a.id])).rows[0].n).toBe(1); } finally { await cl.query('ROLLBACK').catch(() => undefined); await cl.end(); }
   });
   it('the migration name is the wave 9 name, sorts after every earlier migration and shares no prefix', () => {
     const names = readdirSync(join(__dirname, '..', 'prisma', 'migrations')).filter((f) => /^\d{14}_/.test(f)).sort();

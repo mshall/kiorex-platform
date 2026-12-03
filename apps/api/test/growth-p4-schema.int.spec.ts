@@ -104,8 +104,8 @@ describe('growth Phase 4 schema, corporate (wave 8)', () => {
 
   it('the migration is idempotent when replayed twice', async () => {
     const dir = join(__dirname, '..', 'prisma', 'migrations'); const f = readdirSync(dir).find((x) => x.endsWith('_growth_p4_corporate'))!;
-    const sql = readFileSync(join(dir, f, 'migration.sql'), 'utf8'); const cl = new Client({ connectionString: testDatabaseUrl() }); await cl.connect();
-    try { await cl.query(sql); await cl.query(sql); } finally { await cl.end(); }
+    const sql = readFileSync(join(dir, f, 'migration.sql'), 'utf8'); const cl = new Client({ connectionString: testDatabaseUrl() }); await cl.connect(); await cl.query('BEGIN'); /* replayed inside a transaction that is ROLLED BACK: the replay proves idempotency but can never leave the shared test DB unlike production (an index a later migration dropped, an old function body) */
+    try { await cl.query(sql); await cl.query(sql); } finally { await cl.query('ROLLBACK').catch(() => undefined); await cl.end(); }
     await c.prisma.corporateAccount.count();
   });
   it('the migration name sorts after every earlier migration and shares no prefix', () => {

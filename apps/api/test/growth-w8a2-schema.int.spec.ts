@@ -39,8 +39,8 @@ describe('growth schema, wave 8 lane A2', () => {
   });
   it('the wave 8 migration is idempotent when replayed, sorts after every earlier one and shares no prefix', async () => {
     const dir = join(__dirname, '..', 'prisma', 'migrations'); const name = readdirSync(dir).find((f) => f === '20270128091000_growth_p3_market_onboarding')!;
-    const cl = new Client({ connectionString: testDatabaseUrl() }); await cl.connect();
-    try { const sql = readFileSync(join(dir, name, 'migration.sql'), 'utf8'); await cl.query(sql); await cl.query(sql); } finally { await cl.end(); }
+    const cl = new Client({ connectionString: testDatabaseUrl() }); await cl.connect(); await cl.query('BEGIN'); /* replayed inside a transaction that is ROLLED BACK: the replay proves idempotency but can never leave the shared test DB unlike production (an index a later migration dropped, an old function body) */
+    try { const sql = readFileSync(join(dir, name, 'migration.sql'), 'utf8'); await cl.query(sql); await cl.query(sql); } finally { await cl.query('ROLLBACK').catch(() => undefined); await cl.end(); }
     const names = readdirSync(dir).filter((f) => /^\d{14}_/.test(f)).sort(); const prefixes = names.map((n) => n.slice(0, 14)); expect(new Set(prefixes).size).toBe(prefixes.length);
     expect(names.filter((n) => n.startsWith('20270128')).every((n) => n > '20270107096000')).toBe(true);
   });

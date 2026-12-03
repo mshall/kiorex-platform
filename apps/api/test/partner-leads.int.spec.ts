@@ -46,13 +46,20 @@ describe('partner leads ("Talk to us") and the onboarding funnel', () => {
     expect(new Set(answers).size).toBe(1);
   });
 
+  // The Postgres limiter counts in fixed clock windows (floor(now / window)): three posts that straddle a minute or hour boundary land in two windows and the third is
+  // not refused. Under full-suite load that happened (3 Dec 2026). Each burst therefore starts at least 15 s before the edge of every window it relies on.
+  const awayFromWindowEdge = async (...windowsMs: number[]) => {
+    for (;;) { const left = Math.min(...windowsMs.map((w) => w - (Date.now() % w))); if (left >= 15_000) return; await new Promise((r) => setTimeout(r, left + 50)); }
+  };
   it('rate limits per IP and per organisation (429 with Retry-After)', async () => {
     process.env.LEAD_RATE_ORG_PER_HOUR = '2'; const o = org();
+    await awayFromWindowEdge(60_000, 3_600_000);
     await post(LEADS, lead(o)).expect(200); await post(LEADS, lead(o)).expect(200);
     const r = await post(LEADS, lead(o)).expect(429); expect(r.headers['retry-after']).toBeTruthy();
     await resetLeadLimits(); process.env.LEAD_RATE_IP_PER_MIN = '2';
+    await awayFromWindowEdge(60_000);
     await post(LEADS, lead(org())).expect(200); await post(LEADS, lead(org())).expect(200); await post(LEADS, lead(org())).expect(429);
-  });
+  }, 60_000);
 
   it('ops sets status, assignee and notes; the lead status follows the onboarding request (submitted, live) and links to it', async () => {
     const o = org(); const { body: { id } } = await post(LEADS, lead(o)).expect(200);
