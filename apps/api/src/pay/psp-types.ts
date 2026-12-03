@@ -25,5 +25,7 @@ export interface PspAdapter {
   void?(i: { pspRef: string; paymentId: string }): Promise<{ pspVoidRef: string }>;
   /** Polling fallback: the PSP's own view of the payment. */
   status?(i: { pspRef: string; paymentId: string }): Promise<PspStatus>;
+  /** WS2 (G4): charge a provider token (saved method). CIT = the payer is present; MIT = merchant-initiated (renewal, commission), only with recorded consent. A token belongs to ONE provider account. */
+  chargeToken?(i: { paymentId: string; tokenRef: string; amountMinor: number; currency: string; initiator: 'CIT' | 'MIT'; idempotencyKey: string }): Promise<{ pspRef: string; state: 'CAPTURED' | 'AUTHORIZED' | 'PENDING' }>;
 }
 

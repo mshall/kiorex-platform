@@ -231,6 +231,74 @@ export class PayOrchestratorService implements OnModuleInit, OnModuleDestroy {
     return out;
   }
 
+  // ───────────── saved methods (G4, orchestration side) ─────────────
+
+  /** Record a provider token the provider returned after a tokenisation (never a PAN or CVV). MIT needs recorded consent (also a database CHECK). */
+  async registerToken(i: { ownerKind: 'PATIENT' | 'ORGANISATION'; ownerRef: string; providerAccountId: string; providerTokenRef: string; brand?: string; last4?: string; expMonth?: number; expYear?: number; mitConsentRef?: string }) {
+    const { doc } = await this.cp.inForce();
+    if (!doc.providerAccounts.some((a) => a.id === i.providerAccountId)) throw badRequest('PROVIDER_ACCOUNT_UNKNOWN', 'Unknown provider account');
+    if (i.last4 !== undefined && !/^\d{4}$/.test(i.last4)) throw badRequest('INVALID_LAST4', 'last4 is four digits');
+    return this.prisma.paymentMethodToken.upsert({
+      where: { providerAccountId_providerTokenRef: { providerAccountId: i.providerAccountId, providerTokenRef: i.providerTokenRef } },
+      create: { id: newId('pmt'), ownerKind: i.ownerKind, ownerRef: i.ownerRef, providerAccountId: i.providerAccountId, providerTokenRef: i.providerTokenRef, brand: i.brand, last4: i.last4, expMonth: i.expMonth, expYear: i.expYear, mitAllowed: !!i.mitConsentRef, consentRef: i.mitConsentRef, consentAt: i.mitConsentRef ? new Date() : null },
+      update: {},
+    });
+  }
+  async revokeToken(id: string, ownerRef: string, actor: string) {
+    const r = await this.prisma.paymentMethodToken.updateMany({ where: { id, ownerRef, status: { not: 'REVOKED' } }, data: { status: 'REVOKED', revokedAt: new Date(), revokedBy: actor } });
+    if (!r.count) throw notFound('SAVED_METHOD_NOT_FOUND', 'Unknown saved method');
+    return { id, status: 'REVOKED' };
+  }
+  listTokens(ownerRef: string) {
+    return this.prisma.paymentMethodToken.findMany({ where: { ownerRef, status: { in: ['ACTIVE', 'SUSPENDED', 'EXPIRED'] } }, select: { id: true, methodFamily: true, brand: true, last4: true, expMonth: true, expYear: true, mitAllowed: true, status: true, createdAt: true } });
+  }
+
+  /**
+   * Charge a saved method. The token is bound to ONE provider account, so there is no routing and never a failover: an unknown outcome is UNKNOWN (resolved by the original provider),
+   * a refusal is final. MIT (merchant-initiated: renewals, commission collection) only with recorded consent. Idempotent on the caller's key. The capture goes through the same
+   * verified-event path as a webhook, so the ledger, the outbox and the product event are the ordinary ones.
+   */
+  async chargeSavedMethod(i: { product: string; tenantRef: string; tokenId: string; ownerRef: string; amountMinor: number; currency: string; initiator: 'CIT' | 'MIT'; idempotencyKey: string; subject: { type: string; id: string } }) {
+    if (!payOrchestrationOn()) throw new ApiError(404, 'FEATURE_DISABLED', 'Kiorly Pay orchestration is not enabled');
+    const key = `${i.product}:${i.tenantRef}:tok:${i.idempotencyKey}`;
+    const prior = await this.prisma.paymentIntent.findUnique({ where: { idempotencyKey: key } });
+    if (prior) return prior;
+    const t = await this.prisma.paymentMethodToken.findUnique({ where: { id: i.tokenId } });
+    if (!t || t.ownerRef !== i.ownerRef) throw notFound('SAVED_METHOD_NOT_FOUND', 'Unknown saved method');
+    if (t.status !== 'ACTIVE') throw conflict('SAVED_METHOD_NOT_ACTIVE', `The saved method is ${t.status}`);
+    if (i.initiator === 'MIT' && !(t.mitAllowed && t.consentAt)) throw conflict('MIT_CONSENT_MISSING', 'A merchant-initiated charge needs the payer\'s recorded consent');
+    const cp = await this.cp.inForce();
+    const m = this.merchantOf(cp.doc, { product: i.product, tenantRef: i.tenantRef });
+    const acct = cp.doc.providerAccounts.find((a) => a.id === t.providerAccountId); const prov = acct && cp.doc.providers.find((x) => x.id === acct.providerId);
+    if (!acct || !prov) throw conflict('PROVIDER_ACCOUNT_UNKNOWN', 'The saved method\'s provider account is not configured');
+    if (!m.accounts.some((a) => a.providerAccountId === acct.id && a.status === 'ACTIVE')) throw new ApiError(403, 'MERCHANT_SCOPE', 'The saved method belongs to a provider account this merchant does not use');
+    if (!lifecycleAllows(acct.lifecycle, 'NEW_PAYMENT') || (await this.cp.suspendedTargets()).has(acct.id)) throw conflict('PROVIDER_LIFECYCLE', `Provider account ${acct.id} takes no new payments (${acct.lifecycle}); the payer re-enrols with another provider`);
+    const grant = acct.capabilities.find((g) => g.capability === 'TOKEN_CHARGE' && g.methods.includes(t.methodFamily as MethodFamily));
+    if (!grant || !Object.entries(grant.layers).every(([k, v]) => v || (k === 'productionApproved' && acct.environment !== 'LIVE'))) throw conflict('CAPABILITY_NOT_AVAILABLE', 'Token charging is not available on this provider account');
+    const r = adapterFor(prov, acct); if ('problem' in r) throw conflict('ADAPTER_UNAVAILABLE', r.problem);
+    if (!r.adapter.chargeToken) throw conflict('CAPABILITY_NOT_AVAILABLE', 'The provider adapter has no token charge');
+    const id = newId('pay');
+    await this.prisma.paymentIntent.create({ data: { id, clinicId: i.tenantRef, merchantId: m.id, operatingModel: m.operatingModel, product: i.product, productRef: `${i.subject.type}:${i.subject.id}`.slice(0, 200), amountMinor: i.amountMinor, currency: i.currency, psp: prov.adapter === 'synthetic' ? prov.id : prov.adapter, providerAccountId: acct.id, purpose: 'ORCHESTRATED', orderRef: `${i.subject.type}:${i.subject.id}`.slice(0, 200), captureMode: 'AUTO', method: t.methodFamily, configVersion: cp.version, idempotencyKey: key, requestHash: i.initiator, status: 'PROCESSING' } });
+    const att = await this.prisma.paymentAttempt.create({ data: { id: newId('pat'), paymentId: id, seq: 1, operation: 'TOKEN_CHARGE', providerId: prov.id, providerAccountId: acct.id, adapterVersion: prov.adapterVersion, merchantId: m.id, configVersion: cp.version, environment: acct.environment, amountMinor: i.amountMinor, currency: i.currency, idempotencyKey: `${id}:token:1` } });
+    try {
+      const out = await r.adapter.chargeToken({ paymentId: id, tokenRef: t.providerTokenRef, amountMinor: i.amountMinor, currency: i.currency, initiator: i.initiator, idempotencyKey: att.idempotencyKey });
+      await this.prisma.$transaction([
+        this.prisma.paymentAttempt.update({ where: { id: att.id }, data: { state: out.state === 'PENDING' ? 'PENDING' : 'SUCCEEDED', providerRef: out.pspRef, finishedAt: out.state === 'PENDING' ? null : new Date() } }),
+        this.prisma.paymentIntent.update({ where: { id }, data: { status: 'CREATED', pspRef: out.pspRef } }),
+      ]);
+      if (out.state !== 'PENDING') await this.pay.ingestVerifiedEvent(prov.adapter === 'synthetic' ? prov.id : prov.adapter, { eventId: `token:${id}:${out.state}`, type: out.state === 'CAPTURED' ? 'payment.captured' : 'payment.authorized', pspRef: out.pspRef, paymentId: id, amountMinor: i.amountMinor, currency: i.currency, occurredAt: new Date().toISOString() }, 'token');
+    } catch (e) {
+      const v = classifyFailure(e);
+      const unknown = v.providerMayHaveActed;
+      await this.prisma.$transaction([
+        this.prisma.paymentAttempt.update({ where: { id: att.id }, data: { state: unknown ? 'UNKNOWN' : 'FAILED', failureClass: v.failureClass, failureCode: v.code, ...(unknown ? {} : { finishedAt: new Date() }) } }),
+        this.prisma.paymentIntent.update({ where: { id }, data: { status: unknown ? 'UNKNOWN' : 'FAILED' } }),
+      ]);
+      await this.pay.queueProductEvent(this.prisma, id, 'PROCESSING', undefined, v.failureClass);
+    }
+    return this.prisma.paymentIntent.findUniqueOrThrow({ where: { id } });
+  }
+
   /** G9: capture an authorised payment (full or less), with its own provider account. Idempotent per payment: a second call is a no-op once captured or requested. */
   async capture(id: string, scope: { tenantRef: string; product: string }, actor: string, amountMinor?: number) {
     const p = await this.get(id, scope);

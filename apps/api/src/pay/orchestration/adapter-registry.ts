@@ -65,6 +65,12 @@ export class SyntheticPspAdapter implements PspAdapter {
   async refund(i: { pspRef: string; refundId: string; amountMinor: number }) { this.next('refund', i.refundId, i.amountMinor); return { pspRefundRef: `syn_rf_${i.refundId}` }; }
   async capture(i: { paymentId: string; amountMinor: number }) { this.next('capture', i.paymentId, i.amountMinor); const s = SyntheticPspAdapter.state.get(i.paymentId); if (s) s.state = 'CAPTURED'; return { pspCaptureRef: `syn_cap_${i.paymentId}` }; }
   async void(i: { paymentId: string }) { this.next('void', i.paymentId); const s = SyntheticPspAdapter.state.get(i.paymentId); if (s) s.state = 'VOIDED'; return { pspVoidRef: `syn_void_${i.paymentId}` }; }
+  async chargeToken(i: { paymentId: string; tokenRef: string; amountMinor: number; currency: string; initiator: 'CIT' | 'MIT' }) {
+    this.next('token_charge', i.paymentId, i.amountMinor);
+    const pspRef = `syn_tok_${this.accountId}_${i.paymentId}`;
+    SyntheticPspAdapter.state.set(i.paymentId, { state: 'CAPTURED', amountMinor: i.amountMinor, currency: i.currency, pspRef });
+    return { pspRef, state: 'CAPTURED' as const };
+  }
   async status(i: { paymentId: string }): Promise<PspStatus> { this.next('status', i.paymentId); return SyntheticPspAdapter.state.get(i.paymentId) ?? { state: 'UNKNOWN' }; }
 }
 registerAdapter({ adapter: 'synthetic', version: '1.0.0', description: 'synthetic reference provider (SIMULATED only)', webhookPath: '/api/v1/pay/webhooks/<providerId>' }, (account) => {

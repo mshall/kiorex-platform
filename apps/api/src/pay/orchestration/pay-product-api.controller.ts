@@ -30,6 +30,8 @@ class PayConfirmBody { @IsString() @Matches(ID) orgId!: string; @IsIn(METHOD_FAM
 class PayOrgBody { @IsString() @Matches(ID) orgId!: string; @IsOptional() @IsInt() @Min(1) amountMinor?: number }
 class PayRefundBody { @IsString() @Matches(ID) orgId!: string; @IsOptional() @IsInt() @Min(1) @Max(2_147_483_647) amountMinor?: number; @IsString() @MinLength(3) @MaxLength(200) reason!: string }
 
+class PayTokenChargeBody { @IsString() @Matches(ID) orgId!: string; @IsString() @Matches(ID) ownerRef!: string; @ValidateNested() @Type(() => PayAmount) amount!: PayAmount; @IsIn(['CIT', 'MIT']) initiator!: 'CIT' | 'MIT'; @ValidateNested() @Type(() => PaySubject) subject!: PaySubject }
+class PayTokenRevokeBody { @IsString() @Matches(ID) orgId!: string; @IsString() @Matches(ID) ownerRef!: string }
 const KEY = /^[A-Za-z0-9_.:-]{8,120}$/;
 function idemKey(h: string | undefined): string { if (!h || !KEY.test(h)) throw badRequest('IDEMPOTENCY_KEY_REQUIRED', 'Idempotency-Key header (8-120 characters) is required on every POST'); return h; }
 
@@ -116,5 +118,18 @@ export class PayProductApiController {
     const r = await this.pay.refundForProduct(id);
     if (!r || r.payment.purpose !== 'ORCHESTRATED' || r.payment.clinicId !== orgId || r.payment.product !== req.product) throw new ApiError(404, 'REFUND_NOT_FOUND', 'Unknown refund');
     return { id: r.id, paymentId: r.paymentId, amountMinor: r.amountMinor, status: r.status, settledAt: r.settledAt };
+  }
+  // ───────────── saved methods (G4) ─────────────
+  @ApiOkResponse(OBJ) @Get('saved-methods') @ApiOperation({ summary: 'Saved methods of a payer or organisation (brand, last4, expiry; never a PAN or a provider token)' })
+  async savedMethods(@Query('orgId') orgId: string, @Query('ownerRef') ownerRef: string) { this.on(); if (!orgId || !ownerRef) throw badRequest('INVALID_QUERY', 'orgId and ownerRef are required'); return { savedMethods: await this.orch.listTokens(ownerRef) }; }
+
+  @ApiOkResponse(OBJ) @Post('saved-methods/:id/revoke') @HttpCode(200)
+  async revoke(@Req() req: { product: string }, @Headers('idempotency-key') key: string | undefined, @Param('id') id: string, @Body() b: PayTokenRevokeBody) { this.on(); idemKey(key); return this.orch.revokeToken(id, b.ownerRef, `product:${req.product}`); }
+
+  @ApiOkResponse(OBJ) @Post('saved-methods/:id/charges') @HttpCode(201) @ApiOperation({ summary: 'Charge a saved method (CIT, or MIT with recorded consent); the token stays with its provider account, never failed over' })
+  async chargeToken(@Req() req: { product: string }, @Headers('idempotency-key') key: string | undefined, @Param('id') id: string, @Body() b: PayTokenChargeBody) {
+    this.on();
+    const p = await this.orch.chargeSavedMethod({ product: req.product, tenantRef: b.orgId, tokenId: id, ownerRef: b.ownerRef, amountMinor: b.amount.amountMinor, currency: b.amount.currency, initiator: b.initiator, idempotencyKey: idemKey(key), subject: b.subject });
+    return this.present(await this.orch.get(p.id, { tenantRef: b.orgId, product: req.product }));
   }
 }
