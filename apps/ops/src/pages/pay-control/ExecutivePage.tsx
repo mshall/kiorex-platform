@@ -1,0 +1,88 @@
+import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import { useInForce, useMetrics, usePaymentsDashboard, useSummary } from "@/api/payControl";
+import { Figures, num } from "@/components/dash/Dash";
+import { money, successByAccount } from "@/lib/payControl";
+import { Chip, Empty, Mono, Panel, Table } from "./shared";
+
+type Dist = Array<{ key: string; count: number; amountMinor?: number; currency?: string; successRate?: number | null }>;
+interface Summary { days?: number; volume?: Array<{ currency: string; amountMinor: number; count: number }>; byStatus?: Record<string, number>; byProvider?: Dist; byMethod?: Dist; byCountry?: Dist; byMerchant?: Dist; refunds?: { count: number; amountMinor: number; currency?: string }; disputes?: { open: number; count: number }; commissions?: Array<{ currency: string; amountMinor: number }>; settlement?: Record<string, number>; reconciliationExceptions?: number }
+
+/** Executive dashboard (mandate section 30): aggregates only, never a payer. Live figures from the metrics snapshot and the payments dashboard; the window totals wait for WS2's summary API. */
+export default function ExecutivePage() {
+  const { t, i18n } = useTranslation(); const [days, setDays] = useState(7);
+  const sum = useSummary(days); const m = useMetrics(); const pd = usePaymentsDashboard(); const cp = useInForce();
+  const s = sum.data as Summary | undefined;
+  const perf = successByAccount(m.data?.attemptsLastHour ?? []);
+  const imbalance = Object.entries(m.data?.ledgerImbalanceMinor ?? {}).filter(([, v]) => v !== 0);
+  const doc = cp.data?.doc;
+  const byLifecycle = (doc?.providerAccounts ?? []).reduce<Record<string, number>>((a, x) => ({ ...a, [x.lifecycle]: (a[x.lifecycle] ?? 0) + 1 }), {});
+  const dist = (d: Dist | undefined, id: string) => <Table testid={`dist-${id}`} caption={t(`pcc.exec.${id}`)} head={[t("pcc.col.name"), t("pcc.col.count"), t("pcc.col.success")]} rows={(d ?? []).map((r) => [<Mono key="k">{r.key}</Mono>, num(r.count), r.successRate == null ? t("pcc.noData") : `${num(r.successRate)}%`])} />;
+  return (
+    <div className="grid grid-cols-1 gap-4 xl:grid-cols-2" data-testid="pcc-overview">
+      <Panel id="window" title={t("pcc.exec.window")} hint={t("pcc.exec.windowHint")} q={[sum]} pendingApi className="xl:col-span-2"
+        actions={<div role="group" aria-label={t("pcc.exec.period")} className="inline-flex rounded-lg border p-1">{[7, 30].map((d) => <button key={d} type="button" aria-pressed={days === d} onClick={() => setDays(d)} className={`min-h-9 rounded-md px-3 text-sm ${days === d ? "bg-primary text-primary-foreground" : "hover:bg-accent"}`}>{t("pcc.exec.days", { count: d })}</button>)}</div>}>
+        {s && (
+          <div className="grid gap-4">
+            <Figures items={[
+              ...(s.volume ?? []).map((v) => ({ label: t("pcc.exec.volume", { currency: v.currency }), value: money(v.amountMinor, v.currency, i18n.language), testid: `fig-volume-${v.currency}` })),
+              ...Object.entries(s.byStatus ?? {}).map(([k, v]) => ({ label: t(`pcc.status.${k}`, { defaultValue: k }), value: num(v), tone: k === "UNKNOWN" || k === "FAILED" ? ("warn" as const) : undefined })),
+              ...(s.refunds ? [{ label: t("pcc.exec.refunds"), value: num(s.refunds.count) }] : []),
+              ...(s.disputes ? [{ label: t("pcc.exec.disputesOpen"), value: num(s.disputes.open), tone: s.disputes.open ? ("warn" as const) : undefined }] : []),
+              ...(s.reconciliationExceptions != null ? [{ label: t("pcc.exec.reconExceptions"), value: num(s.reconciliationExceptions), tone: s.reconciliationExceptions ? ("danger" as const) : ("ok" as const) }] : []),
+              ...(s.commissions ?? []).map((c) => ({ label: t("pcc.exec.commissions", { currency: c.currency }), value: money(c.amountMinor, c.currency, i18n.language) })),
+            ]} />
+            <div className="grid gap-4 lg:grid-cols-2">
+              <div><h3 className="mb-2 text-sm font-semibold">{t("pcc.exec.byProvider")}</h3>{dist(s.byProvider, "byProvider")}</div>
+              <div><h3 className="mb-2 text-sm font-semibold">{t("pcc.exec.byMethod")}</h3>{dist(s.byMethod, "byMethod")}</div>
+              <div><h3 className="mb-2 text-sm font-semibold">{t("pcc.exec.byCountry")}</h3>{dist(s.byCountry, "byCountry")}</div>
+              <div><h3 className="mb-2 text-sm font-semibold">{t("pcc.exec.byMerchant")}</h3>{dist(s.byMerchant, "byMerchant")}</div>
+            </div>
+            {s.settlement && <Figures items={Object.entries(s.settlement).map(([k, v]) => ({ label: t(`pcc.status.${k}`, { defaultValue: k }), value: num(v) }))} />}
+          </div>
+        )}
+      </Panel>
+
+      <Panel id="health" title={t("pcc.exec.health")} hint={t("pcc.exec.healthHint")} q={[m]}>
+        {m.data && (
+          <Figures items={[
+            { label: t("pcc.exec.unknown"), value: num(m.data.unknownAttempts), tone: m.data.unknownAttempts ? "danger" : "ok", testid: "fig-unknown" },
+            { label: t("pcc.exec.noRoute"), value: num(m.data.noRouteLastHour), tone: m.data.noRouteLastHour ? "warn" : "ok", testid: "fig-no-route" },
+            { label: t("pcc.exec.killSwitches"), value: num(m.data.killSwitchesActive), tone: m.data.killSwitchesActive ? "danger" : "ok" },
+            { label: t("pcc.exec.disputesDue"), value: num(m.data.disputesEvidenceDueSoon), tone: m.data.disputesEvidenceDueSoon ? "warn" : undefined },
+            { label: t("pcc.exec.refundsStuck"), value: num(m.data.refundsRequestedOver24h), tone: m.data.refundsRequestedOver24h ? "warn" : undefined },
+            { label: t("pcc.exec.webhookDead"), value: num((m.data.webhookInbox.DEAD ?? 0) + (m.data.webhookInbox.FAILED ?? 0)), tone: m.data.webhookInbox.DEAD ? "danger" : undefined },
+            { label: t("pcc.exec.ledger"), value: imbalance.length ? imbalance.map(([c, v]) => money(v, c, i18n.language)).join(" · ") : t("pcc.exec.balanced"), tone: imbalance.length ? "danger" : "ok", testid: "fig-ledger" },
+          ]} />
+        )}
+      </Panel>
+
+      <Panel id="performance" title={t("pcc.exec.performance")} hint={t("pcc.exec.performanceHint")} q={[m]}>
+        {perf.length ? <Table testid="perf" caption={t("pcc.exec.performance")} head={[t("pcc.col.account"), t("pcc.col.attempts"), t("pcc.col.success"), t("pcc.col.unknown")]}
+          rows={perf.map((p) => [<Mono key="a">{p.id}</Mono>, num(p.total), p.rate == null ? t("pcc.noData") : `${num(p.rate)}%`, p.unknown ? <Chip key="u" tone="danger">{num(p.unknown)}</Chip> : "0"])} /> : <Empty text={t("pcc.exec.noAttempts")} />}
+      </Panel>
+
+      <Panel id="ledger-status" title={t("pcc.exec.statusAll")} hint={t("pcc.exec.statusAllHint")} q={[pd]}>
+        {pd.data && (
+          <div className="grid gap-3">
+            <Figures items={pd.data.intents.map((i) => ({ label: t(`pcc.status.${i.status}`, { defaultValue: i.status }), value: num(i._count) }))} />
+            <h3 className="text-sm font-semibold">{t("pcc.exec.refundsAndDisputes")}</h3>
+            <Figures items={[...pd.data.refunds.map((r) => ({ label: `${t("pcc.exec.refund")} · ${t(`pcc.status.${r.status}`, { defaultValue: r.status })}`, value: num(r._count) })), ...pd.data.disputes.map((d) => ({ label: `${t("pcc.exec.dispute")} · ${t(`pcc.status.${d.state}`, { defaultValue: d.state })}`, value: num(d.count) }))]} />
+          </div>
+        )}
+      </Panel>
+
+      <Panel id="footprint" title={t("pcc.exec.footprint")} hint={t("pcc.exec.footprintHint")} q={[cp]}>
+        {doc && (
+          <Figures items={[
+            { label: t("pcc.exec.providers"), value: num(doc.providers.length) },
+            { label: t("pcc.exec.accounts"), value: num(doc.providerAccounts.length) },
+            ...Object.entries(byLifecycle).map(([k, v]) => ({ label: t(`pcc.lifecycle.${k}`, { defaultValue: k }), value: num(v), tone: k === "SUSPENDED" || k === "DISABLED" ? ("warn" as const) : undefined })),
+            { label: t("pcc.exec.merchants"), value: num(doc.merchants.length) },
+            { label: t("pcc.exec.countries"), value: num(doc.countryProfiles.length) },
+          ]} />
+        )}
+      </Panel>
+    </div>
+  );
+}

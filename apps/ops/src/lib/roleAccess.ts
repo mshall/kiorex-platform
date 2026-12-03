@@ -32,6 +32,7 @@ const OPS: readonly string[] = ["ops_admin", "super_admin"];
 const KIORLY: readonly string[] = ["kiorly_ops", "kiorly_admin"]; // the ADR-062 operations roles; the kiorly_* department roles are listed per path
 const MONEY: readonly string[] = ["super_admin", "finance"];
 const ALL: readonly string[] = CONSOLE_ROLES;
+export const PAY_CONTROL: readonly string[] = ["super_admin", "ops_admin", "finance"];
 
 /** Longest matching prefix wins. A path nobody lists is refused for every role (deny by default, like the API). */
 const RULES: ReadonlyArray<readonly [string, readonly string[]]> = [
@@ -45,6 +46,8 @@ const RULES: ReadonlyArray<readonly [string, readonly string[]]> = [
   ["/commission-policy", [...MONEY, ...KIORLY, "kiorly_finance"]], // the Kiorly roles read the policy and the rates only; maker and checker stay super_admin
   // money
   ["/commissions", MONEY], ["/pay-ops", MONEY],
+  // Kiorly Pay WS6 Payment Control Center: read for ops and finance (each panel says when the API refuses its call); every change is a super-admin proposal approved by a second super admin
+  ["/pay-control", PAY_CONTROL],
   // Kiorex operations (ops_admin and super_admin only; refused for every other role by the API)
   ["/bookings", OPS], ["/outbox", OPS], ["/finance", OPS], ["/moderation", OPS], ["/liquidity", OPS], ["/messaging", OPS], ["/integrations", OPS], ["/orders", OPS], ["/policy", OPS],
   ["/operations", OPS], ["/safety", OPS], ["/held-deposits", OPS], ["/payments-connection", OPS], ["/channels-config", OPS], ["/reconciliation", OPS], ["/home-gate", OPS], ["/flags", OPS],
