@@ -19,6 +19,10 @@ describe("Kiorly Pay checkout (patient app)", () => {
     expect(planUiStep({ type: "redirect", url: "http://evil.example.com" }).kind).toBe("invalid");
     expect(validateCheckoutAction({ type: "mobile_sdk_init", sdk: "x", payload: { k: "sk_live_123" } })).toContain("action must not carry a server secret");
   });
+  it("an unknown action type is reported as such (rendered as pending), a malformed known one as invalid", () => {
+    const u = planUiStep({ type: "something_new" } as never); expect(u.kind).toBe("invalid"); expect(u.kind === "invalid" && u.errors).toEqual(["unknown action type"]);
+    const h = planUiStep({ type: "redirect", url: "http://x.example.com" }); expect(h.kind === "invalid" && h.errors).not.toContain("unknown action type");
+  });
   it("never fulfils before the signed status", () => {
     expect(fulfilmentDecision({ status: "PROCESSING" })).toBe("WAIT"); expect(fulfilmentDecision({ status: "SUCCEEDED" })).toBe("FULFIL"); expect(fulfilmentDecision({ status: "FAILED" })).toBe("DO_NOT_FULFIL");
     expect(isFinal({ state: "UNKNOWN" })).toBe(false); expect(isFinal({ state: "SUCCEEDED" })).toBe(true); expect(fulfilmentDecision({ status: "AUTHORIZED", captureMode: "AUTO" })).toBe("WAIT");

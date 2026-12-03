@@ -52,7 +52,10 @@ export default function ActionView({ action, onReturn, onChooseAnother }: { acti
         <T weight="semibold">{t("pay.status.PROCESSING")}</T>
         <T variant="small" muted>{action.type === "pending" && action.instructions ? (ar ? action.instructions.ar : action.instructions.en) : t("pay.action.pending")}</T>
       </Card>);
-    case "invalid": return <Unsupported testID="pay-action-invalid" onChooseAnother={onChooseAnother} />;
+    case "invalid":
+      // An action type this app does not know yet (a newer server): show it as pending and keep reading the state. A malformed known action
+      // (an http redirect, a server secret) is refused and the patient chooses another method.
+      return step.errors.includes("unknown action type") ? <Card testID="pay-action-pending" style={{ gap: 6 }}><T weight="semibold">{t("pay.status.PROCESSING")}</T><T variant="small" muted>{t("pay.action.pending")}</T></Card> : <Unsupported testID="pay-action-invalid" onChooseAnother={onChooseAnother} />;
     case "done": return null;
   }
 }
