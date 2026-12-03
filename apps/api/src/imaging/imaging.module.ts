@@ -1,10 +1,13 @@
 import { Global, Module } from '@nestjs/common';
 import { ImagingController } from './imaging.controller';
 import { MockImagingAdapter } from './imaging-mock.adapter';
+import { HttpImagingAdapter } from './imaging-http.adapter';
+import { SwitchingImagingAdapter } from './imaging-switching.adapter';
+import { PassportServiceTokens } from './passport-service-token';
 import { IMAGING_PORT } from './imaging.port';
 import { ImagingService } from './imaging.service';
 
-/** The port is the MOCK adapter until a real Kiorly Radiology adapter is approved (R-P0-10: mocked integrations only). */
+/** The port is the MOCK adapter unless KX_IMAGING_HTTP_ENABLED (G-XP-01): then the HTTP adapter talks to the linked Kiorly Radiology centre. */
 @Global()
-@Module({ controllers: [ImagingController], providers: [ImagingService, MockImagingAdapter, { provide: IMAGING_PORT, useExisting: MockImagingAdapter }], exports: [ImagingService] })
+@Module({ controllers: [ImagingController], providers: [ImagingService, MockImagingAdapter, HttpImagingAdapter, PassportServiceTokens, SwitchingImagingAdapter, { provide: IMAGING_PORT, useExisting: SwitchingImagingAdapter }], exports: [ImagingService, PassportServiceTokens] })
 export class ImagingModule {}

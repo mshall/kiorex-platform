@@ -15344,6 +15344,125 @@
         ]
       }
     },
+    "/api/v1/admin/imaging/radiology-registrations": {
+      "get": {
+        "operationId": "ImagingController_radiologyRegistrations",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": true
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "OP: Kiorly Radiology registrations (PartnerRegistration kind RADIOLOGY)",
+        "tags": [
+          "imaging"
+        ]
+      }
+    },
+    "/api/v1/admin/imaging/radiology-registrations/{id}/facilities": {
+      "get": {
+        "operationId": "ImagingController_radiologyCandidates",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": true
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "OP: facilities the registration reports, with their organisation id (Passport service token; needs the service identity configured)",
+        "tags": [
+          "imaging"
+        ]
+      }
+    },
+    "/api/v1/admin/imaging/radiology-links": {
+      "get": {
+        "operationId": "ImagingController_radiologyLinks",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": true
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "OP: facility -> Radiology registration links",
+        "tags": [
+          "imaging"
+        ]
+      }
+    },
+    "/api/v1/admin/imaging/facilities/{facilityId}/radiology-link": {
+      "put": {
+        "operationId": "ImagingController_linkFacility",
+        "parameters": [
+          {
+            "name": "facilityId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Link a facility to its Radiology registration and organisation (once; a change needs relink=true and a note; audited)",
+        "tags": [
+          "imaging"
+        ]
+      }
+    },
     "/api/v1/admin/imaging/facility-review/proposals": {
       "get": {
         "operationId": "ImagingController_proposals",

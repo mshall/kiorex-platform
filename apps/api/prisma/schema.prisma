@@ -4298,6 +4298,8 @@ model ImagingReferral {
   validUntil   DateTime
   issuedAt     DateTime
   bookingId    String?
+  /// G-XP-01: the RadiologyReferralIssued envelope as received, encrypted (encryptField). The real centre needs it in its inbox and the consent token in the booking. Cleared when the referral is cancelled or replaced.
+  issuedEnvelopeEnc String?
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
@@ -4677,4 +4679,19 @@ model CommsSenderProfile {
   updatedAt     DateTime @default(now()) @updatedAt
 
   @@index([orgId, market, status])
+}
+
+/// G-XP-01 2c-A: which Kiorly Radiology registration (PartnerRegistration kind RADIOLOGY) runs an imaging facility, and that centre's organisation id
+/// (the key of the patient pseudonym kiorexPatientRef). Set once by ops at partner onboarding; a change is a re-link with a note; every change is audited.
+model ImagingFacilityLink {
+  id             String   @id @default(cuid())
+  facilityId     String   @unique
+  registrationId String
+  radiologyOrgId String
+  linkedBy       String
+  note           String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @default(now()) @updatedAt
+
+  @@index([registrationId])
 }

@@ -21,7 +21,7 @@ export interface ImagingBooking { id: string; status: string; facilityId: string
 /** A released (or since-corrected) report as the centre lists it. The platform only reads it through; nothing is stored. */
 export interface ImagingReportItem { facilityId: string; facilityName: string; reportId: string; versionNo: number; state: "RELEASED" | "SUPERSEDED" | string; accession: string; modality: string; signedAt: string | null }
 export interface ImagingReportList { items: ImagingReportItem[]; unavailable: string[] }
-export interface SealedReport { centreName: string; patientName: string; patientDob: string; accession: string; modality: string; procedure: string; language: string; technique: string; findings: string; impression: string; versionNo: number; kind: string; reason?: string | null; signedBy: string; signedAt: string; contentHash: string; verificationCode: string; verifyUrl: string; state: string }
+export interface SealedReport { centreName: string; patientName?: string; patientDob?: string; accession: string; modality: string; procedure: string; language: string; technique: string; findings: string; impression: string; versionNo: number; kind: string; reason?: string | null; signedBy: string; signedAt: string; contentHash: string; verificationCode: string; verifyUrl: string; state: string }
 export interface ImagingReportDetail { facilityId: string; facilityName: string; reportId: string; document: SealedReport; imagesAvailable: boolean }
 export type ShareAudience = "REFERRER" | "THIRD_PARTY";
 export const SHARE_HOURS = [24, 72, 168] as const;

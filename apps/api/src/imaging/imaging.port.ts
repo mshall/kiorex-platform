@@ -1,8 +1,8 @@
 import type { MarketplaceSwitches, Modality } from './imaging-core';
 
 /**
- * Port to the radiology product (kiorly-radiology API). Only a MOCKED adapter exists (R-P0-10): no real Kiorly Radiology endpoint, key or partner registration
- * is wired and nothing leaves this process. A real adapter replaces `MockImagingAdapter` behind the IMAGING_PORT token without touching the service.
+ * Port to the radiology product (kiorly-radiology API). The MOCK adapter is the default; G-XP-01 adds the HTTP adapter (imaging-http.adapter.ts) behind KX_IMAGING_HTTP_ENABLED,
+ * selected per call by SwitchingImagingAdapter behind the IMAGING_PORT token without touching the service.
  */
 export interface ImagingFacilityFacts {
   facilityId: string; name: string; nameAr?: string; governorate?: string; area?: string;
@@ -18,12 +18,14 @@ export interface ImagingBookRequest {
   sourceRef: string; facilityId: string; serviceId: string; slotStartsAt: string;
   patient: { externalId: string };
   /** Required: self-booking is blocked for every modality (FD-R03). The centre verifies it again. */
-  referral: { referralId: string; version: number; digestSha256: string };
+  referral: { referralId: string; version: number; digestSha256: string; /** the patient's consent token from RadiologyReferralIssued (the real centre checks it by hash) */ consentToken?: string };
+  /** The RadiologyReferralIssued envelope as Kiorex received it: the real centre books only against a referral in its own inbox, so the HTTP adapter delivers it first (deduped on eventId). */
+  referralEnvelope?: Record<string, unknown>;
 }
 /** A released report as the centre reports it to its own patient (the sealed document: signed text, seal hash, public verification code). Kiorex proxies it and never stores it. */
 export interface PortReportSummary { reportId: string; versionNo: number; state: 'RELEASED' | 'SUPERSEDED'; accession: string; modality: string; signedAt: string | null }
 export interface PortReportDocument {
-  centreName: string; patientName: string; patientDob: string; accession: string; modality: string; procedure: string; language: 'en' | 'ar' | string;
+  centreName: string; /** the mock only: the real centre (contracts 1.36.0 ReportRead) sends no name or date of birth; apps show the Kiorex profile */ patientName?: string; patientDob?: string; accession: string; modality: string; procedure: string; language: 'en' | 'ar' | string;
   technique: string; findings: string; impression: string; versionNo: number; kind: string; reason?: string | null; signedBy: string; signedAt: string; contentHash: string; verificationCode: string; verifyUrl: string; state: string;
 }
 export interface ImagingPort {
@@ -34,7 +36,7 @@ export interface ImagingPort {
   book(req: ImagingBookRequest): Promise<{ bookingRef: string; status: 'CONFIRMED' | 'REQUESTED'; created: boolean }>;
   cancel(sourceRef: string): Promise<{ status: 'CANCELLED' }>;
   /** Hands the issuer's referral lifecycle event to the centre that holds the booking (best effort per centre). */
-  relayReferralEvent(envelope: Record<string, unknown>): Promise<{ duplicate: boolean }>;
+  relayReferralEvent(envelope: Record<string, unknown>, ctx?: { facilityId: string }): Promise<{ duplicate: boolean }>;
   /**
    * Patient results (centre side: GET /v1/me/reports/*). `patient.externalId` is the Kiorex subject the booking was made with; a real adapter exchanges it for the patient's per-centre token
    * through Passport and never sends one patient's identity on another's behalf. A report that is not released, or belongs to someone else, is a PORT error `REPORT_NOT_FOUND`.

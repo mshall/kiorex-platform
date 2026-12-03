@@ -73,6 +73,13 @@ export const cfg = () => ({
   kiorlyWaitlistOffersInbound: bool('KIORLY_WAITLIST_OFFERS_INBOUND', false),
   /** G-P1-05: inbound webhooks run through the shared inbox runner: attempts counted, a poison event dead-lettered (answered 200 DEAD_LETTERED so the sender stops) and replayed by an operator. Default false: the receipt-only behaviour. */
   inboundDlqEnabled: bool('KX_INBOUND_DLQ_ENABLED', false),
+  /** G-XP-01: the imaging port talks to the real Kiorly Radiology API of each linked facility (Passport service token). Default false: the mock centre (unchanged). */
+  imagingHttpEnabled: bool('KX_IMAGING_HTTP_ENABLED', false),
+  /** G-XP-01 2b-A: the Passport client-credentials identity of this platform; its secret by REFERENCE only (env:NAME or an injected aws-sm/huawei-csms path). */
+  passportServiceClientId: env('PASSPORT_SERVICE_CLIENT_ID', 'kiorex-platform-service'),
+  /** Passport issuer for the service identity; empty = OIDC_ISSUER (the same Passport that signs patient tokens). */
+  passportServiceIssuer: env('PASSPORT_SERVICE_ISSUER', ''),
+  passportServiceSecretRef: env('PASSPORT_SERVICE_CLIENT_SECRET_REF', 'env:KX_SECRET_PASSPORT_KIOREX_PLATFORM_SERVICE'),
   inboundMaxAttempts: num('KX_INBOUND_MAX_ATTEMPTS', 5),
   whatsappSessionMinutes: num('WHATSAPP_SESSION_MINUTES', 30),
   waitlistOfferMinutes: num('WAITLIST_OFFER_MINUTES', 15),

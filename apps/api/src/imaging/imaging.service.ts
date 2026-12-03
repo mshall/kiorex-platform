@@ -1,6 +1,7 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { createHash } from 'node:crypto';
 import { ApiError, badRequest, conflict, forbidden, notFound, unavailable, unprocessable } from '../common/errors';
+import { decryptField, encryptField } from '../common/crypto';
 import { newId } from '../common/ids';
 import { FlagsService } from '../control-plane/control-plane-public';
 import { EngagementService } from '../engagement/engagement-public';
@@ -10,6 +11,8 @@ import {
   IMAGING_FLAG, effectiveVerification, isModality, listableModalities, marketplaceDecision, referralRefusal, referralRoot, selfBookingAllowed, type Modality,
 } from './imaging-core';
 import { IMAGING_PORT, ImagingPort, ImagingPortError } from './imaging.port';
+import { kiorexPatientRef } from '../passport/passport-public';
+import { HttpImagingAdapter } from './imaging-http.adapter';
 
 export const FACILITY_ACTIONS = ['APPROVE', 'REJECT', 'SUSPEND', 'REINSTATE', 'REVOKE'] as const;
 type Action = (typeof FACILITY_ACTIONS)[number];
@@ -28,7 +31,7 @@ const CANCEL_REASONS = ['ISSUED_IN_ERROR', 'CLINICAL_CHANGE', 'PATIENT_REQUEST',
 @Injectable()
 export class ImagingService {
   private readonly log = new Logger('imaging');
-  constructor(private readonly prisma: PrismaService, private readonly flags: FlagsService, private readonly engagement: EngagementService, @Inject(IMAGING_PORT) private readonly port: ImagingPort) {}
+  constructor(private readonly prisma: PrismaService, private readonly flags: FlagsService, private readonly engagement: EngagementService, @Inject(IMAGING_PORT) private readonly port: ImagingPort, private readonly http: HttpImagingAdapter) {}
 
   private async market(sub: string) { return (await this.prisma.patientProfile.findUnique({ where: { sub }, select: { market: true } }))?.market ?? 'EG'; }
   private async port_<T>(fn: () => Promise<T>): Promise<T> {
@@ -47,7 +50,9 @@ export class ImagingService {
     for (const f of list) {
       const data = { name: f.name, nameAr: f.nameAr ?? null, governorate: f.governorate ?? null, area: f.area ?? null, modalities: f.modalities, licenceNo: f.licenceNo ?? null, licenceValidUntil: f.licenceValidUntil ? new Date(f.licenceValidUntil) : null, radiationLicenceNo: f.radiationLicenceNo ?? null, radiationLicenceValidUntil: f.radiationLicenceValidUntil ? new Date(f.radiationLicenceValidUntil) : null };
       const have = await this.prisma.imagingFacilityRecord.findUnique({ where: { facilityId: f.facilityId } });
-      if (have) await this.prisma.imagingFacilityRecord.update({ where: { facilityId: f.facilityId }, data });
+      // a fact the centre did not send keeps its recorded value (the Radiology partner contract 1.35.0 sends no licence evidence)
+      const sent = Object.fromEntries(Object.entries(data).filter(([k]) => k === 'name' || k === 'modalities' || (f as unknown as Record<string, unknown>)[k] !== undefined));
+      if (have) await this.prisma.imagingFacilityRecord.update({ where: { facilityId: f.facilityId }, data: sent });
       else { await this.prisma.imagingFacilityRecord.create({ data: { id: newId('kx_if'), facilityId: f.facilityId, ...data } }); created++; }
     }
     await this.prisma.auditLog.create({ data: { actor, action: 'imaging.facilities_synced', resource: 'ImagingFacilityRecord', resourceId: 'all', metadata: { count: list.length, created } } });
@@ -169,7 +174,9 @@ export class ImagingService {
     const claim = await this.prisma.imagingReferral.updateMany({ where: { id: r.id, status: 'ISSUED', bookingId: null }, data: { bookingId: id } }); // one booking per referral version, even under a race
     if (!claim.count) throw conflict('REFERRAL_ALREADY_BOOKED', referralMessage('REFERRAL_ALREADY_BOOKED'));
     try {
-      const out = await this.port_(() => this.port.book({ sourceRef: id, facilityId: b.facilityId, serviceId: b.serviceId, slotStartsAt: slot.startsAt, patient: { externalId: sub }, referral: { referralId: referralRoot(r.referralId), version: r.version, digestSha256: r.digestSha256 } }));
+      const env = r.issuedEnvelopeEnc ? (JSON.parse(decryptField(r.issuedEnvelopeEnc)) as Record<string, any>) : null;
+      const consentToken = typeof env?.data?.consentToken === 'string' ? env.data.consentToken : undefined;
+      const out = await this.port_(() => this.port.book({ sourceRef: id, facilityId: b.facilityId, serviceId: b.serviceId, slotStartsAt: slot.startsAt, patient: { externalId: sub }, referral: { referralId: referralRoot(r.referralId), version: r.version, digestSha256: r.digestSha256, ...(consentToken ? { consentToken } : {}) }, ...(env ? { referralEnvelope: env } : {}) }));
       const row = await this.prisma.imagingBooking.create({ data: { id, sub, facilityId: b.facilityId, serviceId: b.serviceId, modality: svc.modality, referralId: r.referralId, referralVersion: r.version, slotStartsAt: new Date(slot.startsAt), slotEndsAt: new Date(slot.endsAt), status: 'CONFIRMED', partnerRef: out.bookingRef, switches: svc.switches as object } });
       await this.prisma.auditLog.create({ data: { actor: sub, action: 'imaging.booking_created', resource: 'ImagingBooking', resourceId: id, metadata: { facilityId: b.facilityId, modality: svc.modality, referralId: r.referralId } } });
       return this.view(row);
@@ -276,8 +283,8 @@ export class ImagingService {
       if (!(await this.flags.isEnabled(IMAGING_FLAG, { market: await this.market(link.sub) }))) return 'IGNORED';
       if (await this.prisma.imagingReferral.findUnique({ where: { referralId_version: { referralId: root, version: d.version } } })) return 'IGNORED';
       await this.prisma.$transaction([
-        this.prisma.imagingReferral.updateMany({ where: { referralId: root, version: { lt: d.version }, status: 'ISSUED', clinicId: d.clinicId }, data: { status: 'SUPERSEDED', supersededBy: `${root}:v${d.version}` } }),
-        this.prisma.imagingReferral.create({ data: { id: newId('kx_irf'), referralId: root, version: d.version, sub: link.sub, clinicId: d.clinicId, modality: d.modality, priority: ['ROUTINE', 'URGENT', 'STAT'].includes(d.priority) ? d.priority : 'ROUTINE', digestSha256: d.digestSha256, trustLevel: 'PLATFORM_ATTESTED', validUntil, issuedAt } }),
+        this.prisma.imagingReferral.updateMany({ where: { referralId: root, version: { lt: d.version }, status: 'ISSUED', clinicId: d.clinicId }, data: { status: 'SUPERSEDED', supersededBy: `${root}:v${d.version}`, issuedEnvelopeEnc: null } }),
+        this.prisma.imagingReferral.create({ data: { id: newId('kx_irf'), referralId: root, version: d.version, sub: link.sub, clinicId: d.clinicId, modality: d.modality, priority: ['ROUTINE', 'URGENT', 'STAT'].includes(d.priority) ? d.priority : 'ROUTINE', digestSha256: d.digestSha256, trustLevel: 'PLATFORM_ATTESTED', validUntil, issuedAt, issuedEnvelopeEnc: encryptField(JSON.stringify(e)) } }),
       ]);
       await this.engagement.notify(link.sub, { kind: 'IMAGING_REFERRAL_RECEIVED', dedupeKey: `IMAGING_REFERRAL_RECEIVED:${root}:${d.version}` }).catch((err) => this.log.warn(`notify failed: ${(err as Error).message}`));
       return 'APPLIED';
@@ -286,14 +293,14 @@ export class ImagingService {
     if (!rows.length) return 'IGNORED';
     const live = rows.filter((r) => r.status === 'ISSUED');
     const reason = type === 'RadiologyReferralCancelled' ? (CANCEL_REASONS.includes(d.reasonCode) ? d.reasonCode : 'OTHER') : 'REFERRAL_SUPERSEDED';
-    if (type === 'RadiologyReferralCancelled') await this.prisma.imagingReferral.updateMany({ where: { id: { in: live.map((r) => r.id) } }, data: { status: 'CANCELLED', cancelReason: reason } });
-    else await this.prisma.imagingReferral.updateMany({ where: { id: { in: live.map((r) => r.id) } }, data: { status: 'SUPERSEDED', supersededBy: typeof d.supersededBy === 'string' ? d.supersededBy : null } });
+    if (type === 'RadiologyReferralCancelled') await this.prisma.imagingReferral.updateMany({ where: { id: { in: live.map((r) => r.id) } }, data: { status: 'CANCELLED', cancelReason: reason, issuedEnvelopeEnc: null } });
+    else await this.prisma.imagingReferral.updateMany({ where: { id: { in: live.map((r) => r.id) } }, data: { status: 'SUPERSEDED', supersededBy: typeof d.supersededBy === 'string' ? d.supersededBy : null, issuedEnvelopeEnc: null } });
     // an unfinished booking made on a withdrawn or replaced referral cannot stand: the centre is told, the booking is cancelled, the patient books again against the current referral
     for (const r of live) {
       if (!r.bookingId) continue;
       const b = await this.prisma.imagingBooking.findUnique({ where: { id: r.bookingId } });
       if (!b || FINAL.has(b.status)) continue;
-      try { await this.port.relayReferralEvent({ eventId: `${e.eventId ?? type}:${b.id}`, type, aggregateType: 'RadiologyReferral', aggregateId: root, target: 'RADIOLOGY', data: { ...d, referralId: root } }); await this.port.cancel(b.id); } catch (err) { if (err instanceof ImagingPortError && err.transient) throw err; this.log.warn(`centre refused ${type} for ${b.id}: ${(err as Error).message}`); }
+      try { await this.port.relayReferralEvent({ ...e, eventId: `${e.eventId ?? type}:${b.id}`, type, aggregateType: 'RadiologyReferral', aggregateId: root, target: 'RADIOLOGY', data: { ...d, referralId: root } }, { facilityId: b.facilityId }); /* the received envelope (all contract fields), one event id per booking */ await this.port.cancel(b.id); } catch (err) { if (err instanceof ImagingPortError && err.transient) throw err; this.log.warn(`centre refused ${type} for ${b.id}: ${(err as Error).message}`); }
       await this.prisma.imagingBooking.update({ where: { id: b.id }, data: { status: 'CANCELLED', cancelReason: reason } });
       await this.engagement.notify(b.sub, { kind: 'IMAGING_BOOKING_CANCELLED', dedupeKey: `IMAGING_BOOKING_CANCELLED:${b.id}` }).catch((err) => this.log.warn(`notify failed: ${(err as Error).message}`));
     }
@@ -304,12 +311,53 @@ export class ImagingService {
   async onReportReleased(e: { data?: Record<string, any> } & Record<string, any>, registrationId: string | null = null): Promise<'APPLIED' | 'IGNORED' | 'UNKNOWN_BOOKING'> {
     const d = e.data ?? {};
     if (typeof d.reportId !== 'string' || typeof d.patientRef !== 'string' || typeof d.contentHash !== 'string') return 'IGNORED';
-    const open = await this.prisma.imagingBooking.findMany({ where: { sub: d.patientRef, status: 'CONFIRMED' } });
+    let open = await this.prisma.imagingBooking.findMany({ where: { sub: d.patientRef, status: 'CONFIRMED' } });
+    if (!open.length) open = await this.bookingsOfPseudonym(d.patientRef, registrationId); // a real centre names the patient by the per-centre pseudonym (G-XP-01)
+    if (d.bookingRef || d.sourceRef) open = open.filter((b) => b.id === (d.sourceRef ?? b.id)); // when the centre echoes the Kiorex booking id, it decides
     if (open.length !== 1) return 'UNKNOWN_BOOKING';
     await this.prisma.imagingBooking.update({ where: { id: open[0]!.id }, data: { status: 'REPORT_RELEASED', reportId: d.reportId, reportHash: createHash('sha256').update(d.contentHash).digest('hex').slice(0, 64) } });
     await this.engagement.notify(open[0]!.sub, { kind: 'IMAGING_REPORT_RELEASED', dedupeKey: `IMAGING_REPORT_RELEASED:${d.reportId}` }).catch((err) => this.log.warn(`notify failed: ${(err as Error).message}`));
     await this.prisma.auditLog.create({ data: { actor: 'radiology', action: 'imaging.report_released', resource: 'ImagingBooking', resourceId: open[0]!.id, metadata: { reportId: d.reportId, registrationId } } });
     return 'APPLIED';
+  }
+  // ───────── G-XP-01 2c-A: facility -> Radiology registration links (ops, audited) ─────────
+  async radiologyRegistrations() {
+    return (await this.prisma.partnerRegistration.findMany({ where: { kind: 'RADIOLOGY' }, orderBy: { name: 'asc' } })).map((r) => ({ id: r.id, name: r.name, active: r.active, baseUrl: r.baseUrl }));
+  }
+  async radiologyLinks() {
+    const links = await this.prisma.imagingFacilityLink.findMany({ orderBy: { facilityId: 'asc' } });
+    const regs = new Map((await this.prisma.partnerRegistration.findMany({ where: { id: { in: [...new Set(links.map((l) => l.registrationId))] } } })).map((r) => [r.id, r]));
+    const recs = new Map((await this.prisma.imagingFacilityRecord.findMany({ where: { facilityId: { in: links.map((l) => l.facilityId) } } })).map((r) => [r.facilityId, r]));
+    return links.map((l) => ({ facilityId: l.facilityId, facilityName: recs.get(l.facilityId)?.name ?? null, registrationId: l.registrationId, registrationName: regs.get(l.registrationId)?.name ?? null, registrationActive: regs.get(l.registrationId)?.active ?? false, radiologyOrgId: l.radiologyOrgId, linkedBy: l.linkedBy, note: l.note, updatedAt: l.updatedAt.toISOString() }));
+  }
+  async radiologyCandidates(registrationId: string) {
+    try { return await this.http.candidates(registrationId); }
+    catch (e) { if (e instanceof ImagingPortError && e.code === 'REGISTRATION_NOT_FOUND') throw notFound('REGISTRATION_NOT_FOUND', 'No active Radiology registration with that id'); return this.port_(async () => { throw e; }); }
+  }
+  /** Links a facility to the Radiology registration that runs it, once; a different registration or organisation later is a RE-LINK that needs relink=true and a note. Audited with before and after ids. */
+  async linkFacility(actor: string, facilityId: string, b: { registrationId?: unknown; radiologyOrgId?: unknown; note?: unknown; relink?: unknown }) {
+    const regId = typeof b.registrationId === 'string' ? b.registrationId : '';
+    const orgId = typeof b.radiologyOrgId === 'string' ? b.radiologyOrgId.trim() : '';
+    const note = typeof b.note === 'string' ? b.note.trim().slice(0, 300) : '';
+    if (!/^[A-Za-z0-9_.:-]{1,128}$/.test(facilityId) || !orgId || orgId.length > 128) throw badRequest('VALIDATION_FAILED', 'facilityId and radiologyOrgId are required');
+    const reg = await this.prisma.partnerRegistration.findUnique({ where: { id: regId } });
+    if (!reg || reg.kind !== 'RADIOLOGY' || !reg.active) throw notFound('REGISTRATION_NOT_FOUND', 'No active Radiology registration with that id');
+    const prev = await this.prisma.imagingFacilityLink.findUnique({ where: { facilityId } });
+    if (prev && prev.registrationId === regId && prev.radiologyOrgId === orgId) return { ...prev, unchanged: true };
+    if (prev && (b.relink !== true || note.length < 3)) throw conflict('LINK_EXISTS', 'This facility is already linked: a re-link needs relink=true and a note', { registrationId: prev.registrationId });
+    const row = await this.prisma.imagingFacilityLink.upsert({ where: { facilityId }, create: { facilityId, registrationId: regId, radiologyOrgId: orgId, linkedBy: actor, note: note || null }, update: { registrationId: regId, radiologyOrgId: orgId, linkedBy: actor, note: note || null } });
+    await this.prisma.auditLog.create({ data: { actor, action: prev ? 'imaging.facility_relinked' : 'imaging.facility_linked', resource: 'ImagingFacilityLink', resourceId: facilityId, metadata: { registrationId: regId, radiologyOrgId: orgId, ...(prev ? { previousRegistrationId: prev.registrationId, previousOrgId: prev.radiologyOrgId } : {}), note: note || null } } });
+    return { ...row, unchanged: false };
+  }
+
+  /** G-XP-01: open bookings whose per-centre pseudonym kiorexPatientRef(sub, null, centre org, "RADIOLOGY") equals the one the centre sent; only facilities linked to the sending registration. */
+  private async bookingsOfPseudonym(ref: string, registrationId: string | null) {
+    if (!/^kxpr_[A-Za-z0-9_-]{8,64}$/.test(ref)) return [];
+    const links = await this.prisma.imagingFacilityLink.findMany({ where: registrationId ? { registrationId } : {} });
+    if (!links.length) return [];
+    const byFacility = new Map(links.map((l) => [l.facilityId, l.radiologyOrgId]));
+    const open = await this.prisma.imagingBooking.findMany({ where: { status: 'CONFIRMED', facilityId: { in: [...byFacility.keys()] } } });
+    return open.filter((b) => kiorexPatientRef(b.sub, null, byFacility.get(b.facilityId)!, 'RADIOLOGY') === ref);
   }
   /** RadiologyCriticalFindingEscalated: the escalation chain lives in the radiology product and the ordering clinician; Kiorex only keeps the audit fact (ids and level, no clinical content). */
   async onCriticalEscalated(e: { data?: Record<string, any> } & Record<string, any>, registrationId: string | null = null): Promise<'APPLIED' | 'IGNORED'> {

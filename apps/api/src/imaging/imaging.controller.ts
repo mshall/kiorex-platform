@@ -1,11 +1,12 @@
-import { Body, Controller, Get, HttpCode, Param, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, Post, Put, Query } from '@nestjs/common';
 import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { IsDateString, IsInt, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator';
-import { AuthUser, CurrentUser, OpsOnly } from '../common/auth';
+import { AuthUser, CurrentUser, OpsOnly, Roles } from '../common/auth';
 import { RequiresFlag } from '../control-plane/control-plane-public';
 import { ImagingService } from './imaging.service';
 
 const OBJ = { schema: { type: 'object', additionalProperties: true } } as const;
+const LIST = { schema: { type: 'array', items: { type: 'object', additionalProperties: true } } } as const;
 export class ImagingBookBody {
   @IsString() @MaxLength(80) facilityId!: string;
   @IsString() @MaxLength(80) serviceId!: string;
@@ -49,6 +50,12 @@ export class ImagingController {
   @OpsOnly() @Get('admin/imaging/bookings') @ApiOperation({ summary: 'OP: imaging bookings (status filter)' }) @ApiOkResponse(OBJ) opsBookings(@Query('status') status?: string) { return this.svc.opsBookings(status); }
   @OpsOnly() @Get('admin/imaging/facilities') @ApiOperation({ summary: 'OP: imaging centres with verification state (?verification)' }) @ApiOkResponse(OBJ) opsFacilities(@Query('verification') v?: string) { return this.svc.opsFacilities(v); }
   @OpsOnly() @Post('admin/imaging/facilities/sync') @HttpCode(200) @ApiOperation({ summary: 'OP: pull the centres the radiology product reports (never verifies)' }) @ApiOkResponse(OBJ) sync(@CurrentUser() u: AuthUser) { return this.svc.sync(u.sub); }
+  // G-XP-01 2c-A: link each imaging facility, once, to the Kiorly Radiology registration that runs it (audited)
+  @OpsOnly() @Get('admin/imaging/radiology-registrations') @ApiOperation({ summary: 'OP: Kiorly Radiology registrations (PartnerRegistration kind RADIOLOGY)' }) @ApiOkResponse(LIST) radiologyRegistrations() { return this.svc.radiologyRegistrations(); }
+  @OpsOnly() @Get('admin/imaging/radiology-registrations/:id/facilities') @ApiOperation({ summary: 'OP: facilities the registration reports, with their organisation id (Passport service token; needs the service identity configured)' }) @ApiOkResponse(LIST) radiologyCandidates(@Param('id') id: string) { return this.svc.radiologyCandidates(id); }
+  @OpsOnly() @Get('admin/imaging/radiology-links') @ApiOperation({ summary: 'OP: facility -> Radiology registration links' }) @ApiOkResponse(LIST) radiologyLinks() { return this.svc.radiologyLinks(); }
+  @Roles('super_admin') @Put('admin/imaging/facilities/:facilityId/radiology-link') @ApiOperation({ summary: 'Link a facility to its Radiology registration and organisation (once; a change needs relink=true and a note; audited)' }) @ApiOkResponse(OBJ)
+  linkFacility(@CurrentUser() u: AuthUser, @Param('facilityId') facilityId: string, @Body() b: Record<string, unknown>) { return this.svc.linkFacility(u.sub, facilityId, b ?? {}); }
   @OpsOnly() @Get('admin/imaging/facility-review/proposals') @ApiOperation({ summary: 'OP: decision proposals (?status)' }) @ApiOkResponse(OBJ) proposals(@Query('status') status?: string) { return this.svc.proposals(status); }
   @OpsOnly() @Post('admin/imaging/facility-review/:facilityId/proposals') @HttpCode(201) @ApiOperation({ summary: 'OP (maker): propose APPROVE | REJECT | SUSPEND | REINSTATE | REVOKE' }) @ApiOkResponse(OBJ)
   propose(@CurrentUser() u: AuthUser, @Param('facilityId') facilityId: string, @Body() b: ImagingDecisionBody) { return this.svc.propose(u.sub, facilityId, b ?? {}); }

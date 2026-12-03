@@ -620,6 +620,10 @@
 | GET | `/api/v1/admin/imaging/bookings` | OP: imaging bookings (status filter) |
 | GET | `/api/v1/admin/imaging/facilities` | OP: imaging centres with verification state (?verification) |
 | POST | `/api/v1/admin/imaging/facilities/sync` | OP: pull the centres the radiology product reports (never verifies) |
+| GET | `/api/v1/admin/imaging/radiology-registrations` | OP: Kiorly Radiology registrations (PartnerRegistration kind RADIOLOGY) |
+| GET | `/api/v1/admin/imaging/radiology-registrations/{id}/facilities` | OP: facilities the registration reports, with their organisation id (Passport service token; needs the service identity configured) |
+| GET | `/api/v1/admin/imaging/radiology-links` | OP: facility -> Radiology registration links |
+| PUT | `/api/v1/admin/imaging/facilities/{facilityId}/radiology-link` | Link a facility to its Radiology registration and organisation (once; a change needs relink=true and a note; audited) |
 | GET | `/api/v1/admin/imaging/facility-review/proposals` | OP: decision proposals (?status) |
 | POST | `/api/v1/admin/imaging/facility-review/{facilityId}/proposals` | OP (maker): propose APPROVE | REJECT | SUSPEND | REINSTATE | REVOKE |
 | POST | `/api/v1/admin/imaging/facility-review/proposals/{id}/confirm` | OP (checker, a different person): apply the decision |
