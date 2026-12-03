@@ -2,6 +2,9 @@ import { createCtx, TestCtx } from './harness';
 import { OutboxService } from '../src/outbox/outbox-public';
 import { PayService } from '../src/pay/pay-public';
 import { PharmacyService } from '../src/pharmacy/pharmacy.service';
+import { SyntheticPspAdapter } from '../src/pay/orchestration/adapter-registry';
+import { GrowthConfigService } from '../src/growth/growth-public';
+import { activate, baseDoc } from './pay-orchestration-fixtures';
 
 /**
  * WS5 (mandate section 32): late successes and closed reservations are handled safely. A provider may still charge after the order or booking was closed
@@ -48,5 +51,29 @@ describe('WS5 late success: closed orders and bookings are refunded, never fulfi
     expect((await c.prisma.labBooking.findUniqueOrThrow({ where: { id: 'kx_lb_late1' } })).status).toBe('REJECTED');
     expect(await c.prisma.refund.count({ where: { paymentId: ok.id } })).toBe(0);
     expect((await c.prisma.labBooking.findUniqueOrThrow({ where: { id: 'kx_lb_ok1' } })).status).not.toBe('PENDING_PAYMENT'); // paid, then handed on as before
+  });
+
+  it('pharmacy, orchestrated (bound, purpose kept): cancelled while open, then the synthetic provider charged: refunded in full once at the same provider', async () => {
+    process.env.KX_PAY_ORCHESTRATION = 'true'; process.env.KX_PAY_MARKETPLACE_ORCHESTRATED = 'true'; process.env.GROWTH_CONFIG_DAILY_VERSION_BUDGET = '50';
+    try {
+      SyntheticPspAdapter.reset(); c.get(GrowthConfigService).invalidate();
+      const d = baseDoc(); d.routing.rules = [{ id: 'synth_first', match: {}, order: ['acct_synth_eg'] }] as never;
+      d.merchants.push({ id: 'm_ph1', tenantRef: 'ph:ph_1', product: 'kiorex', country: 'EG', operatingModel: 'MARKETPLACE', status: 'ACTIVE', kybStatus: 'PROVIDER_MANAGED_PENDING', accounts: [{ providerAccountId: 'acct_synth_eg', status: 'ACTIVE' }] } as never);
+      await activate(c, d);
+      const pay = c.get(PayService);
+      await c.prisma.pharmacyOrder.create({ data: { id: 'kx_ph_late2', sub: 'sub_amira', pharmacyId: 'ph_1', status: 'PENDING_PAYMENT', items: [], subtotalMinor: 6000, totalMinor: 6000, deliveryMethod: 'PICKUP' } as never });
+      const p = await pay.createOrderIntent({ orderRef: 'kx_ph_late2', purpose: 'PHARMACY', sub: 'sub_amira', partnerId: 'ph:ph_1', amountMinor: 6000, currency: 'EGP' });
+      expect(p).toMatchObject({ purpose: 'PHARMACY', product: 'kiorex', providerAccountId: 'acct_synth_eg' });
+      await c.prisma.pharmacyOrder.update({ where: { id: 'kx_ph_late2' }, data: { paymentId: p.id } });
+      await pay.refundOrder(p.id, 'CANCELLED');
+      await c.prisma.pharmacyOrder.update({ where: { id: 'kx_ph_late2' }, data: { status: 'CANCELLED' } });
+      const fresh = await c.prisma.paymentIntent.findUniqueOrThrow({ where: { id: p.id } });
+      const ev = JSON.stringify({ eventId: `cap_${p.id}`, type: 'payment.captured', pspRef: fresh.pspRef, paymentId: p.id, amountMinor: 6000, currency: 'EGP', occurredAt: new Date().toISOString() });
+      await c.http().post('/api/v1/pay/webhooks/synth').set('content-type', 'application/json').set('x-synthetic-signature', SyntheticPspAdapter.sign(ev)).send(ev).expect(200);
+      await flush();
+      expect(await c.prisma.refund.count({ where: { paymentId: p.id } })).toBe(1);
+      expect(SyntheticPspAdapter.calls.filter((x) => x.op === 'refund')).toHaveLength(1); // the payment's own provider account
+      expect((await c.prisma.pharmacyOrder.findUniqueOrThrow({ where: { id: 'kx_ph_late2' } })).status).toBe('CANCELLED');
+    } finally { delete process.env.KX_PAY_ORCHESTRATION; delete process.env.KX_PAY_MARKETPLACE_ORCHESTRATED; delete process.env.GROWTH_CONFIG_DAILY_VERSION_BUDGET; }
   });
 });
