@@ -6,6 +6,7 @@ import { RequireAuth } from "@/components/feature";
 import { ErrorState, LoadingState, UnavailableState } from "@/components/states";
 import { Badge, Banner, Button, Card, Chip, Row, Screen, T } from "@/components/ui";
 import { formatDayLong } from "@/lib/format";
+import { shareable, sortCurrentFirst, walletLabelKey, walletState, walletTone } from "@/modules/diagnostics/correction";
 import { useCreateShare, useRevokeShare, useShares, useWalletReports, useWalletTrends } from "@/modules/diagnostics/api";
 
 /** Diagnostic Wallet (ADR-100): reports with their verification status, trends that only join comparable results, secure shares. */
@@ -21,12 +22,12 @@ function Body() {
       <Row gap={8} style={{ flexWrap: "wrap" }}>{(["reports", "trends", "shares"] as const).map((k) => <Chip key={k} testID={`wallet-tab-${k}`} label={t(`dx.wallet.tab.${k}`)} selected={tab === k} onPress={() => setTab(k)} />)}</Row>
       {reports.isLoading ? <LoadingState /> : off ? <UnavailableState featureKey={(reports.error as ApiError).featureKey} scope={(reports.error as ApiError).details?.scope as string | undefined} /> : reports.error ? <ErrorState error={reports.error} onRetry={() => void reports.refetch()} /> : (
         <>
-          {tab === "reports" && (!reports.data?.items.length ? <Card><T>{t("dx.wallet.none")}</T><T variant="small" muted>{t("dx.wallet.noneHint")}</T></Card> : reports.data.items.map((r) => (
-            <Card key={r.id} testID="wallet-item" style={{ gap: 6 }} onPress={r.kind === "LAB_STRUCTURED" ? () => router.push({ pathname: "/wallet/[id]", params: { id: r.id } }) : undefined}>
-              <Row style={{ justifyContent: "space-between" }}><T weight="semibold">{r.title ?? t("dx.wallet.title")}</T><Badge label={r.withdrawn ? t("dx.wallet.withdrawn") : r.verifyStatus === "VERIFIED" ? t("dx.wallet.verified") : t("dx.wallet.unverified")} tone={r.withdrawn ? "danger" : r.verifyStatus === "VERIFIED" ? "success" : "warning"} /></Row>
+          {tab === "reports" && (!reports.data?.items.length ? <Card><T>{t("dx.wallet.none")}</T><T variant="small" muted>{t("dx.wallet.noneHint")}</T></Card> : sortCurrentFirst(reports.data.items).map((r) => (
+            <Card key={r.id} testID="wallet-item" style={{ gap: 6, opacity: walletState(r) === "superseded" ? 0.7 : 1 }} onPress={r.kind === "LAB_STRUCTURED" ? () => router.push({ pathname: "/wallet/[id]", params: { id: r.id } }) : undefined}>
+              <Row style={{ justifyContent: "space-between" }}><T weight="semibold">{r.title ?? t("dx.wallet.title")}</T><Badge testID="wallet-item-state" label={t(walletLabelKey(walletState(r)), { n: r.reportVersion ?? 1 })} tone={walletTone(walletState(r))} /></Row>
               {r.performingLab ? <T variant="small" muted>{t("dx.wallet.provenance", { lab: r.performingLab.name })}</T> : null}
               {r.signedAt || r.collectedAt ? <T variant="small" muted>{formatDayLong((r.collectedAt ?? r.signedAt)!, lang)}</T> : null}
-              {r.kind === "LAB_STRUCTURED" && !r.withdrawn ? <Button small variant={picked.includes(r.id) ? "primary" : "secondary"} title={t("dx.wallet.share")} onPress={() => setPicked((c) => c.includes(r.id) ? c.filter((x) => x !== r.id) : [...c, r.id])} /> : null}
+              {shareable(r) ? <Button small variant={picked.includes(r.id) ? "primary" : "secondary"} title={t("dx.wallet.share")} onPress={() => setPicked((c) => c.includes(r.id) ? c.filter((x) => x !== r.id) : [...c, r.id])} /> : null}
             </Card>)))}
           {tab === "trends" && (<><T variant="small" muted testID="trend-rule">{t("dx.wallet.trendsHint")}</T>{!trends.data?.items.length ? <Card><T>{t("dx.wallet.trendNone")}</T></Card> : trends.data.items.map((x) => (
             <Card key={x.analyteKey} testID="trend" style={{ gap: 6 }}>

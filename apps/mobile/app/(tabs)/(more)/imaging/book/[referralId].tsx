@@ -8,7 +8,7 @@ import { Banner, Button, Card, Chip, Row, Screen, T } from "@/components/ui";
 import { formatDay, formatTime } from "@/lib/format";
 import { useBookImaging, useImagingFacilities, useImagingServices, useImagingSlots } from "@/modules/imaging/api";
 
-const REFUSALS = ["REFERRAL_REQUIRED", "REFERRAL_NOT_FOUND", "REFERRAL_NOT_ISSUED", "REFERRAL_EXPIRED", "REFERRAL_MODALITY_MISMATCH", "REFERRAL_ALREADY_BOOKED", "SLOT_UNAVAILABLE", "MARKETPLACE_SWITCH_OFF"];
+const REFUSALS = ["REFERRAL_REQUIRED", "REFERRAL_NOT_FOUND", "REFERRAL_NOT_ISSUED", "REFERRAL_EXPIRED", "REFERRAL_MODALITY_MISMATCH", "REFERRAL_ALREADY_BOOKED", "SLOT_UNAVAILABLE", "MARKETPLACE_SWITCH_OFF", "IMAGING_UNAVAILABLE"];
 
 /** Book an imaging service against a referral: centre, service, slot. No price and no payment (FD-R05); the centre is verified, the referral decides the modality. */
 function Body() {

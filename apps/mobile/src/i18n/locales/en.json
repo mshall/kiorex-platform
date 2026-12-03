@@ -1437,6 +1437,13 @@
       "errors": {
         "RECORD_WITHDRAWN": "A withdrawn report cannot be shared or exported.",
         "generic": "Something went wrong. Please try again."
+      },
+      "correction": {
+        "superseded": "Replaced by a correction",
+        "corrected": "Corrected (version {{n}})",
+        "supersededTitle": "The lab corrected this report",
+        "supersededBody": "These are the old values, kept as history. A newer version from the lab replaces them; use that one.",
+        "correctedBody": "The lab corrected this report. These are the values of version {{n}}, which replace the earlier ones."
       }
     },
     "shared": {
@@ -1609,7 +1616,8 @@
       "REFERRAL_MODALITY_MISMATCH": "This scan does not match your referral.",
       "REFERRAL_ALREADY_BOOKED": "This referral already has an appointment.",
       "SLOT_UNAVAILABLE": "That time was just taken. Choose another.",
-      "MARKETPLACE_SWITCH_OFF": "This service is not taking bookings right now."
+      "MARKETPLACE_SWITCH_OFF": "This service is not taking bookings right now.",
+      "IMAGING_UNAVAILABLE": "The imaging centre could not be reached. Nothing was booked; try again in a moment."
     },
     "myResults": "My results",
     "myResultsHint": "Reports your imaging centre has released to you.",
