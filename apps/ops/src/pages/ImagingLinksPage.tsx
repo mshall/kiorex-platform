@@ -8,7 +8,8 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { ApiError } from "@/api/errors";
 import { useAuth } from "@/auth/AuthProvider";
-import { useCandidates, useFacilityLinks, useLinkFacility, useRadiologyRegistrations, type CandidateFacility } from "@/api/imagingLinks";
+import { useCandidates, useFacilityLinks, useFacilityRecords, useLinkFacility, useRadiologyRegistrations, useRecordLicenceEvidence, type CandidateFacility, type LicenceEvidence } from "@/api/imagingLinks";
+import { Input } from "@/components/ui/input";
 import { CardSkeleton, EmptyState, ErrorState } from "@/components/states";
 import { PageHeader, StatusChip } from "@/components/kit";
 import { formatDateTime } from "@/lib/format";
@@ -33,6 +34,14 @@ export default function ImagingLinksPage() {
     onError: (e) => toast.error(errText(e)),
   });
   const byFacility = new Map((links.data ?? []).map((l) => [l.facilityId, l]));
+  const records = useFacilityRecords(); const recOf = new Map((records.data ?? []).map((r) => [r.facilityId, r]));
+  const evidence = useRecordLicenceEvidence();
+  const blank: LicenceEvidence = { licenceNo: "", licenceValidUntil: "", radiationLicenceNo: "", radiationLicenceValidUntil: "", documentRef: "", note: "" };
+  const [ev, setEv] = useState<{ facilityId: string; name: string } | null>(null); const [form, setForm] = useState<LicenceEvidence>(blank);
+  const evErr = (e: unknown) => { const code = e instanceof ApiError ? e.code : ""; const k = `imgLink.lic.err.${code}`; return code && t(k) !== k ? t(k) : t("imgLink.lic.err.generic"); };
+  const saveEvidence = () => ev && evidence.mutate({ facilityId: ev.facilityId, ...Object.fromEntries(Object.entries(form).filter(([, v]) => v !== "")) as LicenceEvidence }, {
+    onSuccess: () => { toast.success(t("imgLink.lic.saved")); setEv(null); setForm(blank); }, onError: (e) => toast.error(evErr(e)),
+  });
   return (
     <div data-testid="imaging-links-page">
       <PageHeader title={t("imgLink.title")} hint={t("imgLink.hint")} icon={<Building2 />} />
@@ -67,16 +76,37 @@ export default function ImagingLinksPage() {
 
       <h2 className="mb-2 text-sm font-semibold">{t("imgLink.links")}</h2>
       {links.isLoading ? <CardSkeleton rows={2} /> : links.error ? <ErrorState error={links.error} onRetry={() => void links.refetch()} /> : !links.data?.length ? <EmptyState title={t("imgLink.none")} /> : (
-        <div className="overflow-x-auto"><table className="w-full min-w-[44rem] text-sm"><thead><tr className="border-b text-xs text-muted-foreground">{["facility", "org", "registration", "by", "note", "updated"].map((k) => <th key={k} scope="col" className="py-2 pe-3 text-start font-medium">{t(`imgLink.col.${k}`)}</th>)}</tr></thead>
+        <div className="overflow-x-auto"><table className="w-full min-w-[44rem] text-sm"><thead><tr className="border-b text-xs text-muted-foreground">{["facility", "org", "registration", "licence", "by", "note", "updated"].map((k) => <th key={k} scope="col" className="py-2 pe-3 text-start font-medium">{t(`imgLink.col.${k}`)}</th>)}</tr></thead>
           <tbody>{links.data.map((l) => (
             <tr key={l.facilityId} className="border-b" data-testid="img-link-row">
               <th scope="row" className="py-2 pe-3 text-start font-medium"><bdi>{l.facilityName ?? l.facilityId}</bdi><div className="text-xs font-normal text-muted-foreground" dir="ltr">{l.facilityId}</div></th>
               <td className="py-2 pe-3" dir="ltr">{l.radiologyOrgId}</td>
               <td className="py-2 pe-3"><bdi>{l.registrationName ?? l.registrationId}</bdi>{!l.registrationActive && <> <StatusChip tone="danger">{t("imgLink.inactive")}</StatusChip></>}</td>
+              <td className="py-2 pe-3" data-testid="img-link-licence">{(() => { const r = recOf.get(l.facilityId); return (
+                <div className="flex flex-col items-start gap-1">
+                  {r?.licenceNo ? <span><bdi dir="ltr">{r.licenceNo}</bdi>{r.licenceValidUntil && <span className="text-xs text-muted-foreground"> · {t("imgLink.lic.until", { date: formatDateTime(r.licenceValidUntil, i18n.language) })}</span>}{r.licenceSource && <> <StatusChip tone={r.licenceSource === "OPS_ENTRY" ? "info" : "success"}>{t(`imgLink.lic.${r.licenceSource}`)}</StatusChip></>}</span> : <span className="text-muted-foreground">{t("imgLink.lic.none")}</span>}
+                  {r && <Button size="sm" variant="outline" onClick={() => { setForm(blank); setEv({ facilityId: l.facilityId, name: l.facilityName ?? l.facilityId }); }} data-testid="img-link-evidence">{t("imgLink.lic.record")}</Button>}
+                </div>); })()}</td>
               <td className="py-2 pe-3" dir="ltr">{l.linkedBy}</td>
               <td className="py-2 pe-3"><bdi>{l.note ?? "-"}</bdi></td>
               <td className="py-2 pe-3">{formatDateTime(l.updatedAt, i18n.language)}</td>
             </tr>))}</tbody></table></div>)}
+
+      <Dialog open={!!ev} onOpenChange={(o) => !o && setEv(null)}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>{t("imgLink.lic.title", { facility: ev?.name ?? "" })}</DialogTitle><DialogDescription>{t("imgLink.lic.body")}</DialogDescription></DialogHeader>
+          <div className="grid gap-3">
+            {(["licenceNo", "licenceValidUntil", "radiationLicenceNo", "radiationLicenceValidUntil", "documentRef", "note"] as const).map((k) => (
+              <Label key={k} className="flex flex-col gap-1">{t(`imgLink.lic.${k}`)}
+                <Input type={k.endsWith("ValidUntil") ? "date" : "text"} maxLength={300} value={form[k] ?? ""} onChange={(e) => setForm({ ...form, [k]: e.target.value })} data-testid={`img-lic-${k}`} />
+              </Label>))}
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setEv(null)}>{t("imgLink.cancel")}</Button>
+            <Button onClick={saveEvidence} disabled={!form.licenceNo || !form.licenceValidUntil || form.documentRef.trim().length < 3 || evidence.isPending} data-testid="img-lic-save">{t("imgLink.lic.save")}</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={!!relink} onOpenChange={(o) => !o && setRelink(null)}>
         <DialogContent>

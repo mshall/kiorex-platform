@@ -18,3 +18,13 @@ export const useLinkFacility = () => {
     onSuccess: () => void qc.invalidateQueries({ queryKey: KEY }),
   });
 };
+
+/** The imaging centre records as ops sees them (licence facts and where they came from). */
+export interface FacilityRecordView { facilityId: string; name: string; effectiveVerification: string; licenceNo: string | null; licenceValidUntil: string | null; radiationLicenceValidUntil: string | null; licenceSource: string | null; licenceEvidenceBy: string | null }
+export const useFacilityRecords = () => useQuery({ queryKey: [...KEY, "records"], queryFn: () => rawApi<FacilityRecordView[]>("GET", "/admin/imaging/facilities") });
+export interface LicenceEvidence { licenceNo: string; licenceValidUntil: string; radiationLicenceNo?: string; radiationLicenceValidUntil?: string; documentRef: string; note?: string }
+/** Licence evidence checked by operations (the partner contract carries none). Audited; the person who enters it cannot confirm the approval. */
+export const useRecordLicenceEvidence = () => {
+  const qc = useQueryClient();
+  return useMutation({ mutationFn: (v: { facilityId: string } & LicenceEvidence) => { const { facilityId, ...b } = v; return rawApi<FacilityRecordView>("PUT", `/admin/imaging/facility-review/${encodeURIComponent(facilityId)}/licence-evidence`, b); }, onSuccess: () => void qc.invalidateQueries({ queryKey: KEY }) });
+};

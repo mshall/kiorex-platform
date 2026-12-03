@@ -15463,6 +15463,38 @@
         ]
       }
     },
+    "/api/v1/admin/imaging/facility-review/{facilityId}/licence-evidence": {
+      "put": {
+        "operationId": "ImagingController_licenceEvidence",
+        "parameters": [
+          {
+            "name": "facilityId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "OP: record licence evidence checked by operations (number, expiry, document reference); audited; the person who enters it cannot confirm the approval",
+        "tags": [
+          "imaging"
+        ]
+      }
+    },
     "/api/v1/admin/imaging/facility-review/proposals": {
       "get": {
         "operationId": "ImagingController_proposals",

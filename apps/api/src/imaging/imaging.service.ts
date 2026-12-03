@@ -52,6 +52,7 @@ export class ImagingService {
       const have = await this.prisma.imagingFacilityRecord.findUnique({ where: { facilityId: f.facilityId } });
       // a fact the centre did not send keeps its recorded value (the Radiology partner contract 1.35.0 sends no licence evidence)
       const sent = Object.fromEntries(Object.entries(data).filter(([k]) => k === 'name' || k === 'modalities' || (f as unknown as Record<string, unknown>)[k] !== undefined));
+      if (f.licenceNo !== undefined || f.licenceValidUntil !== undefined) (sent as Record<string, unknown>).licenceSource = 'RADIOLOGY_SYNC'; // the centre's own facts replace an ops entry (audited by the sync row)
       if (have) await this.prisma.imagingFacilityRecord.update({ where: { facilityId: f.facilityId }, data: sent });
       else { await this.prisma.imagingFacilityRecord.create({ data: { id: newId('kx_if'), facilityId: f.facilityId, ...data } }); created++; }
     }
@@ -63,7 +64,7 @@ export class ImagingService {
     const rows = await this.prisma.imagingFacilityRecord.findMany({ orderBy: { name: 'asc' }, take: 200 });
     return rows.map((r) => this.opsView(r)).filter((r) => !verification || r.effectiveVerification === verification);
   }
-  private opsView(r: ImagingFacilityRecord) { const ev = effectiveVerification(r); return { facilityId: r.facilityId, name: r.name, verification: r.verification, effectiveVerification: ev, licenceNo: r.licenceNo, licenceValidUntil: r.licenceValidUntil?.toISOString() ?? null, radiationLicenceValidUntil: r.radiationLicenceValidUntil?.toISOString() ?? null, declaredModalities: r.modalities, listableModalities: listableModalities(this.facts(r)), verifiedAt: r.verifiedAt?.toISOString() ?? null }; }
+  private opsView(r: ImagingFacilityRecord) { const ev = effectiveVerification(r); return { facilityId: r.facilityId, name: r.name, verification: r.verification, effectiveVerification: ev, licenceNo: r.licenceNo, licenceValidUntil: r.licenceValidUntil?.toISOString() ?? null, radiationLicenceValidUntil: r.radiationLicenceValidUntil?.toISOString() ?? null, licenceSource: r.licenceSource, licenceEvidenceBy: r.licenceEvidenceBy, declaredModalities: r.modalities, listableModalities: listableModalities(this.facts(r)), verifiedAt: r.verifiedAt?.toISOString() ?? null }; }
 
   async propose(actor: string, facilityId: string, b: { action?: string; note?: string }) {
     if (!(FACILITY_ACTIONS as readonly string[]).includes(b.action ?? '')) throw badRequest('INVALID_ACTION', `action must be one of ${FACILITY_ACTIONS.join(', ')}`);
@@ -83,11 +84,39 @@ export class ImagingService {
     return this.reqView(await this.prisma.imagingFacilityDecisionRequest.update({ where: { id }, data: { status: 'CANCELLED', decidedBy: actor, decidedAt: new Date() } }));
   }
   /** Checker: a DIFFERENT ops user. The state change and the audit row are one transaction; a decision the rules refuse is final (REFUSED) and the proposer may propose again. */
+  /**
+   * Licence evidence checked and entered by Kiorex operations (the Radiology partner contract carries none). Audited with the old and new values; refused while a decision is
+   * pending (the evidence cannot change under a proposal); the person who enters it cannot confirm the approval. It never verifies a centre by itself.
+   */
+  async recordLicenceEvidence(actor: string, facilityId: string, b: { licenceNo?: unknown; licenceValidUntil?: unknown; radiationLicenceNo?: unknown; radiationLicenceValidUntil?: unknown; documentRef?: unknown; note?: unknown }) {
+    const txt = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
+    const day = (v: unknown, name: string) => { if (v === undefined || v === null || v === '') return null; const d = new Date(String(v)); if (typeof v !== 'string' || !/^\d{4}-\d{2}-\d{2}/.test(v) || Number.isNaN(d.getTime())) throw badRequest('VALIDATION_FAILED', `${name} must be a date (YYYY-MM-DD)`); return d; };
+    const licenceNo = txt(b.licenceNo, 64); const until = day(b.licenceValidUntil, 'licenceValidUntil'); const radNo = txt(b.radiationLicenceNo, 64); const radUntil = day(b.radiationLicenceValidUntil, 'radiationLicenceValidUntil');
+    const documentRef = txt(b.documentRef, 300); const note = txt(b.note, 300);
+    if (!licenceNo || !until) throw badRequest('VALIDATION_FAILED', 'licenceNo and licenceValidUntil are required');
+    if (!!radNo !== !!radUntil) throw badRequest('VALIDATION_FAILED', 'radiationLicenceNo and radiationLicenceValidUntil go together');
+    if (documentRef.length < 3) throw badRequest('VALIDATION_FAILED', 'documentRef (where the checked document is kept) is required');
+    const rec = await this.prisma.imagingFacilityRecord.findUnique({ where: { facilityId } });
+    if (!rec) throw notFound('FACILITY_NOT_FOUND', 'No record for this imaging centre');
+    if (await this.prisma.imagingFacilityDecisionRequest.findFirst({ where: { facilityId, status: 'PENDING' } })) throw conflict('PROPOSAL_PENDING', 'A decision is pending for this centre: cancel or decide it before changing the evidence');
+    const now = new Date();
+    const row = await this.prisma.$transaction(async (tx) => {
+      const u = await tx.imagingFacilityRecord.update({ where: { facilityId }, data: { licenceNo, licenceValidUntil: until, radiationLicenceNo: radNo || null, radiationLicenceValidUntil: radUntil, licenceSource: 'OPS_ENTRY', licenceEvidenceRef: documentRef, licenceEvidenceBy: actor, licenceEvidenceAt: now } });
+      await tx.auditLog.create({ data: { actor, action: 'imaging.licence_evidence_recorded', resource: 'ImagingFacilityRecord', resourceId: facilityId, metadata: {
+        before: { licenceNo: rec.licenceNo, licenceValidUntil: rec.licenceValidUntil?.toISOString() ?? null, radiationLicenceNo: rec.radiationLicenceNo, radiationLicenceValidUntil: rec.radiationLicenceValidUntil?.toISOString() ?? null, source: rec.licenceSource },
+        after: { licenceNo, licenceValidUntil: until.toISOString(), radiationLicenceNo: radNo || null, radiationLicenceValidUntil: radUntil?.toISOString() ?? null, source: 'OPS_ENTRY' }, documentRef, note: note || null } } });
+      return u;
+    });
+    return { ...this.opsView(row), licenceSource: row.licenceSource, licenceEvidenceRef: row.licenceEvidenceRef, licenceEvidenceBy: row.licenceEvidenceBy, licenceEvidenceAt: row.licenceEvidenceAt?.toISOString() ?? null };
+  }
+
   async confirm(actor: string, id: string) {
     const r = await this.prisma.imagingFacilityDecisionRequest.findUnique({ where: { id } });
     if (!r) throw notFound('PROPOSAL_NOT_FOUND', 'Proposal not found');
     if (r.status !== 'PENDING') throw conflict('PROPOSAL_NOT_PENDING', `Proposal is ${r.status}`);
     if (r.proposedBy === actor) throw forbidden('SECOND_PERSON_REQUIRED', 'A different operations user must confirm this decision');
+    if (['APPROVE', 'REINSTATE'].includes(r.action) && (await this.prisma.imagingFacilityRecord.findUnique({ where: { facilityId: r.facilityId } }))?.licenceEvidenceBy === actor)
+      throw forbidden('EVIDENCE_ENTERER_CANNOT_CONFIRM', 'The person who entered the licence evidence cannot confirm the approval');
     const claimed = await this.prisma.imagingFacilityDecisionRequest.updateMany({ where: { id, status: 'PENDING' }, data: { status: 'APPLIED', decidedBy: actor, decidedAt: new Date() } });
     if (!claimed.count) throw conflict('PROPOSAL_NOT_PENDING', 'Proposal was just decided');
     const rec = await this.prisma.imagingFacilityRecord.findUnique({ where: { facilityId: r.facilityId } });

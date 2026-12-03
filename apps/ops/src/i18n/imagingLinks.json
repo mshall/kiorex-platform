@@ -1,6 +1,8 @@
 {
  "en": {
-  "nav": { "imagingLinks": "Radiology links" },
+  "nav": {
+   "imagingLinks": "Radiology links"
+  },
   "imgLink": {
    "title": "Imaging facilities and their Radiology centre",
    "hint": "Link each imaging facility once to the Kiorly Radiology registration that runs it. Kiorex offers a facility to patients only after it is linked, and books, relays referrals and reads released reports through that centre.",
@@ -14,7 +16,16 @@
    "candidatesError": "The centre could not be reached. Try again later.",
    "links": "Linked facilities",
    "none": "No facility is linked yet.",
-   "col": { "facility": "Facility", "org": "Centre organisation", "registration": "Registration", "by": "Linked by", "note": "Note", "updated": "Updated", "action": "" },
+   "col": {
+    "facility": "Facility",
+    "org": "Centre organisation",
+    "registration": "Registration",
+    "by": "Linked by",
+    "note": "Note",
+    "updated": "Updated",
+    "action": "",
+    "licence": "Licence"
+   },
    "link": "Link",
    "relink": "Re-link",
    "linked": "Linked",
@@ -27,11 +38,40 @@
    "confirm": "Re-link",
    "done": "Facility linked",
    "unchangedToast": "Already linked this way; nothing changed",
-   "err": { "LINK_EXISTS": "This facility is already linked. Use Re-link with a reason.", "REGISTRATION_NOT_FOUND": "That registration is missing or inactive.", "FORBIDDEN_ROLE": "Only a super admin can do this.", "generic": "Could not save the link." }
+   "err": {
+    "LINK_EXISTS": "This facility is already linked. Use Re-link with a reason.",
+    "REGISTRATION_NOT_FOUND": "That registration is missing or inactive.",
+    "FORBIDDEN_ROLE": "Only a super admin can do this.",
+    "generic": "Could not save the link."
+   },
+   "lic": {
+    "none": "No licence on record",
+    "until": "valid until {{date}}",
+    "OPS_ENTRY": "entered by ops",
+    "RADIOLOGY_SYNC": "from the centre",
+    "record": "Record evidence",
+    "title": "Licence evidence for {{facility}}",
+    "body": "Record the licence you checked. This does not verify the centre: approval still needs a proposal and a second person, and you cannot confirm the approval yourself.",
+    "licenceNo": "Facility licence number",
+    "licenceValidUntil": "Facility licence valid until",
+    "radiationLicenceNo": "Radiation licence number (ionising modalities)",
+    "radiationLicenceValidUntil": "Radiation licence valid until",
+    "documentRef": "Where the checked document is kept",
+    "note": "Note (optional)",
+    "save": "Save evidence",
+    "saved": "Licence evidence recorded",
+    "err": {
+     "PROPOSAL_PENDING": "A decision is pending for this centre: decide or cancel it first.",
+     "VALIDATION_FAILED": "Check the fields: licence number, date and document location are required; the radiation licence needs both number and date.",
+     "generic": "Could not save the evidence."
+    }
+   }
   }
  },
  "ar": {
-  "nav": { "imagingLinks": "روابط الأشعة" },
+  "nav": {
+   "imagingLinks": "روابط الأشعة"
+  },
   "imgLink": {
    "title": "منشآت الأشعة والمركز التابعة له",
    "hint": "اربط كل منشأة أشعة مرة واحدة بتسجيل Kiorly Radiology الذي يديرها. لا يعرض Kiorex المنشأة على المرضى إلا بعد ربطها، ويتم الحجز وإرسال تحديثات الإحالة وقراءة التقارير المعتمدة عبر هذا المركز.",
@@ -45,7 +85,16 @@
    "candidatesError": "تعذر الوصول إلى المركز. حاول لاحقًا.",
    "links": "المنشآت المرتبطة",
    "none": "لم يتم ربط أي منشأة بعد.",
-   "col": { "facility": "المنشأة", "org": "منظمة المركز", "registration": "التسجيل", "by": "ربطها", "note": "ملاحظة", "updated": "آخر تحديث", "action": "" },
+   "col": {
+    "facility": "المنشأة",
+    "org": "منظمة المركز",
+    "registration": "التسجيل",
+    "by": "ربطها",
+    "note": "ملاحظة",
+    "updated": "آخر تحديث",
+    "action": "",
+    "licence": "الترخيص"
+   },
    "link": "ربط",
    "relink": "إعادة الربط",
    "linked": "مرتبطة",
@@ -58,7 +107,34 @@
    "confirm": "إعادة الربط",
    "done": "تم ربط المنشأة",
    "unchangedToast": "مرتبطة بهذه الطريقة بالفعل؛ لم يتغير شيء",
-   "err": { "LINK_EXISTS": "هذه المنشأة مرتبطة بالفعل. استخدم إعادة الربط مع ذكر السبب.", "REGISTRATION_NOT_FOUND": "هذا التسجيل غير موجود أو غير نشط.", "FORBIDDEN_ROLE": "هذا الإجراء للمشرف العام فقط.", "generic": "تعذر حفظ الربط." }
+   "err": {
+    "LINK_EXISTS": "هذه المنشأة مرتبطة بالفعل. استخدم إعادة الربط مع ذكر السبب.",
+    "REGISTRATION_NOT_FOUND": "هذا التسجيل غير موجود أو غير نشط.",
+    "FORBIDDEN_ROLE": "هذا الإجراء للمشرف العام فقط.",
+    "generic": "تعذر حفظ الربط."
+   },
+   "lic": {
+    "none": "لا يوجد ترخيص مسجل",
+    "until": "ساري حتى {{date}}",
+    "OPS_ENTRY": "أدخله فريق العمليات",
+    "RADIOLOGY_SYNC": "من المركز",
+    "record": "تسجيل المستند",
+    "title": "مستند الترخيص لـ {{facility}}",
+    "body": "سجّل الترخيص الذي راجعته. هذا لا يعتمد المركز: الاعتماد يحتاج اقتراحًا وشخصًا ثانيًا، ولا يمكنك أنت تأكيد الاعتماد.",
+    "licenceNo": "رقم ترخيص المنشأة",
+    "licenceValidUntil": "ترخيص المنشأة ساري حتى",
+    "radiationLicenceNo": "رقم ترخيص الإشعاع (للأجهزة المؤينة)",
+    "radiationLicenceValidUntil": "ترخيص الإشعاع ساري حتى",
+    "documentRef": "مكان حفظ المستند الذي تمت مراجعته",
+    "note": "ملاحظة (اختيارية)",
+    "save": "حفظ المستند",
+    "saved": "تم تسجيل مستند الترخيص",
+    "err": {
+     "PROPOSAL_PENDING": "يوجد قرار معلّق لهذا المركز: اتخذ القرار أو ألغه أولًا.",
+     "VALIDATION_FAILED": "راجع الحقول: رقم الترخيص والتاريخ ومكان المستند مطلوبة، وترخيص الإشعاع يحتاج الرقم والتاريخ معًا.",
+     "generic": "تعذر حفظ المستند."
+    }
+   }
   }
  }
 }

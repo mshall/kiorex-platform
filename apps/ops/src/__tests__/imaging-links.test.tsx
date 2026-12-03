@@ -18,8 +18,12 @@ const links = [
   { facilityId: "rad-nile-1", facilityName: "Nile Imaging", registrationId: "reg_rad_1", registrationName: "Nile Radiology", registrationActive: true, radiologyOrgId: "org_nile", linkedBy: "sa1", note: null, updatedAt: "2026-12-03T10:00:00Z" },
   { facilityId: "rad-moved", facilityName: "Moved Centre", registrationId: "reg_rad_2", registrationName: "Old Radiology", registrationActive: false, radiologyOrgId: "org_old", linkedBy: "sa1", note: null, updatedAt: "2026-12-01T10:00:00Z" },
 ];
-function api(puts: { url: string; body: any }[] = [], candidates: () => Response = () => HttpResponse.json(cands)) {
+const records = [{ facilityId: "rad-nile-1", name: "Nile Imaging", effectiveVerification: "NOT_VERIFIED", licenceNo: null, licenceValidUntil: null, radiationLicenceValidUntil: null, licenceSource: null, licenceEvidenceBy: null },
+  { facilityId: "rad-moved", name: "Moved Centre", effectiveVerification: "VERIFIED", licenceNo: "SYN-9", licenceValidUntil: "2030-01-01T00:00:00Z", radiationLicenceValidUntil: null, licenceSource: "OPS_ENTRY", licenceEvidenceBy: "ops_9" }];
+function api(puts: { url: string; body: any }[] = [], candidates: () => Response = () => HttpResponse.json(cands), evidence: () => Response = () => HttpResponse.json(records[0])) {
   server.use(
+    http.get("/api/v1/admin/imaging/facilities", () => HttpResponse.json(records)),
+    http.put("/api/v1/admin/imaging/facility-review/:id/licence-evidence", async ({ request }) => { puts.push({ url: new URL(request.url).pathname, body: await request.json() }); return evidence(); }),
     http.get("/api/v1/admin/imaging/radiology-registrations", () => HttpResponse.json(regs)),
     http.get("/api/v1/admin/imaging/radiology-registrations/:id/facilities", candidates),
     http.get("/api/v1/admin/imaging/radiology-links", () => HttpResponse.json(links)),
@@ -69,10 +73,35 @@ describe("imaging facility to Radiology registration links (G-XP-01 2c-A)", () =
     expect(await screen.findByTestId("img-link-readonly")).toBeInTheDocument();
     await userEvent.selectOptions(await screen.findByTestId("img-link-registration"), "reg_rad_1");
     await waitFor(() => expect(screen.getAllByTestId("img-link-cand")).toHaveLength(3));
-    expect(screen.queryAllByRole("button")).toHaveLength(0);
+    expect(screen.queryAllByRole("button").map((b) => b.textContent)).toEqual(["Record evidence", "Record evidence"]); // evidence is an ops task; linking is super admin only
     expect(canOpen(["ops_admin"], "/imaging-links")).toBe(true);
     expect(canOpen(["kiorly_ops"], "/imaging-links")).toBe(false);
     expect(canOpen(["finance"], "/imaging-links")).toBe(false);
+  });
+
+  it("licence evidence: the column shows what is on record and where it came from; the dialog needs number, date and document location and sends only filled fields; a pending decision is explained", async () => {
+    const puts: { url: string; body: any }[] = []; api(puts); mount();
+    await waitFor(() => expect(screen.getAllByTestId("img-link-row")).toHaveLength(2));
+    const lic = screen.getAllByTestId("img-link-licence");
+    expect(lic[0].textContent).toMatch(/No licence on record/); expect(lic[1].textContent).toMatch(/SYN-9.*entered by ops/);
+    await userEvent.click(within(lic[0]).getByTestId("img-link-evidence"));
+    const save = await screen.findByTestId("img-lic-save"); expect(save).toBeDisabled();
+    await userEvent.type(screen.getByTestId("img-lic-licenceNo"), "LIC-1");
+    await userEvent.type(screen.getByTestId("img-lic-licenceValidUntil"), "2030-01-01");
+    expect(save).toBeDisabled(); // the document location is required
+    await userEvent.type(screen.getByTestId("img-lic-documentRef"), "drive://lic-1.pdf");
+    await userEvent.click(save);
+    await waitFor(() => expect(puts).toHaveLength(1));
+    expect(puts[0]).toEqual({ url: "/api/v1/admin/imaging/facility-review/rad-nile-1/licence-evidence", body: { licenceNo: "LIC-1", licenceValidUntil: "2030-01-01", documentRef: "drive://lic-1.pdf" } });
+  });
+
+  it("licence evidence refused while a decision is pending shows why", async () => {
+    api([], undefined, () => HttpResponse.json({ code: "PROPOSAL_PENDING", message: "x" }, { status: 409 })); mount();
+    await waitFor(() => expect(screen.getAllByTestId("img-link-row")).toHaveLength(2));
+    await userEvent.click(within(screen.getAllByTestId("img-link-licence")[0]).getByTestId("img-link-evidence"));
+    await userEvent.type(await screen.findByTestId("img-lic-licenceNo"), "LIC-1"); await userEvent.type(screen.getByTestId("img-lic-licenceValidUntil"), "2030-01-01"); await userEvent.type(screen.getByTestId("img-lic-documentRef"), "drive://x");
+    await userEvent.click(screen.getByTestId("img-lic-save"));
+    expect(await screen.findByText(/decision is pending/)).toBeInTheDocument();
   });
 
   it("renders in Arabic", async () => {

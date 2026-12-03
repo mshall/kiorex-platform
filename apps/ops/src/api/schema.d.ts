@@ -7013,6 +7013,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/imaging/facility-review/{facilityId}/licence-evidence": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** OP: record licence evidence checked by operations (number, expiry, document reference); audited; the person who enters it cannot confirm the approval */
+        put: operations["ImagingController_licenceEvidence"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/imaging/facility-review/proposals": {
         parameters: {
             query?: never;
@@ -26681,6 +26698,29 @@ export interface operations {
         };
     };
     ImagingController_linkFacility: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                facilityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    ImagingController_licenceEvidence: {
         parameters: {
             query?: never;
             header?: never;

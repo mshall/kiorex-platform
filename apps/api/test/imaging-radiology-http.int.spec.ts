@@ -12,6 +12,7 @@ import { kiorexPatientRef } from '../src/passport/passport-public';
  */
 const SECRET = 'svc-test-secret-not-real-0123456789';
 const ORG = 'rad_org_nile';
+const EVIDENCE = { licenceNo: 'SYN-FAC-1', licenceValidUntil: '2030-01-01', radiationLicenceNo: 'SYN-RAD-1', radiationLicenceValidUntil: '2030-01-01', documentRef: 'ops-drive://licences/rad-nile-1.pdf', note: 'checked against the original' };
 class FakePassport {
   server!: Server; port = 0; tokenCalls = 0; refuse = false;
   async start() {
@@ -96,8 +97,8 @@ describe('G-XP-01 Kiorex -> Kiorly Radiology over HTTP (flag KX_IMAGING_HTTP_ENA
     await link().expect(200);
     await c.http().put(`/api/v1/admin/flags/${FLAG}/gate`).set(sa1).send({ gateId: 'TEST-FIXTURE-GATE', approver: 'test fixture', approvedOn: '2027-01-01', documentUrl: 'https://example.test/fixture' }).expect(200);
     await c.http().post('/api/v1/admin/imaging/facilities/sync').set(sa1).expect(200);
-    // OPEN ITEM: the partner contract (1.36.0) carries no licence evidence, and APPROVE needs an in-date facility and radiation licence; recorded here as ops would hold it
-    await c.prisma.imagingFacilityRecord.update({ where: { facilityId: 'rad-nile-1' }, data: { licenceNo: 'SYN-FAC-1', licenceValidUntil: new Date('2030-01-01'), radiationLicenceNo: 'SYN-RAD-1', radiationLicenceValidUntil: new Date('2030-01-01') } });
+    // the partner contract (1.36.0) carries no licence evidence: ops records what it checked (ops1), and a different person confirms the approval (sa2)
+    await c.http().put('/api/v1/admin/imaging/facility-review/rad-nile-1/licence-evidence').set(ops1).send(EVIDENCE).expect(200);
     const p = (await c.http().post('/api/v1/admin/imaging/facility-review/rad-nile-1/proposals').set(sa1).send({ action: 'APPROVE' }).expect(201)).body;
     await c.http().post(`/api/v1/admin/imaging/facility-review/proposals/${p.id}/confirm`).set(sa2).expect(200);
   };
@@ -154,6 +155,26 @@ describe('G-XP-01 Kiorex -> Kiorly Radiology over HTTP (flag KX_IMAGING_HTTP_ENA
     expect((await c.http().get('/api/v1/me/imaging/reports').set(await c.as('sub_omar')).expect(200)).body.items).toEqual([]);
     expect(await c.get(ImagingService).onReportReleased({ data: { reportId: 'rep-1', patientRef: ref, contentHash: 'c'.repeat(64) } }, regId)).toBe('APPLIED');
     expect((await c.prisma.imagingBooking.findUniqueOrThrow({ where: { id: b.id } })).status).toBe('REPORT_RELEASED');
+  });
+
+  it('licence evidence entered by ops: validated, audited with before and after, refused while a decision is pending, and its author cannot confirm the approval', async () => {
+    await link().expect(200);
+    await c.http().post('/api/v1/admin/imaging/facilities/sync').set(sa1).expect(200);
+    const URL = '/api/v1/admin/imaging/facility-review/rad-nile-1/licence-evidence';
+    expect((await c.http().put(URL).set(ops1).send({ ...EVIDENCE, documentRef: '' }).expect(400)).body.code).toBe('VALIDATION_FAILED');
+    expect((await c.http().put(URL).set(ops1).send({ ...EVIDENCE, licenceValidUntil: 'soon' }).expect(400)).body.code).toBe('VALIDATION_FAILED');
+    expect((await c.http().put(URL).set(ops1).send({ ...EVIDENCE, radiationLicenceValidUntil: undefined }).expect(400)).body.code).toBe('VALIDATION_FAILED');
+    await c.http().put('/api/v1/admin/imaging/facility-review/nope/licence-evidence').set(ops1).send(EVIDENCE).expect(404);
+    await c.http().put(URL).set(amira).send(EVIDENCE).expect(403);
+    expect((await c.http().put(URL).set(sa1).send(EVIDENCE).expect(200)).body).toMatchObject({ licenceNo: 'SYN-FAC-1', licenceSource: 'OPS_ENTRY', licenceEvidenceBy: 'sa1', effectiveVerification: 'NOT_VERIFIED' }); // evidence never verifies by itself
+    const a = await c.prisma.auditLog.findFirstOrThrow({ where: { action: 'imaging.licence_evidence_recorded' } });
+    expect(a.metadata).toMatchObject({ before: { licenceNo: null }, after: { licenceNo: 'SYN-FAC-1', source: 'OPS_ENTRY' }, documentRef: EVIDENCE.documentRef });
+    const p = (await c.http().post('/api/v1/admin/imaging/facility-review/rad-nile-1/proposals').set(sa2).send({ action: 'APPROVE' }).expect(201)).body;
+    expect((await c.http().put(URL).set(ops1).send({ ...EVIDENCE, licenceNo: 'OTHER' }).expect(409)).body.code).toBe('PROPOSAL_PENDING'); // cannot change under a proposal
+    expect((await c.http().post(`/api/v1/admin/imaging/facility-review/proposals/${p.id}/confirm`).set(sa1).expect(403)).body.code).toBe('EVIDENCE_ENTERER_CANNOT_CONFIRM');
+    expect((await c.http().post(`/api/v1/admin/imaging/facility-review/proposals/${p.id}/confirm`).set(ops1).expect(200)).body.outcome).toBe('VERIFIED'); // a third person
+    await c.http().post('/api/v1/admin/imaging/facilities/sync').set(sa1).expect(200); // the centre sends no licence: the ops entry stays
+    expect(await c.prisma.imagingFacilityRecord.findUniqueOrThrow({ where: { facilityId: 'rad-nile-1' } })).toMatchObject({ licenceNo: 'SYN-FAC-1', licenceSource: 'OPS_ENTRY', verification: 'VERIFIED' });
   });
 
   it('a patient the centre has not linked is refused with the centre\'s code and the referral is free again; a centre without the partner API configured is a retryable outage', async () => {
