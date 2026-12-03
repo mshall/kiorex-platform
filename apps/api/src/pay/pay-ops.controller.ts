@@ -1,7 +1,7 @@
 import { Body, Controller, Get, Header, HttpCode, Param, Post, Put, Query } from '@nestjs/common';
 import { ApiOkResponse, ApiOperation, ApiProduces, ApiTags } from '@nestjs/swagger';
 import { IsDateString, IsIn, IsInt, IsObject, IsOptional, IsString, Matches, Max, MaxLength, Min, MinLength } from 'class-validator';
-import { AuthUser, CurrentUser, OpsOnly } from '../common/auth';
+import { AuthUser, CurrentUser, OpsOnly, StepUp } from '../common/auth';
 import { badRequest } from '../common/errors';
 import { PayConnectionService } from './pay-connection.service';
 import { PayReconcileService } from './pay-reconcile.service';
@@ -117,7 +117,7 @@ export class PayOpsController {
   @Post('webhook-inbox/drain') @HttpCode(200) @ApiOperation({ summary: 'Run the webhook inbox retry job now' })
   inboxDrain() { return this.inbox.drain(); }
   // ───────────── WS2 payouts (G3, KX_PAY_PAYOUT_LIFECYCLE) and dispute intake (G8) ─────────────
-  @ApiOkResponse(OBJ) @Post('payouts/:id/approve') @HttpCode(200) payoutApprove(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body() b: PayPayoutApproveBody) { return this.payouts.approve(id, u.sub, b.beneficiaryRef); }
+  @ApiOkResponse(OBJ) @StepUp() @Post('payouts/:id/approve') @HttpCode(200) payoutApprove(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body() b: PayPayoutApproveBody) { return this.payouts.approve(id, u.sub, b.beneficiaryRef); }
   @ApiOkResponse(OBJ) @Post('payouts/batches') @HttpCode(201) @ApiOperation({ summary: 'Submit approved payouts as one payout-file batch (another person than the approver); returns the bank-agnostic CSV. Moves no money by itself' })
   payoutBatch(@CurrentUser() u: AuthUser, @Body() b: PayPayoutBatchBody) { return this.payouts.submitBatch(b.payoutIds, u.sub); }
   @ApiOkResponse(OBJ) @Post('payouts/:id/confirm') @HttpCode(200) payoutConfirm(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body() b: PayPayoutEvidenceBody) { return this.payouts.confirm(id, u.sub, b.evidenceRef); }

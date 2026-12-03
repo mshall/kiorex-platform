@@ -40,3 +40,8 @@ export function signed(c: TestCtx, product: string, method: 'GET' | 'POST', path
   const r = method === 'GET' ? c.http().get(path).set(h) : c.http().post(path).set(h).set('content-type', 'application/json').set('idempotency-key', idem ?? `idem-${Date.now()}-${++n}`).send(raw);
   return r;
 }
+
+/** A token with a fresh MFA step-up (KA-10), for the routes marked @StepUp(). */
+export async function stepUp(c: TestCtx, sub: string, roles: string[]) {
+  return { Authorization: `Bearer ${await c.token({ sub, roles, claims: { acr: 'urn:kiorex:acr:mfa', auth_time: Math.floor(Date.now() / 1000) } })}` };
+}

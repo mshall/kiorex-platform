@@ -6,7 +6,7 @@ import { SyntheticPspAdapter } from '../src/pay/orchestration/adapter-registry';
 import { PayControlPlaneService } from '../src/pay/orchestration/pay-control-plane.service';
 import { PayOrchestratorService } from '../src/pay/orchestration/pay-orchestrator.service';
 import { GrowthConfigService } from '../src/growth/growth-public';
-import { account, activate, API, baseDoc, signed } from './pay-orchestration-fixtures';
+import { account, activate, API, baseDoc, signed, stepUp } from './pay-orchestration-fixtures';
 import type { PayControlPlaneDoc } from '../src/pay/orchestration/types';
 
 /**
@@ -199,8 +199,9 @@ describe('Kiorly Pay acceptance scenarios (mandate section 37)', () => {
     const ks = await c.http().post('/api/v1/admin/payments/control-plane/kill-switches').set(await ops('ops_1')).send({ target: 'acct_paymob_eg', reason: 'provider incident INC-1 reported' }).expect(201);
     expect((await intent((await create('org_1', 2000).expect(201)).body.id)).providerAccountId).toBe('acct_synth_eg');
     await c.http().post(`/api/v1/admin/payments/control-plane/kill-switches/${ks.body.id}/request-lift`).set(await ops('ops_1')).expect(200);
-    await c.http().post(`/api/v1/admin/payments/control-plane/kill-switches/${ks.body.id}/lift`).set(await ops('ops_1')).expect(403);
-    await c.http().post(`/api/v1/admin/payments/control-plane/kill-switches/${ks.body.id}/lift`).set(await ops('ops_2')).expect(200);
+    await c.http().post(`/api/v1/admin/payments/control-plane/kill-switches/${ks.body.id}/lift`).set(await ops('ops_2')).expect(401); // a lift needs a fresh MFA step-up
+    await c.http().post(`/api/v1/admin/payments/control-plane/kill-switches/${ks.body.id}/lift`).set(await stepUp(c, 'ops_1', ['ops_admin'])).expect(403);
+    await c.http().post(`/api/v1/admin/payments/control-plane/kill-switches/${ks.body.id}/lift`).set(await stepUp(c, 'ops_2', ['ops_admin'])).expect(200);
     expect((await intent((await create('org_1', 3000).expect(201)).body.id)).providerAccountId).toBe('acct_paymob_eg');
     // last-known-good: a stored version that no longer validates is never applied
     const good = await cp.inForce();

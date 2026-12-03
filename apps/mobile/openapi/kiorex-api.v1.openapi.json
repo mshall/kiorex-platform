@@ -4637,6 +4637,38 @@
         ]
       }
     },
+    "/api/v1/admin/payments/control-plane/accounts/{id}/credentials": {
+      "get": {
+        "operationId": "PayControlPlaneController_credentials",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Credential status of a provider account: per secret reference its name, reference, store and state (SET, MISSING, EXPIRED, REFUSED, NO_STORE, ERROR, INVALID). Never a value",
+        "tags": [
+          "ops"
+        ]
+      }
+    },
     "/api/v1/admin/payments/control-plane/kill-switches": {
       "post": {
         "operationId": "PayControlPlaneController_killOn",
@@ -4813,6 +4845,300 @@
           }
         },
         "summary": "Ask the ORIGINAL provider about every UNKNOWN attempt now",
+        "tags": [
+          "ops"
+        ]
+      }
+    },
+    "/api/v1/admin/payments/control-center/summary": {
+      "get": {
+        "operationId": "PayControlCenterController_summary",
+        "parameters": [
+          {
+            "name": "days",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Executive summary over the last 7 or 30 days: volume per currency, counts per state, success and failure per provider account, method, country and merchant, refunds, disputes, commissions, payouts, open reconciliation exceptions",
+        "tags": [
+          "ops"
+        ]
+      }
+    },
+    "/api/v1/admin/payments/transactions": {
+      "get": {
+        "operationId": "PayControlCenterController_transactions",
+        "parameters": [
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "providerAccountId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "merchantId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "country",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "method",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Payments, newest first, cursor-paginated; q matches a payment id, provider reference or subject reference exactly (never a person)",
+        "tags": [
+          "ops"
+        ]
+      }
+    },
+    "/api/v1/admin/payments/transactions/{id}": {
+      "get": {
+        "operationId": "PayControlCenterController_transaction",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "One payment: attempts, routing decisions, refunds, disputes and its ledger transactions (ids and postings only)",
+        "tags": [
+          "ops"
+        ]
+      }
+    },
+    "/api/v1/admin/payments/refunds": {
+      "get": {
+        "operationId": "PayControlCenterController_refunds",
+        "parameters": [
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "ops"
+        ]
+      }
+    },
+    "/api/v1/admin/payments/payouts": {
+      "get": {
+        "operationId": "PayControlCenterController_payouts",
+        "parameters": [
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "ops"
+        ]
+      }
+    },
+    "/api/v1/admin/payments/reconciliation/exceptions": {
+      "get": {
+        "operationId": "PayControlCenterController_exceptions",
+        "parameters": [
+          {
+            "name": "runs",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Discrepancies of the latest reconciliation runs (type, reference, PSP), newest run first",
         "tags": [
           "ops"
         ]

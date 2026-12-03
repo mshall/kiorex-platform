@@ -2,6 +2,7 @@ import { createCtx, TestCtx } from './harness';
 import { PayService } from '../src/pay/pay-public';
 import { postLedgerTx } from '../src/pay/pay-ledger';
 import { capture, release } from '../src/pay/ledger';
+import { stepUp } from './pay-orchestration-fixtures';
 
 /** WS2: payout lifecycle with a simulated payout-file rail (G3) and dispute intake (G8). SIMULATED: no bank or provider is contacted. */
 describe('Kiorex Pay payouts (KX_PAY_PAYOUT_LIFECYCLE) and dispute intake', () => {
@@ -24,8 +25,8 @@ describe('Kiorex Pay payouts (KX_PAY_PAYOUT_LIFECYCLE) and dispute intake', () =
     expect(po).toMatchObject({ status: 'REQUESTED', amountMinor: 15000 });
     expect(await bal('PAYABLE:cl_9')).toBe(15000); // nothing posted at request
     const B = '/api/v1/admin/payments/payouts';
-    await c.http().post(`${B}/${po.id}/approve`).set(await fin('fin_a')).send({ beneficiaryRef: 'EG12345' }).expect(400); // an account number is refused
-    await c.http().post(`${B}/${po.id}/approve`).set(await fin('fin_a')).send({ beneficiaryRef: 'ben_cl9_main' }).expect(200);
+    await c.http().post(`${B}/${po.id}/approve`).set(await stepUp(c, 'fin_a', ['ops_admin'])).send({ beneficiaryRef: 'EG12345' }).expect(400); // an account number is refused
+    await c.http().post(`${B}/${po.id}/approve`).set(await stepUp(c, 'fin_a', ['ops_admin'])).send({ beneficiaryRef: 'ben_cl9_main' }).expect(200);
     await c.http().post(`${B}/batches`).set(await fin('fin_a')).send({ payoutIds: [po.id] }).expect(403); // the approver cannot submit
     const batch = await c.http().post(`${B}/batches`).set(await fin('fin_b')).send({ payoutIds: [po.id] }).expect(201);
     expect(batch.body.file.content).toContain('ben_cl9_main'); expect(batch.body.file.content).toContain(',EGP,15000');
@@ -46,7 +47,7 @@ describe('Kiorex Pay payouts (KX_PAY_PAYOUT_LIFECYCLE) and dispute intake', () =
     await c.get(PayService).runPayouts(new Date('2026-12-06T06:00:00Z'));
     const po = await c.prisma.payout.findFirstOrThrow();
     const B = '/api/v1/admin/payments/payouts';
-    await c.http().post(`${B}/${po.id}/approve`).set(await fin('fin_a')).send({ beneficiaryRef: 'ben_cl9_main' }).expect(200);
+    await c.http().post(`${B}/${po.id}/approve`).set(await stepUp(c, 'fin_a', ['ops_admin'])).send({ beneficiaryRef: 'ben_cl9_main' }).expect(200);
     await c.http().post(`${B}/batches`).set(await fin('fin_b')).send({ payoutIds: [po.id] }).expect(201);
     await c.http().post(`${B}/${po.id}/confirm`).set(await fin('fin_b')).send({ evidenceRef: 'stmt:line-1' }).expect(200);
     await c.http().post(`${B}/${po.id}/returned`).set(await fin('fin_b')).send({ code: 'ACCOUNT_CLOSED' }).expect(200);

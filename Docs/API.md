@@ -772,12 +772,19 @@
 | POST | `/api/v1/admin/payments/control-plane/proposals` | Maker: propose a new version (validated, then submitted for a second super admin) |
 | POST | `/api/v1/admin/payments/control-plane/proposals/{versionId}/approve` | Checker: approve (another super admin than the author; re-checked against the configuration in force now) |
 | GET | `/api/v1/admin/payments/control-plane/accounts/{id}/retirement` |  |
+| GET | `/api/v1/admin/payments/control-plane/accounts/{id}/credentials` | Credential status of a provider account: per secret reference its name, reference, store and state (SET, MISSING, EXPIRED, REFUSED, NO_STORE, ERROR, INVALID). Never a value |
 | POST | `/api/v1/admin/payments/control-plane/kill-switches` | Emergency stop of new payments for a provider account or provider:<id> (one person; follow-ups such as refunds and webhooks continue) |
 | POST | `/api/v1/admin/payments/control-plane/kill-switches/{id}/request-lift` |  |
 | POST | `/api/v1/admin/payments/control-plane/kill-switches/{id}/lift` | Lift a stop: a second person, not the one who requested the lift |
 | GET | `/api/v1/admin/payments/control-plane/decisions` |  |
 | GET | `/api/v1/admin/payments/control-plane/attempts` |  |
 | POST | `/api/v1/admin/payments/control-plane/resolve-unknown` | Ask the ORIGINAL provider about every UNKNOWN attempt now |
+| GET | `/api/v1/admin/payments/control-center/summary` | Executive summary over the last 7 or 30 days: volume per currency, counts per state, success and failure per provider account, method, country and merchant, refunds, disputes, commissions, payouts, open reconciliation exceptions |
+| GET | `/api/v1/admin/payments/transactions` | Payments, newest first, cursor-paginated; q matches a payment id, provider reference or subject reference exactly (never a person) |
+| GET | `/api/v1/admin/payments/transactions/{id}` | One payment: attempts, routing decisions, refunds, disputes and its ledger transactions (ids and postings only) |
+| GET | `/api/v1/admin/payments/refunds` |  |
+| GET | `/api/v1/admin/payments/payouts` |  |
+| GET | `/api/v1/admin/payments/reconciliation/exceptions` | Discrepancies of the latest reconciliation runs (type, reference, PSP), newest run first |
 | GET | `/api/v1/admin/payments/connection-check` | Payments connection check: PSP readiness, secret references (never values), webhook URLs, signature self-test; `live=true` adds one read-only authenticated probe per enabled PSP (real mode only) |
 | GET | `/api/v1/admin/payments/settings` | Resolved payment settings per PSP and market (env < console), with problems |
 | PUT | `/api/v1/admin/payments/settings/{psp}` | Change settings of one PSP (enabled, order, fees, 3DS, capture mode, refund window, timeouts, retries, tolerance, sandbox/live, settlement format); audited; secrets are refused |
