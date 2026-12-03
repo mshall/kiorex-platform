@@ -1,6 +1,6 @@
 import { districtLabel } from "@/lib/districts";
 import { useEffect, useState } from "react";
-import { List, Map as MapIcon } from "lucide-react";
+import { MapPin, List, Map as MapIcon } from "lucide-react";
 import { useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
@@ -54,8 +54,12 @@ export default function ResultsPage() {
     <div className="space-y-5">
       <PageHeader title={t("results.title")} hint={t("results.subtitle")} />
       <SearchBar initialQ={params.q ?? ""} key={params.q ?? ""} />
-      <CareTypeTabs active={params.careType} onPick={(c) => apply({ ...params, careType: c, serviceLocation: c === "HOME_NURSING" ? "HOME" : undefined, page: 1 })} />
-      <HomeFilter params={params} apply={apply} />
+      {/* one filter row: what kind of care, then where (the "at home" switch is a different kind of filter, so it sits after a divider) */}
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 max-sm:-mx-4 max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:px-4 max-sm:pb-1 max-sm:[mask-image:linear-gradient(to_right,transparent,#000_16px,#000_calc(100%-32px),transparent)]" data-testid="search-filters">
+        <CareTypeTabs className="max-sm:flex-nowrap" active={params.careType} onPick={(c) => apply({ ...params, careType: c, serviceLocation: c === "HOME_NURSING" ? "HOME" : undefined, page: 1 })} />
+        <span className="hidden h-7 w-px bg-border sm:block" aria-hidden="true" />
+        <HomeFilter params={params} apply={apply} />
+      </div>
       <SpecialtyChips active={params.specialty} onPick={(code) => apply({ ...params, specialty: code, page: 1 })} />
 
       {data?.noMarketLive && <div role="status" className="rounded-xl border border-warning/50 bg-warning-soft p-4 text-sm text-warning" data-testid="no-market-live">{t("market.noneLive")}</div>}
@@ -116,8 +120,8 @@ function HomeFilter({ params, apply }: { params: SearchParams; apply: (p: Search
   const districts = useHomeDistricts(params.serviceLocation === "HOME" || params.careType === "HOME_NURSING");
   const home = params.serviceLocation === "HOME";
   return (
-    <div className="flex flex-wrap items-center gap-3" data-testid="home-filter">
-      <button type="button" className="kx-chip" aria-pressed={home} data-testid="filter-home" onClick={() => apply({ ...params, serviceLocation: home ? undefined : "HOME", district: home ? undefined : params.district, page: 1 })}>{t("hv.atHome")}</button>
+    <div className="flex flex-wrap items-center gap-3 max-sm:flex-nowrap max-sm:shrink-0" data-testid="home-filter">
+      <button type="button" className="kx-chip shrink-0" aria-pressed={home} data-testid="filter-home" onClick={() => apply({ ...params, serviceLocation: home ? undefined : "HOME", district: home ? undefined : params.district, page: 1 })}><MapPin className="h-4 w-4" aria-hidden="true" />{t("hv.atHome")}</button>
       {home && (
         <>
           <Label htmlFor="district" className="sr-only">{t("hv.district")}</Label>

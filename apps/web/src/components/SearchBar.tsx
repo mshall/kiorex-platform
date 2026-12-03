@@ -31,7 +31,7 @@ export function SearchBar({ initialQ = "", autoFocus }: { initialQ?: string; aut
           <Search className="pointer-events-none absolute inset-s-4 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
           <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("search.placeholder")} aria-label={t("search.label")} className="h-12 border-0 bg-transparent ps-12 text-base shadow-none focus-visible:ring-0 focus-visible:ring-offset-0" autoFocus={autoFocus} data-testid="search-input" />
         </div>
-        <Button type="submit" size="lg" className="rounded-xl" data-testid="search-submit">{t("search.submit")}</Button>
+        <Button type="submit" size="lg" className="rounded-xl max-sm:px-3.5" data-testid="search-submit"><Search className="h-5 w-5 sm:hidden" aria-hidden="true" /><span className="max-sm:sr-only">{t("search.submit")}</span></Button>{/* icon only on a phone so the field keeps its width; the label stays the accessible name */}
       </form>
       {emergency && <EmergencyBanner />}
     </div>
@@ -43,10 +43,11 @@ export function SpecialtyChips({ active, onPick }: { active?: string; onPick: (c
   const { data, isLoading } = useSpecialties();
   if (isLoading) return <div className="h-11" aria-hidden="true" />;
   return (
-    <div className="-mx-4 overflow-x-auto px-4 pb-1" role="group" aria-label={t("search.specialties")}>
+    // scrolls sideways: snap to chips and fade the edges so a cut chip reads as "more this way" (both directions, so RTL needs nothing else)
+    <div className="-mx-4 snap-x snap-proximity scroll-px-4 overflow-x-auto px-4 pb-1 [mask-image:linear-gradient(to_right,transparent,#000_16px,#000_calc(100%-32px),transparent)]" role="group" aria-label={t("search.specialties")}>
       <div className="flex gap-2 rounded-2xl border bg-card p-1.5 shadow-card focus-within:border-primary/60 focus-within:ring-[3px] focus-within:ring-ring/40">
         {[...(data ?? [])].sort((a, b) => pick(a, "name", i18n.language).localeCompare(pick(b, "name", i18n.language), i18n.language)).map((s) => (
-          <button key={s.code} type="button" className="kx-chip shrink-0" aria-pressed={active === s.code} onClick={() => onPick(active === s.code ? undefined : s.code)} data-testid={`chip-${s.code}`}>
+          <button key={s.code} type="button" className="kx-chip shrink-0 snap-start" aria-pressed={active === s.code} onClick={() => onPick(active === s.code ? undefined : s.code)} data-testid={`chip-${s.code}`}>
             <SpecialtyIcon code={s.code} className="h-[18px] w-[18px] text-primary" />{pick(s, "name", i18n.language)}
           </button>
         ))}

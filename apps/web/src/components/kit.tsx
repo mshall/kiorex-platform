@@ -77,7 +77,7 @@ export function Stepper({ steps, current, label, className }: { steps: string[];
               <span className={cn("flex h-7 w-7 shrink-0 items-center justify-center rounded-full border text-xs font-semibold transition-colors", done && "border-primary bg-primary text-primary-foreground", active && "border-primary text-primary ring-4 ring-primary/15", !done && !active && "text-muted-foreground")}>
                 {done ? <Check className="h-4 w-4" aria-hidden="true" /> : i + 1}
               </span>
-              <span className={cn("truncate text-sm", active ? "font-semibold" : "text-muted-foreground")}>{s}</span>
+              <span className={cn("truncate text-sm", active ? "font-semibold" : "text-muted-foreground max-sm:sr-only")}>{s}</span>{/* a phone shows the current step's label in full; the others stay for screen readers */}
               {i < steps.length - 1 && <span className={cn("h-px flex-1 min-w-4 transition-colors", done ? "bg-primary" : "bg-border")} aria-hidden="true" />}
             </li>
           );
@@ -120,13 +120,15 @@ export function StatusBanner({ tone = "info", icon, title, children, className, 
 
 /** Choice between 2-4 mutually exclusive options (pickup / delivery, home / walk-in). Large touch targets, roving state via aria-checked. */
 export function SegmentedControl<T extends string>({ value, onChange, options, label, className }: { value: T | undefined; onChange: (v: T) => void; label: string; className?: string; options: { value: T; label: ReactNode; icon?: ReactNode; hint?: ReactNode; disabled?: boolean; testId?: string }[] }) {
+  const compact = options.every((o) => !o.icon && !o.hint);
   return (
-    <div role="radiogroup" aria-label={label} className={cn("grid gap-2", options.length > 2 ? "sm:grid-cols-3" : "grid-cols-2", className)}>
+    // text-only options (no icon, no hint) are a compact switcher: two columns on a phone, one row from sm up, instead of one tall card per row
+    <div role="radiogroup" aria-label={label} className={cn("grid gap-2", compact ? (options.length === 3 ? "grid-cols-3" : options.length >= 4 ? "grid-cols-2 sm:grid-cols-4" : "grid-cols-2") : options.length > 2 ? "sm:grid-cols-3" : "grid-cols-2", className)}>
       {options.map((o) => {
         const on = value === o.value;
         return (
           <button key={o.value} type="button" role="radio" aria-checked={on} disabled={o.disabled} data-active={on} data-testid={o.testId} onClick={() => onChange(o.value)}
-            className={cn("flex min-h-14 items-center gap-3 rounded-xl border bg-card px-3.5 py-2 text-start transition-[border-color,background-color,box-shadow] duration-150 hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50", on && "border-primary bg-accent shadow-card ring-1 ring-primary")}>
+            className={cn("flex items-center gap-3 rounded-xl border bg-card px-3.5 py-2 text-start transition-[border-color,background-color,box-shadow] duration-150 hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50", compact ? "min-h-11 justify-center text-center" : "min-h-14", on && "border-primary bg-accent shadow-card ring-1 ring-primary")}>
             {o.icon && <span className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-lg [&_svg]:h-[18px] [&_svg]:w-[18px]", on ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground")} aria-hidden="true">{o.icon}</span>}
             <span className="min-w-0"><span className="block text-sm font-semibold">{o.label}</span>{o.hint && <span className="block truncate text-xs text-muted-foreground">{o.hint}</span>}</span>
           </button>

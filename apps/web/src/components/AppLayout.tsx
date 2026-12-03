@@ -101,7 +101,8 @@ export function AppLayout() {
         </div>
       </header>
 
-      <main id="main" key={pathname} className="kx-page container flex-1 py-8 pb-28 lg:pb-12" tabIndex={-1}>
+      {/* min height of one screen below the 4rem header: while a route chunk loads the footer stays below the fold instead of showing and then jumping down (mobile CLS 0.48 on /welcome and /signin, Lighthouse 3 Dec 2026) */}
+      <main id="main" key={pathname} className="kx-page container min-h-[calc(100dvh-4rem)] flex-1 py-8 pb-28 lg:pb-12" tabIndex={-1}>
         <Outlet />
       </main>
 
@@ -109,7 +110,7 @@ export function AppLayout() {
         <div className="container space-y-6 py-10">
           <PulseDivider />
           <div className="grid gap-8 text-sm text-muted-foreground md:grid-cols-[1.4fr_1fr_1fr]">
-            <div className="space-y-3"><Logo height={56} /><p>{t("footer.tagline")}</p><p>{t("footer.emergency")}</p><ThemeToggle className="-ms-2.5 min-[480px]:hidden" /></div>
+            <div className="space-y-3"><Logo height={56} /><p>{t("footer.tagline")}</p><p>{t("footer.emergency")}</p>{!signedIn && <ThemeToggle className="-ms-2.5 min-[480px]:hidden" />}{/* the header keeps the toggle for a signed-in user at every width; only a signed-out phone header drops it */}</div>
             <nav aria-label={t("lp.footer.product")} className="flex flex-col items-start">
               <Link to="/search" className="inline-flex min-h-11 items-center hover:underline">{t("nav.search")}</Link>
               <Link to="/services" className="inline-flex min-h-11 items-center hover:underline">{t("nav.services")}</Link>

@@ -10,3 +10,6 @@ e2e/home/.state/
 e2e/home/.api-dist/
 e2e/.auth/
 .lighthouseci/
+e2e/ui-review/.state/
+e2e/ui-review/.api-dist/
+e2e/ui-review/out/
