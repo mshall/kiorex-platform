@@ -101,7 +101,7 @@ export class InternalDashboardsService {
     const consents = await this.prisma.growthVisitorConsent.groupBy({ by: ['analytics'], where: { createdAt: { gt: ago(30) } }, _count: { _all: true } });
     const yes = consents.find((c) => c.analytics)?._count._all ?? 0; const all = consents.reduce((a, c) => a + c._count._all, 0);
     const analytics: Section = { id: 'consentedAnalytics', figures: [{ key: 'consentRate30d', value: all ? Math.round((yes / all) * 100) : null, unit: 'percent' }, { key: 'consentDecisions30d', value: all }] };
-    const seoSettings: Section = { id: 'seoSettings', to: '/seo-settings', state: 'not_built', figures: [] }; // owned by the SEO settings work; the link opens once it ships
+    const seoSettings: Section = { id: 'seoSettings', to: '/seo', figures: [{ key: 'seoSurface', value: b === 'kiorly' ? 'kiorly-site' : 'kiorex-marketplace' }] }; // the SEO settings page (versioned, maker-checker for robots and redirects)
     if (b === 'kiorly') {
       const funnel = await this.prisma.partnerFunnelMark.groupBy({ by: ['stage'], _count: { _all: true } });
       const leads30 = await this.prisma.lead.count({ where: { createdAt: { gt: ago(30) } } });

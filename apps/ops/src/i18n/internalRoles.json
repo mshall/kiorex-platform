@@ -225,7 +225,8 @@
     "joinRequestsNew": "New join requests",
     "partnerLeadsNew": "New partner requests",
     "dataRequestsOpen": "Open data requests",
-    "signInsNotInDirectory": "Sign-ins not in the directory"
+    "signInsNotInDirectory": "Sign-ins not in the directory",
+    "seoSurface": "Surface"
    },
    "prefix": {
     "status": "Status",
@@ -247,7 +248,9 @@
     "COMPLETED": "completed",
     "PENDING": "pending",
     "NEW": "new",
-    "LIVE": "live"
+    "LIVE": "live",
+    "kiorex-marketplace": "Kiorex marketplace",
+    "kiorly-site": "Kiorly site"
    },
    "checklist": {
     "pdpl_registration": "PDPL registration",
@@ -540,7 +543,8 @@
     "joinRequestsNew": "طلبات انضمام جديدة",
     "partnerLeadsNew": "طلبات شركاء جديدة",
     "dataRequestsOpen": "طلبات بيانات مفتوحة",
-    "signInsNotInDirectory": "تسجيلات دخول خارج الدليل"
+    "signInsNotInDirectory": "تسجيلات دخول خارج الدليل",
+    "seoSurface": "الواجهة"
    },
    "prefix": {
     "status": "الحالة",
@@ -562,7 +566,9 @@
     "COMPLETED": "مكتمل",
     "PENDING": "معلّق",
     "NEW": "جديد",
-    "LIVE": "مفعّل"
+    "LIVE": "مفعّل",
+    "kiorex-marketplace": "سوق Kiorex",
+    "kiorly-site": "موقع Kiorly"
    },
    "checklist": {
     "pdpl_registration": "التسجيل وفق قانون حماية البيانات",

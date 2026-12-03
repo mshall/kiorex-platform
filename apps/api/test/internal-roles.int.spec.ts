@@ -58,12 +58,12 @@ describe('internal back-office role matrix', () => {
     expect(m?.[1]).toBe(roleMatrixTable());
   });
 
-  it('DRIFT: every allow-list entry names a live route (except the SEO settings routes marked pending until they land) and is never public', () => {
+  it('DRIFT: every allow-list entry names a live route and is never public (`pending` only for a route agreed with another team that has not landed yet)', () => {
     const have = new Set(table.filter((r) => !r.pub).map((r) => allowKey(r.method, r.path)));
     const dead = INTERNAL_ROLES.flatMap((r) => r.allow.filter((a) => !a.pending && !have.has(allowKey(a.m, a.path))).map((a) => `${r.role} ${a.m} ${a.path}`));
     expect(dead).toEqual([]);
     const pending = INTERNAL_ROLES.flatMap((r) => r.allow.filter((a) => a.pending)).map((a) => a.path);
-    expect(pending.every((p) => p.startsWith('admin/seo-settings/'))).toBe(true);
+    expect(pending).toEqual([]); // nothing is pending today
   });
 
   it('every department and both brands are covered; super_admin opens every dashboard of both brands', () => {
