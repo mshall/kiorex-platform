@@ -14819,14 +14819,15 @@ export interface components {
             initiator: "CIT" | "MIT";
             subject: components["schemas"]["PaySubject"];
         };
-        PayLinkBody: {
-            token: string;
-            clinicId: string;
-            amountMinor: number;
-            currency?: string;
-            externalRef?: string;
+        PayProductLinkBody: {
+            merchantRef: components["schemas"]["PayMerchantRef"];
+            subject: components["schemas"]["PaySubject"];
+            amount: components["schemas"]["PayAmount"];
+            /** @enum {string} */
+            method?: "card" | "wallet" | "cash_reference" | "bank_transfer" | "qr" | "bnpl" | "pos";
+            expiresInSec?: number;
         };
-        PayLinkCancelBody: {
+        PayProductLinkCancelBody: {
             orgId: string;
         };
         PayDocBody: {
@@ -14856,6 +14857,13 @@ export interface components {
         PspWebhookAckDto: {
             /** @description CAPTURED | ALREADY_CAPTURED | FAILED_RECORDED | DUPLICATE | IGNORED */
             status: string;
+        };
+        PayLinkBody: {
+            token: string;
+            clinicId: string;
+            amountMinor: number;
+            currency?: string;
+            externalRef?: string;
         };
         PayLinkDto: {
             /** @enum {string} */
@@ -14981,10 +14989,11 @@ export interface components {
             outcome: "CONFIRMED" | "FALSE_POSITIVE" | "DISMISSED";
             note?: string;
         };
-        ConfirmBody: {
-            marketplaceConsent: boolean;
-            remindersConsent?: boolean;
-            notes?: string;
+        PatientPayConfirmBody: {
+            /** @enum {string} */
+            method: "card" | "wallet" | "cash_reference" | "bank_transfer" | "qr" | "bnpl" | "pos";
+            /** @enum {string} */
+            channel?: "web" | "ios" | "android";
         };
         CommissionProposeBody: {
             /** @enum {string} */
@@ -15254,6 +15263,11 @@ export interface components {
             typeId: string;
             depositAmountMinor: number;
             currency: string;
+        };
+        ConfirmBody: {
+            marketplaceConsent: boolean;
+            remindersConsent?: boolean;
+            notes?: string;
         };
         CancelBody: {
             reason?: string;
@@ -20462,7 +20476,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["PayLinkBody"];
+                "application/json": components["schemas"]["PayProductLinkBody"];
             };
         };
         responses: {
@@ -20514,7 +20528,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["PayLinkCancelBody"];
+                "application/json": components["schemas"]["PayProductLinkCancelBody"];
             };
         };
         responses: {
@@ -22112,7 +22126,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ConfirmBody"];
+                "application/json": components["schemas"]["PatientPayConfirmBody"];
             };
         };
         responses: {

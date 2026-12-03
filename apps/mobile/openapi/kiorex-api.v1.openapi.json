@@ -4373,7 +4373,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/PayLinkBody"
+                "$ref": "#/components/schemas/PayProductLinkBody"
               }
             }
           }
@@ -4454,7 +4454,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/PayLinkCancelBody"
+                "$ref": "#/components/schemas/PayProductLinkCancelBody"
               }
             }
           }
@@ -6711,7 +6711,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/ConfirmBody"
+                "$ref": "#/components/schemas/PatientPayConfirmBody"
               }
             }
           }
@@ -34431,38 +34431,43 @@
           "subject"
         ]
       },
-      "PayLinkBody": {
+      "PayProductLinkBody": {
         "type": "object",
         "properties": {
-          "token": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 200
+          "merchantRef": {
+            "$ref": "#/components/schemas/PayMerchantRef"
           },
-          "clinicId": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 200
+          "subject": {
+            "$ref": "#/components/schemas/PaySubject"
           },
-          "amountMinor": {
+          "amount": {
+            "$ref": "#/components/schemas/PayAmount"
+          },
+          "method": {
+            "type": "string",
+            "enum": [
+              "card",
+              "wallet",
+              "cash_reference",
+              "bank_transfer",
+              "qr",
+              "bnpl",
+              "pos"
+            ]
+          },
+          "expiresInSec": {
             "type": "number",
-            "minimum": 1,
-            "maximum": 2147483647
-          },
-          "currency": {
-            "type": "string"
-          },
-          "externalRef": {
-            "type": "string"
+            "minimum": 300,
+            "maximum": 2592000
           }
         },
         "required": [
-          "token",
-          "clinicId",
-          "amountMinor"
+          "merchantRef",
+          "subject",
+          "amount"
         ]
       },
-      "PayLinkCancelBody": {
+      "PayProductLinkCancelBody": {
         "type": "object",
         "properties": {
           "orgId": {
@@ -34587,6 +34592,37 @@
         },
         "required": [
           "status"
+        ]
+      },
+      "PayLinkBody": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "clinicId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "amountMinor": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 2147483647
+          },
+          "currency": {
+            "type": "string"
+          },
+          "externalRef": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "token",
+          "clinicId",
+          "amountMinor"
         ]
       },
       "PayLinkDto": {
@@ -35105,22 +35141,32 @@
           "outcome"
         ]
       },
-      "ConfirmBody": {
+      "PatientPayConfirmBody": {
         "type": "object",
         "properties": {
-          "marketplaceConsent": {
-            "type": "boolean"
-          },
-          "remindersConsent": {
-            "type": "boolean"
-          },
-          "notes": {
+          "method": {
             "type": "string",
-            "maxLength": 500
+            "enum": [
+              "card",
+              "wallet",
+              "cash_reference",
+              "bank_transfer",
+              "qr",
+              "bnpl",
+              "pos"
+            ]
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "web",
+              "ios",
+              "android"
+            ]
           }
         },
         "required": [
-          "marketplaceConsent"
+          "method"
         ]
       },
       "CommissionProposeBody": {
@@ -36069,6 +36115,24 @@
           "typeId",
           "depositAmountMinor",
           "currency"
+        ]
+      },
+      "ConfirmBody": {
+        "type": "object",
+        "properties": {
+          "marketplaceConsent": {
+            "type": "boolean"
+          },
+          "remindersConsent": {
+            "type": "boolean"
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "marketplaceConsent"
         ]
       },
       "CancelBody": {

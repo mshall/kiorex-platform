@@ -34,14 +34,14 @@ class PayRefundBody { @IsString() @Matches(ID) orgId!: string; @IsOptional() @Is
 class PayCustomer { @IsString() @Matches(/^kxpr_[A-Za-z0-9_-]{8,64}$/) kiorexPatientRef!: string }
 class PayTokenChargeBody { @IsString() @Matches(ID) orgId!: string; @IsOptional() @ValidateNested() @Type(() => PayCustomer) customer?: PayCustomer; @ValidateNested() @Type(() => PayAmount) amount!: PayAmount; @IsIn(['CIT', 'MIT']) initiator!: 'CIT' | 'MIT'; @ValidateNested() @Type(() => PaySubject) subject!: PaySubject }
 class PayTokenRevokeBody { @IsString() @Matches(ID) orgId!: string; @IsOptional() @ValidateNested() @Type(() => PayCustomer) customer?: PayCustomer }
-class PayLinkBody {
+class PayProductLinkBody {
   @ValidateNested() @Type(() => PayMerchantRef) merchantRef!: PayMerchantRef;
   @ValidateNested() @Type(() => PaySubject) subject!: PaySubject;
   @ValidateNested() @Type(() => PayAmount) amount!: PayAmount;
   @IsOptional() @IsIn(METHOD_FAMILIES) method?: MethodFamily;
   @IsOptional() @IsInt() @Min(300) @Max(2_592_000) expiresInSec?: number;
 }
-class PayLinkCancelBody { @IsString() @Matches(ID) orgId!: string }
+class PayProductLinkCancelBody { @IsString() @Matches(ID) orgId!: string }
 const KEY = /^[A-Za-z0-9_.:-]{8,120}$/;
 function idemKey(h: string | undefined): string { if (!h || !KEY.test(h)) throw badRequest('IDEMPOTENCY_KEY_REQUIRED', 'Idempotency-Key header (8-120 characters) is required on every POST'); return h; }
 
@@ -148,12 +148,12 @@ export class PayProductApiController {
 
   // ───────────── payment links (the existing /pay/links route stays for compatibility) ─────────────
   @ApiOkResponse(OBJ) @Post('payment-links') @HttpCode(201) @ApiOperation({ summary: 'Issue a signed, expiring, amount-locked, single-use payment link (and its QR); the payer pays it as an orchestrated payment. Idempotent on Idempotency-Key' })
-  async createLink(@Req() req: { product: string }, @Headers('idempotency-key') key: string | undefined, @Body() b: PayLinkBody) {
+  async createLink(@Req() req: { product: string }, @Headers('idempotency-key') key: string | undefined, @Body() b: PayProductLinkBody) {
     this.on();
     if (b.merchantRef.product && b.merchantRef.product !== req.product) throw new ApiError(403, 'MERCHANT_SCOPE', 'merchantRef.product must be the product that signed the request');
     return this.orch.createPaymentLink({ product: req.product, tenantRef: b.merchantRef.orgId, merchantId: b.merchantRef.merchantId, subject: b.subject, amountMinor: b.amount.amountMinor, currency: b.amount.currency, method: b.method, ttlSec: b.expiresInSec, idempotencyKey: idemKey(key) });
   }
   @ApiOkResponse(OBJ) @Get('payment-links/:id') async getLink(@Req() req: { product: string }, @Param('id') id: string, @Query('orgId') orgId: string) { this.on(); return this.orch.linkView(id, { tenantRef: orgId, product: req.product }); }
   @ApiOkResponse(OBJ) @Post('payment-links/:id/cancel') @HttpCode(200)
-  async cancelLink(@Req() req: { product: string }, @Headers('idempotency-key') key: string | undefined, @Param('id') id: string, @Body() b: PayLinkCancelBody) { this.on(); idemKey(key); return this.orch.cancelPaymentLink(id, { tenantRef: b.orgId, product: req.product }); }
+  async cancelLink(@Req() req: { product: string }, @Headers('idempotency-key') key: string | undefined, @Param('id') id: string, @Body() b: PayProductLinkCancelBody) { this.on(); idemKey(key); return this.orch.cancelPaymentLink(id, { tenantRef: b.orgId, product: req.product }); }
 }

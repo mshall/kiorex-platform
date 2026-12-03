@@ -5,7 +5,7 @@ import { AuthUser, CurrentUser } from '../common/auth';
 import { METHOD_FAMILIES, PatientPayService } from './patient-pay.service';
 
 const OBJ = { schema: { type: 'object', additionalProperties: true } } as const;
-class ConfirmBody { @IsIn([...METHOD_FAMILIES]) method!: string; @IsOptional() @IsIn(['web', 'ios', 'android']) channel?: 'web' | 'ios' | 'android' }
+class PatientPayConfirmBody { @IsIn([...METHOD_FAMILIES]) method!: string; @IsOptional() @IsIn(['web', 'ios', 'android']) channel?: 'web' | 'ios' | 'android' }
 class CountryQuery { @IsOptional() @IsString() @Matches(/^[A-Z]{2}$/) country?: string }
 
 /**
@@ -25,7 +25,7 @@ export class PatientPayController {
   methods(@CurrentUser() u: AuthUser, @Param('id') id: string, @Query() q: CountryQuery) { return this.svc.methods(u.sub, id, q.country); }
 
   @ApiOkResponse(OBJ) @Post('payments/:id/confirm') @HttpCode(200) @ApiOperation({ summary: 'Pay with a method family; returns the checkout action. Safe to repeat.' })
-  confirm(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body() b: ConfirmBody) { return this.svc.confirm(u.sub, id, b); }
+  confirm(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body() b: PatientPayConfirmBody) { return this.svc.confirm(u.sub, id, b); }
 
   @ApiOkResponse(OBJ) @Get('saved-methods') @ApiOperation({ summary: 'Own saved payment methods (brand, last 4, expiry; never a card number or provider token)' })
   savedMethods(@CurrentUser() u: AuthUser) { return this.svc.savedMethods(u.sub); }
