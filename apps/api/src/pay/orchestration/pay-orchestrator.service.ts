@@ -5,12 +5,17 @@ import { cfg } from '../../common/config';
 import { ApiError, badRequest, conflict, notFound } from '../../common/errors';
 import { newId } from '../../common/ids';
 import { PrismaService } from '../../prisma/prisma.service';
+import { OutboxService } from '../../outbox/outbox-public';
 import { classifyFailure } from '../failure-class';
 import type { PspAdapter } from '../psp';
 import { PayService } from '../pay.service';
 import { adapterFor } from './adapter-registry';
 import './adapters/kashier'; // registers the Kashier adapter (WS2 step 9)
 import { resolveSettings } from './control-plane';
+import { intentStateOf } from './product-events';
+import { signWebhook } from '@kiorex/contracts';
+import { outboundFetch } from '../../common/outbound-http';
+import { paySecretResolver } from '../pay-secrets';
 import { PayControlPlaneService, type InForce } from './pay-control-plane.service';
 import { route, type RouteDecision } from './routing';
 import { lifecycleAllows, CURRENCY_DIGITS, type Merchant, type MethodFamily, type PayEnvironment, type PaymentContext, type ProviderOperation } from './types';
@@ -38,14 +43,30 @@ export type NextAction = { type: 'redirect'; url: string } | { type: 'pending'; 
 export class PayOrchestratorService implements OnModuleInit, OnModuleDestroy {
   private readonly log = new Logger('pay-orchestrator');
   private timer?: NodeJS.Timeout;
-  constructor(private readonly prisma: PrismaService, private readonly pay: PayService, private readonly cp: PayControlPlaneService) {}
+  constructor(private readonly prisma: PrismaService, private readonly pay: PayService, private readonly cp: PayControlPlaneService, private readonly outbox: OutboxService) {}
 
   onModuleInit() {
     this.pay.accountAdapters = { forPayment: (p, op) => this.adapterForPayment(p, op), forWebhook: (psp) => this.adapterForWebhook(psp) };
+    this.outbox.register('kiorly_pay.product_event', (e) => this.deliverProductEvent(e.id, e.payload as { product: string; eventType: string; data: Record<string, unknown> }, (e.payload as { eventType: string }).eventType === 'PaymentRefundStatusChanged' ? 'PaymentRefund' : 'PaymentIntent', e.aggregateId));
     this.pay.onOrderCaptured('ORCHESTRATED', async (e) => { await this.prisma.auditLog.create({ data: { actor: 'system', action: 'pay.orchestrated_captured', resource: 'PaymentIntent', resourceId: e.paymentId, metadata: { amountMinor: e.amountMinor } } }); });
     if (cfg().jobsEnabled) { this.timer = setInterval(() => { if (payOrchestrationOn()) void this.resolveUnknown().catch(() => undefined); }, 60_000); this.timer.unref(); }
   }
   onModuleDestroy() { if (this.timer) clearInterval(this.timer); }
+
+  /**
+   * Signed delivery of a product event (contract envelope; signature = @kiorex/contracts signWebhook with the product's callback secret, resolved through the secret store).
+   * No callback configured for the product: nothing is sent (the product reads GET payment-intents/{id}). A non-2xx answer throws, so the outbox retries with back-off.
+   */
+  private async deliverProductEvent(eventId: string, p: { product: string; eventType: string; data: Record<string, unknown> }, aggregateType: string, aggregateId: string) {
+    const { doc } = await this.cp.inForce();
+    const cb = (doc.productCallbacks ?? []).find((x) => x.product === p.product);
+    if (!cb) return;
+    const secret = (await paySecretResolver().resolve(cb.secretRef)).reveal();
+    const raw = JSON.stringify({ eventId, type: p.eventType, aggregateType, aggregateId, occurredAt: String(p.data.occurredAt ?? new Date().toISOString()), data: p.data });
+    const s = signWebhook({ secret, body: raw, eventType: p.eventType });
+    const res = await outboundFetch(cb.url, { method: 'POST', headers: { ...s.headers, 'content-type': 'application/json', 'X-Kiorly-Event-Id': eventId }, body: raw, signal: AbortSignal.timeout(5000) });
+    if (!res.ok) throw new Error(`product callback ${p.product} answered ${res.status}`);
+  }
 
   // ───────────── adapters per account ─────────────
 
@@ -133,6 +154,7 @@ export class PayOrchestratorService implements OnModuleInit, OnModuleDestroy {
       const decisionId = await this.storeDecision(p.id, 'LIVE', d, ctx);
       if (!d.chosen) {
         await this.prisma.paymentIntent.update({ where: { id: p.id }, data: { status: n === 1 ? 'CREATED' : 'FAILED' } });
+        if (n > 1) await this.pay.queueProductEvent(this.prisma, p.id, 'PROCESSING');
         if (n === 1) throw new ApiError(422, 'NO_ELIGIBLE_PROVIDER', 'No payment provider is available for this payment', { decisionId, reasons: d.candidates.map((c) => ({ reasons: c.reasons })) }); // safe rejection: nothing was sent (scenario G); reasons without account names
         return this.prisma.paymentIntent.findUniqueOrThrow({ where: { id: p.id } });
       }
@@ -147,6 +169,7 @@ export class PayOrchestratorService implements OnModuleInit, OnModuleDestroy {
           this.prisma.paymentAttempt.update({ where: { id: att.id }, data: { state: 'SUCCEEDED', providerRef: co.pspRef, finishedAt: new Date() } }),
           this.prisma.paymentIntent.update({ where: { id: p.id }, data: { status: 'CREATED', psp: prov.adapter === 'synthetic' ? prov.id : prov.adapter, providerAccountId: acct.id, pspRef: co.pspRef, checkoutUrl: co.checkoutUrl, configVersion: cp.version, pspMode: acct.environment.toLowerCase() } }),
         ]);
+        await this.pay.queueProductEvent(this.prisma, p.id, 'PROCESSING');
         return this.prisma.paymentIntent.findUniqueOrThrow({ where: { id: p.id } });
       } catch (e) {
         const v = classifyFailure(e);
@@ -156,15 +179,17 @@ export class PayOrchestratorService implements OnModuleInit, OnModuleDestroy {
             this.prisma.paymentAttempt.update({ where: { id: att.id }, data: { state: 'UNKNOWN', failureClass: v.failureClass, failureCode: v.code } }),
             this.prisma.paymentIntent.update({ where: { id: p.id }, data: { status: 'UNKNOWN', psp: prov.adapter === 'synthetic' ? prov.id : prov.adapter, providerAccountId: acct.id } }),
           ]);
+          await this.pay.queueProductEvent(this.prisma, p.id, 'PROCESSING', undefined, v.failureClass);
           this.log.warn(`unknown outcome payment=${p.id} account=${acct.id} code=${v.code}`);
           return this.prisma.paymentIntent.findUniqueOrThrow({ where: { id: p.id } });
         }
         await this.prisma.paymentAttempt.update({ where: { id: att.id }, data: { state: 'FAILED', failureClass: v.failureClass, failureCode: v.code, finishedAt: new Date() } });
-        if (!v.failoverAllowed) { await this.prisma.paymentIntent.update({ where: { id: p.id }, data: { status: 'FAILED' } }); return this.prisma.paymentIntent.findUniqueOrThrow({ where: { id: p.id } }); }
+        if (!v.failoverAllowed) { await this.prisma.paymentIntent.update({ where: { id: p.id }, data: { status: 'FAILED' } }); await this.pay.queueProductEvent(this.prisma, p.id, 'PROCESSING', undefined, v.failureClass); return this.prisma.paymentIntent.findUniqueOrThrow({ where: { id: p.id } }); }
         exclude.add(acct.id); // nothing happened at this provider: the next eligible account may be tried
       }
     }
     await this.prisma.paymentIntent.update({ where: { id: p.id }, data: { status: 'FAILED' } });
+    await this.pay.queueProductEvent(this.prisma, p.id, 'PROCESSING');
     return this.prisma.paymentIntent.findUniqueOrThrow({ where: { id: p.id } });
   }
 
@@ -188,11 +213,13 @@ export class PayOrchestratorService implements OnModuleInit, OnModuleDestroy {
             this.prisma.paymentAttempt.update({ where: { id: a.id }, data: { state: 'FAILED', resolvedBy: 'INQUIRY', finishedAt: new Date() } }),
             this.prisma.paymentIntent.updateMany({ where: { id: a.paymentId, status: 'UNKNOWN' }, data: { status: 'FAILED' } }),
           ]);
+          await this.pay.queueProductEvent(this.prisma, a.paymentId, 'UNKNOWN');
         } else {
           await this.prisma.$transaction([
             this.prisma.paymentAttempt.update({ where: { id: a.id }, data: { state: 'SUCCEEDED', resolvedBy: 'INQUIRY', providerRef: ref, finishedAt: new Date() } }),
             this.prisma.paymentIntent.updateMany({ where: { id: a.paymentId, status: 'UNKNOWN' }, data: { status: 'CREATED', ...(ref && !a.payment.pspRef ? { pspRef: ref } : {}) } }),
           ]);
+          await this.pay.queueProductEvent(this.prisma, a.paymentId, 'UNKNOWN');
           if (st.state === 'CAPTURED' || st.state === 'AUTHORIZED') await this.pay.pollOne(a.paymentId).catch(() => undefined); // same idempotent path as a webhook
         }
         out.resolved++;
@@ -238,19 +265,8 @@ export class PayOrchestratorService implements OnModuleInit, OnModuleDestroy {
   }
 
   /** Product-facing state (mandate section 9: pending and unknown are never collapsed into failed). */
-  static stateOf(p: Pick<PaymentIntent, 'status' | 'pspRef' | 'checkoutUrl'>): IntentState {
-    switch (p.status) {
-      case 'CREATED': return p.checkoutUrl ? 'REQUIRES_ACTION' : 'REQUIRES_METHOD';
-      case 'PROCESSING': return 'PROCESSING';
-      case 'AUTHORIZED': return 'AUTHORIZED';
-      case 'CAPTURED': return 'SUCCEEDED';
-      case 'PARTIALLY_REFUNDED': return 'PARTIALLY_REFUNDED';
-      case 'REFUNDED': return 'REFUNDED';
-      case 'VOIDED': return 'CANCELED';
-      case 'UNKNOWN': return 'UNKNOWN';
-      default: return 'FAILED';
-    }
-  }
+  static stateOf(p: Pick<PaymentIntent, 'status' | 'pspRef' | 'checkoutUrl'>): IntentState { return intentStateOf(p); }
+
   static nextAction(p: Pick<PaymentIntent, 'status' | 'checkoutUrl'>): NextAction {
     if (p.status === 'CREATED' && p.checkoutUrl) return { type: 'redirect', url: p.checkoutUrl };
     if (p.status === 'PROCESSING' || p.status === 'UNKNOWN') return { type: 'pending', pollAfterMs: 5000 };

@@ -119,7 +119,10 @@ export interface PayControlPlaneDoc {
   routing: RoutingPolicy;
   overrides: ScopedOverride[];
   restrictions: Restriction[];
+  /** Where Kiorly Pay tells a product about its payments (contract events PaymentIntentStatusChanged, PaymentRefundStatusChanged), signed with the product's callback secret (reference only). */
+  productCallbacks?: ProductCallback[];
 }
+export interface ProductCallback { product: string; url: string; secretRef: string }
 
 export const EMPTY_CONTROL_PLANE: PayControlPlaneDoc = { schemaVersion: 1, legalEntities: [], providers: [], providerAccounts: [], merchants: [], countryProfiles: [], routing: { label: 'none', defaultStrategy: 'PRIORITY', rules: [] }, overrides: [], restrictions: [] };
 

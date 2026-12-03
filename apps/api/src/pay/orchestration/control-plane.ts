@@ -105,6 +105,13 @@ export function validateControlPlane(raw: unknown): string[] {
     });
   }
   d.overrides.forEach((o, i) => { e.push(...scopeErrors(o.scope, `/overrides/${i}/scope`)); if (!isObj(o.settings)) e.push(`/overrides/${i}/settings must be an object`); else e.push(...settingsErrors(o.settings, `/overrides/${i}/settings`)); });
+  const cbSeen = new Set<string>();
+  arr(d.productCallbacks).forEach((c0, i) => {
+    const c = c0 as { product?: string; url?: string; secretRef?: string }; const p = `/productCallbacks/${i}`;
+    if (!c?.product || !/^[a-z][a-z0-9-]{1,40}$/.test(c.product) || cbSeen.has(c.product)) e.push(`${p}/product must be a unique product key`); cbSeen.add(String(c?.product));
+    if (typeof c?.url !== 'string' || !/^https:\/\/[a-z0-9.-]+(:\d+)?(\/[^\s]*)?$/i.test(c.url)) e.push(`${p}/url must be an https URL`);
+    if (typeof c?.secretRef !== 'string' || !SECRET_REF.test(c.secretRef)) e.push(`${p}/secretRef must be a secret reference with its store (secret: or env:)`);
+  });
   d.restrictions.forEach((r, i) => { e.push(...scopeErrors(r.scope, `/restrictions/${i}/scope`)); if (!r.reason || r.reason.length < 5) e.push(`/restrictions/${i}/reason is required`); for (const x of r.denyProviderAccountIds ?? []) if (!accounts.has(x)) e.push(`/restrictions/${i} names unknown account ${x}`); });
   return e;
 }

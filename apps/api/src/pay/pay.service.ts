@@ -13,6 +13,7 @@ import { A, assertValid, LedgerTxInput, bookFor, captureIn, feeIn, refundRequest
 import { corporateReversedByRefund, sponsoredVoidedByRefund } from './refund-allocation';
 import { FakePspAdapter, pspAdapter, PspWebhookEvent, type PspAdapter } from './psp';
 import { hasPreviousWebhookSecrets, loadPaySecrets, paySecretEnv } from './pay-secrets';
+import { intentEventData, intentStateOf, refundEventData, type IntentState } from './orchestration/product-events';
 import { enabledPsps, PSP_VENDOR_MODE } from './psp.vendors';
 import { PspCircuitOpenError } from './psp-breaker';
 import { feeFor, PSP_NAMES, minorDigits, withinRefundWindow, type PspSettings } from './psp-config';
@@ -332,8 +333,9 @@ export class PayService implements OnModuleInit, OnModuleDestroy {
       case 'payment.voided': return this.markVoided(ev);
       case 'payment.failed': {
         const where = { OR: [{ id: ev.paymentId ?? '-' }, { pspRef: ev.pspRef }], status: 'CREATED' };
-        const failed = await this.prisma.paymentIntent.findMany({ where, select: { bookingId: true, corporateMinor: true } });
+        const failed = await this.prisma.paymentIntent.findMany({ where, select: { id: true, bookingId: true, corporateMinor: true } });
         await this.prisma.paymentIntent.updateMany({ where, data: { status: 'FAILED' } });
+        for (const f of failed) await this.queueProductEvent(this.prisma, f.id, 'CREATED');
         for (const f of await this.prisma.paymentIntent.findMany({ where: { OR: [{ id: ev.paymentId ?? '-' }, { pspRef: ev.pspRef }], status: 'FAILED' }, select: { id: true } })) this.afterFinal?.(f.id);
         for (const f of failed) if (f.bookingId) { if (this.rewards) await this.rewards.releaseForBooking(f.bookingId, 'PAYMENT_FAILED'); if (f.corporateMinor > 0) await this.corporate?.release(f.bookingId, 'PAYMENT_FAILED').catch(() => undefined); } // GRW-P2-B2 / GRW-P4-C: the reserved credit and benefit are free again
         return 'FAILED_RECORDED';
@@ -356,6 +358,7 @@ export class PayService implements OnModuleInit, OnModuleDestroy {
     if (!p) throw notFound('PAYMENT_NOT_FOUND', 'Unknown payment');
     if (ev.amountMinor !== p.amountMinor) { await this.prisma.auditLog.create({ data: { actor: 'psp', action: 'pay.amount_mismatch', resource: 'PaymentIntent', resourceId: p.id, metadata: { expected: p.amountMinor, got: ev.amountMinor, event: 'authorized' } } }); throw conflict('AMOUNT_MISMATCH', 'Authorised amount does not match intent'); }
     const r = await this.prisma.paymentIntent.updateMany({ where: { id: p.id, status: 'CREATED' }, data: { status: 'AUTHORIZED', authorizedAt: new Date(ev.occurredAt), ...(ev.card ? { cardBrand: ev.card.brand, cardLast4: ev.card.last4, threeDsStatus: ev.card.threeDs } : {}) } });
+    if (r.count) await this.queueProductEvent(this.prisma, p.id, 'CREATED');
     return r.count ? 'AUTHORIZED' : 'ALREADY_PROCESSED';
   }
 
@@ -365,6 +368,7 @@ export class PayService implements OnModuleInit, OnModuleDestroy {
     if (!p) throw notFound('PAYMENT_NOT_FOUND', 'Unknown payment');
     const r = await this.prisma.paymentIntent.updateMany({ where: { id: p.id, status: { in: ['CREATED', 'AUTHORIZED'] } }, data: { status: 'VOIDED', voidedAt: new Date(ev.occurredAt) } });
     if (!r.count) return 'ALREADY_PROCESSED';
+    await this.queueProductEvent(this.prisma, p.id, p.status);
     if (p.bookingId) { await this.rewards?.releaseForBooking(p.bookingId, 'PAYMENT_VOIDED'); if (p.corporateMinor > 0) await this.corporate?.release(p.bookingId, 'PAYMENT_VOIDED').catch(() => undefined); }
     return 'VOIDED';
   }
@@ -392,6 +396,7 @@ export class PayService implements OnModuleInit, OnModuleDestroy {
       const claimed = await tx.paymentIntent.updateMany({ where: { id: p.id, status: { in: ['CREATED', 'FAILED', 'AUTHORIZED'] } }, data: { status: 'CAPTURED', capturedAt: new Date(ev.occurredAt), feeMinor: fee, ...(card ? { cardBrand: card.brand ?? null, cardLast4: card.last4 ?? null, threeDsStatus: card.threeDs ?? null, ...(fpOk ? { cardFingerprint: card.fingerprint } : {}) } : {}) } });
       if (!claimed.count) return;
       claimedNow = true;
+      await this.queueProductEvent(tx, p.id, p.status);
       if (p.payLinkToken) await tx.payLink.updateMany({ where: { token: p.payLinkToken }, data: { status: 'PAID' } }); // a real PSP capture (not only the sandbox page) closes the link
       await this.postLedger(tx, { key: `capture:${p.id}`, kind: 'CAPTURE', postings: captureIn(bookFor(p.operatingModel, p.clinicId, p.merchantId), p.amountMinor), bookingId: p.bookingId, paymentId: p.id, clinicId: p.clinicId }); // WS2: the payment's operating-model book (MARKETPLACE = the accounts used before)
       if (p.rewardMinor > 0 && p.bookingId && this.rewards) { // GRW-P2-B2: the reservation becomes a REDEEM in this transaction; the Pay ledger moves only for the patient's own refund credit (always) and for promotional credit when REWARD_RULES.postToPayLedger is true
@@ -555,11 +560,29 @@ export class PayService implements OnModuleInit, OnModuleDestroy {
     return rf;
   }
 
+  /**
+   * WS2 product callbacks: an orchestrated payment's state change is queued as the contract event PaymentIntentStatusChanged (and PaymentRefundStatusChanged for a refund) in the SAME
+   * transaction as the change, so a product is told exactly once per state (outbox dedupe) and never about a change that rolled back. Legacy (non-orchestrated) payments queue nothing.
+   */
+  async queueProductEvent(client: Tx | PrismaService, paymentId: string, previous?: string, refund?: { id: string; amountMinor: number; status: string }, failureClass?: string) {
+    const p = await client.paymentIntent.findUnique({ where: { id: paymentId } });
+    if (!p || p.purpose !== 'ORCHESTRATED') return;
+    const seq = (await client.outboxEvent.count({ where: { aggregateId: p.id, type: 'kiorly_pay.product_event' } })) + (refund ? await client.outboxEvent.count({ where: { aggregateId: refund.id, type: 'kiorly_pay.product_event' } }) : 0) + 1;
+    const prev = previous ? intentStateOf({ status: previous, checkoutUrl: p.checkoutUrl }) as IntentState : undefined;
+    if (refund) {
+      const data = refundEventData(p, refund, { sequence: seq });
+      if (data) await this.outbox.enqueue(client, { type: 'kiorly_pay.product_event', aggregateType: 'PaymentRefund', aggregateId: refund.id, payload: { product: p.product, eventType: 'PaymentRefundStatusChanged', data }, dedupeKey: `kiorly_pay.refund:${refund.id}:${data.status}` });
+    }
+    const data = intentEventData(p, { previous: prev, sequence: seq + (refund ? 1 : 0), failureClass });
+    if (data) await this.outbox.enqueue(client, { type: 'kiorly_pay.product_event', aggregateType: 'PaymentIntent', aggregateId: p.id, payload: { product: p.product, eventType: 'PaymentIntentStatusChanged', data }, dedupeKey: `kiorly_pay.intent:${p.id}:${data.status}:${p.refundedMinor}` });
+  }
+
   /** Idempotent: ledger posting is keyed on the refund id, so the sync path and a later `refund.settled` webhook cannot double-post. */
   private async finalizeRefund(r: { id: string; paymentId: string; amountMinor: number; payment: { bookingId: string | null; clinicId: string; operatingModel?: string | null; merchantId?: string | null } }, pspRefundRef: string) {
     await this.prisma.$transaction(async (tx) => {
       await this.postLedger(tx, { key: `refund-settle:${r.id}`, kind: 'REFUND_SETTLED', postings: refundSettleIn(bookFor(r.payment.operatingModel, r.payment.clinicId, r.payment.merchantId), r.amountMinor), bookingId: r.payment.bookingId, paymentId: r.paymentId, clinicId: r.payment.clinicId });
       await tx.refund.update({ where: { id: r.id }, data: { status: 'SETTLED', pspRefundRef, settledAt: new Date() } });
+      await this.queueProductEvent(tx, r.paymentId, undefined, { id: r.id, amountMinor: r.amountMinor, status: 'SETTLED' });
       await this.outbox.enqueue(tx, { type: 'pay.refund_settled', aggregateType: 'Refund', aggregateId: r.id, payload: { refundId: r.id, bookingId: r.payment.bookingId, amountMinor: r.amountMinor }, dedupeKey: `pay.refund_settled:${r.id}` });
     });
   }
