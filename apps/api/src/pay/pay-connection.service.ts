@@ -8,7 +8,7 @@ import { fawryCallbackSignature } from '../common/providers/vendors/fawry';
 import { paymobHmac } from '../common/providers/vendors/paymob';
 import { breakerSnapshots } from './psp-breaker';
 import { stripeSignatureHeader } from '../common/providers/vendors/stripe';
-import { payRefFor, paySecretEnv } from './pay-secrets';
+import { payRefFor, paySecretEnv, secretStoreStatus } from './pay-secrets';
 import { keyModeProblem, PSP_NAMES, PSP_SECRETS, secretEnvSegment, secretRef, settingsProblems, type PspName } from './psp-config';
 import { PspConfigService } from './psp-config.service';
 import { pspAdapter } from './psp';
@@ -128,6 +128,7 @@ export class PayConnectionService {
     const enabled = psps.filter((p) => p.enabled);
     const failing = enabled.filter((p) => !p.ready || !p.selfTest.ok || (p.live && !p.live.ok));
     return {
+      secretStore: secretStoreStatus(env), // scenario J: the bound store (never a value); NO_STORE_BOUND_REAL_MODE_REFUSED in pilot and production without one
       mode: real ? 'real' : 'mock', provider: !real ? 'mock' : vendor ? 'vendor' : 'gateway', environment: all.paymob.mode,
       publicBaseUrl: cfg().publicBaseUrl, webBaseUrl: cfg().webBaseUrl, postToPayLedgerNote: 'REWARD_RULES.postToPayLedger is a finance decision (H-25), default false; both paths are tested',
       overall: !real ? 'MOCK' : failing.length ? 'FAIL' : enabled.some((p) => p.problems.length) ? 'WARN' : 'OK',

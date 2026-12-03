@@ -43,3 +43,13 @@ describe('pay secrets on the engines secret store', () => {
     expect(paySecretEnv({ previousVersion: true }).BANK_IPN_WEBHOOK_SECRET).toBe('hmac-v1');
   });
 });
+
+describe('production-class environments need a bound store (WS4 note)', () => {
+  it('pilot and prod without SECRET_STORE are not ready; test keeps the explicit env route', async () => {
+    const { paySecretsReady, secretStoreStatus } = await import('./pay-secrets');
+    expect(paySecretsReady('paymob', { SECRET_ENVIRONMENT: 'prod' } as NodeJS.ProcessEnv)).toBe(false);
+    expect(paySecretsReady('paymob', { SECRET_ENVIRONMENT: 'pilot' } as NodeJS.ProcessEnv)).toBe(false);
+    expect(paySecretsReady('paymob', { SECRET_ENVIRONMENT: 'test' } as NodeJS.ProcessEnv)).toBe(true);
+    expect(secretStoreStatus({ SECRET_ENVIRONMENT: 'prod' } as NodeJS.ProcessEnv).state).toBe('NO_STORE_BOUND_REAL_MODE_REFUSED');
+  });
+});

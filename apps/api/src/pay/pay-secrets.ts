@@ -69,7 +69,11 @@ export function paySecretResolver(env: NodeJS.ProcessEnv = process.env, deps: Pa
 }
 export function __resetPaySecrets() { resolver = null; resolverFor = null; current.clear(); previous.clear(); ready.clear(); secretEvents.length = 0; }
 /** With a bound store a PSP is usable only after all its references resolved (fail closed). Without one, the explicit `env:` route and the existing configuration checks decide. */
-export const paySecretsReady = (psp: string, env: NodeJS.ProcessEnv = process.env) => !secretStoreBound(env) || ready.get(psp) === true;
+/** Pilot and production are production-class: real provider calls there need a bound store (WS4 note, 3 Dec 2026); the explicit env: route is for local and test only. */
+export const productionClassEnvironment = (env: NodeJS.ProcessEnv = process.env) => ['pilot', 'prod'].includes((env.SECRET_ENVIRONMENT ?? '').trim());
+export const paySecretsReady = (psp: string, env: NodeJS.ProcessEnv = process.env) => (secretStoreBound(env) ? ready.get(psp) === true : !productionClassEnvironment(env));
+/** For the readiness page: which store is bound, or why there is none (never a value). */
+export const secretStoreStatus = (env: NodeJS.ProcessEnv = process.env) => ({ store: secretStoreBound(env) ? String(env.SECRET_STORE) : null, environment: env.SECRET_ENVIRONMENT ?? null, state: secretStoreBound(env) ? 'BOUND' : productionClassEnvironment(env) ? 'NO_STORE_BOUND_REAL_MODE_REFUSED' : 'NO_STORE_BOUND_ENV_ROUTE' });
 
 /** The catalogued references of one PSP (and the shared payment secrets). */
 export function paySecretSpecs(psp?: PspName) { return PSP_SECRETS.filter((s) => !psp || s.psp === psp || s.psp === 'all'); }
@@ -93,7 +97,8 @@ export async function loadPaySecrets(psps: PspName[], o: { mode?: 'sandbox' | 'l
   return report;
 }
 
-/** What the vendor adapters read: the process environment overlaid with the values resolved through the store. `previousVersion` gives the rotation-window secrets. */
+/** NEVER log or serialise the returned object: it is the process environment WITH the resolved secret values merged in (WS4 note).
+ *  What the vendor adapters read: the process environment overlaid with the values resolved through the store. `previousVersion` gives the rotation-window secrets. */
 export function paySecretEnv(o: { previousVersion?: boolean } = {}): NodeJS.ProcessEnv {
   const overlay: Record<string, string> = Object.fromEntries(current);
   if (o.previousVersion) for (const [k, v] of previous) overlay[k] = v;
