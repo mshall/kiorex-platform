@@ -124,3 +124,22 @@ export class LedgerBook {
 export function identityHolds(book: LedgerBook): boolean {
   return book.balance(A.clearing) + book.balance(A.fees) + book.balance(A.promoFunded) + book.balance(A.sponsorFunded) + book.balance(A.corporateFunded) + book.balance(A.chargebackLoss) === book.liabilities();
 }
+
+/**
+ * Kiorly Pay WS2, mandate section 18: the three operating models are kept apart in accounting. A book names the four accounts a payment moves through.
+ *  - MARKETPLACE (Kiorex marketplace, and every payment made before WS2): the accounts above, exactly as before.
+ *  - STANDALONE (a Kiorly product with the merchant's OWN provider account): the money never reaches Kiorex; the entries are the merchant's own record under `STANDALONE:<merchant>:`, never
+ *    mixed with marketplace accounts, never paid out by Kiorex, no Kiorex commission.
+ *  - SAAS (Kiorly subscription billing; Kiorly is the merchant): `SAAS:<tenant>:`.
+ * Every book is balanced and idempotent through the same posting path; the database checks the balance per currency.
+ */
+export interface Book { clearing: string; held: string; refundPayable: string; fees: string }
+export type OperatingModelName = 'STANDALONE' | 'MARKETPLACE' | 'SAAS';
+export function bookFor(model: string | null | undefined, tenant: string, merchant?: string | null): Book {
+  if (model === 'STANDALONE' || model === 'SAAS') { const p = `${model}:${merchant ?? tenant}:`; return { clearing: `${p}PSP_RECEIVABLE`, held: `${p}SALES`, refundPayable: `${p}REFUND_PAYABLE`, fees: `${p}PSP_FEES` }; }
+  return { clearing: A.clearing, held: A.held(tenant), refundPayable: A.refundPayable, fees: A.fees };
+}
+export const captureIn = (b: Book, n: number): Posting[] => [dr(b.clearing, n), cr(b.held, n)];
+export const feeIn = (b: Book, n: number): Posting[] => [dr(b.fees, n), cr(b.clearing, n)];
+export const refundRequestIn = (b: Book, n: number): Posting[] => [dr(b.held, n), cr(b.refundPayable, n)];
+export const refundSettleIn = (b: Book, n: number): Posting[] => [dr(b.refundPayable, n), cr(b.clearing, n)];

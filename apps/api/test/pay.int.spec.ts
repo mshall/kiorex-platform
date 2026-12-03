@@ -142,9 +142,14 @@ describe('Kiorex Pay (KXM-PAY-01..05)', () => {
     expect(types).toEqual(['AMOUNT_MISMATCH', 'UNKNOWN_AT_PSP']);
     // capture without ledger entry is detected
     const tx = await c.prisma.ledgerTx.findUniqueOrThrow({ where: { idempotencyKey: `capture:${p.id}` } });
+    // simulated tampering by a table owner (the append-only triggers, G16, must be switched off first: the application itself cannot delete ledger rows)
     await c.prisma.$executeRawUnsafe(`ALTER TABLE "LedgerEntry" DISABLE TRIGGER ledger_entry_balanced`);
+    await c.prisma.$executeRawUnsafe(`ALTER TABLE "LedgerEntry" DISABLE TRIGGER ledger_entry_append_only`);
+    await c.prisma.$executeRawUnsafe(`ALTER TABLE "LedgerTx" DISABLE TRIGGER ledger_tx_append_only`);
     await c.prisma.ledgerEntry.deleteMany({ where: { txId: tx.id } });
     await c.prisma.ledgerTx.delete({ where: { id: tx.id } });
+    await c.prisma.$executeRawUnsafe(`ALTER TABLE "LedgerTx" ENABLE TRIGGER ledger_tx_append_only`);
+    await c.prisma.$executeRawUnsafe(`ALTER TABLE "LedgerEntry" ENABLE TRIGGER ledger_entry_append_only`);
     await c.prisma.$executeRawUnsafe(`ALTER TABLE "LedgerEntry" ENABLE TRIGGER ledger_entry_balanced`);
     expect(((await pay.reconcileDaily()).discrepancies as any[]).some((d) => d.type === 'CAPTURE_WITHOUT_LEDGER')).toBe(true);
   });

@@ -1,3 +1,4 @@
+import { EMPTY_CONTROL_PLANE } from '../../pay/pay-control-plane-public';
 import { bookingLinkBaseUrl, creativeCdnHost, siteCanonicalHost, widgetEmbedHost } from '../../common/hosts';
 import type { GrowthConfigKind } from '@kiorex/contracts';
 import { LTV_POLICY_DEFAULT } from '../cohorts/ltv-policy';
@@ -17,7 +18,7 @@ import { SEO_AUTOMATION_DEFAULTS } from '../seo-automation/seo-automation-config
 export const PROPOSED_DEFAULT_MARKER = 'PROPOSED_DEFAULT';
 
 /** Kinds that exist in this repo before the contracts package carries their schema (W8: validated by their own validators in growth-config.service). */
-export type LocalConfigKind = 'LTV_POLICY' | 'MARKET_PROFILE' | 'LOYALTY_RULES' | 'MESSAGING_CHANNELS' | typeof COUNSEL_KIND | typeof DISCLOSURE_KIND | keyof typeof POLICY_DEFAULTS;
+export type LocalConfigKind = 'LTV_POLICY' | 'MARKET_PROFILE' | 'LOYALTY_RULES' | 'MESSAGING_CHANNELS' | 'PAY_CONTROL_PLANE' | typeof COUNSEL_KIND | typeof DISCLOSURE_KIND | keyof typeof POLICY_DEFAULTS;
 export const GROWTH_DEFAULT_PAYLOADS: Partial<Record<GrowthConfigKind | LocalConfigKind, Record<string, unknown>>> = {
   // COM-3: no sign-off, no wording, reason hidden: real-money modes stay blocked until counsel's record is approved
   [COUNSEL_KIND]: JSON.parse(JSON.stringify(COUNSEL_DEFAULT)), [DISCLOSURE_KIND]: JSON.parse(JSON.stringify(DISCLOSURE_DEFAULT)),
@@ -29,6 +30,8 @@ export const GROWTH_DEFAULT_PAYLOADS: Partial<Record<GrowthConfigKind | LocalCon
   LTV_POLICY: { ...LTV_POLICY_DEFAULT },
   // MSG-REAL: no secret, no sender id, no provider choice: mode (mock|real) stays in the environment; this is the behaviour envelope an operator then tunes per market
   MESSAGING_CHANNELS: MESSAGING_CHANNELS_DEFAULT() as unknown as Record<string, unknown>,
+  // Kiorly Pay WS2: an empty registry (no provider account is eligible), so the legacy PSP path answers until an approved control plane exists
+  PAY_CONTROL_PLANE: JSON.parse(JSON.stringify(EMPTY_CONTROL_PLANE)) as Record<string, unknown>,
   // GRW-P4-D: every amount and tier threshold is 0 and 0 means off (the founder sets numbers after counsel and finance)
   LOYALTY_RULES: LOYALTY_RULES_DEFAULT() as unknown as Record<string, unknown>,
   ATTRIBUTION_POLICY: {

@@ -148,7 +148,7 @@ export class CommissionCollectionService implements OnModuleInit, CommissionNett
     if (result.ok) {
       await this.prisma.$transaction(async (tx) => {
         await tx.commissionAttempt.update({ where: { id: attemptId }, data: { status: 'SUCCEEDED', providerRef: result.ok ? result.providerRef : undefined, executedAt: now } });
-        await postLedgerTx(tx, { key: `commission-received:${key}`, kind: 'COMMISSION_CHARGED', postings: commissionReceived(amount), memo: `${run.orgRef} ${run.periodKey}` });
+        await postLedgerTx(tx, { key: `commission-received:${key}`, kind: 'COMMISSION_CHARGED', postings: commissionReceived(amount), memo: `${run.orgRef} ${run.periodKey}`, currency: run.currency });
         await this.allocate(tx, runId, amount, 'COLLECTED');
         await tx.commissionRun.update({ where: { id: runId }, data: { collectedMinor: { increment: amount }, status: 'COLLECTED' } });
         await this.claims.timeline(tx, run.orgRef, runId, 'CHARGE_SUCCEEDED', { attemptNo, amountMinor: amount, provider: run.provider }, 'RUN');
@@ -229,7 +229,7 @@ export class CommissionCollectionService implements OnModuleInit, CommissionNett
       left -= take; total += take;
       await this.outbox.enqueue(tx, { type: 'kiorly.commission_collection', target: 'KIORLY', aggregateType: 'CommissionRun', aggregateId: run.id, payload: { runId: run.id }, dedupeKey: `kiorly.commission_collection:${run.id}:ded:${i.payoutId}` });
     }
-    if (total > 0) await postLedgerTx(tx, { key: `commission-net:${i.payoutId}`, kind: 'COMMISSION_NETTED', postings: commissionNet(i.clinicId, total), clinicId: i.clinicId, memo: i.payoutRef });
+    if (total > 0) await postLedgerTx(tx, { key: `commission-net:${i.payoutId}`, kind: 'COMMISSION_NETTED', postings: commissionNet(i.clinicId, total), clinicId: i.clinicId, memo: i.payoutRef, currency: i.currency });
     return total;
   }
 
@@ -272,7 +272,7 @@ export class CommissionCollectionService implements OnModuleInit, CommissionNett
     if (!Number.isInteger(amount) || amount <= 0 || amount > owed) throw badRequest('INVALID_AMOUNT', 'Amount must be a whole number of minor units, at most what is still owed', { owedMinor: owed });
     await this.prisma.$transaction(async (tx) => {
       await tx.commissionAttempt.create({ data: { id: newId('cat'), runId: i.runId, orgRef: run.orgRef, attemptNo: 1 + (await tx.commissionAttempt.count({ where: { runId: i.runId } })), kind: 'INVOICE_PAYMENT', provider: run.provider, providerRef: i.providerRef, amountMinor: amount, status: 'SUCCEEDED', scheduledFor: now, executedAt: now, idempotencyKey: key } });
-      await postLedgerTx(tx, { key: `commission-received:${key}`, kind: 'COMMISSION_INVOICE_PAID', postings: commissionReceived(amount), memo: `${run.orgRef} ${run.invoiceNo ?? run.periodKey}` });
+      await postLedgerTx(tx, { key: `commission-received:${key}`, kind: 'COMMISSION_INVOICE_PAID', postings: commissionReceived(amount), memo: `${run.orgRef} ${run.invoiceNo ?? run.periodKey}`, currency: run.currency });
       await this.allocate(tx, i.runId, amount, 'PAID', ['INVOICED']);
       await tx.commissionRun.update({ where: { id: i.runId }, data: { paidMinor: { increment: amount } } });
       await this.claims.timeline(tx, run.orgRef, i.runId, 'INVOICE_PAYMENT_RECORDED', { providerRef: i.providerRef, amountMinor: amount, by: i.actor }, 'RUN', i.actor);

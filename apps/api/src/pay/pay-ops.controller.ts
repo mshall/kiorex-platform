@@ -8,6 +8,7 @@ import { PayReconcileService } from './pay-reconcile.service';
 import { TEST_SCENARIOS } from './pay-test-cards';
 import { PspConfigService } from './psp-config.service';
 import { PayService } from './pay.service';
+import { PayWebhookInboxService } from './pay-webhook-inbox.service';
 import { PSP_NAMES } from './psp-config';
 
 const OBJ = { schema: { type: 'object', additionalProperties: true } } as const;
@@ -28,6 +29,7 @@ class DisputeBody {
   @IsOptional() @IsString() @MaxLength(64) reasonCode?: string;
   @IsOptional() @IsDateString() evidenceDueAt?: string;
 }
+class PayReplayBody { @IsString() @MinLength(10) @MaxLength(300) reason!: string }
 class PayReasonBody { @IsOptional() @IsString() @MaxLength(300) reason?: string }
 
 /** PAY-READY ops surface: connection check, settings, settlement import, disputes, polling, capture / void, refund retry. Ops roles only; every change is audited with the actor; secrets never appear in a request or a response. */
@@ -35,7 +37,7 @@ class PayReasonBody { @IsOptional() @IsString() @MaxLength(300) reason?: string 
 @OpsOnly()
 @Controller('admin/payments')
 export class PayOpsController {
-  constructor(private readonly pay: PayService, private readonly conn: PayConnectionService, private readonly config: PspConfigService, private readonly recon: PayReconcileService) {}
+  constructor(private readonly pay: PayService, private readonly conn: PayConnectionService, private readonly config: PspConfigService, private readonly recon: PayReconcileService, private readonly inbox: PayWebhookInboxService) {}
 
   @ApiOkResponse(OBJ)
   @Get('connection-check') @ApiOperation({ summary: 'Payments connection check: PSP readiness, secret references (never values), webhook URLs, signature self-test; `live=true` adds one read-only authenticated probe per enabled PSP (real mode only)' })
@@ -96,4 +98,15 @@ export class PayOpsController {
   @ApiOkResponse(ARR)
   @Get('test-scenarios') @ApiOperation({ summary: 'The sandbox test scenario matrix (what to run and what Kiorex must show)' })
   scenarios() { return TEST_SCENARIOS; }
+  @ApiOkResponse(ARR)
+  @Get('webhook-inbox') @ApiOperation({ summary: 'WS2 durable PSP webhook inbox (KX_PAY_WEBHOOK_INBOX): metadata of received, failed and dead-lettered events; never the event body' })
+  inboxList(@Query('state') state?: string) { return this.inbox.list(state && ['RECEIVED', 'PROCESSING', 'PROCESSED', 'IGNORED', 'FAILED', 'DEAD'].includes(state) ? state : undefined); }
+
+  @ApiOkResponse(OBJ)
+  @Post('webhook-inbox/:id/replay') @HttpCode(200) @ApiOperation({ summary: 'Replay a FAILED or DEAD PSP event through the idempotent state machine; a written reason is required and audited' })
+  inboxReplay(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body() b: PayReplayBody) { return this.inbox.replay(id, u.sub, b.reason); }
+
+  @ApiOkResponse(OBJ)
+  @Post('webhook-inbox/drain') @HttpCode(200) @ApiOperation({ summary: 'Run the webhook inbox retry job now' })
+  inboxDrain() { return this.inbox.drain(); }
 }

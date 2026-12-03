@@ -1,3 +1,4 @@
+import { PAY_CONTROL_PLANE_KIND, validateControlPlane } from '../../pay/pay-control-plane-public';
 import { Injectable } from '@nestjs/common';
 import { GROWTH_CONFIG_KINDS, GROWTH_CONFIG_STATES, growthCanonicalJson, validateGrowthConfig as validateContractConfig, type GrowthConfigKind } from '@kiorex/contracts';
 import { validateSeoExtensions } from '../seo/seo-public';
@@ -48,11 +49,15 @@ export interface ResolvedConfig<T = Record<string, unknown>> {
  */
 export const SEO_EXTENSION_KEYS = ['templates', 'paginatedIndexable', 'reviewMarkupMinCount', 'sameDayWindowHours', 'minAvailableProviders', 'maxParentSimilarityPercent'] as const;
 /** GRW-P3-C and P3-G kinds that the vendored contracts 1.13.0 still does not carry as growth-config kinds: validated here, accepted by `assertKind`. */
-export const LOCAL_CONFIG_KINDS: readonly string[] = ['LTV_POLICY', 'MARKET_PROFILE', 'LOYALTY_RULES', 'MESSAGING_CHANNELS', ...COMMISSION_POLICY_KINDS, ...POLICY_KINDS]; // POLICY_KINDS: configurability sweep (contracts 1.13.0 schemas mirrored in policy/policy-schemas.generated.ts until publish)
+export const LOCAL_CONFIG_KINDS: readonly string[] = ['LTV_POLICY', 'MARKET_PROFILE', 'LOYALTY_RULES', 'MESSAGING_CHANNELS', PAY_CONTROL_PLANE_KIND, ...COMMISSION_POLICY_KINDS, ...POLICY_KINDS]; // POLICY_KINDS: configurability sweep (contracts 1.13.0 schemas mirrored in policy/policy-schemas.generated.ts until publish)
 export function validateGrowthConfig(kind: string, payload: unknown): { valid: true; value: Record<string, unknown> } | { valid: false; errors: string[] } {
   if (isPolicyKind(kind)) { const errors = validatePolicy(kind, payload); return errors.length ? { valid: false, errors } : { valid: true, value: payload as Record<string, unknown> }; }
   if ((COMMISSION_POLICY_KINDS as readonly string[]).includes(kind)) { // COM-3: counsel sign-off and provider disclosure texts, per market, no shipped value
     const errors = kind === COUNSEL_KIND ? counselProblems(payload) : disclosureProblems(payload);
+    return errors.length ? { valid: false, errors } : { valid: true, value: payload as Record<string, unknown> };
+  }
+  if (kind === PAY_CONTROL_PLANE_KIND) { // Kiorly Pay WS2: provider registry, accounts, merchants, legal entities, country payment profiles, routing, scoped overrides (secret references by name only)
+    const errors = validateControlPlane(payload);
     return errors.length ? { valid: false, errors } : { valid: true, value: payload as Record<string, unknown> };
   }
   if (kind === 'MESSAGING_CHANNELS') { // MSG-REAL: provider order, sender ids, secretRefs (paths only), retry, rate budgets, failover, quiet hours, template names, push deep links; per-market overrides inside

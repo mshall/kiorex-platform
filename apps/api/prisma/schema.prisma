@@ -466,9 +466,23 @@ model PaymentIntent {
   /// sandbox | live: the PSP mode the checkout was created in (a sandbox payment is never reconciled against a live report)
   pspMode         String?
   lastPolledAt    DateTime?
+  /// Kiorly Pay WS2 orchestration (migration 20270506093000): set only on payments created through the orchestrator (KX_PAY_ORCHESTRATION / product API). `status` may then also be
+  /// PROCESSING (provider call in flight) or UNKNOWN (outcome unknown: never failed over, resolved by inquiry, webhook or reconciliation). The provider account of the FIRST successful
+  /// attempt is the payment's account for its whole life: captures, refunds, voids and disputes stay with it.
+  providerAccountId  String?
+  merchantId         String?
+  operatingModel     String? // STANDALONE | MARKETPLACE | SAAS
+  product            String?
+  productRef         String?
+  configVersion      Int?
+  captureMode        String? // AUTO | MANUAL
+  method             String?
+  idempotencyKey     String?   @unique
+  requestHash        String?
 
   refunds Refund[]
   disputes PaymentDispute[]
+  attempts PaymentAttempt[]
 
   @@index([bookingId])
   @@index([clinicId, status])
@@ -535,11 +549,24 @@ model Payout {
   /// COM-1: cash paid out = amountMinor; gross released deposits = amountMinor + commissionDeductedMinor (commission netted from this payout, mode NET_FROM_PAYOUT)
   commissionDeductedMinor Int @default(0)
   currency    String   @default("EGP")
-  status      String   @default("SENT") // SENT | KIORLY_RECORDED
+  status      String   @default("SENT") // legacy SENT | KIORLY_RECORDED; WS2 lifecycle (KX_PAY_PAYOUT_LIFECYCLE): REQUESTED | APPROVED | SUBMITTED | PROCESSING | CONFIRMED | FAILED | RETURNED | RECONCILED
   periodKey   String
   paymentRefs Json
   paidAt      DateTime @default(now())
   createdAt   DateTime @default(now())
+  /// WS2 payout lifecycle (migration 20270506093000). SUBMITTED is not evidence of receipt: only a bank-statement or provider confirmation moves it to CONFIRMED.
+  approvedBy      String?
+  approvedAt      DateTime?
+  submittedAt     DateTime?
+  confirmedAt     DateTime?
+  reconciledAt    DateTime?
+  failedAt        DateTime?
+  failureCode     String?
+  rail            String? // PAYOUT_FILE | BANK_API | PROVIDER_DISBURSEMENT
+  railBatchRef    String?
+  railRef         String?
+  beneficiaryRef  String? // a reference to the verified beneficiary record, never an account number
+  providerAccountId String?
 
   @@unique([clinicId, periodKey])
 }
@@ -595,6 +622,11 @@ model PaymentDispute {
   resolvedAt     DateTime?
   holds          Json?
   createdAt      DateTime      @default(now())
+  /// WS2 dispute intake (migration 20270506093000): where the notice came from, evidence submitted, liability decision.
+  source              String?   // WEBHOOK | SETTLEMENT | MANUAL
+  evidenceSubmittedAt DateTime?
+  liability           String?   // PLATFORM | MERCHANT | PROVIDER | UNDECIDED
+  providerAccountId   String?
 
   @@unique([psp, pspDisputeRef])
   @@index([paymentId])
@@ -696,6 +728,130 @@ model PayOrgProviderPref {
   version        Int      @default(1)
   updatedBy      String
   updatedAt      DateTime @updatedAt
+}
+
+/// Kiorly Pay WS2 (mandate sections 15 and 23): durable inbox of verified PSP webhooks (flag KX_PAY_WEBHOOK_INBOX, default off). A row is written after the signature check and BEFORE the
+/// PSP gets its 200, so an event is never lost: a failed event stays FAILED with a back-off, becomes DEAD after the retry budget (a financial exception for ops) and can be replayed only by an
+/// ops user with a written reason (audited). `eventEnc` is the normalised event and `rawEnc` the raw body, both AES-GCM encrypted; neither is returned by an API. One row per (psp, eventId).
+model PayWebhookInbox {
+  id            String    @id // pwi_<id>
+  psp           String
+  eventId       String
+  eventType     String
+  paymentRef    String?
+  state         String // RECEIVED | PROCESSING | PROCESSED | IGNORED | FAILED | DEAD
+  result        String?
+  attempts      Int       @default(0)
+  nextAttemptAt DateTime  @default(now())
+  failureClass  String?
+  lastError     String?
+  eventEnc      String
+  rawEnc        String?
+  replays       Int       @default(0)
+  lastReplayBy  String?
+  lastReplayAt  DateTime?
+  receivedAt    DateTime  @default(now())
+  processedAt   DateTime?
+  updatedAt     DateTime  @default(now()) @updatedAt
+
+  @@unique([psp, eventId])
+  @@index([state, nextAttemptAt])
+  @@index([paymentRef])
+}
+
+/// Kiorly Pay WS2 (mandate sections 9 and 15): one call to a provider for a payment. History is never reassigned: the provider, provider account, adapter version, merchant,
+/// configuration version and routing decision are written when the attempt starts. state STARTED | PENDING | SUCCEEDED | FAILED | UNKNOWN | CANCELED. An UNKNOWN attempt blocks
+/// failover for its payment until it is resolved by the ORIGINAL provider (inquiry or verified webhook) or by reconciliation.
+model PaymentAttempt {
+  id                String        @id // pat_<id>
+  paymentId         String
+  payment           PaymentIntent @relation(fields: [paymentId], references: [id])
+  seq               Int
+  operation         String // CREATE_SESSION | AUTHORIZE | CAPTURE | VOID | REFUND | INQUIRY | TOKEN_CHARGE
+  providerId        String
+  providerAccountId String
+  adapterVersion    String
+  merchantId        String?
+  configVersion     Int
+  routingDecisionId String?
+  environment       String // SIMULATED | SANDBOX | LIVE
+  amountMinor       Int
+  currency          String
+  idempotencyKey    String        @unique
+  state             String        @default("STARTED")
+  failureClass      String?
+  failureCode       String?
+  providerRef       String?
+  startedAt         DateTime      @default(now())
+  finishedAt        DateTime?
+  resolvedBy        String? // INQUIRY | WEBHOOK | RECONCILIATION | OPS
+
+  @@unique([paymentId, seq])
+  @@index([state, startedAt])
+  @@index([providerAccountId, startedAt])
+}
+
+/// Kiorly Pay WS2 (mandate section 14): an explainable, versioned routing decision. mode LIVE (used), SHADOW (recorded beside a live one, never sent) or SIMULATION.
+model PayRoutingDecision {
+  id            String   @id // prd_<id>
+  paymentId     String?
+  mode          String
+  configVersion Int
+  policyLabel   String
+  ruleId        String?
+  strategy      String
+  canary        Boolean  @default(false)
+  override      Boolean  @default(false)
+  chosen        String?
+  ordered       Json
+  candidates    Json
+  shadow        Json?
+  context       Json // country, currency, method, product, amount: never a person or a diagnosis
+  createdAt     DateTime @default(now())
+
+  @@index([paymentId])
+  @@index([createdAt])
+}
+
+/// Kiorly Pay WS2 (mandate section 12): emergency kill switch. target = a provider account id or `provider:<id>`. Turning one ON is a single ops action (it only stops new payments,
+/// the safe direction); turning it OFF needs a second person (liftedBy must differ from requestedLiftBy). Rows are never deleted.
+model PayKillSwitch {
+  id              String    @id // pks_<id>
+  target          String
+  reason          String
+  activatedBy     String
+  activatedAt     DateTime  @default(now())
+  liftRequestedBy String?
+  liftRequestedAt DateTime?
+  liftedBy        String?
+  liftedAt        DateTime?
+
+  @@index([target, liftedAt])
+}
+
+/// Kiorly Pay WS2 (mandate section 21, G4): provider-independent reference to a provider token. Never a PAN or CVV. A token belongs to ONE provider account; switching providers means
+/// re-enrolment, never moving a token. ownerKind PATIENT | ORGANISATION; consent is recorded before any merchant-initiated (MIT) charge. CommissionSavedMethod links here (methodTokenId).
+model PaymentMethodToken {
+  id                String    @id // pmt_<id>
+  ownerKind         String
+  ownerRef          String
+  providerAccountId String
+  providerTokenRef  String
+  methodFamily      String    @default("card")
+  brand             String?
+  last4             String?
+  expMonth          Int?
+  expYear           Int?
+  mitAllowed        Boolean   @default(false)
+  consentRef        String?
+  consentAt         DateTime?
+  status            String    @default("ACTIVE") // ACTIVE | SUSPENDED | EXPIRED | REVOKED
+  createdAt         DateTime  @default(now())
+  revokedAt         DateTime?
+  revokedBy         String?
+
+  @@unique([providerAccountId, providerTokenRef])
+  @@index([ownerKind, ownerRef, status])
 }
 
 model ReconciliationRun {
@@ -3703,6 +3859,8 @@ model CommissionSavedMethod {
   status    String    @default("ACTIVE") // ACTIVE FAILING REVOKED
   createdAt DateTime  @default(now())
   revokedAt DateTime?
+  /// WS2 (G4): the provider-independent token this commission method uses (PaymentMethodToken); null for rows made before the orchestrator.
+  methodTokenId String?
 
   @@index([orgRef, status])
 }

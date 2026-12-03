@@ -9,9 +9,9 @@ import { CORPORATE_BENEFIT_PORT, PAYMENT_SIGNALS_PORT, REWARDS_PORT, SPONSORED_P
 import { OutboxService } from '../outbox/outbox-public';
 import { MARKET_FACTS } from '../market/market-public';
 import { PrismaService, Tx } from '../prisma/prisma.service';
-import { A, assertValid, LedgerTxInput, capture, chargebackFromHeld, chargebackFromPayable, chargebackLoss, corporateTender, corporateVoid, holdForReview, payout as payoutPosting, pspFee, refundCreditExpired, refundFromReview, refundRequest, refundSettle, refundToCredit, release, releaseFromReview, releaseOrder, rewardRestore, rewardTender, sponsorTender, sponsorVoid } from './ledger';
+import { A, assertValid, LedgerTxInput, bookFor, captureIn, feeIn, refundRequestIn, refundSettleIn, capture, chargebackFromHeld, chargebackFromPayable, chargebackLoss, corporateTender, corporateVoid, holdForReview, payout as payoutPosting, pspFee, refundCreditExpired, refundFromReview, refundRequest, refundSettle, refundToCredit, release, releaseFromReview, releaseOrder, rewardRestore, rewardTender, sponsorTender, sponsorVoid } from './ledger';
 import { corporateReversedByRefund, sponsoredVoidedByRefund } from './refund-allocation';
-import { FakePspAdapter, pspAdapter, PspWebhookEvent } from './psp';
+import { FakePspAdapter, pspAdapter, PspWebhookEvent, type PspAdapter } from './psp';
 import { PspCircuitOpenError } from './psp-breaker';
 import { feeFor, PSP_NAMES, minorDigits, withinRefundWindow, type PspSettings } from './psp-config';
 import { PspConfigService } from './psp-config.service';
@@ -48,6 +48,11 @@ export class PayService implements OnModuleInit, OnModuleDestroy {
   private pollTimer?: NodeJS.Timeout;
   /** Set by the unified layer: called (fire and forget) when a payment reaches CAPTURED or FAILED. */
   afterFinal?: (paymentId: string) => void;
+  /** Set by PayWebhookInboxService (WS2): the durable webhook inbox, used while KX_PAY_WEBHOOK_INBOX is on. */
+  /** Set by the WS2 orchestrator: the adapter of a payment's ORIGINAL provider account (captures, voids, refunds, inquiries never move to another provider), and the adapter that verifies
+   *  webhooks of a provider registered only in the control plane. It refuses an operation the account's lifecycle no longer allows (for example a refund on a RETIRED account). */
+  accountAdapters?: { forPayment(p: { id: string; providerAccountId: string | null; psp: string }, op: 'CAPTURE' | 'VOID' | 'REFUND' | 'INQUIRY'): Promise<PspAdapter | null>; forWebhook(psp: string): Promise<PspAdapter | null> };
+  webhookInbox?: { enabled(): boolean; accept(psp: string, ev: PspWebhookEvent, rawBody: string): Promise<{ status: string }>; rejected(psp: string): void };
   private orderHandlers = new Map<string, (p: { paymentId: string; orderRef: string; amountMinor: number }) => Promise<void>>();
   constructor(private readonly prisma: PrismaService, private readonly outbox: OutboxService, private readonly kiorly: KiorlyClient, private readonly flags: FlagsService, @Optional() @Inject(REWARDS_PORT) private readonly rewards?: RewardsPort, @Optional() @Inject(SPONSORED_PAY_PORT) private readonly sponsored?: SponsoredPayPort, @Optional() @Inject(CORPORATE_BENEFIT_PORT) private readonly corporate?: CorporateBenefitPort, @Optional() @Inject(PAYMENT_SIGNALS_PORT) private readonly signals?: PaymentSignalsPort, @Optional() private readonly pspConfig?: PspConfigService, @Optional() private readonly recon?: PayReconcileService, @Optional() @Inject(COMMISSION_NETTING_PORT) private readonly netting?: CommissionNettingPort, @Optional() @Inject(PAYOUT_ROUTE_GATE_PORT) private readonly routeGate?: PayoutRouteGatePort) {}
 
@@ -89,7 +94,7 @@ export class PayService implements OnModuleInit, OnModuleDestroy {
 
   // ───────────── ledger persistence ─────────────
 
-  private postLedger(tx: Tx, t: LedgerTxInput & { bookingId?: string | null; paymentId?: string; clinicId?: string }): Promise<boolean> { return postLedgerTx(tx, t); }
+  private postLedger(tx: Tx, t: LedgerTxInput & { bookingId?: string | null; paymentId?: string; clinicId?: string; currency?: string }): Promise<boolean> { return postLedgerTx(tx, t); }
 
   // ───────────── deposits (KXM-PAY-01) ─────────────
 
@@ -182,7 +187,7 @@ export class PayService implements OnModuleInit, OnModuleDestroy {
   }
 
   /** Vertical modules subscribe to captured payments of their purpose (delivered through the outbox: retried with backoff). */
-  onOrderCaptured(purpose: 'PHARMACY' | 'LAB' | 'LINK', fn: (p: { paymentId: string; orderRef: string; amountMinor: number }) => Promise<void>) { this.orderHandlers.set(purpose, fn); }
+  onOrderCaptured(purpose: 'PHARMACY' | 'LAB' | 'LINK' | 'ORCHESTRATED', fn: (p: { paymentId: string; orderRef: string; amountMinor: number }) => Promise<void>) { this.orderHandlers.set(purpose, fn); }
 
   /** Vertical order payment (pharmacy / lab). `partnerId` is the ledger sub-account owner (e.g. ph:<pharmacyId>). Idempotent per order. */
   async createOrderIntent(i: { orderRef: string; purpose: 'PHARMACY' | 'LAB'; sub: string; partnerId: string; amountMinor: number; currency: string; psp?: string }): Promise<PaymentIntent> {
@@ -227,6 +232,9 @@ export class PayService implements OnModuleInit, OnModuleDestroy {
     return this.refund(p.id, { reason, idempotencyKey: `refund-order:${p.id}:${reason}` }, tx);
   }
 
+  /** WS2 product API: a refund with its payment (the controller checks product and organisation scope). */
+  refundForProduct(id: string) { return this.prisma.refund.findUnique({ where: { id }, include: { payment: true } }); }
+
   async getIntent(id: string) {
     const p = await this.prisma.paymentIntent.findUnique({ where: { id } });
     if (!p) throw notFound('PAYMENT_NOT_FOUND', 'Payment not found');
@@ -245,18 +253,32 @@ export class PayService implements OnModuleInit, OnModuleDestroy {
   async handlePspWebhook(psp: string, rawBody: string, headers: Record<string, unknown>, query: Record<string, unknown> = {}): Promise<{ status: string }> {
     const settings = await this.settingsOf(psp);
     let ev: PspWebhookEvent | null;
-    try { ev = pspAdapter(psp, settings).verifyWebhook(rawBody, headers, query); } catch { throw badRequest('INVALID_PSP_PAYLOAD', 'PSP payload could not be parsed'); }
-    if (!ev) { if (pspAdapter(psp, settings).verifiedButIgnored?.(rawBody, headers, query)) return { status: 'IGNORED' }; throw badRequest('INVALID_PSP_SIGNATURE', 'PSP signature rejected'); }
-    if (!ev || typeof ev !== 'object' || typeof ev.eventId !== 'string' || !ev.eventId || !PSP_EVENT_TYPES.includes(ev.type) || !Number.isSafeInteger(ev.amountMinor) || ev.amountMinor < 0) throw badRequest('INVALID_PSP_PAYLOAD', 'PSP event is missing eventId, type or a whole-number amountMinor');
+    const verifier = (!PSP_NAMES.includes(psp as never) && this.accountAdapters ? await this.accountAdapters.forWebhook(psp) : null) ?? pspAdapter(psp, settings); // a control-plane-only provider verifies with its own adapter
+    try { ev = verifier.verifyWebhook(rawBody, headers, query); } catch { throw badRequest('INVALID_PSP_PAYLOAD', 'PSP payload could not be parsed'); }
+    if (!ev) { if (verifier.verifiedButIgnored?.(rawBody, headers, query)) return { status: 'IGNORED' }; this.webhookInbox?.rejected(psp); throw badRequest('INVALID_PSP_SIGNATURE', 'PSP signature rejected'); }
+    const shapeOk = !!ev && typeof ev === 'object' && typeof ev.eventId === 'string' && !!ev.eventId && Number.isSafeInteger(ev.amountMinor) && ev.amountMinor >= 0;
+    // WS2 durable inbox (KX_PAY_WEBHOOK_INBOX): the verified event is stored before the PSP gets its answer; an unknown event type is kept as IGNORED instead of being refused
+    if (shapeOk && this.webhookInbox?.enabled()) return this.webhookInbox.accept(psp, ev, rawBody);
+    if (!shapeOk || !PSP_EVENT_TYPES.includes(ev.type)) throw badRequest('INVALID_PSP_PAYLOAD', 'PSP event is missing eventId, type or a whole-number amountMinor');
+    return this.processVerifiedEvent(psp, ev, 'psp', JSON.parse(rawBody), settings);
+  }
+
+  /**
+   * One verified PSP event through the idempotent state machine. The receipt is the idempotency record: it is claimed FIRST (a unique-violation means another delivery of the same event owns it,
+   * so a concurrent duplicate answers DUPLICATE instead of a 500) and it is RELEASED when processing fails, so a retry of that event (by the PSP, or by the WS2 inbox) is processed instead of
+   * being dropped as a duplicate.
+   */
+  async processVerifiedEvent(psp: string, ev: PspWebhookEvent, source: string, payload: unknown, settings?: PspSettings): Promise<{ status: string }> {
+    const s = settings ?? await this.settingsOf(psp);
     const eventId = `psp:${ev.eventId}`;
     try {
-      await this.prisma.webhookReceipt.create({ data: { eventId, source: `psp:${psp}`, type: ev.type, aggregateId: ev.paymentId ?? ev.pspRef, payload: JSON.parse(rawBody), status: 'PROCESSED', processedAt: new Date() } });
+      await this.prisma.webhookReceipt.create({ data: { eventId, source: `${source}:${psp}`, type: ev.type, aggregateId: ev.paymentId ?? ev.pspRef, payload: payload as never, status: 'PROCESSED', processedAt: new Date() } });
     } catch (e) {
       if ((e as { code?: string }).code === 'P2002') return { status: 'DUPLICATE' };
       throw e;
     }
     try {
-      return { status: await this.applyPspEvent(psp, ev, settings) };
+      return { status: await this.applyPspEvent(psp, ev, s) };
     } catch (e) {
       await this.prisma.webhookReceipt.delete({ where: { eventId } }).catch(() => undefined); // keep the event retryable
       throw e;
@@ -265,12 +287,13 @@ export class PayService implements OnModuleInit, OnModuleDestroy {
 
   /** A neutral event that did not arrive as a signed webhook (a bank IPN file row, a human-confirmed match): the same de-duplication (WebhookReceipt) and the same idempotent state machine as a webhook. */
   async ingestVerifiedEvent(psp: string, ev: PspWebhookEvent, source: string): Promise<{ status: string }> {
-    const settings = await this.settingsOf(psp);
-    const eventId = `psp:${ev.eventId}`;
-    try { await this.prisma.webhookReceipt.create({ data: { eventId, source: `${source}:${psp}`, type: ev.type, aggregateId: ev.paymentId ?? ev.pspRef, payload: JSON.parse(JSON.stringify(ev)), status: 'PROCESSED', processedAt: new Date() } }); }
-    catch (e) { if ((e as { code?: string }).code === 'P2002') return { status: 'DUPLICATE' }; throw e; }
-    try { return { status: await this.applyPspEvent(psp, ev, settings) }; }
-    catch (e) { await this.prisma.webhookReceipt.delete({ where: { eventId } }).catch(() => undefined); throw e; }
+    return this.processVerifiedEvent(psp, ev, source, JSON.parse(JSON.stringify(ev)));
+  }
+
+  /** The adapter for a follow-up operation on an existing payment: its own provider account when it was orchestrated, else the legacy per-PSP adapter. */
+  private async adapterOf(p: { id: string; providerAccountId: string | null; psp: string }, op: 'CAPTURE' | 'VOID' | 'REFUND' | 'INQUIRY', settings?: PspSettings): Promise<PspAdapter> {
+    if (p.providerAccountId && this.accountAdapters) { const a = await this.accountAdapters.forPayment(p, op); if (a) return a; }
+    return pspAdapter(p.psp, settings ?? await this.settingsOf(p.psp));
   }
 
   private async settingsOf(psp: string): Promise<PspSettings> {
@@ -347,7 +370,7 @@ export class PayService implements OnModuleInit, OnModuleDestroy {
       if (!claimed.count) return;
       claimedNow = true;
       if (p.payLinkToken) await tx.payLink.updateMany({ where: { token: p.payLinkToken }, data: { status: 'PAID' } }); // a real PSP capture (not only the sandbox page) closes the link
-      await this.postLedger(tx, { key: `capture:${p.id}`, kind: 'CAPTURE', postings: capture(p.clinicId, p.amountMinor), bookingId: p.bookingId, paymentId: p.id, clinicId: p.clinicId });
+      await this.postLedger(tx, { key: `capture:${p.id}`, kind: 'CAPTURE', postings: captureIn(bookFor(p.operatingModel, p.clinicId, p.merchantId), p.amountMinor), bookingId: p.bookingId, paymentId: p.id, clinicId: p.clinicId }); // WS2: the payment's operating-model book (MARKETPLACE = the accounts used before)
       if (p.rewardMinor > 0 && p.bookingId && this.rewards) { // GRW-P2-B2: the reservation becomes a REDEEM in this transaction; the Pay ledger moves only for the patient's own refund credit (always) and for promotional credit when REWARD_RULES.postToPayLedger is true
         const red = await this.rewards.redeemOnCapture(tx, { bookingId: p.bookingId, paymentId: p.id });
         if (red.totalMinor !== p.rewardMinor) await tx.auditLog.create({ data: { actor: 'system', action: 'pay.reward_mismatch', resource: 'PaymentIntent', resourceId: p.id, metadata: { expected: p.rewardMinor, redeemed: red.totalMinor } } });
@@ -367,7 +390,7 @@ export class PayService implements OnModuleInit, OnModuleDestroy {
         await this.outbox.enqueue(tx, { type: 'pay.corporate_move', aggregateType: 'PaymentIntent', aggregateId: p.id, payload: { op: 'redeem', bookingId: p.bookingId, key: `capture:${p.id}`, reason: 'DEPOSIT_CAPTURED' }, dedupeKey: `pay.corporate_move:redeem:${p.id}` });
       }
       if (card && settings.threeDsMode === 'REQUIRED' && card.brand && card.threeDs !== 'PASSED') await tx.auditLog.create({ data: { actor: 'psp', action: 'pay.three_ds_not_passed', resource: 'PaymentIntent', resourceId: p.id, metadata: { threeDs: card.threeDs ?? 'UNKNOWN', psp: p.psp } } }); // tripwire: the vendor integration enforces 3DS, this proves it
-      if (fee > 0) await this.postLedger(tx, { key: `fee:${p.id}`, kind: 'PSP_FEE', postings: pspFee(fee), paymentId: p.id, clinicId: p.clinicId });
+      if (fee > 0) await this.postLedger(tx, { key: `fee:${p.id}`, kind: 'PSP_FEE', postings: feeIn(bookFor(p.operatingModel, p.clinicId, p.merchantId), fee), paymentId: p.id, clinicId: p.clinicId });
       if (f.needsHuman) await tx.auditLog.create({ data: { actor: 'system', action: 'pay.fee_not_configured', resource: 'PaymentIntent', resourceId: p.id, metadata: { psp: p.psp } } });
       if (p.purpose !== 'DEPOSIT') {
         // vertical orders (pharmacy/lab): the owning module reacts; Kiorly clinic deposit endpoints are never called
@@ -424,7 +447,7 @@ export class PayService implements OnModuleInit, OnModuleDestroy {
       await tx.paymentIntent.update({ where: { id: paymentId }, data: { refundedMinor: p.refundedMinor + amount, status: p.refundedMinor + amount === p.amountMinor ? 'REFUNDED' : 'PARTIALLY_REFUNDED' } });
       // KXMPAY07: a deposit held for review is refunded OUT OF the review hold, not out of the clinic's HELD balance
       const heldForReview = p.reviewState === 'HELD_FOR_REVIEW';
-      await this.postLedger(tx, { key: `refund-req:${refund.id}`, kind: heldForReview ? 'REVIEW_REFUND_REQUEST' : 'REFUND_REQUEST', postings: heldForReview ? refundFromReview(p.clinicId, amount) : refundRequest(p.clinicId, amount), bookingId: p.bookingId, paymentId, clinicId: p.clinicId });
+      await this.postLedger(tx, { key: `refund-req:${refund.id}`, kind: heldForReview ? 'REVIEW_REFUND_REQUEST' : 'REFUND_REQUEST', postings: heldForReview ? refundFromReview(p.clinicId, amount) : refundRequestIn(bookFor(p.operatingModel, p.clinicId, p.merchantId), amount), bookingId: p.bookingId, paymentId, clinicId: p.clinicId });
       if (heldForReview && p.refundedMinor + amount === p.amountMinor) {
         await tx.paymentIntent.update({ where: { id: paymentId }, data: { reviewState: 'REFUNDED_TO_PATIENT', reviewedAt: new Date(), reviewedBy: o.reviewedBy ?? 'system' } });
         await this.outbox.enqueue(tx, { type: 'pay.review_resolved', aggregateType: 'PaymentIntent', aggregateId: paymentId, payload: { paymentId, bookingId: p.bookingId, outcome: 'REFUNDED' }, dedupeKey: `pay.review_resolved:${paymentId}` });
@@ -479,7 +502,7 @@ export class PayService implements OnModuleInit, OnModuleDestroy {
       return;
     }
     const prior = (await this.prisma.refund.aggregate({ where: { paymentId: r.paymentId, status: 'SETTLED', id: { not: r.id } }, _sum: { amountMinor: true } }))._sum.amountMinor ?? 0;
-    const out = await pspAdapter(r.payment.psp, settings).refund({ pspRef: r.payment.pspRef ?? '', refundId: r.id, amountMinor: r.amountMinor, priorRefundedMinor: prior });
+    const out = await (await this.adapterOf(r.payment, 'REFUND', settings)).refund({ pspRef: r.payment.pspRef ?? '', refundId: r.id, amountMinor: r.amountMinor, priorRefundedMinor: prior });
     await this.finalizeRefund(r, out.pspRefundRef);
   }
 
@@ -510,9 +533,9 @@ export class PayService implements OnModuleInit, OnModuleDestroy {
   }
 
   /** Idempotent: ledger posting is keyed on the refund id, so the sync path and a later `refund.settled` webhook cannot double-post. */
-  private async finalizeRefund(r: { id: string; paymentId: string; amountMinor: number; payment: { bookingId: string | null; clinicId: string } }, pspRefundRef: string) {
+  private async finalizeRefund(r: { id: string; paymentId: string; amountMinor: number; payment: { bookingId: string | null; clinicId: string; operatingModel?: string | null; merchantId?: string | null } }, pspRefundRef: string) {
     await this.prisma.$transaction(async (tx) => {
-      await this.postLedger(tx, { key: `refund-settle:${r.id}`, kind: 'REFUND_SETTLED', postings: refundSettle(r.amountMinor), bookingId: r.payment.bookingId, paymentId: r.paymentId, clinicId: r.payment.clinicId });
+      await this.postLedger(tx, { key: `refund-settle:${r.id}`, kind: 'REFUND_SETTLED', postings: refundSettleIn(bookFor(r.payment.operatingModel, r.payment.clinicId, r.payment.merchantId), r.amountMinor), bookingId: r.payment.bookingId, paymentId: r.paymentId, clinicId: r.payment.clinicId });
       await tx.refund.update({ where: { id: r.id }, data: { status: 'SETTLED', pspRefundRef, settledAt: new Date() } });
       await this.outbox.enqueue(tx, { type: 'pay.refund_settled', aggregateType: 'Refund', aggregateId: r.id, payload: { refundId: r.id, bookingId: r.payment.bookingId, amountMinor: r.amountMinor }, dedupeKey: `pay.refund_settled:${r.id}` });
     });
@@ -680,10 +703,12 @@ export class PayService implements OnModuleInit, OnModuleDestroy {
       const hold = p.sponsoredPostedMinor > 0 ? (this.sponsored && p.bookingId ? await this.sponsored.payoutHoldMinor(p.bookingId, p.sponsoredPostedMinor) : p.sponsoredPostedMinor) : 0;
       if (hold > 0) heldBack.push({ paymentId: p.id, holdMinor: hold }); else due.push(p);
     }
+    // WS2: one payout per clinic AND currency (a payout never sums EGP and SAR deposits into one amount)
     const byClinic = new Map<string, PaymentIntent[]>();
-    for (const p of due) byClinic.set(p.clinicId, [...(byClinic.get(p.clinicId) ?? []), p]);
+    for (const p of due) { const k = `${p.clinicId}\u0000${p.currency}`; byClinic.set(k, [...(byClinic.get(k) ?? []), p]); }
     const out: { payoutRef: string; clinicId: string; amountMinor: number }[] = [];
-    for (const [clinicId, items] of byClinic) {
+    for (const [ck, items] of byClinic) {
+      const clinicId = ck.split('\u0000')[0];
       const amount = items.reduce((s, p) => s + this.heldMinor(p), 0);
       if (amount <= 0) continue;
       const seq = await this.prisma.payout.count({ where: { clinicId, periodKey: { startsWith: period } } });
@@ -698,7 +723,7 @@ export class PayService implements OnModuleInit, OnModuleDestroy {
         const deducted = this.netting ? Math.min(Math.max(await this.netting.reserveForPayout(tx, { clinicId, payoutId: id, payoutRef, grossMinor: amount, currency: items[0].currency }), 0), amount) : 0;
         const cash = amount - deducted;
         await tx.payout.create({ data: { id, payoutRef, clinicId, amountMinor: cash, commissionDeductedMinor: deducted, currency: items[0].currency, periodKey, paymentRefs: refs } });
-        if (cash > 0) await this.postLedger(tx, { key: `payout:${id}`, kind: 'PAYOUT', postings: payoutPosting(clinicId, cash), clinicId });
+        if (cash > 0) await this.postLedger(tx, { key: `payout:${id}`, kind: 'PAYOUT', postings: payoutPosting(clinicId, cash), clinicId, currency: items[0].currency });
         await this.outbox.enqueue(tx, { type: 'kiorly.payout_recorded', target: 'KIORLY', aggregateType: 'Payout', aggregateId: id, payload: { payoutId: id }, dedupeKey: `kiorly.payout_recorded:${id}` });
       }).catch((e) => { if (e?.code === 'P2002') return; throw e; });
       out.push({ payoutRef, clinicId, amountMinor: amount }); // gross; the cash paid and the commission kept are on the Payout row
@@ -723,7 +748,7 @@ export class PayService implements OnModuleInit, OnModuleDestroy {
   async captureAuthorized(paymentId: string, actor: string) {
     const p = await this.getIntent(paymentId);
     if (p.status !== 'AUTHORIZED') throw conflict('NOT_AUTHORIZED', `Payment is ${p.status}`);
-    const adapter = pspAdapter(p.psp, await this.settingsOf(p.psp));
+    const adapter = await this.adapterOf(p, 'CAPTURE');
     if (!adapter.capture) throw conflict('CAPTURE_NOT_SUPPORTED', 'This payment provider has no separate capture step');
     const out = await adapter.capture({ pspRef: p.pspRef ?? '', paymentId: p.id, amountMinor: p.amountMinor });
     await this.prisma.auditLog.create({ data: { actor, action: 'pay.capture_requested', resource: 'PaymentIntent', resourceId: p.id, metadata: { ref: out.pspCaptureRef } } });
@@ -736,7 +761,7 @@ export class PayService implements OnModuleInit, OnModuleDestroy {
     const p = await this.getIntent(paymentId);
     if (p.status === 'VOIDED') return { paymentId, status: 'VOIDED' };
     if (p.status !== 'AUTHORIZED') throw conflict('NOT_AUTHORIZED', `Payment is ${p.status}`);
-    const adapter = pspAdapter(p.psp, await this.settingsOf(p.psp));
+    const adapter = await this.adapterOf(p, 'VOID');
     if (!adapter.void) throw conflict('VOID_NOT_SUPPORTED', 'This payment provider cannot void an authorisation');
     await adapter.void({ pspRef: p.pspRef ?? '', paymentId: p.id });
     await this.markVoided({ eventId: `void:${p.id}`, type: 'payment.voided', pspRef: p.pspRef ?? '', paymentId: p.id, amountMinor: p.amountMinor, occurredAt: new Date().toISOString() });
@@ -766,7 +791,7 @@ export class PayService implements OnModuleInit, OnModuleDestroy {
   async pollOne(paymentId: string): Promise<boolean> {
     const p = await this.getIntent(paymentId);
     const s = await this.settingsOf(p.psp);
-    const adapter = pspAdapter(p.psp, s);
+    const adapter = await this.adapterOf(p, 'INQUIRY', s);
     await this.prisma.paymentIntent.update({ where: { id: p.id }, data: { lastPolledAt: new Date() } });
     if (!adapter.status) return false;
     const st = await adapter.status({ pspRef: p.pspRef ?? '', paymentId: p.id });

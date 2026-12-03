@@ -58,8 +58,6 @@ async function resetDemo() {
   const pay = `(SELECT id FROM "PaymentIntent" WHERE id LIKE 'demo_pay_%' OR id LIKE 'demo_vpay_%')`;
   const subs = `(sub LIKE '01HZKXD%'${Object.values(SUB_MAP).length ? ` OR sub IN (${Object.values(SUB_MAP).map((v) => `'${v.replace(/'/g, '')}'`).join(',')})` : ''})`;
   const sql = [
-    `DELETE FROM "LedgerEntry" WHERE "txId" IN (SELECT id FROM "LedgerTx" WHERE "idempotencyKey" LIKE 'demo:%')`,
-    `DELETE FROM "LedgerTx" WHERE "idempotencyKey" LIKE 'demo:%'`,
     `DELETE FROM "Refund" WHERE id LIKE 'demo_rf_%'`, `DELETE FROM "Payout" WHERE id LIKE 'demo_po_%'`,
     `DELETE FROM "PaymentIntent" WHERE id LIKE 'demo_pay_%' OR id LIKE 'demo_vpay_%'`,
     `DELETE FROM "Review" WHERE "bookingId" IN ${bk}`, `DELETE FROM "TeleSession" WHERE "bookingId" IN ${bk}`,
@@ -73,6 +71,14 @@ async function resetDemo() {
     `DELETE FROM "KiorlyPatientLink" WHERE ${subs}`, `DELETE FROM "Dependant" WHERE id LIKE 'demo_dep_%'`, `DELETE FROM "ConsentRecord" WHERE ${subs}`,
     `DELETE FROM "PatientProfile" WHERE ${subs}`,
   ];
+  // The Pay ledger is append-only at the database (G16): only demo-keyed rows may go, and only inside a transaction that sets kiorex.ledger_demo_purge.
+  try {
+    await prisma.$transaction([
+      prisma.$executeRawUnsafe(`SET LOCAL kiorex.ledger_demo_purge = 'on'`),
+      prisma.$executeRawUnsafe(`DELETE FROM "LedgerEntry" WHERE "txId" IN (SELECT id FROM "LedgerTx" WHERE "idempotencyKey" LIKE 'demo:%')`),
+      prisma.$executeRawUnsafe(`DELETE FROM "LedgerTx" WHERE "idempotencyKey" LIKE 'demo:%'`),
+    ]);
+  } catch (e: any) { console.warn('reset step skipped: demo ledger rows', String(e.message).slice(0, 100)); }
   for (const s of sql) { try { await prisma.$executeRawUnsafe(s); } catch (e: any) { console.warn('reset step skipped:', s.slice(0, 50), String(e.message).slice(0, 100)); } }
   console.log('kiorex demo: reset demo rows');
 }
