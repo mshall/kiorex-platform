@@ -29,6 +29,8 @@ describe('join requests: round-robin owner and the reminder clock', () => {
   const mails = (tpl: string, ref?: string) => c.prisma.messageLog.findMany({ where: { templateId: tpl, ...(ref ? { body: { contains: ref } } : {}) } });
   beforeAll(async () => {
     c = await createCtx(); svc = c.get(LeadRoutingService);
+    // this suite never resets the database: staff rows a previous suite left (the last test of a suite is not followed by a reset) would join the round robin (full run 3 Dec 2026: 'sa1')
+    await c.prisma.opsStaffContact.deleteMany({});
     a = await c.as('rr_a', { roles: ['ops_admin'] }); b = await c.as('rr_b', { roles: ['ops_admin'] }); k = await c.as('rr_k', { roles: ['kiorly_ops'] }); sup = await c.as('rr_sup', { roles: ['super_admin'] }); sup2 = await c.as('rr_sup2', { roles: ['super_admin'] });
     for (const who of [a, b, k]) await c.http().get(`${ADM}/summary`).set(who).expect(200); // signing in to the console registers the user as active staff
     await c.prisma.opsStaffContact.update({ where: { sub: 'rr_a' }, data: { name: 'Alia', email: 'alia@kiorex.local', leadAlerts: true, channels: ['EMAIL'] } });

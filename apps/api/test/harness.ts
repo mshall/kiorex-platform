@@ -12,6 +12,8 @@ import { CatalogService } from '../src/catalog/catalog-public';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { FakeKiorly } from './fake-kiorly';
 import { signControlPlaneRequest, signWebhook } from '@kiorex/contracts';
+import { Client } from 'pg';
+import { testDatabaseUrl } from './db-url';
 
 let keys: { privateKey: CryptoKey; jwk: JWK } | undefined;
 async function getKeys() {
@@ -38,7 +40,25 @@ export interface TestCtx {
 }
 
 /** `devMarketGate: false` for suites that assert the pristine seed (no gate evidence, exact flag versions). */
+/**
+ * Every suite starts from what a freshly migrated database holds (3 Dec 2026). The last test of a suite is not followed by a reset, so without this a suite
+ * that sets its state up once (beforeAll, no per-test reset) inherited the previous suite's rows: it passed alone and failed in a full run depending on order
+ * (lead-routing: a foreign console user; lead-onboarding: foreign partner connections). Emptied BEFORE the app boots, so whatever the app seeds at start-up
+ * is there exactly as on a fresh database.
+ */
+async function emptyDatabase() {
+  const cl = new Client({ connectionString: testDatabaseUrl().replace(/\?schema=.*$/, '') }); await cl.connect();
+  try {
+    const tables = (await cl.query(`SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename <> '_prisma_migrations'`)).rows.map((r) => `"${r.tablename}"`);
+    for (let attempt = 1; ; attempt++) {
+      try { if (tables.length) await cl.query(`TRUNCATE ${tables.join(',')} RESTART IDENTITY CASCADE`); break; }
+      catch (e) { if (attempt >= 6 || !/40P01|deadlock detected|40001/.test(String((e as { message?: string }).message ?? e))) throw e; await new Promise((r) => setTimeout(r, 150 * attempt)); }
+    }
+  } finally { await cl.end(); }
+}
+
 export async function createCtx(opts: { devMarketGate?: boolean } = {}): Promise<TestCtx> {
+  await emptyDatabase();
   const kiorly = await new FakeKiorly().start();
   const { privateKey, jwk } = await getKeys();
   const verifier = new JoseTokenVerifier(createLocalJWKSet({ keys: [jwk] }) as any);
