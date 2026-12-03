@@ -11,6 +11,7 @@ describe('ADR-101 comms admin: templates, sender profiles, ops view', () => {
   beforeAll(async () => { c = await createCtx(); });
   afterAll(async () => { await c.close(); });
   beforeEach(async () => {
+    jest.spyOn(c.get(MessagingHub), 'quietUntil').mockResolvedValue(null); // these tests are not about quiet hours (21:00-09:00 Cairo on the wall clock made them fail at night); quiet hours have their own unit test
     await c.reset();
     A = await c.as('sa_a', { roles: ['super_admin'] }); B = await c.as('sa_b', { roles: ['super_admin'] }); ops = await c.as('ops_1', { roles: ['ops_admin'] });
     await c.prisma.commsProductConfig.create({ data: { product: 'kiorly-dental', orgIds: ['org_d'] } });

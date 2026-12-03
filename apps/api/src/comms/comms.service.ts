@@ -383,6 +383,10 @@ export class CommsService implements OnModuleInit, OnModuleDestroy {
     if (!c) return false;
     const conf = await this.prisma.commsProductConfig.findUnique({ where: { product: c.product } });
     if (!conf?.callbackUrl) return false; // nowhere to send it: Kiorex keeps it
+    if (!conf.replyRouting) { // the product has not declared a reply endpoint ({callbackUrl}/replies): forwarding would only retry into DEAD, so Kiorex keeps it
+      await this.audit('system:comms', 'reply_not_forwarded_no_reply_endpoint', c.id, { product: c.product, channel: m.channel });
+      return false;
+    }
     const data = { communicationId: c.id, orgId: c.orgId, recipientRef: c.recipientRef, channel: m.channel, ...(m.buttonPayload ? { buttonPayload: m.buttonPayload.slice(0, 256) } : {}), ...(m.text ? { text: m.text.slice(0, 4096) } : {}), from: m.from, receivedAt: new Date().toISOString() };
     await this.outbox.enqueue(this.prisma, { type: CALLBACK, aggregateType: 'Communication', aggregateId: c.id, target: `PRODUCT:${c.product}`, payload: { product: c.product, eventId: randomUUID(), type: 'CommunicationReply', data: {}, dataEnc: encryptField(JSON.stringify(data)), pathSuffix: '/replies' }, dedupeKey: `reply:${c.id}:${m.providerRef ?? randomUUID()}`.slice(0, 190) });
     // contact data and text travel encrypted in the outbox row (dataEnc), decrypted only when signed and sent

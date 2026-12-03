@@ -30,7 +30,7 @@ export class CommsAdminController {
 
   @Roles('ops_admin', 'super_admin') @Get('products') @ApiOkResponse(LIST) @ApiOperation({ summary: 'Per-product hub settings: callback and lookup URLs, secret REFERENCES (never values; presence flags only), bound organisations, IP allow-list' })
   products() { return this.svc.productConfigs(); }
-  @Roles('super_admin') @Put('products/:product') @ApiOkResponse(OBJ) @ApiOperation({ summary: 'Set a product\'s callbackUrl, callbackSecretRef, lookupBaseUrl, hubKeyId, hubKeySecretRef, orgIds or allowedIps (partial update; secret values refused; audited without values)' })
+  @Roles('super_admin') @Put('products/:product') @ApiOkResponse(OBJ) @ApiOperation({ summary: 'Set a product\'s callbackUrl, replyRouting (it serves {callbackUrl}/replies), callbackSecretRef, lookupBaseUrl, hubKeyId, hubKeySecretRef, orgIds or allowedIps (partial update; secret values refused; audited without values)' })
   setProduct(@CurrentUser() u: AuthUser, @Param('product') product: string, @Body() b: Record<string, unknown>) { return this.svc.setProductConfig(u.sub, product, b ?? {}); }
 
   @Roles('ops_admin', 'super_admin') @Get('communications') @ApiOkResponse(LIST) @ApiOperation({ summary: 'Communications: ids, codes, states and attempts only (no contact points, variables or text)' })

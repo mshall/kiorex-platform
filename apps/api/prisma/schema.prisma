@@ -4820,6 +4820,9 @@ model CommsProductConfig {
   /// secret REFERENCES set by ops (aws-sm:/..., huawei-csms:/..., env:NAME); never a value. They win over the encrypted dev values above.
   callbackSecretRef String?
   hubKeySecretRef   String?
+  /// The product accepts patient replies at {callbackUrl}/replies (contract communicationReply). OFF by default: a reply is then kept by Kiorex's own inbound
+  /// handling (audited) instead of being forwarded and retried into DEAD against an endpoint the product does not serve. Ops switches it on when the product serves it.
+  replyRouting      Boolean  @default(false)
   updatedAt         DateTime @default(now()) @updatedAt
 }
 

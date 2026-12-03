@@ -148,6 +148,7 @@ export class CommsAdminService {
     if (b.callbackUrl !== undefined) { if (b.callbackUrl === null || this.urlOk(b.callbackUrl)) data.callbackUrl = b.callbackUrl; else errs.push('/callbackUrl'); }
     if (b.lookupBaseUrl !== undefined) { if (b.lookupBaseUrl === null || this.urlOk(b.lookupBaseUrl)) data.lookupBaseUrl = b.lookupBaseUrl; else errs.push('/lookupBaseUrl'); }
     for (const f of ['callbackSecretRef', 'hubKeySecretRef'] as const) if (b[f] !== undefined) { if (b[f] === null || this.refOk(b[f])) data[f] = b[f]; else errs.push(`/${f}`); }
+    if (b.replyRouting !== undefined) { if (typeof b.replyRouting === 'boolean') data.replyRouting = b.replyRouting; else errs.push('/replyRouting'); } // the product serves {callbackUrl}/replies
     if (b.hubKeyId !== undefined) { if (b.hubKeyId === null || (typeof b.hubKeyId === 'string' && /^[A-Za-z0-9_.-]{3,80}$/.test(b.hubKeyId))) data.hubKeyId = b.hubKeyId; else errs.push('/hubKeyId'); }
     if (b.orgIds !== undefined) { if (Array.isArray(b.orgIds) && b.orgIds.length <= 5000 && b.orgIds.every((x: unknown) => typeof x === 'string' && x.length > 0 && x.length <= 128)) data.orgIds = [...new Set(b.orgIds as string[])]; else errs.push('/orgIds'); }
     if (b.allowedIps !== undefined) { if (Array.isArray(b.allowedIps) && b.allowedIps.length <= 50 && b.allowedIps.every((x: unknown) => typeof x === 'string' && /^[0-9a-fA-F:.]{3,45}$/.test(x))) data.allowedIps = b.allowedIps; else errs.push('/allowedIps'); }
@@ -156,8 +157,8 @@ export class CommsAdminService {
     await this.audit(actor, 'product_config', product, { fields: Object.keys(data), orgCount: row.orgIds.length });
     return this.presentConfig(row);
   }
-  presentConfig(r: { product: string; callbackUrl: string | null; lookupBaseUrl: string | null; hubKeyId: string | null; callbackSecretRef: string | null; hubKeySecretRef: string | null; callbackSecretEnc: string | null; hubKeySecretEnc: string | null; orgIds: string[]; allowedIps: string[]; updatedAt: Date }) {
-    return { product: r.product, callbackUrl: r.callbackUrl, lookupBaseUrl: r.lookupBaseUrl, hubKeyId: r.hubKeyId, callbackSecretRef: r.callbackSecretRef, hubKeySecretRef: r.hubKeySecretRef, callbackSecretSet: !!(r.callbackSecretRef || r.callbackSecretEnc), hubKeySecretSet: !!(r.hubKeySecretRef || r.hubKeySecretEnc), orgIds: r.orgIds, allowedIps: r.allowedIps, updatedAt: r.updatedAt.toISOString() };
+  presentConfig(r: { product: string; callbackUrl: string | null; replyRouting?: boolean; lookupBaseUrl: string | null; hubKeyId: string | null; callbackSecretRef: string | null; hubKeySecretRef: string | null; callbackSecretEnc: string | null; hubKeySecretEnc: string | null; orgIds: string[]; allowedIps: string[]; updatedAt: Date }) {
+    return { product: r.product, callbackUrl: r.callbackUrl, replyRouting: !!r.replyRouting, lookupBaseUrl: r.lookupBaseUrl, hubKeyId: r.hubKeyId, callbackSecretRef: r.callbackSecretRef, hubKeySecretRef: r.hubKeySecretRef, callbackSecretSet: !!(r.callbackSecretRef || r.callbackSecretEnc), hubKeySecretSet: !!(r.hubKeySecretRef || r.hubKeySecretEnc), orgIds: r.orgIds, allowedIps: r.allowedIps, updatedAt: r.updatedAt.toISOString() };
   }
   async productConfigs() { return (await this.prisma.commsProductConfig.findMany({ orderBy: { product: 'asc' } })).map((r) => this.presentConfig(r)); }
 

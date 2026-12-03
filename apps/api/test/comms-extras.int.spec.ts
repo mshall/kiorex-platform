@@ -12,6 +12,7 @@ describe('ADR-101 hub extras', () => {
   beforeAll(async () => { c = await createCtx(); });
   afterAll(async () => { setCommsSettings(null); c.get(MessagingHub).clearAdapters(); await c.close(); });
   beforeEach(async () => {
+    jest.spyOn(c.get(MessagingHub), 'quietUntil').mockResolvedValue(null); // these tests are not about quiet hours (21:00-09:00 Cairo on the wall clock made them fail at night); quiet hours have their own unit test
     await c.reset(); setCommsSettings(null); c.get(MessagingHub).clearAdapters();
     ops = await c.as('ops_1', { roles: ['ops_admin'] }); sa = await c.as('sa_1', { roles: ['super_admin'] });
     await c.prisma.commsProductConfig.create({ data: { product: 'kiorly-clinic', orgIds: ['org_1'] } });

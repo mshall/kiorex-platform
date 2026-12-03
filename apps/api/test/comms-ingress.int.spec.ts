@@ -17,6 +17,7 @@ describe('ADR-101 communications hub ingress', () => {
   });
   afterAll(async () => { await c.close(); await new Promise((r) => cb.close(r)); });
   beforeEach(async () => {
+    jest.spyOn(c.get(MessagingHub), 'quietUntil').mockResolvedValue(null); // these tests are not about quiet hours (21:00-09:00 Cairo on the wall clock made them fail at night); quiet hours have their own unit test
     await c.reset(); received.length = 0;
     await c.prisma.commsProductConfig.create({ data: { product: 'kiorly-clinic', orgIds: ['org_1'], callbackUrl: `http://127.0.0.1:${cbPort}/api/v1/webhooks/kiorex/communications`, callbackSecretEnc: encryptField(CB_SECRET) } });
     await c.prisma.commsProductConfig.create({ data: { product: 'kiorly-pharmacy', orgIds: ['org_2'] } });
@@ -160,6 +161,7 @@ describe('ADR-101 communications hub ingress', () => {
     });
 
     it('reply routing: a WhatsApp reply to a product message goes to that product signed and encrypted at rest, Kiorex does not handle it; an unknown sender stays with Kiorex', async () => {
+      await c.prisma.commsProductConfig.update({ where: { product: 'kiorly-clinic' }, data: { replyRouting: true } }); // the product serves {callbackUrl}/replies
       const r = await call('POST', '/requests', req()).expect(202);
       received.length = 0;
       const hub = c.get(MessagingHub); let kiorexHandled = 0; hub.onInbound('WHATSAPP', async () => { kiorexHandled++; });
@@ -173,6 +175,23 @@ describe('ADR-101 communications hub ingress', () => {
       expect(verifyWebhook({ secret: CB_SECRET, body: got.raw, timestamp: got.headers['x-kiorly-timestamp'], signature: got.headers['x-kiorly-signature'] }).ok).toBe(true);
       await hub.receive({ channel: 'WHATSAPP', from: '+201000006666', text: 'hello', providerRef: 'wamid.reply2' } as any);
       expect(kiorexHandled).toBe(1);
+    });
+
+    it('reply routing is opt-in per product: without a declared reply endpoint the reply stays with Kiorex (audited), nothing is queued for the product, nothing can go DEAD', async () => {
+      const r = await call('POST', '/requests', req()).expect(202);
+      const hub = c.get(MessagingHub); let kiorexHandled = 0; hub.onInbound('WHATSAPP', async () => { kiorexHandled++; });
+      await hub.receive({ channel: 'WHATSAPP', from: '+201000001234', text: 'Yes', providerRef: 'wamid.reply9' } as any);
+      expect(kiorexHandled).toBe(1);
+      const queued = await c.prisma.outboxEvent.findMany({ where: { type: 'comms.status_callback' } });
+      expect(queued.filter((e) => JSON.stringify(e.payload).includes('CommunicationReply'))).toHaveLength(0);
+      expect(await c.prisma.auditLog.count({ where: { action: { endsWith: 'reply_not_forwarded_no_reply_endpoint' }, resourceId: r.body.communicationId } })).toBe(1);
+      // ops declares the endpoint once the product serves it: the next reply is forwarded
+      const sa = await c.as('sa_comms', { roles: ['super_admin'] });
+      expect((await c.http().put('/api/v1/admin/comms/products/kiorly-clinic').set(sa).send({ replyRouting: true }).expect(200)).body).toMatchObject({ product: 'kiorly-clinic', replyRouting: true });
+      expect((await c.http().put('/api/v1/admin/comms/products/kiorly-clinic').set(sa).send({ replyRouting: 'yes' }).expect(422)).body.code).toBe('VALIDATION_FAILED');
+      await hub.receive({ channel: 'WHATSAPP', from: '+201000001234', text: 'Yes again', providerRef: 'wamid.reply10' } as any);
+      expect(kiorexHandled).toBe(1);
+      expect((await c.prisma.outboxEvent.findMany({ where: { type: 'comms.status_callback' } })).filter((e) => JSON.stringify(e.payload).includes('CommunicationReply'))).toHaveLength(1);
     });
 
     it('rate budgets: over the per-product ingress budget is 429 RATE_LIMITED with Retry-After; one organisation cannot use the whole product share', async () => {
