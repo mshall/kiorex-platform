@@ -7,6 +7,7 @@ import { RedirectsService } from './redirects.service';
 import { SiteDataService } from './site-data.service';
 import { SiteIndexService } from './site-index.service';
 import { siteCfg } from './site.config';
+import { canonicalOverride, pathNoindexed, routeInSitemap, SeoSettingsService } from '../seo-settings/seo-settings-public';
 
 export interface SitemapEntry { type: string; rest: string; lastmod: Date | null }
 interface Built { at: number; entries: SitemapEntry[]; shardSize: number; host: string }
@@ -19,7 +20,7 @@ interface Built { at: number; entries: SitemapEntry[]; shardSize: number; host: 
 @Injectable()
 export class SitemapService {
   private built = new Map<string, Built>();
-  constructor(private readonly data: SiteDataService, private readonly redirects: RedirectsService, private readonly index: SiteIndexService, private readonly moduleRef: ModuleRef) {}
+  constructor(private readonly data: SiteDataService, private readonly redirects: RedirectsService, private readonly index: SiteIndexService, private readonly moduleRef: ModuleRef, private readonly settings: SeoSettingsService) {}
   /** The quality port is resolved lazily: the SEO automation reads this service's entries through its own site port, so a constructor dependency would be a cycle. */
   private get quality(): SeoQualityPort | undefined { try { return this.moduleRef.get<SeoQualityPort>(SEO_QUALITY, { strict: false }); } catch { return undefined; } }
 
@@ -55,6 +56,11 @@ export class SitemapService {
       const pslugs = await this.redirects.slugsFor(market, entity, list.map((x) => x.id));
       for (const x of list) { const slug = pslugs.get(x.id); if (slug) out.push({ type: kind, rest: `${kind}/${slug}`, lastmod: x.lastModified }); }
     }
+    // Marketing settings can only take URLs OUT: a route type off the sitemap or not indexable, a noindex path, a page whose canonical points elsewhere
+    const st = await this.settings.effective('kiorex-marketplace');
+    const host = siteCfg().canonicalHost;
+    const keep = out.filter((e) => routeInSitemap(st, e.type) && LOCALES.every((l) => { const p = `/${l}/${market.toLowerCase()}${e.rest ? `/${e.rest}` : ''}`; const co = canonicalOverride(st, p, host); return !pathNoindexed(st, p) && (!co || co === `${host.replace(/\/+$/, '')}${p}`); }));
+    out.length = 0; out.push(...keep);
     out.sort((a, b) => (a.type === b.type ? (a.rest < b.rest ? -1 : 1) : a.type < b.type ? -1 : 1));
     const built: Built = { at: Date.now(), entries: out, shardSize: Math.max(1, Math.min(s.seo.sitemapShardSize, 50_000)), host: siteCfg().canonicalHost };
     this.built.set(market, built);

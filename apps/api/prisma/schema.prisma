@@ -4743,3 +4743,24 @@ model InternalAccessReview {
 
   @@index([brand, createdAt])
 }
+
+/// Marketing-editable SEO settings (3 Dec 2026): one row per version of a section of a surface. Append-only history; rollback writes a new version.
+/// ROBOTS and REDIRECTS are maker-checker (PENDING_APPROVAL until a different person approves). See apps/api/src/seo-settings.
+model SeoSettingVersion {
+  id           String    @id @default(cuid())
+  surface      String // kiorex-marketplace | kiorly-site
+  section      String // META INDEXING ROBOTS REDIRECTS VERIFICATION ANALYTICS
+  version      Int
+  status       String // PENDING_APPROVAL ACTIVE SUPERSEDED REJECTED WITHDRAWN
+  payload      Json
+  checksum     String
+  createdBy    String
+  createdAt    DateTime  @default(now())
+  reason       String?
+  decidedBy    String?
+  decidedAt    DateTime?
+  decisionNote String?
+
+  @@unique([surface, section, version])
+  @@index([surface, section, status])
+}
