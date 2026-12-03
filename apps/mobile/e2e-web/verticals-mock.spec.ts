@@ -148,6 +148,31 @@ for (const lang of ["en", "ar"] as const) {
       await page.waitForURL(/\/pay\/pay_1/); await expect(page.getByTestId("pay-method-card")).toBeVisible();
       expect(calls).toEqual(["POST deposit-checkout"]);
     });
+    test("dental: pay part of an invoice, checkout action, paid only from the status read", async ({ page }) => {
+      test.setTimeout(120_000);
+      const calls: { k: string; body: unknown; key?: string }[] = []; let reads = 0;
+      await mockAll(page, []); await seed(page, lang);
+      const INV = { invoiceId: "inv_1", number: "INV-2026-0012", planId: "pl1", currency: "EGP", issuedAt: day(-3), totalMinor: 150000, paidMinor: 50000, balanceMinor: 100000, startedMinor: 0, payableMinor: 100000, instalments: [] };
+      const PMT = (status: string) => ({ intentId: "di_1", invoiceId: "inv_1", purpose: "PARTIAL", model: "STANDALONE", amountMinor: 50000, currency: "EGP", status, capturedMinor: status === "SUCCEEDED" ? 50000 : 0, refundedMinor: 0, payUrl: "https://pay.mock.test/l/di_1", createdAt: day(-0.001), refunds: [] });
+      await page.context().route(/kiorex\.mock\.test\/api\/v1\/me\/dental\/links\/l1\/(invoices|payments|refunds)/, async (r) => {
+        const req = r.request(); const u = new URL(req.url()); const k = `${req.method()} ${u.pathname.replace(/^\/api\/v1/, "")}`;
+        if (req.method() === "OPTIONS") return r.fulfill(J({}));
+        if (req.method() === "POST") { calls.push({ k, body: req.postDataJSON(), key: req.headers()["idempotency-key"] }); return r.fulfill(J({ intentId: "di_1", invoiceId: "inv_1", purpose: "PARTIAL", amountMinor: 50000, currency: "EGP", status: "REQUIRES_ACTION", nextAction: { type: "redirect", url: "https://pay.mock.test/l/di_1" } })); }
+        if (k === "GET /me/dental/links/l1/invoices") return r.fulfill(J({ invoices: [INV] }));
+        if (k === "GET /me/dental/links/l1/payments/di_1") { reads++; return r.fulfill(J(PMT(reads >= 2 ? "SUCCEEDED" : "REQUIRES_ACTION"))); }
+        return r.fulfill(J({ refunds: [] }));
+      });
+      await page.goto("/dental"); await expect(page.getByTestId("dental-invoice-inv_1")).toBeVisible();
+      await shot(page, `patient-dental-invoice-${lang}`);
+      await page.getByTestId("dental-pay-inv_1").click(); await page.getByTestId("dental-pay-amount").fill("500"); await page.getByTestId("dental-pay-method-card").click();
+      await shot(page, `patient-dental-pay-sheet-${lang}`);
+      await page.getByTestId("dental-pay-confirm").click();
+      await page.waitForURL(/\/dental\/payment\/l1\/di_1/); await expect(page.getByTestId("pay-action-redirect")).toBeVisible();
+      expect(calls.map((c) => [c.k, c.body])).toEqual([["POST /me/dental/links/l1/invoices/inv_1/payments", { method: "card", channel: "web", amountMinor: 50000 }]]);
+      expect(calls[0]!.key).toMatch(/^app\.dental\.inv_1\./);
+      await expect(page.getByTestId("dental-payment-done")).toBeVisible({ timeout: 60_000 });
+      await shot(page, `patient-dental-paid-${lang}`);
+    });
     test("off: the server's FEATURE_DISABLED shows unavailable, nothing else", async ({ page }) => {
       await mockAll(page, []); await seed(page, lang);
       await payRoutes(page, [], [], { "GET /me/payments/pay_1": { __status: 403, body: { statusCode: 403, code: "FEATURE_DISABLED", message: "off", key: "KX_PAY_ORCHESTRATION" } } });
