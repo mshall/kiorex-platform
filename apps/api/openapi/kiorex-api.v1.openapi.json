@@ -4241,6 +4241,129 @@
         ]
       }
     },
+    "/api/v1/kiorly-pay/v1/saved-methods": {
+      "get": {
+        "operationId": "PayProductApiController_savedMethods",
+        "parameters": [
+          {
+            "name": "orgId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "ownerRef",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Saved methods of a payer or organisation (brand, last4, expiry; never a PAN or a provider token)",
+        "tags": [
+          "kiorly-pay"
+        ]
+      }
+    },
+    "/api/v1/kiorly-pay/v1/saved-methods/{id}/revoke": {
+      "post": {
+        "operationId": "PayProductApiController_revoke",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PayTokenRevokeBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "kiorly-pay"
+        ]
+      }
+    },
+    "/api/v1/kiorly-pay/v1/saved-methods/{id}/charges": {
+      "post": {
+        "operationId": "PayProductApiController_chargeToken",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PayTokenChargeBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Charge a saved method (CIT, or MIT with recorded consent); the token stays with its provider account, never failed over",
+        "tags": [
+          "kiorly-pay"
+        ]
+      }
+    },
     "/api/v1/admin/payments/control-plane": {
       "get": {
         "operationId": "PayControlPlaneController_inForce",
@@ -5869,7 +5992,14 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": ""
+            "description": "Prometheus text exposition",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           }
         },
         "summary": "Kiorly Pay metrics in Prometheus text format",
@@ -33937,6 +34067,52 @@
         "required": [
           "orgId",
           "reason"
+        ]
+      },
+      "PayTokenRevokeBody": {
+        "type": "object",
+        "properties": {
+          "orgId": {
+            "type": "string"
+          },
+          "ownerRef": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "orgId",
+          "ownerRef"
+        ]
+      },
+      "PayTokenChargeBody": {
+        "type": "object",
+        "properties": {
+          "orgId": {
+            "type": "string"
+          },
+          "ownerRef": {
+            "type": "string"
+          },
+          "amount": {
+            "$ref": "#/components/schemas/PayAmount"
+          },
+          "initiator": {
+            "type": "string",
+            "enum": [
+              "CIT",
+              "MIT"
+            ]
+          },
+          "subject": {
+            "$ref": "#/components/schemas/PaySubject"
+          }
+        },
+        "required": [
+          "orgId",
+          "ownerRef",
+          "amount",
+          "initiator",
+          "subject"
         ]
       },
       "PayDocBody": {

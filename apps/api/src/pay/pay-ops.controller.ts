@@ -1,5 +1,5 @@
 import { Body, Controller, Get, Header, HttpCode, Param, Post, Put, Query } from '@nestjs/common';
-import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { ApiOkResponse, ApiOperation, ApiProduces, ApiTags } from '@nestjs/swagger';
 import { IsDateString, IsIn, IsInt, IsObject, IsOptional, IsString, Matches, Max, MaxLength, Min, MinLength } from 'class-validator';
 import { AuthUser, CurrentUser, OpsOnly } from '../common/auth';
 import { badRequest } from '../common/errors';
@@ -128,5 +128,5 @@ export class PayOpsController {
   @ApiOkResponse(OBJ) @Post('disputes/:id/liability') @HttpCode(200) disputeLiability(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body() b: PayLiabilityBody) { return this.payouts.decideLiability(id, u.sub, b.liability); }
   @ApiOkResponse(ARR) @Get('disputes-due') disputesDue(@Query('days') days?: string) { return this.payouts.disputesDueSoon(days ? Math.min(Math.max(Number(days) || 3, 1), 30) : 3); }
   @ApiOkResponse(OBJ) @Get('metrics') @ApiOperation({ summary: 'Kiorly Pay metrics snapshot (aggregates only; no payer or clinical data)' }) metricsJson() { return this.metrics.snapshot(); }
-  @Get('metrics.prom') @Header('content-type', 'text/plain; version=0.0.4') @ApiOperation({ summary: 'Kiorly Pay metrics in Prometheus text format' }) metricsProm() { return this.metrics.prometheus(); }
+  @ApiProduces('text/plain') @ApiOkResponse({ schema: { type: 'string' }, description: 'Prometheus text exposition' }) @Get('metrics.prom') @Header('content-type', 'text/plain; version=0.0.4') @ApiOperation({ summary: 'Kiorly Pay metrics in Prometheus text format' }) metricsProm() { return this.metrics.prometheus(); }
 }

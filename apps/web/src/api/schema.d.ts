@@ -1823,6 +1823,56 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/kiorly-pay/v1/saved-methods": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Saved methods of a payer or organisation (brand, last4, expiry; never a PAN or a provider token) */
+        get: operations["PayProductApiController_savedMethods"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/kiorly-pay/v1/saved-methods/{id}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PayProductApiController_revoke"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/kiorly-pay/v1/saved-methods/{id}/charges": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Charge a saved method (CIT, or MIT with recorded consent); the token stays with its provider account, never failed over */
+        post: operations["PayProductApiController_chargeToken"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/payments/control-plane": {
         parameters: {
             query?: never;
@@ -14603,6 +14653,18 @@ export interface components {
             amountMinor?: number;
             reason: string;
         };
+        PayTokenRevokeBody: {
+            orgId: string;
+            ownerRef: string;
+        };
+        PayTokenChargeBody: {
+            orgId: string;
+            ownerRef: string;
+            amount: components["schemas"]["PayAmount"];
+            /** @enum {string} */
+            initiator: "CIT" | "MIT";
+            subject: components["schemas"]["PaySubject"];
+        };
         PayDocBody: {
             doc: Record<string, never>;
             contexts?: Record<string, never>[];
@@ -20156,6 +20218,84 @@ export interface operations {
             };
         };
     };
+    PayProductApiController_savedMethods: {
+        parameters: {
+            query?: {
+                orgId?: string;
+                ownerRef?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    PayProductApiController_revoke: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayTokenRevokeBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    PayProductApiController_chargeToken: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayTokenChargeBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
     PayControlPlaneController_inForce: {
         parameters: {
             query?: never;
@@ -21324,11 +21464,14 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description Prometheus text exposition */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "text/plain": string;
+                };
             };
         };
     };

@@ -684,6 +684,9 @@
 | POST | `/api/v1/kiorly-pay/v1/payment-intents/{id}/cancel` |  |
 | POST | `/api/v1/kiorly-pay/v1/payment-intents/{id}/refunds` | Refund (full or partial, cumulative never above the captured amount); always with the original provider account; idempotent on Idempotency-Key |
 | GET | `/api/v1/kiorly-pay/v1/refunds/{id}` |  |
+| GET | `/api/v1/kiorly-pay/v1/saved-methods` | Saved methods of a payer or organisation (brand, last4, expiry; never a PAN or a provider token) |
+| POST | `/api/v1/kiorly-pay/v1/saved-methods/{id}/revoke` |  |
+| POST | `/api/v1/kiorly-pay/v1/saved-methods/{id}/charges` | Charge a saved method (CIT, or MIT with recorded consent); the token stays with its provider account, never failed over |
 
 ## lab
 
