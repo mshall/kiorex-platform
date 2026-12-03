@@ -39,7 +39,7 @@ export class FakePartner {
   private validateOrder: any = null;
   orderClients = new Map<string, string>();
   /** Lab only (1.18.0): LabOrderIssued/Cancelled/Superseded envelopes and critical acknowledgements received; modes make the lab refuse them. */
-  labOrderEvents: any[] = []; criticalAcks: any[] = []; orderEventMode: undefined | 'reject'; ackMode: undefined | '404'; facilityDecisions: any[] = []; facilityMode: undefined | 'refuse';
+  labOrderEvents: any[] = []; resultDeliveryEvents: any[] = []; resultDeliveryMode: undefined | 'reject'; criticalAcks: any[] = []; orderEventMode: undefined | 'reject'; ackMode: undefined | '404'; facilityDecisions: any[] = []; facilityMode: undefined | 'refuse';
   /** The partner switched its own flag OFF (pharmacy.kiorex_orders / lab.kiorex_bookings): every call answers 403 FEATURE_DISABLED. */
   flagOff = false;
   catalogue = [
@@ -72,12 +72,12 @@ export class FakePartner {
     return this;
   }
   async stop() { await new Promise((r) => this.server.close(r)); }
-  reset() { this.labOrderEvents = []; this.criticalAcks = []; this.orderEventMode = undefined; this.ackMode = undefined; this.facilityDecisions = []; this.facilityMode = undefined; this.calls = []; this.orders.clear(); this.orderMode = undefined; this.rxMode = 'VALID'; this.cancelMode = undefined; this.slots = []; this.bad = 0; this.flagOff = false; this.contractViolations = []; this.custody = []; this.orderClients.clear(); }
+  reset() { this.labOrderEvents = []; this.resultDeliveryEvents = []; this.resultDeliveryMode = undefined; this.criticalAcks = []; this.orderEventMode = undefined; this.ackMode = undefined; this.facilityDecisions = []; this.facilityMode = undefined; this.calls = []; this.orders.clear(); this.orderMode = undefined; this.rxMode = 'VALID'; this.cancelMode = undefined; this.slots = []; this.bad = 0; this.flagOff = false; this.contractViolations = []; this.custody = []; this.orderClients.clear(); }
   callsTo(method: string, part: string) { return this.calls.filter((c) => c.method === method && c.path.includes(part)); }
 
   /** Body + headers of a partner -> Kiorex outbox webhook, signed with the partner webhook secret. */
-  event(type: string, data: Record<string, unknown>, o: { eventId?: string; aggregateId?: string } = {}) {
-    const body = JSON.stringify({ eventId: o.eventId ?? `pev_${Math.random().toString(36).slice(2)}`, type, aggregateType: type.startsWith('Lab') ? 'LabReport' : 'PharmacyOrder', aggregateId: o.aggregateId ?? String(data.orderId), target: 'KIOREX', occurredAt: new Date().toISOString(), data });
+  event(type: string, data: Record<string, unknown>, o: { eventId?: string; aggregateId?: string; aggregateType?: string } = {}) {
+    const body = JSON.stringify({ eventId: o.eventId ?? `pev_${Math.random().toString(36).slice(2)}`, type, aggregateType: o.aggregateType ?? (type.startsWith('Lab') ? 'LabReport' : 'PharmacyOrder'), aggregateId: o.aggregateId ?? String(data.orderId), target: 'KIOREX', occurredAt: new Date().toISOString(), data });
     const s = signWebhook({ secret: this.cfg.webhookSecret, body, eventType: type, clientKey: this.cfg.clientKey });
     return { path: this.cfg.webhookPath, headers: { ...s.headers, 'content-type': 'application/json' }, body };
   }
@@ -147,6 +147,7 @@ export class FakePartner {
       }
       // contracts 1.17/1.18: the issuer's order envelope, and the doctor's critical-result acknowledgement (the real lab verifies; this fake only records and answers like it)
       if (m === 'POST' && path === '/facility/decision') { this.facilityDecisions.push(body); if (this.facilityMode === 'refuse') return send(403, { code: 'TWO_REVIEWERS_REQUIRED' }); return send(200, { state: body.action === 'APPROVE' ? 'VERIFIED' : body.action === 'REJECT' ? 'REJECTED' : body.action === 'REVOKE' ? 'REVOKED' : 'SUSPENDED' }); }
+      if (m === 'POST' && path === '/result-delivery-events') { this.resultDeliveryEvents.push(body); if (this.resultDeliveryMode === 'reject') return send(400, { code: 'EVENT_CONTRACT_VIOLATION' }); return send(200, { applied: true }); } // kiorly-lab 30bf1be
       if (m === 'POST' && path === '/lab-order-events') { this.labOrderEvents.push(body); if (this.orderEventMode === 'reject') return send(422, { code: 'EVENT_CONTRACT_VIOLATION' }); return send(200, { duplicate: false, status: 'AVAILABLE' }); }
       if (m === 'POST' && path === '/critical-acknowledgements') { this.criticalAcks.push(body); if (this.ackMode === '404') return send(404, { code: 'CRITICAL_ALERT_NOT_FOUND' }); return send(200, { acknowledged: true, duplicate: false }); }
       if (m === 'POST' && /^\/orders\/[^/]+\/cancel$/.test(path)) return this.cancelMode === '409' ? send(409, { code: 'ALREADY_COLLECTED' }) : send(200, { orderId: 'x', status: 'CANCELLED' });

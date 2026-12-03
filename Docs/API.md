@@ -28,6 +28,15 @@
 | DELETE | `/api/v1/me/addresses/{id}` |  |
 | POST | `/api/v1/me/addresses/{id}/confirm` | KXMHV01 confirm this address with the OTP-verified phone (required once before the first home booking; any edit of district/street resets it) |
 
+## admin
+
+| Method | Path | Summary |
+|---|---|---|
+| GET | `/api/v1/admin/lab/result-holds` | Super admin: held lab results (?status HELD | DELIVERED | REJECTED); opaque ids only |
+| GET | `/api/v1/admin/lab/result-holds/count` | Super admin: number of held lab results awaiting a decision (ops alert badge) |
+| POST | `/api/v1/admin/lab/result-holds/{id}/decision` | Super admin: DELIVER to the account that placed the order, or REJECT (with a note); audited; the Lab is told |
+| POST | `/api/v1/admin/lab/result-holds/{id}/notify-lab` | Super admin: send the latest notice to the Lab again; audited |
+
 ## ai
 
 | Method | Path | Summary |
@@ -786,6 +795,9 @@
 | GET | `/api/v1/admin/comms/products` | Per-product hub settings: callback and lookup URLs, secret REFERENCES (never values; presence flags only), bound organisations, IP allow-list |
 | PUT | `/api/v1/admin/comms/products/{product}` | Set a product's callbackUrl, callbackSecretRef, lookupBaseUrl, hubKeyId, hubKeySecretRef, orgIds or allowedIps (partial update; secret values refused; audited without values) |
 | GET | `/api/v1/admin/comms/communications` | Communications: ids, codes, states and attempts only (no contact points, variables or text) |
+| GET | `/api/v1/admin/comms/costs` | Cost per message (rate card of the channel document): accepted attempts by product, organisation, channel, purpose and provider, with units and cost; cost is absent where no rate applies (never invented) |
+| GET | `/api/v1/admin/comms/audit/verify` | E48: verify the hash chain over the communication audit records; names the first failing segment |
+| POST | `/api/v1/admin/comms/audit/seal` | E48: seal communication audit records older than one minute now (also runs hourly) |
 | GET | `/api/v1/admin/comms/shadow-parity` | Shadow mode (dryRun) report per purpose: would send vs suppressed by reason, for the cut-over decision |
 | GET | `/api/v1/admin/providers` | KXM-OP-01 provider directory |
 | POST | `/api/v1/admin/providers/sync` |  |

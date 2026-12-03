@@ -4764,3 +4764,45 @@ model SeoSettingVersion {
   @@unique([surface, section, version])
   @@index([surface, section, status])
 }
+
+/// G-P1-07, Lab merges (contracts 1.42.0, flag kiorex.lab_identity_events): a merge decided in a Lab registry. Opaque Lab ids only; registrationId '' = the env-default Lab.
+model LabPatientMerge {
+  id                String   @id // kx_lpm_<id>
+  registrationId    String
+  labOrgRef         String
+  survivorPatientId String
+  mergedPatientId   String
+  mergeId           String
+  occurredAt        DateTime
+  createdAt         DateTime @default(now())
+
+  @@unique([registrationId, mergedPatientId])
+  @@index([registrationId, survivorPatientId])
+}
+
+/// A lab result held because it names an account other than the one that placed the order (never placed in either until ops decide). Ids only; the named reference as a hash.
+model LabResultHold {
+  id             String    @id // lrh_<id>
+  registrationId String
+  labId          String
+  orderId        String
+  reportId       String
+  reportVersion  Int
+  kind           String // STRUCTURED
+  ownerSub       String // the account that placed the order (Kiorex booking)
+  namedRefSha256 String
+  mergeId        String?
+  reasonCode     String    @default("ACCOUNT_MISMATCH")
+  status         String    @default("HELD") // HELD | DELIVERED | REJECTED
+  payloadEnc     String? // the result as received, encrypted, only while HELD
+  labNotice      String    @default("PENDING") // PENDING | SENT | FAILED (the last notice to the Lab)
+  labNoticeError String?
+  decidedBy      String?
+  decidedAt      DateTime?
+  note           String?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@unique([registrationId, reportId, reportVersion])
+  @@index([status])
+}

@@ -11,7 +11,7 @@ import { CatalogService } from '../catalog/catalog-public';
 import { EngagementService } from '../engagement/engagement-public';
 import { LabService, NurseLabRelayService } from '../lab/lab-public';
 import { ImagingService } from '../imaging/imaging-public';
-import { WalletService } from '../diagnostics/diagnostics-public';
+import { LabIdentityService, WalletService } from '../diagnostics/diagnostics-public';
 import { PharmacyService } from '../pharmacy/pharmacy-public';
 import { PartnerRegistry } from '../partners/partners-public';
 import { WaitlistService } from '../waitlist/waitlist-public';
@@ -42,7 +42,7 @@ export class WebhooksService implements OnModuleInit {
   /** G-P1-05: the shared E46 inbox runner over Postgres (InboundEventInbox). Used only while KX_INBOUND_DLQ_ENABLED is on. */
   private runner!: inboxRunner.InboxRunner<undefined>;
   static readonly CONSUMER = 'kiorex.webhooks';
-  constructor(private readonly prisma: PrismaService, private readonly commissionClaims: CommissionClaimsService, private readonly booking: BookingService, private readonly catalog: CatalogService, private readonly engagement: EngagementService, private readonly trust: TrustService, private readonly records: RecordsService, private readonly rxRelay: RxRelayService, private readonly waitlist: WaitlistService, private readonly pharmacy: PharmacyService, private readonly lab: LabService, private readonly imaging: ImagingService, private readonly wallet: WalletService, private readonly partners: PartnerRegistry, private readonly safety: SafetyService, private readonly carePlans: CarePlanService, private readonly nurseLab: NurseLabRelayService, private readonly publicSite: PublicSiteCache, private readonly widgets: WidgetRegistrationService, @Inject(GROWTH_REVENUE) private readonly revenue: GrowthRevenuePort, @Inject(LINK_REGISTRY) private readonly linkRegistry: LinkRegistryPort, private readonly verificationUpdates: VerificationUpdateService, private readonly promotionProjection: PromotionProjectionService, private readonly promotionReviews: PromotionReviewService, private readonly sponsoredDiscounts: SponsoredDiscountService, private readonly corporateLeads: B2bReferralService, private readonly identityLinks: IdentityLinkEventsService, private readonly comms: CommsService, @Optional() @Inject(CROSS_PRODUCT_EVENTS) private readonly crossProduct?: CrossProductEventPort, @Optional() @Inject(SEO_TRIGGER) private readonly seoTrigger?: SeoTriggerPort) {}
+  constructor(private readonly prisma: PrismaService, private readonly commissionClaims: CommissionClaimsService, private readonly booking: BookingService, private readonly catalog: CatalogService, private readonly engagement: EngagementService, private readonly trust: TrustService, private readonly records: RecordsService, private readonly rxRelay: RxRelayService, private readonly waitlist: WaitlistService, private readonly pharmacy: PharmacyService, private readonly lab: LabService, private readonly imaging: ImagingService, private readonly wallet: WalletService, private readonly partners: PartnerRegistry, private readonly safety: SafetyService, private readonly carePlans: CarePlanService, private readonly nurseLab: NurseLabRelayService, private readonly publicSite: PublicSiteCache, private readonly widgets: WidgetRegistrationService, @Inject(GROWTH_REVENUE) private readonly revenue: GrowthRevenuePort, @Inject(LINK_REGISTRY) private readonly linkRegistry: LinkRegistryPort, private readonly verificationUpdates: VerificationUpdateService, private readonly promotionProjection: PromotionProjectionService, private readonly promotionReviews: PromotionReviewService, private readonly sponsoredDiscounts: SponsoredDiscountService, private readonly corporateLeads: B2bReferralService, private readonly identityLinks: IdentityLinkEventsService, private readonly labIdentity: LabIdentityService, private readonly comms: CommsService, @Optional() @Inject(CROSS_PRODUCT_EVENTS) private readonly crossProduct?: CrossProductEventPort, @Optional() @Inject(SEO_TRIGGER) private readonly seoTrigger?: SeoTriggerPort) {}
 
   onModuleInit() {
     this.runner = new inboxRunner.InboxRunner(new WebhookInboxStore(this.prisma));
@@ -192,7 +192,8 @@ export class WebhooksService implements OnModuleInit {
         return o === 'APPLIED' ? 'APPLIED' : o === 'UNMAPPED_PATIENT' ? 'UNKNOWN_BOOKING' : 'IGNORED';
       }
       case 'LabStructuredResultsShared': { // contracts 1.17.0: the only lab event with values; stored encrypted in the vault under consent and the wallet flag (ADR-076)
-        const o = await this.wallet.onStructuredResults({ ...data, orderId: data.orderId ?? (env as any).aggregateId });
+        // G-P1-07: with kiorex.lab_identity_events ON, a merged Lab id resolves to its survivor and a result never reaches an account other than the order's (held instead)
+        const o = await this.labIdentity.onStructuredResults({ ...data, orderId: data.orderId ?? (env as any).aggregateId }, ctx.registrationId ?? null);
         if (o === 'APPLIED' && data.performingLab?.labId && data.orderId) await this.lab.notePerformingLab(String(data.orderId), String(data.performingLab.labId));
         await this.lab.forwardToClinic(type, data, (env as any).eventId);
         return o === 'APPLIED' ? 'APPLIED' : o === 'UNMAPPED_PATIENT' ? 'UNKNOWN_BOOKING' : 'IGNORED';
@@ -270,7 +271,8 @@ export class WebhooksService implements OnModuleInit {
         return this.corporateLeads.ingestFromClinic({ ...data, orgRef: data.orgRef ?? (env as any).tenantId });
       // G-P1-07 (contracts 1.21.0): only an event that matched its contract is acted on (an off-contract one is acknowledged, its data never stored or used).
       case 'PatientIdentityMerged': // link awareness: the merged patient's Kiorex links follow the survivor (never across two Kiorex accounts)
-        return ctx.identityValid ? this.identityLinks.onMerged(env as any) : 'IGNORED';
+        if (!ctx.identityValid) return 'IGNORED';
+        return ctx.source === 'lab' ? this.labIdentity.onMerged(env as any, ctx.registrationId ?? null) : this.identityLinks.onMerged(env as any); // a Lab merge: recorded for survivor resolution (G-P1-07, flag OFF)
       case 'PatientConsentRevoked': case 'PatientConsentGranted': { // consent awareness: MARKETPLACE_SHARING switches every relay of the link off and on
         if (!ctx.identityValid) return 'IGNORED';
         const link = await this.identityLinks.onConsent(type, env as any);

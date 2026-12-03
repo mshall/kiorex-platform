@@ -4,7 +4,9 @@ import { DiagnosticsService } from './diagnostics.service';
 import { ExternalOrderGuard } from './external-order.guard';
 import { LabOrdersService } from './lab-orders.service';
 import { WalletService } from './wallet.service';
+import { LabIdentityService } from './lab-identity.service';
+import { LabIdentityController } from './lab-identity.controller';
 
 @Global()
-@Module({ controllers: [DiagnosticsController], providers: [DiagnosticsService, WalletService, LabOrdersService, ExternalOrderGuard], exports: [WalletService, DiagnosticsService, LabOrdersService] })
+@Module({ controllers: [DiagnosticsController, LabIdentityController], providers: [DiagnosticsService, WalletService, LabOrdersService, ExternalOrderGuard, LabIdentityService], exports: [WalletService, DiagnosticsService, LabOrdersService, LabIdentityService] })
 export class DiagnosticsModule {}

@@ -51,9 +51,10 @@ export class WalletService {
   // ───────────── LabStructuredResultsShared ─────────────
 
   /** Fail closed: no wallet flag, a locally revoked LAB_RESULTS scope, or no consent evidence = nothing stored. Consent evidence is an explicit LAB_RESULTS grant OR the patient's own Kiorex booking of that very order. */
-  async onStructuredResults(d: any): Promise<Outcome> {
+  async onStructuredResults(d: any, o: { onlySub?: string } = {}): Promise<Outcome> {
     if (!d || typeof d.reportId !== 'string' || typeof d.patientRef !== 'string' || !Number.isInteger(d.reportVersion) || !d.performingLab?.labId || !Array.isArray(d.items) || !d.consentToken) return 'IGNORED';
-    const targets = await this.subsFor(d.patientRef);
+    // onlySub (G-P1-07, LabIdentityService): the result goes to the account that placed the order and to no other one, even when the reference names more
+    const targets = o.onlySub ? [{ sub: o.onlySub, dependantId: null }] : await this.subsFor(d.patientRef);
     if (!targets.length) return 'UNMAPPED_PATIENT';
     let applied = false;
     for (const t of targets) {

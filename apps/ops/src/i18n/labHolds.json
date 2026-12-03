@@ -1,0 +1,48 @@
+{
+ "en": {
+  "nav": { "labHolds": "Held lab results" },
+  "labHold": {
+   "title": "Held lab results",
+   "hint": "A lab result is held when it names a Kiorex account other than the one that placed the order (for example after the laboratory merged two patient records). It is in no account until you decide. The laboratory has been told.",
+   "privacy": "Ids only: no patient, value or test name is shown here.",
+   "none": "Nothing held.",
+   "filter": { "HELD": "Held", "DELIVERED": "Delivered", "REJECTED": "Rejected" },
+   "col": { "held": "Held at", "order": "Lab order", "report": "Report (version)", "merge": "Lab merge", "notice": "Lab told", "status": "Status", "action": "" },
+   "notice": { "PENDING": "Pending", "SENT": "Sent", "FAILED": "Failed" },
+   "deliver": "Deliver to order's account",
+   "reject": "Reject",
+   "resend": "Tell the lab again",
+   "dialogTitle": { "DELIVER": "Deliver to the account that placed the order", "REJECT": "Reject the held result" },
+   "dialogBody": { "DELIVER": "The result is placed in the account that placed this order, never in the account the result named. This is final and audited, and the laboratory is told.", "REJECT": "The result is placed in no account; the laboratory corrects and releases it again. This is final and audited, and the laboratory is told." },
+   "noteLabel": "Reason (at least 3 characters)",
+   "cancel": "Cancel",
+   "confirm": "Confirm",
+   "done": "Decision recorded",
+   "resent": "Notice sent to the laboratory",
+   "err": { "HOLD_ALREADY_DECIDED": "Someone already decided this result.", "VALIDATION_FAILED": "A reason of at least 3 characters is required.", "generic": "Could not save the decision." }
+  }
+ },
+ "ar": {
+  "nav": { "labHolds": "نتائج معامل محتجزة" },
+  "labHold": {
+   "title": "نتائج معامل محتجزة",
+   "hint": "تُحتجز نتيجة المعمل عندما تشير إلى حساب كيوريكس غير الحساب الذي طلب التحليل (مثلًا بعد أن دمج المعمل سجلّي مريضين). لا تظهر في أي حساب حتى تقرر. تم إبلاغ المعمل.",
+   "privacy": "معرّفات فقط: لا يظهر هنا اسم مريض أو قيمة أو اسم تحليل.",
+   "none": "لا يوجد شيء محتجز.",
+   "filter": { "HELD": "محتجزة", "DELIVERED": "تم التسليم", "REJECTED": "مرفوضة" },
+   "col": { "held": "وقت الاحتجاز", "order": "طلب المعمل", "report": "التقرير (الإصدار)", "merge": "دمج المعمل", "notice": "إبلاغ المعمل", "status": "الحالة", "action": "" },
+   "notice": { "PENDING": "قيد الانتظار", "SENT": "تم الإرسال", "FAILED": "فشل" },
+   "deliver": "تسليم لحساب صاحب الطلب",
+   "reject": "رفض",
+   "resend": "إبلاغ المعمل مرة أخرى",
+   "dialogTitle": { "DELIVER": "تسليم للحساب الذي طلب التحليل", "REJECT": "رفض النتيجة المحتجزة" },
+   "dialogBody": { "DELIVER": "توضع النتيجة في الحساب الذي طلب هذا التحليل، وليس في الحساب الذي ذكرته النتيجة. القرار نهائي ومسجّل، ويُبلَّغ المعمل.", "REJECT": "لا توضع النتيجة في أي حساب، ويصحّح المعمل النتيجة ويصدرها من جديد. القرار نهائي ومسجّل، ويُبلَّغ المعمل." },
+   "noteLabel": "السبب (3 أحرف على الأقل)",
+   "cancel": "إلغاء",
+   "confirm": "تأكيد",
+   "done": "تم تسجيل القرار",
+   "resent": "تم إرسال الإشعار إلى المعمل",
+   "err": { "HOLD_ALREADY_DECIDED": "قرّر شخص آخر هذه النتيجة بالفعل.", "VALIDATION_FAILED": "يلزم ذكر سبب من 3 أحرف على الأقل.", "generic": "تعذر حفظ القرار." }
+  }
+ }
+}

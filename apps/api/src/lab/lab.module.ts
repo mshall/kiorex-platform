@@ -9,5 +9,5 @@ import { NurseLabClient } from './nurse-lab.client';
 import { NurseLabRelayService } from './nurse-lab-relay.service';
 
 @Global()
-@Module({ controllers: [LabController, LabFacilityOpsController], providers: [LabClient, LabFacilityOpsService, LabOrderRelayService, LabService, NurseLabClient, NurseLabRelayService], exports: [LabService, NurseLabRelayService] })
+@Module({ controllers: [LabController, LabFacilityOpsController], providers: [LabClient, LabFacilityOpsService, LabOrderRelayService, LabService, NurseLabClient, NurseLabRelayService], exports: [LabService, NurseLabRelayService, LabClient] })
 export class LabModule {}

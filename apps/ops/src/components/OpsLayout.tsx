@@ -8,6 +8,7 @@ import { useAuth } from "@/auth/AuthProvider";
 import { useTheme } from "@/hooks/useTheme";
 import { cn } from "@/lib/utils";
 import { useLeadsUnread } from "@/api/partnerLeads";
+import { useLabHoldCount } from "@/api/labHolds";
 import { useSiteLeadSummary } from "@/api/siteLeads";
 import { GrowthNav } from "@/components/growth/GrowthNav";
 import { KiorlyLogo, KiorlyMark } from "@/components/KiorlyLogo";
@@ -20,6 +21,13 @@ function LeadsBadge({ className }: { className?: string }) {
   const { t } = useTranslation(); const n = useLeadsUnread().data?.count ?? 0;
   if (n < 1) return null;
   return <span className={cn("kx-label-num ms-auto inline-flex min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-[11px] font-bold leading-5 text-primary-foreground", className)} data-testid="nav-leads-badge" role="status" aria-label={t("leads.alerts.unread", { count: n })}>{n > 99 ? "99+" : n}</span>;
+}
+
+/** G-P1-07 ops alert: lab results held for a decision (super admin only; the API refuses the count to anyone else). */
+function LabHoldsBadge() {
+  const { user } = useAuth(); const n = useLabHoldCount(!!user?.roles.includes("super_admin")).data?.held ?? 0;
+  if (n < 1) return null;
+  return <span className="kx-label-num ms-auto inline-flex min-w-5 items-center justify-center rounded-full bg-destructive px-1.5 text-[11px] font-bold leading-5 text-destructive-foreground" data-testid="nav-lab-holds-badge">{n}</span>;
 }
 
 /** New (not yet contacted) join requests from the Kiorly site. */
@@ -37,14 +45,14 @@ function SiteLeadsBadge() {
 function SideLink({ to, Icon, k, t }: { to: string; Icon: typeof LayoutDashboard; k: string; t: (key: string) => string }) {
   return (
     <NavLink to={to} className={({ isActive }) => cn("flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium transition-colors duration-150 hover:bg-accent", isActive && "bg-accent text-accent-foreground ring-1 ring-pulse/40")}>
-      <Icon className="h-4 w-4" aria-hidden="true" />{t(`nav.${k}`)}{k === "partnerLeads" ? <LeadsBadge /> : k === "siteLeads" ? <SiteLeadsBadge /> : null}
+      <Icon className="h-4 w-4" aria-hidden="true" />{t(`nav.${k}`)}{k === "partnerLeads" ? <LeadsBadge /> : k === "siteLeads" ? <SiteLeadsBadge /> : k === "labHolds" ? <LabHoldsBadge /> : null}
     </NavLink>
   );
 }
 
 const NAV = [
   { to: "/providers", icon: Building2, key: "providers" }, { to: "/staff", icon: Users, key: "staff" }, { to: "/access-review", icon: ClipboardCheck, key: "accessReview" }, { to: "/support-lookup", icon: SearchCheck, key: "supportLookup" }, { to: "/bookings", icon: Route, key: "bookings" }, { to: "/outbox", icon: Activity, key: "outbox" },
-  { to: "/finance", icon: Banknote, key: "finance" }, { to: "/moderation", icon: ShieldCheck, key: "moderation" }, { to: "/liquidity", icon: Waves, key: "liquidity" }, { to: "/messaging", icon: MessagesSquare, key: "messaging" }, { to: "/integrations", icon: Plug, key: "integrationsCenter" }, { to: "/orders", icon: PackageCheck, key: "orders" }, { to: "/fees", icon: Receipt, key: "fees" }, { to: "/policy", icon: Scale, key: "policy" }, { to: "/operations", icon: Settings2, key: "operations" }, { to: "/safety", icon: Siren, key: "safety" }, { to: "/held-deposits", icon: HandCoins, key: "held" }, { to: "/payments-connection", icon: Plug, key: "payConn" }, { to: "/reconciliation", icon: Scale, key: "recon" }, { to: "/pay-ops", icon: Scale, key: "payOps" }, { to: "/commissions", icon: Banknote, key: "commissions" }, { to: "/commission-policy", icon: Scale, key: "commissionPolicy" }, { to: "/home-gate", icon: House, key: "homeGate" }, { to: "/flags", icon: Flag, key: "flags" }, { to: "/onboarding", icon: DatabaseZap, key: "onboarding" }, { to: "/partner-onboarding", icon: Handshake, key: "partnerOnboarding" }, { to: "/partner-leads", icon: UserPlus, key: "partnerLeads" }, { to: "/leads", icon: Inbox, key: "siteLeads" }, { to: "/kiorly-markets", icon: Globe2, key: "kiorlyMarkets" }, { to: "/kiorly-plans", icon: Tags, key: "kiorlyPlans" }, { to: "/reference-catalogues", icon: BookMarked, key: "referenceCatalogues" }, { to: "/lab-facilities", icon: FlaskConical, key: "labFacilities" }, { to: "/rx-relay", icon: Send, key: "rxRelay" }, { to: "/imaging-links", icon: Building2, key: "imagingLinks" }, { to: "/comms", icon: MessagesSquare, key: "comms" }, { to: "/seo", icon: Globe2, key: "seoSettings" }, { to: "/growth-analytics", icon: BarChart3, key: "growthAnalytics" }, { to: "/acquisition", icon: Crosshair, key: "acquisition" },
+  { to: "/finance", icon: Banknote, key: "finance" }, { to: "/moderation", icon: ShieldCheck, key: "moderation" }, { to: "/liquidity", icon: Waves, key: "liquidity" }, { to: "/messaging", icon: MessagesSquare, key: "messaging" }, { to: "/integrations", icon: Plug, key: "integrationsCenter" }, { to: "/orders", icon: PackageCheck, key: "orders" }, { to: "/fees", icon: Receipt, key: "fees" }, { to: "/policy", icon: Scale, key: "policy" }, { to: "/operations", icon: Settings2, key: "operations" }, { to: "/safety", icon: Siren, key: "safety" }, { to: "/held-deposits", icon: HandCoins, key: "held" }, { to: "/payments-connection", icon: Plug, key: "payConn" }, { to: "/reconciliation", icon: Scale, key: "recon" }, { to: "/pay-ops", icon: Scale, key: "payOps" }, { to: "/commissions", icon: Banknote, key: "commissions" }, { to: "/commission-policy", icon: Scale, key: "commissionPolicy" }, { to: "/home-gate", icon: House, key: "homeGate" }, { to: "/flags", icon: Flag, key: "flags" }, { to: "/onboarding", icon: DatabaseZap, key: "onboarding" }, { to: "/partner-onboarding", icon: Handshake, key: "partnerOnboarding" }, { to: "/partner-leads", icon: UserPlus, key: "partnerLeads" }, { to: "/leads", icon: Inbox, key: "siteLeads" }, { to: "/kiorly-markets", icon: Globe2, key: "kiorlyMarkets" }, { to: "/kiorly-plans", icon: Tags, key: "kiorlyPlans" }, { to: "/reference-catalogues", icon: BookMarked, key: "referenceCatalogues" }, { to: "/lab-facilities", icon: FlaskConical, key: "labFacilities" }, { to: "/rx-relay", icon: Send, key: "rxRelay" }, { to: "/imaging-links", icon: Building2, key: "imagingLinks" }, { to: "/lab-result-holds", icon: FlaskConical, key: "labHolds" }, { to: "/comms", icon: MessagesSquare, key: "comms" }, { to: "/seo", icon: Globe2, key: "seoSettings" }, { to: "/growth-analytics", icon: BarChart3, key: "growthAnalytics" }, { to: "/acquisition", icon: Crosshair, key: "acquisition" },
 ] as const;
 
 /** The Kiorly admin offers only the provider-product views (lib/edition.ts); the Kiorex super admin offers everything. */
@@ -54,7 +62,7 @@ const EDITION_NAV = isKiorly ? NAV.filter((n) => (KIORLY_ROUTES as readonly stri
 const NAV_GROUP: Record<string, "Operate" | "Money" | "Growth" | "People" | "System"> = {
   providers: "Operate", bookings: "Operate", outbox: "Operate", orders: "Operate", moderation: "Operate", safety: "Operate", held: "Operate", homeGate: "Operate", liquidity: "Operate", messaging: "Operate",
   finance: "Money", fees: "Money", commissions: "Money", commissionPolicy: "Money", recon: "Money", payOps: "Money", payConn: "Money", policy: "Money",
-  partnerLeads: "Growth", siteLeads: "Growth", kiorlyPlans: "Growth", referenceCatalogues: "Operate", labFacilities: "Operate", rxRelay: "Operate", imagingLinks: "Operate", seoSettings: "Growth", comms: "Operate", acquisition: "Growth", onboarding: "Growth", partnerOnboarding: "Growth", kiorlyMarkets: "Growth", kiorlyPrices: "Growth",
+  partnerLeads: "Growth", siteLeads: "Growth", kiorlyPlans: "Growth", referenceCatalogues: "Operate", labFacilities: "Operate", rxRelay: "Operate", imagingLinks: "Operate", labHolds: "Operate", seoSettings: "Growth", comms: "Operate", acquisition: "Growth", onboarding: "Growth", partnerOnboarding: "Growth", kiorlyMarkets: "Growth", kiorlyPrices: "Growth",
   staff: "People", accessReview: "People", supportLookup: "Operate",
   flags: "System", integrationsCenter: "System", operations: "System", growthAnalytics: "Growth",
 };

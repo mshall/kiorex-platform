@@ -9102,6 +9102,108 @@
         ]
       }
     },
+    "/api/v1/admin/comms/costs": {
+      "get": {
+        "operationId": "CommsAdminController_costs",
+        "parameters": [
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "product",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "orgId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Cost per message (rate card of the channel document): accepted attempts by product, organisation, channel, purpose and provider, with units and cost; cost is absent where no rate applies (never invented)",
+        "tags": [
+          "ops"
+        ]
+      }
+    },
+    "/api/v1/admin/comms/audit/verify": {
+      "get": {
+        "operationId": "CommsAdminController_verifyAudit",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "E48: verify the hash chain over the communication audit records; names the first failing segment",
+        "tags": [
+          "ops"
+        ]
+      }
+    },
+    "/api/v1/admin/comms/audit/seal": {
+      "post": {
+        "operationId": "CommsAdminController_sealAudit",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "E48: seal communication audit records older than one minute now (also runs hourly)",
+        "tags": [
+          "ops"
+        ]
+      }
+    },
     "/api/v1/admin/comms/shadow-parity": {
       "get": {
         "operationId": "CommsAdminController_parity",
@@ -16540,6 +16642,128 @@
         "summary": "OP: read-only review queue of lab facilities that are not VERIFIED or whose accreditation is about to end",
         "tags": [
           "diagnostics"
+        ]
+      }
+    },
+    "/api/v1/admin/lab/result-holds": {
+      "get": {
+        "operationId": "LabIdentityController_list",
+        "parameters": [
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": true
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "Super admin: held lab results (?status HELD | DELIVERED | REJECTED); opaque ids only",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/lab/result-holds/count": {
+      "get": {
+        "operationId": "LabIdentityController_count",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Super admin: number of held lab results awaiting a decision (ops alert badge)",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/lab/result-holds/{id}/decision": {
+      "post": {
+        "operationId": "LabIdentityController_decide",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Super admin: DELIVER to the account that placed the order, or REJECT (with a note); audited; the Lab is told",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/lab/result-holds/{id}/notify-lab": {
+      "post": {
+        "operationId": "LabIdentityController_resend",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Super admin: send the latest notice to the Lab again; audited",
+        "tags": [
+          "admin"
         ]
       }
     },
