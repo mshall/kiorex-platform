@@ -50,6 +50,8 @@ describe('production-class environments need a bound store (WS4 note)', () => {
     expect(paySecretsReady('paymob', { SECRET_ENVIRONMENT: 'prod' } as NodeJS.ProcessEnv)).toBe(false);
     expect(paySecretsReady('paymob', { SECRET_ENVIRONMENT: 'pilot' } as NodeJS.ProcessEnv)).toBe(false);
     expect(paySecretsReady('paymob', { SECRET_ENVIRONMENT: 'test' } as NodeJS.ProcessEnv)).toBe(true);
+    expect(paySecretsReady('paymob', { NODE_ENV: 'production' } as NodeJS.ProcessEnv)).toBe(false); // a production build that does not name its environment is production-class
+    expect(paySecretsReady('paymob', { NODE_ENV: 'production', SECRET_ENVIRONMENT: 'test' } as NodeJS.ProcessEnv)).toBe(true);
     expect(secretStoreStatus({ SECRET_ENVIRONMENT: 'prod' } as NodeJS.ProcessEnv).state).toBe('NO_STORE_BOUND_REAL_MODE_REFUSED');
   });
 });

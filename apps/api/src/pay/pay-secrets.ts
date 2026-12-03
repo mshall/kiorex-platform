@@ -70,7 +70,8 @@ export function paySecretResolver(env: NodeJS.ProcessEnv = process.env, deps: Pa
 export function __resetPaySecrets() { resolver = null; resolverFor = null; current.clear(); previous.clear(); ready.clear(); secretEvents.length = 0; }
 /** With a bound store a PSP is usable only after all its references resolved (fail closed). Without one, the explicit `env:` route and the existing configuration checks decide. */
 /** Pilot and production are production-class: real provider calls there need a bound store (WS4 note, 3 Dec 2026); the explicit env: route is for local and test only. */
-export const productionClassEnvironment = (env: NodeJS.ProcessEnv = process.env) => ['pilot', 'prod'].includes((env.SECRET_ENVIRONMENT ?? '').trim());
+/** A production build that does not say which environment it is counts as production-class (fail closed): set SECRET_ENVIRONMENT=test for a test deployment. */
+export const productionClassEnvironment = (env: NodeJS.ProcessEnv = process.env) => { const e = (env.SECRET_ENVIRONMENT ?? '').trim(); return ['pilot', 'prod'].includes(e) || (!e && env.NODE_ENV === 'production'); };
 export const paySecretsReady = (psp: string, env: NodeJS.ProcessEnv = process.env) => (secretStoreBound(env) ? ready.get(psp) === true : !productionClassEnvironment(env));
 /** For the readiness page: which store is bound, or why there is none (never a value). */
 export const secretStoreStatus = (env: NodeJS.ProcessEnv = process.env) => ({ store: secretStoreBound(env) ? String(env.SECRET_STORE) : null, environment: env.SECRET_ENVIRONMENT ?? null, state: secretStoreBound(env) ? 'BOUND' : productionClassEnvironment(env) ? 'NO_STORE_BOUND_REAL_MODE_REFUSED' : 'NO_STORE_BOUND_ENV_ROUTE' });
