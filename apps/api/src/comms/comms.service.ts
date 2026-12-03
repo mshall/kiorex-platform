@@ -17,13 +17,16 @@ import { checkVariables, render, TEMPLATE_PREFIX } from './comms-templates';
 import { CommsAdminService } from './comms-admin.service';
 import { parseSecretRef } from '../channel-config/channel-config-public';
 import { purposeClass, route, type Suppression } from './comms-routing';
+import { WebPushSender, type WebPushSubscription } from './web-push.sender';
 
 const CALLBACK = 'comms.status_callback';
 const PRE_HANDOFF = new Set(['ACCEPTED', 'SCHEDULED']);
 const phi = new PhiGuard();
 const err = (http: number, code: string, message: string, extra: Record<string, unknown> = {}) => new ApiError(http, code, message, extra);
 
-interface Contact { phone?: string; email?: string; push?: Array<{ deviceRef: string; token: string }> }
+interface Contact { phone?: string; email?: string; push?: Array<{ deviceRef: string; token: string }>; webPush?: WebPushSubscription[] }
+/** Launch-locked (contracts 1.40.0): off = WEB_PUSH counts as unavailable and the chain moves on. */
+const WEB_PUSH_FLAG = 'kiorex.comms_web_push';
 type Body = Record<string, any>;
 
 /**
@@ -39,6 +42,10 @@ export class CommsService implements OnModuleInit, OnModuleDestroy {
   private timer?: NodeJS.Timeout;
   private readonly limiter: PgRateLimiter;
   constructor(private readonly prisma: PrismaService, private readonly hub: MessagingHub, private readonly flags: FlagsService, private readonly outbox: OutboxService, private readonly admin: CommsAdminService) { this.limiter = new PgRateLimiter(prisma as never); }
+
+  private webPushSender?: WebPushSender;
+  /** Simulated-only Web Push sender (ADR-101, contracts 1.40.0); see web-push.sender.ts. */
+  private get webPush(): WebPushSender { return (this.webPushSender ??= new WebPushSender(this.prisma)); }
 
   onModuleInit() {
     this.outbox.register(CALLBACK, (e) => this.deliverCallback(e.payload));
@@ -104,7 +111,7 @@ export class CommsService implements OnModuleInit, OnModuleDestroy {
     }
 
     // 4-6: consent and suppression, chain, quiet hours
-    const contact: Contact = { phone: body.recipient.phone, email: body.recipient.email, push: body.recipient.push };
+    const contact: Contact = { phone: body.recipient.phone, email: body.recipient.email, push: body.recipient.push, webPush: body.recipient.webPush };
     const decision = await this.decide(body, contact, market);
     if (decision.kind === 'SUPPRESSED') return this.recordSuppressed(product, body, bodyHash, decision.reason);
 
@@ -127,7 +134,8 @@ export class CommsService implements OnModuleInit, OnModuleDestroy {
   }
 
   private async decide(body: Body, contact: Contact, market: string) {
-    const addresses: Partial<Record<CommsChannel, boolean>> = { SMS: !!contact.phone, WHATSAPP: !!contact.phone, EMAIL: !!contact.email, PUSH: !!contact.push?.length };
+    const webPushOn = !!contact.webPush?.length && (await this.flags.isEnabled(WEB_PUSH_FLAG, { market, orgId: body.orgId }));
+    const addresses: Partial<Record<CommsChannel, boolean>> = { SMS: !!contact.phone, WHATSAPP: !!contact.phone, EMAIL: !!contact.email, PUSH: !!contact.push?.length, WEB_PUSH: webPushOn };
     const hashes = [contact.phone, contact.email].filter(Boolean).map((a) => addressHash(a!));
     const rows = hashes.length ? await this.prisma.communicationSuppression.findMany({ where: { market, addressHash: { in: hashes }, liftedAt: null } }) : [];
     const suppressions: Suppression[] = rows.map((r) => {
@@ -136,7 +144,7 @@ export class CommsService implements OnModuleInit, OnModuleDestroy {
       return { channel: r.addressHash === (contact.email ? addressHash(contact.email) : '') && ch !== 'ALL' ? 'EMAIL' : ch, reason: r.reason as Suppression['reason'] };
     });
     const quiet = new Map<CommsChannel, number | null>();
-    for (const c of ['WHATSAPP', 'SMS', 'EMAIL', 'PUSH'] as CommsChannel[]) quiet.set(c, await this.hub.quietUntil(c as never, market));
+    for (const c of ['WHATSAPP', 'SMS', 'EMAIL', 'PUSH', 'WEB_PUSH'] as CommsChannel[]) quiet.set(c, await this.hub.quietUntil(c as never, market));
     return route({ purpose: body.purpose, restriction: body.channels, preferred: body.recipient.preferredChannels, addresses, suppressions, quietUntil: (c) => quiet.get(c) ?? null, notBefore: body.notBefore ? Date.parse(body.notBefore) : undefined, now: Date.now() });
   }
 
@@ -170,6 +178,17 @@ export class CommsService implements OnModuleInit, OnModuleDestroy {
     const sender = prof ? { emailFromName: prof.emailFromName, replyTo: prof.replyTo, smsSenderId: prof.smsSenderId } : undefined;
     let n = n0;
     for (const channel of channels) {
+      if (channel === 'WEB_PUSH') {
+        for (const sub of contact.webPush ?? []) {
+          n++;
+          const res = await this.webPush.send({ messageId: `${c.id}:${n}`, sub, templateId: c.templateKey, locale: c.locale, title: r.subject, body: r.text });
+          await this.prisma.communicationAttempt.create({ data: { communicationId: c.id, attemptNo: n, channel, provider: res.provider, messageLogId: res.id, status: res.ok ? 'SENT' : 'FAILED', failureCode: res.ok ? null : mapFailure(res.error) } });
+          await this.audit('system:comms', 'attempt', c.id, { channel, attemptNo: n, ok: res.ok });
+          if (res.ok) { await this.prisma.communication.update({ where: { id: c.id }, data: { state: 'SENT' } }); return; }
+        }
+        if (cls === 'MARKETING') break;
+        continue;
+      }
       const targets = channel === 'PUSH' ? (contact.push ?? []).map((p) => p.token) : [channel === 'EMAIL' ? contact.email : contact.phone].filter(Boolean) as string[];
       for (const to of targets) {
         n++;
@@ -217,8 +236,17 @@ export class CommsService implements OnModuleInit, OnModuleDestroy {
     const env = state === 'DELIVERED'
       ? { type: 'CommunicationDelivered', data: { ...base, channel: channel ?? tried.at(-1), attemptNo: c.attempts.length, fallbackUsed: tried.length > 1, deliveredAt: now.toISOString() } }
       : state === 'READ' ? { type: 'CommunicationRead', data: { ...base, channel: channel ?? tried.at(-1), readAt: now.toISOString() } }
-      : { type: 'CommunicationFailed', data: { ...base, failureCode: failureCode ?? 'ALL_CHANNELS_FAILED', channelsTried: tried, ...(tried.length ? { lastChannel: tried.at(-1) } : {}), resubmittable: failureCode === 'ALL_CHANNELS_FAILED', deadDeviceRefs: [], failedAt: now.toISOString() } };
+      : { type: 'CommunicationFailed', data: { ...base, failureCode: failureCode ?? 'ALL_CHANNELS_FAILED', channelsTried: tried, ...(tried.length ? { lastChannel: tried.at(-1) } : {}), resubmittable: failureCode === 'ALL_CHANNELS_FAILED', deadDeviceRefs: [], ...(await this.deadSubscriptionRefs(c.attempts)), failedAt: now.toISOString() } };
     await this.outbox.enqueue(this.prisma, { type: CALLBACK, aggregateType: 'Communication', aggregateId: c.id, target: `PRODUCT:${c.product}`, payload: { product: c.product, eventId: randomUUID(), ...env }, dedupeKey: `${CALLBACK}:${c.id}:${state}` });
+  }
+
+  /** Web Push subscriptions the push service declared gone (410), as the opaque refs the product sent (MessageLog.sub); never an endpoint. */
+  private async deadSubscriptionRefs(attempts: Array<{ channel: string; failureCode: string | null; messageLogId: string | null }>): Promise<{ deadSubscriptionRefs?: string[] }> {
+    const ids = attempts.filter((a) => a.channel === 'WEB_PUSH' && a.failureCode === 'ADDRESS_INVALID' && a.messageLogId).map((a) => a.messageLogId!);
+    if (!ids.length) return {};
+    const rows = await this.prisma.messageLog.findMany({ where: { id: { in: ids } }, select: { sub: true } });
+    const refs = [...new Set(rows.map((r) => r.sub).filter((x): x is string => !!x))].slice(0, 10);
+    return refs.length ? { deadSubscriptionRefs: refs } : {};
   }
 
   /** MessageLog status (provider webhooks, the dev delivery tick) -> Communication state and the product callback. */
@@ -296,7 +324,7 @@ export class CommsService implements OnModuleInit, OnModuleDestroy {
     if (d.contactRef) {
       const found = await this.lookupRecipient(product, String(d.contactRef), String(d.purpose));
       if (found === 'GONE' || found === 'UNAVAILABLE') { await this.recordFailed(product, body, 'NO_ROUTE'); return 'APPLIED'; }
-      Object.assign(body.recipient, Object.fromEntries(Object.entries({ phone: found.phone, email: found.email, push: found.push, firstName: found.firstName, preferredChannels: found.preferredChannels }).filter(([, v]) => v !== undefined)));
+      Object.assign(body.recipient, Object.fromEntries(Object.entries({ phone: found.phone, email: found.email, push: found.push, webPush: found.webPush, firstName: found.firstName, preferredChannels: found.preferredChannels }).filter(([, v]) => v !== undefined)));
       if (!body.locale && found.locale) body.locale = found.locale;
     }
     try { await this.request(product, body.idempotencyKey, body); return 'APPLIED'; }
@@ -309,7 +337,7 @@ export class CommsService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
-  private async lookupRecipient(product: string, contactRef: string, purpose: string): Promise<'GONE' | 'UNAVAILABLE' | { phone?: string; email?: string; push?: Contact['push']; firstName?: string; locale?: string; preferredChannels?: string[] }> {
+  private async lookupRecipient(product: string, contactRef: string, purpose: string): Promise<'GONE' | 'UNAVAILABLE' | { phone?: string; email?: string; push?: Contact['push']; webPush?: Contact['webPush']; firstName?: string; locale?: string; preferredChannels?: string[] }> {
     const conf = await this.prisma.commsProductConfig.findUnique({ where: { product } });
     const hubSecret = secretFrom(conf?.hubKeySecretRef, conf?.hubKeySecretEnc);
     if (!conf?.lookupBaseUrl || !conf.hubKeyId || !hubSecret) return 'UNAVAILABLE';
@@ -319,7 +347,7 @@ export class CommsService implements OnModuleInit, OnModuleDestroy {
     if (res.status === 404) return 'GONE';
     if (!res.ok) throw new Error(`recipient lookup ${res.status}`); // transient: the event is re-delivered
     const j = await res.json() as Record<string, any>;
-    return { phone: typeof j.phone === 'string' ? j.phone : undefined, email: typeof j.email === 'string' ? j.email : undefined, push: Array.isArray(j.push) ? j.push : undefined, firstName: typeof j.firstName === 'string' ? j.firstName : undefined, locale: j.locale === 'en' || j.locale === 'ar' ? j.locale : undefined, preferredChannels: Array.isArray(j.preferredChannels) ? j.preferredChannels : undefined };
+    return { phone: typeof j.phone === 'string' ? j.phone : undefined, email: typeof j.email === 'string' ? j.email : undefined, push: Array.isArray(j.push) ? j.push : undefined, webPush: Array.isArray(j.webPush) ? j.webPush : undefined, firstName: typeof j.firstName === 'string' ? j.firstName : undefined, locale: j.locale === 'en' || j.locale === 'ar' ? j.locale : undefined, preferredChannels: Array.isArray(j.preferredChannels) ? j.preferredChannels : undefined };
   }
 
   /** A communication refused before routing (async path): stored FAILED with its code and reported through CommunicationFailed. */
@@ -457,6 +485,7 @@ function mapFailure(e?: string): string {
   if (/WINDOW/.test(e)) return 'WHATSAPP_WINDOW_CLOSED';
   if (/TEST_MODE|ALLOWLIST/i.test(e)) return 'TEST_MODE_RECIPIENT_BLOCKED';
   if (/REAL_MODE/.test(e)) return 'REAL_MODE_NOT_APPROVED';
+  if (/GONE|UNREGISTERED|INVALID_TOKEN/.test(e)) return 'ADDRESS_INVALID';
   return 'PROVIDER_REJECTED';
 }
 function stable(v: unknown): string {

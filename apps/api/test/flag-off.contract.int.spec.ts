@@ -52,6 +52,7 @@ describe('flag-OFF contract per Kiorex flag', () => {
     'dental.marketplace': () => c.http().get('/api/v1/search/providers?careType=DENTAL'), // KDE: no Dental category/route while OFF
     'dental.patient_app': () => c.http().get('/api/v1/me/dental').set(auth), // Kiorly Dental completion: no dental plan, visits or link while OFF (counsel sign-off needed)
     'kiorex.comms_ingress': () => c.http().post('/api/v1/comms/v1/requests').send({}), // ADR-101: the contract's own 403 COMMS_DISABLED (asserted in comms-ingress.int.spec), not FEATURE_DISABLED
+    'kiorex.comms_web_push': () => c.http().post('/api/v1/comms/v1/requests').send({}), // ADR-101 (contracts 1.40.0): OFF degrades (WEB_PUSH unavailable, the chain moves on), asserted in comms-web-push.int.spec; never a 403
     'kiorex.radiology_bookings': () => c.http().get('/api/v1/imaging/facilities').set(auth), // R-P0-10: no centre listed, no booking, no referral stored while OFF
     'kiorex.ai_navigation': () => c.http().post('/api/v1/navigation/symptoms').set(auth).send({ text: 'skin rash' }),
     // Diagnostics programme (ADR-100..104): all launch-locked; the ones that depend on other locked flags record those fixture gates first
@@ -73,7 +74,7 @@ describe('flag-OFF contract per Kiorex flag', () => {
     expect(KIOREX_OWN_FLAGS.length).toBe(FLAG_CATALOGUE.filter((f) => f.product === 'kiorex' || f.key === 'dental.marketplace' || f.key === 'dental.patient_app').length);
   });
 
-  const guarded = Object.keys(actions).filter((k) => k !== 'kiorex.ai_navigation' && k !== 'kiorex.comms_ingress'); // AI degrades to rules instead of 403 (see ai test)
+  const guarded = Object.keys(actions).filter((k) => k !== 'kiorex.ai_navigation' && k !== 'kiorex.comms_ingress' && k !== 'kiorex.comms_web_push'); // AI degrades to rules instead of 403 (see ai test)
 
   it.each(guarded)('%s OFF (global) → 403 FEATURE_DISABLED {key, scope}; reversible', async (key) => {
     const meta = FLAG_CATALOGUE.find((f) => f.key === key)!;
