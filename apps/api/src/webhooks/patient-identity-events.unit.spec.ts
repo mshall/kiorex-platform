@@ -1,5 +1,7 @@
 import { validateEvent } from '@kiorex/contracts';
-import { PATIENT_IDENTITY_EVENT_TYPES, isPatientIdentityEvent, patientIdentityReceiptPayload } from './patient-identity-events';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { KIOREX_IDENTITY_DISPOSITION, PATIENT_IDENTITY_EVENT_TYPES, isPatientIdentityEvent, patientIdentityReceiptPayload } from './patient-identity-events';
 
 const AGG: Record<string, string> = { PatientRegistrationStarted: 'PatientRegistration', PatientRegistrationCompleted: 'PatientRegistration', PatientRegistrationFailed: 'PatientRegistration', PatientConsentGranted: 'PatientConsent', PatientConsentRevoked: 'PatientConsent', PatientMigrationCompleted: 'PatientMigration' };
 const BASE = { eventVersion: 1, tenantId: 'org_1', correlationId: 'corr_1' };
@@ -27,6 +29,13 @@ describe('Clinic patient identity events (contracts 1.21.0)', () => {
     expect(isPatientIdentityEvent('PatientAcquisitionRecorded')).toBe(false); // internal Kiorex event, not a Clinic one
     expect(isPatientIdentityEvent('PatientConsentUpdated')).toBe(false);
     expect(isPatientIdentityEvent(42)).toBe(false);
+  });
+  it('G-P1-07: every identity event has a decided Kiorex disposition with a reason, and webhooks.service routes exactly the ACTS ones', () => {
+    expect(Object.keys(KIOREX_IDENTITY_DISPOSITION).sort()).toEqual([...PATIENT_IDENTITY_EVENT_TYPES].sort());
+    for (const d of Object.values(KIOREX_IDENTITY_DISPOSITION)) expect(d.why.length).toBeGreaterThan(20);
+    const src = readFileSync(join(__dirname, 'webhooks.service.ts'), 'utf8');
+    const routed = [...PATIENT_IDENTITY_EVENT_TYPES].filter((t) => src.includes(`case '${t}'`)).sort();
+    expect(routed).toEqual(Object.entries(KIOREX_IDENTITY_DISPOSITION).filter(([, d]) => d.kiorex === 'ACTS').map(([t]) => t).sort());
   });
   it.each(Object.keys(DATA))('%s: a contract-valid envelope is accepted and kept as is', (type) => {
     expect(validateEvent(type, env(type)).valid).toBe(true); // the fixture itself matches the contract
