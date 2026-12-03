@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { usePayEnabled } from "@/modules/pay/api";
 import { Pressable, Switch, View } from "react-native";
 import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
@@ -76,6 +77,7 @@ export default function Account() { return <TabFrame><AccountInner /></TabFrame>
 function AccountInner() {
   const { t, i18n } = useTranslation();
   const router = useRouter();
+  const payOn = usePayEnabled();
   const insets = useSafeAreaInsets();
   const { status, user } = useAuth();
   const [signOutOpen, setSignOutOpen] = useState(false);
@@ -109,6 +111,7 @@ function AccountInner() {
       <Card style={{ paddingVertical: 4 }}>
         <NavRow testID="nav-services" icon="list" label={t("services.title")} onPress={() => router.push("/services" as never)} />
         <NavRow testID="nav-family" icon="users" label={t("account.familyTitle")} onPress={() => router.push("/settings/family")} />
+        {payOn.enabled ? <NavRow testID="nav-pay-methods" icon="card" label={t("pay.nav")} onPress={() => router.push("/pay/methods" as never)} /> : null}
         <NavRow testID="nav-addresses" icon="pin" label={t("address.title")} onPress={() => router.push("/settings/addresses")} />
         <NavRow testID="nav-care-plans" icon="calendarPlus" label={t("carePlan.title")} onPress={() => router.push("/care-plans")} />
         {loyaltyOn ? <NavRow testID="nav-loyalty" icon="star" label={t("loyalty.title")} onPress={() => router.push("/loyalty" as never)} /> : null}

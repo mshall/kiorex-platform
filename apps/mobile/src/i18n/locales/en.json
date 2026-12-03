@@ -1803,5 +1803,78 @@
       "KD-ORTHO-ALIGNER": "Clear aligners",
       "KD-RETAINER": "Retainer"
     }
+  },
+  "pay": {
+    "title": "Pay",
+    "payNow": "Pay now",
+    "chooseHint": "Choose how to pay. Only the methods available for this payment are shown.",
+    "savedTitle": "Saved cards",
+    "methodsTitle": "Ways to pay",
+    "secureNote": "Card details are entered with the payment provider, never in this app.",
+    "noSubject": "Nothing to pay was selected.",
+    "chooseAnother": "Choose another way to pay",
+    "done": "Payment received. Thank you.",
+    "failed": "The payment did not go through. Nothing was charged.",
+    "viewReceipt": "View payment",
+    "refundsTitle": "Refunds",
+    "noRefunds": "No refunds for this payment.",
+    "savedHint": "Cards you saved for faster payment. Only the brand, the last four digits and the expiry are kept here.",
+    "savedNone": "No saved cards.",
+    "revoke": "Remove",
+    "revokeTitle": "Remove this card?",
+    "revokeBody": "{{card}} will no longer be charged. You can add it again at your next payment.",
+    "revoked": "Card removed.",
+    "nav": "Payment methods",
+    "status": {
+      "REQUIRES_METHOD": "Choose a way to pay",
+      "REQUIRES_ACTION": "Action needed",
+      "PROCESSING": "Waiting for confirmation",
+      "AUTHORIZED": "Authorised",
+      "SUCCEEDED": "Paid",
+      "PARTIALLY_REFUNDED": "Partly refunded",
+      "REFUNDED": "Refunded",
+      "CANCELED": "Cancelled",
+      "FAILED": "Failed",
+      "UNKNOWN": "Checking with the bank"
+    },
+    "refund": {
+      "PENDING": "Refund in progress",
+      "SUCCEEDED": "Refunded",
+      "FAILED": "Refund failed",
+      "pendingHint": "Refunds can take a few working days to reach your account."
+    },
+    "action": {
+      "redirect": "You will continue on the secure payment page.",
+      "challenge": "Your bank needs to confirm it is you.",
+      "continue": "Continue to pay",
+      "verify": "Verify with my bank",
+      "qrBank": "Scan this code with your banking or wallet app.",
+      "qrLink": "Scan this code to open the payment page.",
+      "qrA11y": "Payment QR code",
+      "reference": "Reference",
+      "amount": "Amount",
+      "beneficiary": "Pay to",
+      "bank": "Bank",
+      "account": "Account",
+      "cashTitle": "Pay with a reference",
+      "bankTitle": "Pay by bank transfer",
+      "share": "Share reference",
+      "expires": "Valid until {{when}}",
+      "waiting": "We update this screen when the payment is confirmed.",
+      "pending": "Your payment is being confirmed. This can take a moment.",
+      "unsupported": "This way to pay is not available in this version of the app. Choose another one."
+    },
+    "err": {
+      "FEATURE_DISABLED": "Online payment is not available yet.",
+      "NO_METHOD_AVAILABLE": "No way to pay is available for this right now.",
+      "SUBJECT_NOT_PAYABLE": "This cannot be paid online.",
+      "ALREADY_PAID": "This is already paid.",
+      "AMOUNT_CHANGED": "The amount changed. Check it and try again.",
+      "METHOD_NOT_AVAILABLE": "That way to pay is not available now. Choose another one.",
+      "SAVED_METHOD_REVOKED": "That card was removed. Choose another way to pay.",
+      "PROVIDER_UNAVAILABLE": "Payments are busy right now. Nothing was charged; try again shortly.",
+      "IDEMPOTENCY_CONFLICT": "This payment was already started. Check its status before trying again.",
+      "GENERIC": "We could not start the payment. Nothing was charged."
+    }
   }
 }
