@@ -1,0 +1,234 @@
+{
+ "en": {
+  "nav": {
+   "seoSettings": "SEO settings"
+  },
+  "seoSet": {
+   "title": "SEO settings",
+   "hint": "Titles, descriptions, link previews, indexing, redirects, robots, verification and analytics for the public sites. Every change is a new version with a reason; robots and redirects need a second person.",
+   "surface": "Site",
+   "surfaces": {
+    "kiorex-marketplace": "Kiorex marketplace",
+    "kiorly-site": "Kiorly site"
+   },
+   "safety": "These settings can only narrow what the sites do: test hosts stay noindex, and pages the quality rules keep out of search stay out.",
+   "signed": "Products receive the settings signed.",
+   "unsigned": "No signing key is set in this environment, so products that require a signature keep their defaults.",
+   "sections": "Sections",
+   "section": {
+    "META": "Titles and previews",
+    "INDEXING": "Indexing",
+    "ROBOTS": "Robots",
+    "REDIRECTS": "Redirects",
+    "VERIFICATION": "Verification",
+    "ANALYTICS": "Analytics"
+   },
+   "twoPerson": "two people",
+   "pending": "Waiting for approval",
+   "approve": "Approve",
+   "reject": "Reject",
+   "withdraw": "Withdraw",
+   "yours": "Your proposal",
+   "done": {
+    "approve": "Approved and live",
+    "reject": "Rejected",
+    "withdraw": "Withdrawn",
+    "rollback": "A new version with the old settings was saved",
+    "proposed": "Proposed: a second person must approve it",
+    "saved": "Saved and live"
+   },
+   "history": "History",
+   "noHistory": "No version saved yet: the sites use their built-in defaults.",
+   "status": {
+    "PENDING_APPROVAL": "Waiting",
+    "ACTIVE": "Live",
+    "SUPERSEDED": "Replaced",
+    "REJECTED": "Rejected",
+    "WITHDRAWN": "Withdrawn"
+   },
+   "rollback": "Use this version again",
+   "rollbackReason": "Back to an earlier version",
+   "err": {
+    "generic": "That did not work. Try again.",
+    "SEO_FORBIDDEN": "Your role cannot change this site's SEO settings.",
+    "MAKER_CANNOT_DECIDE": "Someone else must approve or reject your own proposal.",
+    "PENDING_EXISTS": "A version is already waiting for approval in this section.",
+    "SEO_SETTINGS_INVALID": "Some values are not valid. See the list.",
+    "REASON_REQUIRED": "Say why you are making this change.",
+    "ALREADY_DECIDED": "Someone decided this version meanwhile.",
+    "NOT_THE_MAKER": "Only the person who proposed it can withdraw it."
+   },
+   "help": {
+    "META": "Templates per page type use placeholders. A page override names one page (type:slug) and is plain text. Share images: .png, .jpg or .webp, 1200x630.",
+    "INDEXING": "Untick to keep a page type out of search or out of the sitemap. Noindex paths cover a path and everything under it. Canonical overrides must stay on this site. Untick a structured-data type to stop emitting it.",
+    "ROBOTS": "Extra Disallow lines, one path per line. They are added to the production robots.txt only; test hosts always disallow everything.",
+    "REDIRECTS": "301 sends a removed address to its new place on this site; 410 tells search engines the page is gone for good. No external targets, no chains.",
+    "VERIFICATION": "Paste only the content value of the verification meta tag from Google Search Console, Bing Webmaster Tools or Yandex Webmaster.",
+    "ANALYTICS": "Measurement ids only. Tags load only after the visitor agrees to analytics, and only on production."
+   },
+   "robots": {
+    "disallow": "Disallow paths"
+   },
+   "verification": {
+    "google": "Google site verification",
+    "bing": "Bing (msvalidate.01)",
+    "yandex": "Yandex verification"
+   },
+   "analytics": {
+    "note": "No advertising pixels on health pages. Nothing loads before consent.",
+    "ga4": "Google Analytics 4 measurement id (G-...)",
+    "gtm": "Google Tag Manager container id (GTM-...)"
+   },
+   "reason": "Reason for this change",
+   "propose": "Propose for approval",
+   "save": "Save and publish",
+   "readOnly": "You can read these settings; your role cannot change them.",
+   "meta": {
+    "title": "Title",
+    "description": "Description",
+    "ogImage": "Share image",
+    "placeholders": "Placeholders",
+    "defaultOg": "Default share image",
+    "ogHint": "Used when a page has no image of its own.",
+    "route": "Page type",
+    "entities": "Single-page overrides",
+    "entityHint": "Key is type:slug, for example clinic:pyramids-heart-care. Types: doctor, nurse, clinic, pharmacy, lab.",
+    "entityKey": "New page (type:slug)"
+   },
+   "remove": "Remove",
+   "add": "Add",
+   "indexing": {
+    "indexable": "In search",
+    "sitemap": "In sitemap",
+    "noindexPaths": "Noindex paths (one per line)",
+    "canonical": "Canonical overrides",
+    "path": "Page path",
+    "canonicalTo": "Canonical URL or path",
+    "structuredData": "Structured data"
+   },
+   "redirects": {
+    "from": "From path",
+    "status": "Type",
+    "moved": "moved",
+    "gone": "gone",
+    "to": "To path"
+   }
+  }
+ },
+ "ar": {
+  "nav": {
+   "seoSettings": "إعدادات محركات البحث"
+  },
+  "seoSet": {
+   "title": "إعدادات محركات البحث",
+   "hint": "العناوين والأوصاف ومعاينات الروابط والفهرسة وإعادة التوجيه وملف robots والتحقق والتحليلات للمواقع العامة. كل تغيير نسخة جديدة مع سبب، وملف robots وإعادة التوجيه يحتاجان إلى شخص ثانٍ.",
+   "surface": "الموقع",
+   "surfaces": {
+    "kiorex-marketplace": "سوق كيوريكس",
+    "kiorly-site": "موقع كيورلي"
+   },
+   "safety": "هذه الإعدادات تضيّق فقط ما تفعله المواقع: مواقع الاختبار تبقى خارج الفهرسة، والصفحات التي تستبعدها قواعد الجودة تبقى مستبعدة.",
+   "signed": "تصل الإعدادات إلى المنتجات موقّعة.",
+   "unsigned": "لا يوجد مفتاح توقيع في هذه البيئة، لذا تحتفظ المنتجات التي تشترط التوقيع بإعداداتها الافتراضية.",
+   "sections": "الأقسام",
+   "section": {
+    "META": "العناوين والمعاينات",
+    "INDEXING": "الفهرسة",
+    "ROBOTS": "ملف robots",
+    "REDIRECTS": "إعادة التوجيه",
+    "VERIFICATION": "التحقق",
+    "ANALYTICS": "التحليلات"
+   },
+   "twoPerson": "شخصان",
+   "pending": "بانتظار الموافقة",
+   "approve": "موافقة",
+   "reject": "رفض",
+   "withdraw": "سحب",
+   "yours": "اقتراحك",
+   "done": {
+    "approve": "تمت الموافقة وأصبح فعالا",
+    "reject": "تم الرفض",
+    "withdraw": "تم السحب",
+    "rollback": "حُفظت نسخة جديدة بالإعدادات القديمة",
+    "proposed": "تم الاقتراح: يجب أن يوافق عليه شخص آخر",
+    "saved": "حُفظ وأصبح فعالا"
+   },
+   "history": "السجل",
+   "noHistory": "لم تُحفظ أي نسخة بعد: تستخدم المواقع إعداداتها الافتراضية.",
+   "status": {
+    "PENDING_APPROVAL": "بانتظار",
+    "ACTIVE": "فعال",
+    "SUPERSEDED": "مستبدل",
+    "REJECTED": "مرفوض",
+    "WITHDRAWN": "مسحوب"
+   },
+   "rollback": "استخدام هذه النسخة مجددا",
+   "rollbackReason": "العودة إلى نسخة سابقة",
+   "err": {
+    "generic": "لم تنجح العملية. حاول مرة أخرى.",
+    "SEO_FORBIDDEN": "دورك لا يسمح بتغيير إعدادات محركات البحث لهذا الموقع.",
+    "MAKER_CANNOT_DECIDE": "يجب أن يوافق شخص آخر على اقتراحك أو يرفضه.",
+    "PENDING_EXISTS": "توجد نسخة بانتظار الموافقة في هذا القسم.",
+    "SEO_SETTINGS_INVALID": "بعض القيم غير صحيحة. راجع القائمة.",
+    "REASON_REQUIRED": "اذكر سبب هذا التغيير.",
+    "ALREADY_DECIDED": "قرر شخص آخر بشأن هذه النسخة في الأثناء.",
+    "NOT_THE_MAKER": "فقط صاحب الاقتراح يستطيع سحبه."
+   },
+   "help": {
+    "META": "قوالب أنواع الصفحات تستخدم متغيرات. التخصيص لصفحة واحدة (النوع:المعرّف) نص ثابت. صور المشاركة: png أو jpg أو webp بمقاس 1200×630.",
+    "INDEXING": "ألغِ التحديد لإبقاء نوع صفحات خارج البحث أو خارج خريطة الموقع. المسارات المستبعدة تشمل المسار وكل ما تحته. الرابط الأساسي يجب أن يبقى على هذا الموقع. ألغِ تحديد نوع البيانات المنظمة لإيقافه.",
+    "ROBOTS": "أسطر Disallow إضافية، مسار في كل سطر. تضاف إلى ملف robots في بيئة الإنتاج فقط، ومواقع الاختبار تمنع كل شيء دائما.",
+    "REDIRECTS": "301 ينقل عنوانا محذوفا إلى مكانه الجديد على هذا الموقع، و410 يخبر محركات البحث أن الصفحة حُذفت نهائيا. لا وجهات خارجية ولا سلاسل.",
+    "VERIFICATION": "الصق قيمة content فقط من وسم التحقق في Google Search Console أو Bing Webmaster Tools أو Yandex Webmaster.",
+    "ANALYTICS": "معرّفات القياس فقط. لا تُحمّل الوسوم إلا بعد موافقة الزائر على التحليلات، وفي بيئة الإنتاج فقط."
+   },
+   "robots": {
+    "disallow": "مسارات Disallow"
+   },
+   "verification": {
+    "google": "تحقق Google",
+    "bing": "تحقق Bing (msvalidate.01)",
+    "yandex": "تحقق Yandex"
+   },
+   "analytics": {
+    "note": "لا بكسلات إعلانية على الصفحات الصحية. لا يُحمّل شيء قبل الموافقة.",
+    "ga4": "معرّف قياس Google Analytics 4 (G-...)",
+    "gtm": "معرّف حاوية Google Tag Manager (GTM-...)"
+   },
+   "reason": "سبب هذا التغيير",
+   "propose": "اقتراح للموافقة",
+   "save": "حفظ ونشر",
+   "readOnly": "يمكنك قراءة هذه الإعدادات، ودورك لا يسمح بتغييرها.",
+   "meta": {
+    "title": "العنوان",
+    "description": "الوصف",
+    "ogImage": "صورة المشاركة",
+    "placeholders": "المتغيرات",
+    "defaultOg": "صورة المشاركة الافتراضية",
+    "ogHint": "تُستخدم عندما لا تكون للصفحة صورة خاصة بها.",
+    "route": "نوع الصفحة",
+    "entities": "تخصيص صفحات منفردة",
+    "entityHint": "المفتاح بصيغة النوع:المعرّف، مثل clinic:pyramids-heart-care. الأنواع: doctor وnurse وclinic وpharmacy وlab.",
+    "entityKey": "صفحة جديدة (النوع:المعرّف)"
+   },
+   "remove": "إزالة",
+   "add": "إضافة",
+   "indexing": {
+    "indexable": "في البحث",
+    "sitemap": "في خريطة الموقع",
+    "noindexPaths": "مسارات مستبعدة من الفهرسة (مسار في كل سطر)",
+    "canonical": "تخصيص الرابط الأساسي",
+    "path": "مسار الصفحة",
+    "canonicalTo": "الرابط أو المسار الأساسي",
+    "structuredData": "البيانات المنظمة"
+   },
+   "redirects": {
+    "from": "من المسار",
+    "status": "النوع",
+    "moved": "منقول",
+    "gone": "محذوف",
+    "to": "إلى المسار"
+   }
+  }
+ }
+}
