@@ -5,13 +5,14 @@ import { Button } from "@/components/ui/button";
 import { LoadingState } from "@/components/states";
 import { useAuth } from "./AuthProvider";
 import { isKiorly } from "@/lib/edition";
-import { isKiorlyOnly, isMixed } from "@/lib/roleAccess";
+import { CONSOLE_ROLES, isKiorlyOnly, isMixed } from "@/lib/roleAccess";
 
-export const OPS_ROLES = ["ops_admin", "super_admin", "growth_admin", "finance", "kiorly_ops", "kiorly_admin"];
+/** Every internal back-office role (lib/roleAccess.ts, mirrored from the API matrix) may open the console; what it sees is decided per route. */
+export const OPS_ROLES: readonly string[] = CONSOLE_ROLES;
 export const isOps = (roles: string[]) => roles.some((r) => OPS_ROLES.includes(r));
 export const isSuperAdmin = (roles: string[]) => roles.includes("super_admin");
 
-/** Console is for ops_admin / super_admin / growth_admin (GRW-P2-S reviewer) only (client kiorex-ops). The API enforces roles too; this is UX. */
+/** Console is for the internal back-office roles only (client kiorex-ops). The API enforces roles too; this is UX. */
 export function RequireOps({ children }: { children: ReactNode }) {
   const { status, user, login, logout } = useAuth();
   const { t } = useTranslation();
