@@ -94,3 +94,12 @@ describe('merchant onboarding references (mandate section 17)', () => {
     expect(e).toContain('beneficiary reference'); expect(e).toContain('document reference'); expect(e).toContain('APPROVED provider onboarding');
   });
 });
+
+import { findSecretViolations } from '../../growth/admin/config-guardrails';
+describe('control-plane identifiers are not secret references, but credentials are still caught', () => {
+  it('tenantRef accepts the partner form; a credential-shaped value under it is still refused', () => {
+    expect(findSecretViolations({ merchants: [{ tenantRef: 'ph:ph_1' }, { tenantRef: 'lab:lab_7' }] })).toEqual([]);
+    expect(findSecretViolations({ merchants: [{ tenantRef: ['sk', 'live', 'x'.repeat(24)].join('_') }] }).join()).toContain('raw secret');
+    expect(findSecretViolations({ productCallbacks: [{ secretRef: 'not a ref value!' }] }).join()).toContain('secretRef');
+  });
+});

@@ -74,6 +74,9 @@ export const SECRET_REF_PATTERN = /^([a-z0-9][a-z0-9/_.-]{0,127}|(secret|aws-sm|
 /** Shapes that look like a pasted credential. Names (lower-case words with / _ - .) never match these. */
 const SECRET_SHAPES: RegExp[] = [/^sk[-_](live|test)[-_]/i, /^AKIA[0-9A-Z]{12,}$/, /^eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\./, /-----BEGIN [A-Z ]*PRIVATE KEY-----/, /^(?=.*[A-Z])(?=.*[0-9])[A-Za-z0-9+/=_-]{32,}$/, /^(xox[abp]-|ghp_|github_pat_)/i];
 
+/** `*Ref` keys that hold an identifier, not a secret reference (Kiorly Pay control plane: the merchant's organisation, e.g. `ph:<pharmacyId>`). Their values are still scanned for credential shapes. */
+export const NON_SECRET_REF_KEYS: readonly string[] = ['tenantRef', 'providerMerchantRef', 'orderRef', 'productRef'];
+
 /** Walks the payload: every string under a key ending in `Ref` must be a secret reference name; no string anywhere may look like a credential. */
 export function findSecretViolations(value: unknown, path = ''): string[] {
   const out: string[] = [];
@@ -85,7 +88,7 @@ export function findSecretViolations(value: unknown, path = ''): string[] {
   if (value && typeof value === 'object') {
     for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
       const p = `${path}/${k}`;
-      if (/Ref$/.test(k) && typeof v === 'string' && !SECRET_REF_PATTERN.test(v)) out.push(`${p}: a secretRef is a lowercase name or a store-prefixed reference (secret:/..., env:NAME), not a value`);
+      if (/Ref$/.test(k) && !NON_SECRET_REF_KEYS.includes(k) && typeof v === 'string' && !SECRET_REF_PATTERN.test(v)) out.push(`${p}: a secretRef is a lowercase name or a store-prefixed reference (secret:/..., env:NAME), not a value`);
       else out.push(...findSecretViolations(v, p));
     }
   }
