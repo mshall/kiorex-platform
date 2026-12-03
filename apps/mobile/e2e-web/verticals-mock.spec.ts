@@ -81,3 +81,65 @@ for (const lang of ["en", "ar"] as const) {
     });
   });
 }
+
+/** Kiorly Pay (WS5): one payment from choosing a method to the signed result, the standard actions, saved methods, refunds, and the off state. */
+const PAY = (state: string, nextAction: unknown, extra: Record<string, unknown> = {}) => ({ id: "pay_1", orchestrated: true, state, amount: { amountMinor: 50000, currency: "EGP" }, refundedMinor: 0, method: null, nextAction, subject: { kind: "BOOKING_DEPOSIT", id: "bk_1" }, refunds: [], createdAt: day(-0.01), ...extra });
+async function payRoutes(page: Page, seq: unknown[], calls: string[], extra: Record<string, unknown> = {}) {
+  let n = 0;
+  await page.context().route(/kiorex\.mock\.test\/api\/v1\/me\/(payments|saved-methods|refunds)/, async (r) => {
+    const req = r.request(); const u = new URL(req.url()); const k = `${req.method()} ${u.pathname.replace(/^\/api\/v1/, "")}`;
+    if (req.method() === "OPTIONS") return r.fulfill(J({}));
+    if (req.method() !== "GET") calls.push(k);
+    if (k in extra) { const v = extra[k] as { __status?: number; body?: unknown }; return v && typeof v === "object" && "__status" in v ? r.fulfill(J(v.body, v.__status)) : r.fulfill(J(v)); }
+    if (k === "GET /me/payments/pay_1/methods") return r.fulfill(J({ methods: [{ method: "card", brandingRequired: [] }, { method: "wallet", brandingRequired: [] }, { method: "cash_reference", brandingRequired: [] }] }));
+    if (k === "POST /me/payments/pay_1/confirm") { n = 1; return r.fulfill(J(seq[1])); }
+    if (k === "GET /me/payments/pay_1") { const v = seq[Math.min(n, seq.length - 1)]; if (n > 0 && n < seq.length - 1) n++; return r.fulfill(J(v)); }
+    return r.fulfill(J({ statusCode: 404, code: "NOT_FOUND" }, 404));
+  });
+}
+for (const lang of ["en", "ar"] as const) {
+  test.describe(`patient Kiorly Pay (${lang})`, () => {
+    test("card: methods from the server, redirect action, paid only when the server says so", async ({ page }) => {
+      test.setTimeout(120_000);
+      const calls: string[] = []; await mockAll(page, []); await seed(page, lang);
+      await payRoutes(page, [PAY("REQUIRES_METHOD", { type: "none" }), PAY("REQUIRES_ACTION", { type: "redirect", url: "https://pay.mock.test/checkout/1" }, { method: "card" }), PAY("SUCCEEDED", { type: "none" }, { method: "card" })], calls);
+      await page.goto("/pay/pay_1"); await expect(page.getByTestId("pay-method-card")).toBeVisible();
+      await shot(page, `patient-pay-methods-${lang}`);
+      await page.getByTestId("pay-method-card").click(); await page.getByTestId("pay-start").click();
+      await expect(page.getByTestId("pay-action-redirect")).toBeVisible();
+      await shot(page, `patient-pay-redirect-${lang}`);
+      expect(calls).toEqual(["POST /me/payments/pay_1/confirm"]);
+      await expect(page.getByTestId("pay-done")).toBeVisible({ timeout: 60_000 }); // the app polls with backoff; only the server read flips it
+      await shot(page, `patient-pay-paid-${lang}`);
+    });
+    test("cash reference and QR actions render; pending until the signed state", async ({ page }) => {
+      await mockAll(page, []); await seed(page, lang);
+      const ref = { type: "cash_reference", reference: "7788 1234 99", amountMinor: 50000, currency: "EGP", expiresAt: day(2), instructions: { en: "Pay at any outlet with this reference.", ar: "ادفع في أي منفذ بهذا الرقم المرجعي." } };
+      await payRoutes(page, [PAY("REQUIRES_ACTION", ref, { method: "cash_reference" })], []);
+      await page.goto("/pay/pay_1"); await expect(page.getByTestId("pay-action-cash")).toBeVisible(); await expect(page.getByTestId("pay-reference")).toHaveText("7788 1234 99");
+      await expect(page.getByTestId("pay-done")).toHaveCount(0);
+      await shot(page, `patient-pay-cash-reference-${lang}`);
+      await page.unrouteAll({ behavior: "ignoreErrors" }); await page.context().unrouteAll({ behavior: "ignoreErrors" });
+      await mockAll(page, []); await payRoutes(page, [PAY("REQUIRES_ACTION", { type: "qr", kind: "PROVIDER", content: "00020101021226580014EG.INSTAPAY" }, { method: "qr" })], []);
+      await page.goto("/pay/pay_1"); await expect(page.getByTestId("pay-action-qr")).toBeVisible();
+      await shot(page, `patient-pay-qr-${lang}`);
+    });
+    test("saved methods (revoke) and refunds", async ({ page }) => {
+      const calls: string[] = []; await mockAll(page, []); await seed(page, lang);
+      await payRoutes(page, [PAY("SUCCEEDED", { type: "none" })], calls, {
+        "GET /me/saved-methods": { savedMethods: [{ id: "tok_1", methodFamily: "card", brand: "Visa", last4: "4242", expMonth: 8, expYear: 2029, status: "ACTIVE", createdAt: day(-30) }] },
+        "POST /me/saved-methods/tok_1/revoke": { revoked: true },
+        "GET /me/refunds": { refunds: [{ id: "rf_1", paymentId: "pay_1", amountMinor: 20000, currency: "EGP", status: "PENDING", requestedAt: day(-1), settledAt: null, failedAt: null, subject: { kind: "BOOKING_DEPOSIT", id: "bk_1" } }] },
+      });
+      await page.goto("/pay/methods"); await expect(page.getByTestId("pay-saved-card-tok_1")).toBeVisible(); await expect(page.getByTestId("pay-refund-rf_1")).toBeVisible();
+      await shot(page, `patient-pay-saved-refunds-${lang}`);
+      await page.getByTestId("pay-revoke-tok_1").click(); await page.getByTestId("pay-revoke-confirm").click();
+      await expect.poll(() => calls).toContain("POST /me/saved-methods/tok_1/revoke");
+    });
+    test("off: the server's FEATURE_DISABLED shows unavailable, nothing else", async ({ page }) => {
+      await mockAll(page, []); await seed(page, lang);
+      await payRoutes(page, [], [], { "GET /me/payments/pay_1": { __status: 403, body: { statusCode: 403, code: "FEATURE_DISABLED", message: "off", key: "KX_PAY_ORCHESTRATION" } } });
+      await page.goto("/pay/pay_1"); await expect(page.getByTestId("unavailable")).toBeVisible(); await expect(page.getByTestId("pay-start")).toHaveCount(0);
+    });
+  });
+}
