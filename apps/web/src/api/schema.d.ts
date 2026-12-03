@@ -1990,6 +1990,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/payments/control-plane/simulate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Where would these payments go and why: the pure router over the configuration in force (or the given document), with kill switches; every candidate with its reasons. Writes nothing */
+        post: operations["PayControlPlaneController_simulate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/payments/control-plane/accounts/{id}/retirement": {
         parameters: {
             query?: never;
@@ -14944,6 +14961,7 @@ export interface components {
             /** @enum {string} */
             method?: "card" | "wallet" | "cash_reference" | "bank_transfer" | "qr" | "bnpl" | "pos";
             expiresInSec?: number;
+            ttlSeconds?: number;
         };
         PayProductLinkCancelBody: {
             orgId: string;
@@ -14957,6 +14975,10 @@ export interface components {
             reason: string;
             effectiveFrom?: string;
             ticket?: string;
+        };
+        PaySimulateBody: {
+            contexts: Record<string, never>[];
+            doc?: Record<string, never>;
         };
         PayKillBody: {
             target: string;
@@ -20744,6 +20766,31 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    PayControlPlaneController_simulate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaySimulateBody"];
+            };
+        };
         responses: {
             200: {
                 headers: {

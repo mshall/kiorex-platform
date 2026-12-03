@@ -4606,6 +4606,39 @@
         ]
       }
     },
+    "/api/v1/admin/payments/control-plane/simulate": {
+      "post": {
+        "operationId": "PayControlPlaneController_simulate",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PaySimulateBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Where would these payments go and why: the pure router over the configuration in force (or the given document), with kill switches; every candidate with its reasons. Writes nothing",
+        "tags": [
+          "ops"
+        ]
+      }
+    },
     "/api/v1/admin/payments/control-plane/accounts/{id}/retirement": {
       "get": {
         "operationId": "PayControlPlaneController_retirement",
@@ -34793,6 +34826,11 @@
             "type": "number",
             "minimum": 300,
             "maximum": 2592000
+          },
+          "ttlSeconds": {
+            "type": "number",
+            "minimum": 300,
+            "maximum": 2592000
           }
         },
         "required": [
@@ -34851,6 +34889,23 @@
         "required": [
           "doc",
           "reason"
+        ]
+      },
+      "PaySimulateBody": {
+        "type": "object",
+        "properties": {
+          "contexts": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "doc": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "contexts"
         ]
       },
       "PayKillBody": {

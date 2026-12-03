@@ -88,7 +88,7 @@ export class PayOrchestratorService implements OnModuleInit, OnModuleDestroy {
     const secret = (await paySecretResolver().resolve(cb.secretRef)).reveal();
     const raw = JSON.stringify({ eventId, type: p.eventType, aggregateType, aggregateId, occurredAt: String(p.data.occurredAt ?? new Date().toISOString()), data: p.data });
     const s = signWebhook({ secret, body: raw, eventType: p.eventType });
-    const res = await outboundFetch(cb.url, { method: 'POST', headers: { ...s.headers, 'content-type': 'application/json', 'X-Kiorly-Event-Id': eventId }, body: raw, signal: AbortSignal.timeout(5000) });
+    const res = await outboundFetch(cb.url, { method: 'POST', headers: { ...s.headers, 'X-Kiorly-Event-Id': eventId } /* signWebhook already sets Content-Type: a second one merged into 'application/json, application/json' (WS5 Lab finding) */, body: raw, signal: AbortSignal.timeout(5000) });
     if (!res.ok) throw new Error(`product callback ${p.product} answered ${res.status}`);
   }
 
@@ -307,13 +307,16 @@ export class PayOrchestratorService implements OnModuleInit, OnModuleDestroy {
     const ttl = Math.min(Math.max(i.ttlSec ?? 7 * 86400, 300), 30 * 86400);
     const out = await this.unified.createLink({ context: 'OTHER', subjectId: i.subject.id, organisationId: i.tenantRef, amountMinor: i.amountMinor, currency: i.currency, rail: i.method === 'wallet' ? 'wallet' : 'card', ttlSec: ttl, actor: `product:${i.product}` });
     await this.prisma.payLinkIssue.update({ where: { id: out.id }, data: { product: i.product, merchantId: m.id, method: i.method ?? null, subjectType: i.subject.type, idempotencyKey: key, tokenEnc: encryptField(out.token) } });
-    return { id: out.id, url: out.url, qr: out.qr, expiresAt: out.expiresAt, status: 'ACTIVE', amount: { amountMinor: i.amountMinor, currency: i.currency }, subject: i.subject, paymentId: null };
+    // the link's payment exists from the start (REQUIRES_METHOD), so a product can match every callback to an intent it knows (WS5 Radiology finding); the payer confirms THIS intent
+    const intent = await this.create({ product: i.product, tenantRef: i.tenantRef, merchantId: m.id, subject: i.subject, amountMinor: i.amountMinor, currency: i.currency, idempotencyKey: `link:${out.id}`, requestHash: `link:${out.id}` });
+    return { id: out.id, url: out.url, qr: out.qr, expiresAt: out.expiresAt, status: 'ACTIVE', amount: { amountMinor: i.amountMinor, currency: i.currency }, subject: i.subject, intentId: intent.id, paymentId: null };
   }
   async linkView(id: string, scope: { tenantRef: string; product: string }) {
     const row = await this.prisma.payLinkIssue.findUnique({ where: { id } });
     if (!row || row.product !== scope.product || row.organisationId !== scope.tenantRef) throw notFound('LINK_NOT_FOUND', 'Unknown payment link'); // never another tenant's link
     const status = row.cancelledAt ? 'CANCELLED' : row.paymentIntentId ? 'USED' : row.expiresAt < new Date() ? 'EXPIRED' : 'ACTIVE';
-    return { id: row.id, status, expiresAt: row.expiresAt.toISOString(), amount: { amountMinor: row.amountMinor, currency: row.currency }, subject: { type: row.subjectType, id: row.subjectId }, paymentId: row.paymentIntentId };
+    const intent = await this.prisma.paymentIntent.findUnique({ where: { idempotencyKey: `${scope.product}:${scope.tenantRef}:link:${row.id}` }, select: { id: true } });
+    return { id: row.id, status, expiresAt: row.expiresAt.toISOString(), amount: { amountMinor: row.amountMinor, currency: row.currency }, subject: { type: row.subjectType, id: row.subjectId }, intentId: intent?.id ?? null, paymentId: row.paymentIntentId };
   }
   async cancelPaymentLink(id: string, scope: { tenantRef: string; product: string }) {
     await this.linkView(id, scope);
@@ -322,7 +325,8 @@ export class PayOrchestratorService implements OnModuleInit, OnModuleDestroy {
   }
   /** The payer opened the link (GET /pay/l/:token then checkout): one orchestrated payment per link (idempotent on the link id), routed and confirmed like any other. */
   private async payLink(l: { id: string; product: string; organisationId: string; merchantId: string | null; subjectType: string | null; subjectId: string; amountMinor: number; currency: string; method: string | null }, sub?: string) {
-    const p = await this.create({ product: l.product, tenantRef: l.organisationId, merchantId: l.merchantId ?? undefined, subject: { type: l.subjectType ?? 'link', id: l.subjectId }, amountMinor: l.amountMinor, currency: l.currency, method: (l.method ?? 'card') as MethodFamily, idempotencyKey: `link:${l.id}`, requestHash: `link:${l.id}` });
+    let p = await this.create({ product: l.product, tenantRef: l.organisationId, merchantId: l.merchantId ?? undefined, subject: { type: l.subjectType ?? 'link', id: l.subjectId }, amountMinor: l.amountMinor, currency: l.currency, idempotencyKey: `link:${l.id}`, requestHash: `link:${l.id}` });
+    if (p.status === 'CREATED' && !p.pspRef) p = await this.confirm(p.id, { method: (l.method ?? 'card') as MethodFamily, tenantRef: l.organisationId, product: l.product });
     if (sub && !p.sub) await this.prisma.paymentIntent.update({ where: { id: p.id }, data: { sub, payLinkToken: null } });
     return { paymentId: p.id, checkoutUrl: p.checkoutUrl, status: PayOrchestratorService.stateOf(p), nextAction: PayOrchestratorService.nextAction(p) };
   }
@@ -330,13 +334,13 @@ export class PayOrchestratorService implements OnModuleInit, OnModuleDestroy {
   // ───────────── saved methods (G4, orchestration side) ─────────────
 
   /** Record a provider token the provider returned after a tokenisation (never a PAN or CVV). MIT needs recorded consent (also a database CHECK). */
-  async registerToken(i: { ownerKind: 'PATIENT' | 'ORGANISATION'; ownerRef: string; dependantId?: string | null; providerAccountId: string; providerTokenRef: string; brand?: string; last4?: string; expMonth?: number; expYear?: number; mitConsentRef?: string }) {
+  async registerToken(i: { ownerKind: 'PATIENT' | 'ORGANISATION'; ownerRef: string; dependantId?: string | null; merchantId?: string | null; providerAccountId: string; providerTokenRef: string; brand?: string; last4?: string; expMonth?: number; expYear?: number; mitConsentRef?: string }) {
     const { doc } = await this.cp.inForce();
     if (!doc.providerAccounts.some((a) => a.id === i.providerAccountId)) throw badRequest('PROVIDER_ACCOUNT_UNKNOWN', 'Unknown provider account');
     if (i.last4 !== undefined && !/^\d{4}$/.test(i.last4)) throw badRequest('INVALID_LAST4', 'last4 is four digits');
     return this.prisma.paymentMethodToken.upsert({
       where: { providerAccountId_providerTokenRef: { providerAccountId: i.providerAccountId, providerTokenRef: i.providerTokenRef } },
-      create: { id: newId('pmt'), ownerKind: i.ownerKind, ownerRef: i.ownerRef, dependantId: i.dependantId ?? null, providerAccountId: i.providerAccountId, providerTokenRef: i.providerTokenRef, brand: i.brand, last4: i.last4, expMonth: i.expMonth, expYear: i.expYear, mitAllowed: !!i.mitConsentRef, consentRef: i.mitConsentRef, consentAt: i.mitConsentRef ? new Date() : null },
+      create: { id: newId('pmt'), ownerKind: i.ownerKind, ownerRef: i.ownerRef, dependantId: i.dependantId ?? null, merchantId: i.merchantId ?? null, providerAccountId: i.providerAccountId, providerTokenRef: i.providerTokenRef, brand: i.brand, last4: i.last4, expMonth: i.expMonth, expYear: i.expYear, mitAllowed: !!i.mitConsentRef, consentRef: i.mitConsentRef, consentAt: i.mitConsentRef ? new Date() : null },
       update: {},
     });
   }
@@ -349,7 +353,9 @@ export class PayOrchestratorService implements OnModuleInit, OnModuleDestroy {
     if (!customer || customer.orgRef) { // an organisation pays: itself (no customer), or another organisation billed by this merchant (SaaS, model C: Kiorly bills a lab or pharmacy)
       const { doc } = await this.cp.inForce();
       const m = doc.merchants.find((x) => x.tenantRef === scope.tenantRef && x.product === scope.product);
-      return this.prisma.paymentMethodToken.findMany({ where: { ownerKind: 'ORGANISATION', ownerRef: customer?.orgRef ?? scope.tenantRef, ...(m ? { providerAccountId: { in: m.accounts.map((a) => a.providerAccountId) } } : {}), ...(onlyActive ? { status: 'ACTIVE' } : { status: { not: 'REVOKED' } }) } });
+      if (!m) return [];
+      // the merchant's own tokens, or (SaaS) tokens another organisation enrolled WITH THIS MERCHANT: never another merchant's, even on a shared provider account
+      return this.prisma.paymentMethodToken.findMany({ where: { ownerKind: 'ORGANISATION', ownerRef: customer?.orgRef ?? scope.tenantRef, providerAccountId: { in: m.accounts.map((a) => a.providerAccountId) }, ...(customer?.orgRef ? { merchantId: m.id } : {}), ...(onlyActive ? { status: 'ACTIVE' } : { status: { not: 'REVOKED' } }) } });
     }
     if (!customer.kiorexPatientRef) return [];
     const code = CONTRACT_PRODUCT[scope.product]; if (!code) return [];

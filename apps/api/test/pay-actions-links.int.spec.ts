@@ -36,7 +36,8 @@ describe('Kiorly Pay checkout actions and payment links', () => {
     await activate(c, doc());
     const body = { merchantRef: { orgId: 'org_1' }, subject: { type: 'invoice', id: 'inv_501' }, amount: { amountMinor: 30000, currency: 'EGP' }, method: 'card', expiresInSec: 3600 };
     const l = await signed(c, P, 'POST', `${API}/payment-links`, body, 'link-create-0001').expect(201);
-    expect(l.body).toMatchObject({ status: 'ACTIVE', amount: { amountMinor: 30000 }, qr: { kind: 'LINK' } });
+    expect(l.body).toMatchObject({ status: 'ACTIVE', amount: { amountMinor: 30000 }, qr: { kind: 'LINK' }, intentId: expect.stringMatching(/^pay_/) });
+    expect((await signed(c, P, 'GET', `${API}/payment-intents/${l.body.intentId}?orgId=org_1`).expect(200)).body.status).toBe('REQUIRES_METHOD'); // the product knows the intent before the payer opens the link
     const again = await signed(c, P, 'POST', `${API}/payment-links`, body, 'link-create-0001').expect(201);
     expect(again.body).toMatchObject({ id: l.body.id, url: l.body.url }); // idempotent replay returns the same URL
     await signed(c, P, 'GET', `${API}/payment-links/${l.body.id}?orgId=org_2`).expect(404);
@@ -44,13 +45,15 @@ describe('Kiorly Pay checkout actions and payment links', () => {
     const token = String(l.body.url).split('/pay/l/')[1];
     const co = await c.http().post(`/api/v1/pay/l/${token}/checkout`).send({}).expect(200);
     expect(co.body.nextAction.type).toBe('redirect');
+    expect(co.body.paymentId).toBe(l.body.intentId); // the payer pays the SAME intent
     const p = await c.prisma.paymentIntent.findUniqueOrThrow({ where: { id: co.body.paymentId }, include: { attempts: true } });
     expect(p).toMatchObject({ purpose: 'ORCHESTRATED', product: P, providerAccountId: 'acct_synth_eg', productRef: 'invoice:inv_501' });
     expect(p.attempts).toHaveLength(1);
     await c.http().post(`/api/v1/pay/l/${token}/checkout`).send({}).expect(409); // single use
     expect((await signed(c, P, 'GET', `${API}/payment-links/${l.body.id}?orgId=org_1`).expect(200)).body).toMatchObject({ status: 'USED', paymentId: p.id });
     await signed(c, P, 'POST', `${API}/payment-links/${l.body.id}/cancel`, { orgId: 'org_1' }).expect(409);
-    const l2 = await signed(c, P, 'POST', `${API}/payment-links`, { ...body, subject: { type: 'invoice', id: 'inv_502' } }, 'link-create-0002').expect(201);
+    const { expiresInSec: _e, ...noTtl } = body;
+    const l2 = await signed(c, P, 'POST', `${API}/payment-links`, { ...noTtl, ttlSeconds: 600, subject: { type: 'invoice', id: 'inv_502' } }, 'link-create-0002').expect(201); // ttlSeconds alias
     expect((await signed(c, P, 'POST', `${API}/payment-links/${l2.body.id}/cancel`, { orgId: 'org_1' }).expect(200)).body.status).toBe('CANCELLED');
     await c.http().post(`/api/v1/pay/l/${String(l2.body.url).split('/pay/l/')[1]}/checkout`).send({}).expect(409);
   });

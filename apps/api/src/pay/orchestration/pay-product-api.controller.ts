@@ -40,6 +40,8 @@ class PayProductLinkBody {
   @ValidateNested() @Type(() => PayAmount) amount!: PayAmount;
   @IsOptional() @IsIn(METHOD_FAMILIES) method?: MethodFamily;
   @IsOptional() @IsInt() @Min(300) @Max(2_592_000) expiresInSec?: number;
+  /** Alias of expiresInSec (pay-contract 1.2.0 client name). */
+  @IsOptional() @IsInt() @Min(300) @Max(2_592_000) ttlSeconds?: number;
 }
 class PayProductLinkCancelBody { @IsString() @Matches(ID) orgId!: string }
 const KEY = /^[A-Za-z0-9_.:-]{8,120}$/;
@@ -151,7 +153,7 @@ export class PayProductApiController {
   async createLink(@Req() req: { product: string }, @Headers('idempotency-key') key: string | undefined, @Body() b: PayProductLinkBody) {
     this.on();
     if (b.merchantRef.product && b.merchantRef.product !== req.product) throw new ApiError(403, 'MERCHANT_SCOPE', 'merchantRef.product must be the product that signed the request');
-    return this.orch.createPaymentLink({ product: req.product, tenantRef: b.merchantRef.orgId, merchantId: b.merchantRef.merchantId, subject: b.subject, amountMinor: b.amount.amountMinor, currency: b.amount.currency, method: b.method, ttlSec: b.expiresInSec, idempotencyKey: idemKey(key) });
+    return this.orch.createPaymentLink({ product: req.product, tenantRef: b.merchantRef.orgId, merchantId: b.merchantRef.merchantId, subject: b.subject, amountMinor: b.amount.amountMinor, currency: b.amount.currency, method: b.method, ttlSec: b.expiresInSec ?? b.ttlSeconds, idempotencyKey: idemKey(key) });
   }
   @ApiOkResponse(OBJ) @Get('payment-links/:id') async getLink(@Req() req: { product: string }, @Param('id') id: string, @Query('orgId') orgId: string) { this.on(); return this.orch.linkView(id, { tenantRef: orgId, product: req.product }); }
   @ApiOkResponse(OBJ) @Post('payment-links/:id/cancel') @HttpCode(200)

@@ -23,7 +23,7 @@ describe('Kiorly Pay Control Center API', () => {
     await c.get(OutboxService).processBatch(200);
     const fin = await as('fin_1', 'finance'); const ops = await as('ops_1', 'ops_admin');
     const s = (await c.http().get(`${B}/control-center/summary?days=7`).set(ops).expect(200)).body;
-    expect(s.volume).toEqual([{ currency: 'EGP', capturedMinor: 15000, intents: 1 }]);
+    expect(s.volume).toEqual([{ currency: 'EGP', capturedMinor: 15000, intents: 1, amountMinor: 15000, count: 1 }]);
     expect(s.byProviderAccount).toEqual([expect.objectContaining({ providerAccountId: 'acct_synth_eg', succeeded: 1, successRate: 1 })]);
     expect(s.byCountry[0]).toMatchObject({ country: 'EG', total: 1 });
     await c.http().get(`${B}/transactions`).set(ops).expect(403); // money detail: finance and super admin
@@ -45,5 +45,10 @@ describe('Kiorly Pay Control Center API', () => {
     const cred = (await c.http().get(`${B}/control-plane/accounts/acct_synth_eg/credentials`).set(fin).expect(200)).body;
     expect(cred.credentials).toEqual([expect.objectContaining({ name: 'apiKey', ref: 'env:KX_TEST_SYNTH_KEY', store: 'env', state: 'SET', resolved: true }), expect.objectContaining({ name: 'webhook', state: 'MISSING', resolved: false })]);
     expect(JSON.stringify(cred)).not.toContain('synthetic-key-fixture');
+    const sim = (await c.http().post(`${B}/control-plane/simulate`).set(ops).send({ contexts: [{ product: 'kiorly-clinic', tenantRef: 'org_1', country: 'EG', currency: 'EGP', amountMinor: 1000, method: 'card', environment: 'SIMULATED' }, { product: 'kiorly-clinic', tenantRef: 'org_1', country: 'EG', currency: 'USD', amountMinor: 1000, method: 'card', environment: 'SIMULATED' }] }).expect(200)).body;
+    expect(sim.decisions[0]).toMatchObject({ chosen: 'acct_synth_eg', strategy: 'PRIORITY', ruleId: 'synth_first' });
+    expect(sim.decisions[1]).toMatchObject({ chosen: null, rejection: 'NO_ELIGIBLE_ACCOUNT' }); expect(sim.decisions[1].candidates[0].reasons).toContain('CURRENCY');
+    expect(await c.prisma.payRoutingDecision.count({ where: { mode: 'SIMULATION' } })).toBe(0); // writes nothing
+    expect(s.byProvider[0]).toMatchObject({ key: 'acct_synth_eg', count: 1, successRate: 1 }); expect(s.refundsTotal).toMatchObject({ count: 0 });
   });
 });

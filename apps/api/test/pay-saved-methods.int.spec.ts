@@ -63,10 +63,13 @@ describe('Kiorly Pay saved methods (G4, Passport-owned)', () => {
   it('SaaS billing (model C): Kiorly is the merchant, the billed organisation pays with its own consented token; the SAAS book is used', async () => {
     const d = docWithTokens(); d.merchants.push({ id: 'm_saas', tenantRef: 'kiorly_saas', product: P, country: 'EG', operatingModel: 'SAAS', status: 'ACTIVE', kybStatus: 'APPROVED', accounts: [{ providerAccountId: 'acct_synth_eg', status: 'ACTIVE' }] });
     await activate(c, d);
-    const t = await c.get(PayOrchestratorService).registerToken({ ownerKind: 'ORGANISATION', ownerRef: 'lab_77', providerAccountId: 'acct_synth_eg', providerTokenRef: 'syn_tok_lab77', mitConsentRef: 'consent:lab_77:saas' });
+    const t = await c.get(PayOrchestratorService).registerToken({ ownerKind: 'ORGANISATION', ownerRef: 'lab_77', merchantId: 'm_saas', providerAccountId: 'acct_synth_eg', providerTokenRef: 'syn_tok_lab77', mitConsentRef: 'consent:lab_77:saas' });
     const r = await charge(t.id, 'MIT', 'saas-renew-0001', { orgRef: 'lab_77' }, 50000, 'kiorly_saas').expect(201);
     expect(r.body.status).toBe('SUCCEEDED');
     expect((await c.prisma.ledgerEntry.findMany({ where: { tx: { paymentId: r.body.id } } })).every((e) => e.account.startsWith('SAAS:m_saas:'))).toBe(true);
     expect((await charge(t.id, 'MIT', 'saas-renew-0002', { orgRef: 'lab_other' }, 50000, 'kiorly_saas').expect(404)).body.code).toBe('SAVED_METHOD_NOT_FOUND');
+    // another tenant's merchant on the SAME shared provider account can neither list nor charge it (WS5 Clinic finding)
+    expect((await signed(c, P, 'GET', `${API}/saved-methods?orgId=org_1&payerOrgRef=lab_77`).expect(200)).body.savedMethods).toHaveLength(0);
+    expect((await charge(t.id, 'MIT', 'saas-renew-0003', { orgRef: 'lab_77' }, 50000, 'org_1').expect(404)).body.code).toBe('SAVED_METHOD_NOT_FOUND');
   });
 });

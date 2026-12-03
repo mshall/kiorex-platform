@@ -40,6 +40,7 @@ describe('Kiorly Pay product callbacks', () => {
     expect(bodies.map((b) => `${b.type}:${b.data.status}`)).toEqual(['PaymentIntentStatusChanged:REQUIRES_ACTION', 'PaymentIntentStatusChanged:SUCCEEDED', 'PaymentRefundStatusChanged:SUCCEEDED', 'PaymentIntentStatusChanged:PARTIALLY_REFUNDED']);
     expect(bodies[1].data).toMatchObject({ intentId: p.id, previousStatus: 'REQUIRES_ACTION', capturedMinor: 15000, refundedMinor: 0, merchantRef: { product: 'CLINIC', orgId: 'org_1' }, subject: { type: 'appointment', id: 'apt_77' }, amountMinor: 15000, currency: 'EGP' });
     expect(bodies.map((b) => b.data.sequence)).toEqual([1, 2, 3, 4]);
+    for (const s of sent) expect(s.headers['content-type']).toBe('application/json'); // exactly one content type (WS5 Lab finding)
     for (const s of sent) expect(verifyWebhook({ secret: 'cb-secret-fixture-0123456789', body: s.body, timestamp: s.headers['x-kiorly-timestamp'], signature: s.headers['x-kiorly-signature'] }).ok).toBe(true);
     expect(sent.map((s) => s.body).join()).not.toMatch(/sub_|phone|pspRef|syn_/i);
   });

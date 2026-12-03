@@ -771,6 +771,7 @@
 | POST | `/api/v1/admin/payments/control-plane/dry-run` | Validate a proposed document against the one in force: schema, lifecycle transitions, retirement obligations, and a routing simulation of recent payments. Writes nothing |
 | POST | `/api/v1/admin/payments/control-plane/proposals` | Maker: propose a new version (validated, then submitted for a second super admin) |
 | POST | `/api/v1/admin/payments/control-plane/proposals/{versionId}/approve` | Checker: approve (another super admin than the author; re-checked against the configuration in force now) |
+| POST | `/api/v1/admin/payments/control-plane/simulate` | Where would these payments go and why: the pure router over the configuration in force (or the given document), with kill switches; every candidate with its reasons. Writes nothing |
 | GET | `/api/v1/admin/payments/control-plane/accounts/{id}/retirement` |  |
 | GET | `/api/v1/admin/payments/control-plane/accounts/{id}/credentials` | Credential status of a provider account: per secret reference its name, reference, store and state (SET, MISSING, EXPIRED, REFUSED, NO_STORE, ERROR, INVALID). Never a value |
 | POST | `/api/v1/admin/payments/control-plane/kill-switches` | Emergency stop of new payments for a provider account or provider:<id> (one person; follow-ups such as refunds and webhooks continue) |

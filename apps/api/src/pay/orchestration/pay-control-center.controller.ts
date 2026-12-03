@@ -45,16 +45,30 @@ export class PayControlCenterController {
     const group = <K extends string>(rows: Array<Record<K, string | null> & { status: string; _count: { _all: number } }>, key: K) => { const m = new Map<string, typeof rows>(); for (const r of rows) { const k = String(r[key]); m.set(k, [...(m.get(k) ?? []), r]); } return [...m.entries()].map(([k, v]) => ({ [key]: k, ...rate(v) })); };
     const countries = await this.countryOfMerchant(); const byCountry = new Map<string, typeof byMerchant>();
     for (const r of byMerchant) { const cc = countries.get(String(r.merchantId)) ?? 'UNKNOWN'; byCountry.set(cc, [...(byCountry.get(cc) ?? []), r]); }
+    const vol = Object.values(byCurrency.reduce<Record<string, { currency: string; capturedMinor: number; intents: number }>>((a, r) => { const x = (a[r.currency] ??= { currency: r.currency, capturedMinor: 0, intents: 0 }); x.intents += r._count._all; if (success.has(r.status)) x.capturedMinor += r._sum.amountMinor ?? 0; return a; }, {}));
+    const keyed = (rows: Array<Record<string, unknown>>, key: string) => rows.map((r) => ({ key: String(r[key]), count: Number(r.total), successRate: r.successRate as number | null }));
+    const byProviderAccount = group(byAccount as never, 'providerAccountId' as never), byMethodRows = group(byMethod as never, 'method' as never), byMerchantRows = group(byMerchant as never, 'merchantId' as never);
+    const byCountryRows = [...byCountry.entries()].map(([country, rows]) => ({ country, ...rate(rows) }));
+    const lastExceptions = lastRun ? ((lastRun.discrepancies as unknown as unknown[]) ?? []).length : 0;
     return {
+      // WS6 console shape (4 Dec 2026)
+      byStatus: Object.fromEntries(byStatus.map((r) => [r.status, r._count._all])),
+      byProvider: keyed(byProviderAccount as never, 'providerAccountId'),
+      refundsTotal: { count: refunds.reduce((a, r) => a + r._count._all, 0), amountMinor: refunds.reduce((a, r) => a + (r._sum.amountMinor ?? 0), 0) },
+      disputesTotal: { open: disputes.filter((r) => r.state === 'OPEN').reduce((a, r) => a + r._count._all, 0), count: disputes.reduce((a, r) => a + r._count._all, 0) },
+      settlement: Object.fromEntries(payouts.map((r) => [r.status, { count: r._count._all, amountMinor: r._sum.amountMinor ?? 0 }])),
+      reconciliationExceptions: lastExceptions,
       days, since: since.toISOString(),
-      volume: Object.values(byCurrency.reduce<Record<string, { currency: string; capturedMinor: number; intents: number }>>((a, r) => { const x = (a[r.currency] ??= { currency: r.currency, capturedMinor: 0, intents: 0 }); x.intents += r._count._all; if (success.has(r.status)) x.capturedMinor += r._sum.amountMinor ?? 0; return a; }, {})),
+      volume: vol.map((v) => ({ ...v, amountMinor: v.capturedMinor, count: v.intents })),
       intentsByStatus: Object.fromEntries(byStatus.map((r) => [r.status, r._count._all])),
-      byProviderAccount: group(byAccount as never, 'providerAccountId' as never), byMethod: group(byMethod as never, 'method' as never), byMerchant: group(byMerchant as never, 'merchantId' as never),
-      byCountry: [...byCountry.entries()].map(([country, rows]) => ({ country, ...rate(rows) })),
+      byProviderAccount,
+      byMethod: byMethodRows.map((r) => ({ ...r, key: String((r as Record<string, unknown>).method), count: r.total })),
+      byMerchant: byMerchantRows.map((r) => ({ ...r, key: String((r as Record<string, unknown>).merchantId), count: r.total })),
+      byCountry: byCountryRows.map((r) => ({ ...r, key: r.country, count: r.total })),
       attemptsByAccount: attempts.map((a) => ({ providerAccountId: a.providerAccountId, state: a.state, count: a._count._all })),
       refunds: refunds.map((r) => ({ status: r.status, count: r._count._all, amountMinor: r._sum.amountMinor ?? 0 })),
       disputes: disputes.map((r) => ({ state: r.state, count: r._count._all, amountMinor: r._sum.amountMinor ?? 0 })),
-      commissions: commissions.map((r) => ({ currency: r.currency, netMinor: (r._sum.creditMinor ?? 0) - (r._sum.debitMinor ?? 0) })),
+      commissions: commissions.map((r) => ({ currency: r.currency, netMinor: (r._sum.creditMinor ?? 0) - (r._sum.debitMinor ?? 0), amountMinor: (r._sum.creditMinor ?? 0) - (r._sum.debitMinor ?? 0) })),
       payouts: payouts.map((r) => ({ status: r.status, count: r._count._all, amountMinor: r._sum.amountMinor ?? 0 })),
       reconciliation: lastRun ? { lastRunAt: lastRun.createdAt.toISOString(), status: lastRun.status, openExceptions: ((lastRun.discrepancies as unknown as unknown[]) ?? []).length } : null,
     };

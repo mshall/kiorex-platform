@@ -850,6 +850,8 @@ model PaymentMethodToken {
   methodFamily      String    @default("card")
   /// WS2: a PATIENT token's ownerRef is the Passport subject (sub); a token saved for a dependant carries the dependant id (the Passport pseudonym includes it).
   dependantId       String?
+  /// WS2: the merchant an ORGANISATION token was enrolled with (SaaS billing): only that merchant can list or charge it, even when provider accounts are shared.
+  merchantId        String?
   brand             String?
   last4             String?
   expMonth          Int?

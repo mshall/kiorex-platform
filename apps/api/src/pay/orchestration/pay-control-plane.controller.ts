@@ -2,7 +2,9 @@ import { Body, Controller, Get, HttpCode, Param, Post, Query } from '@nestjs/com
 import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { IsArray, IsDateString, IsObject, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
 import { AuthUser, CurrentUser, Roles, StepUp, SuperAdminOnly } from '../../common/auth';
-import { notFound } from '../../common/errors';
+import { badRequest, notFound } from '../../common/errors';
+import { validateControlPlane } from './control-plane';
+import { route } from './routing';
 import { paySecretResolver } from '../pay-secrets';
 import { PAY_CONTROL_ROLES } from './pay-control-center.controller';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -14,6 +16,7 @@ import type { PayControlPlaneDoc, PaymentContext } from './types';
 const OBJ = { schema: { type: 'object', additionalProperties: true } } as const;
 class PayDocBody { @IsObject() doc!: PayControlPlaneDoc; @IsOptional() @IsArray() contexts?: PaymentContext[] }
 class PayProposeBody { @IsObject() doc!: PayControlPlaneDoc; @IsString() @MinLength(10) @MaxLength(500) reason!: string; @IsOptional() @IsDateString() effectiveFrom?: string; @IsOptional() @IsString() @MaxLength(80) ticket?: string }
+class PaySimulateBody { @IsArray() contexts!: PaymentContext[]; @IsOptional() @IsObject() doc?: PayControlPlaneDoc }
 class PayKillBody { @IsString() @MinLength(3) @MaxLength(90) target!: string; @IsString() @MinLength(10) @MaxLength(300) reason!: string }
 
 /** Kiorly Pay control plane for the ops console (WS6 builds the pages): configuration in force (secret reference NAMES only, never values), dry run, maker-checker proposal and approval, kill switches, routing decisions, unknown outcomes, retirement checks. */
@@ -35,13 +38,23 @@ export class PayControlPlaneController {
   @ApiOkResponse(OBJ) @SuperAdminOnly() @StepUp() @Post('proposals/:versionId/approve') @HttpCode(200) @ApiOperation({ summary: 'Checker: approve (another super admin than the author; re-checked against the configuration in force now)' })
   approve(@CurrentUser() u: AuthUser, @Param('versionId') id: string) { return this.cp.approve({ sub: u.sub, roles: u.roles }, id); }
 
+  @ApiOkResponse(OBJ) @Post('simulate') @HttpCode(200) @ApiOperation({ summary: 'Where would these payments go and why: the pure router over the configuration in force (or the given document), with kill switches; every candidate with its reasons. Writes nothing' })
+  async simulate(@Body() b: PaySimulateBody) {
+    const cur = await this.cp.inForce(); const doc = b.doc ?? cur.doc;
+    if (b.doc) { const errors = validateControlPlane(b.doc); if (errors.length) throw badRequest('PAY_CONTROL_PLANE_INVALID', 'The document does not validate', { errors }); }
+    const suspended = await this.cp.suspendedTargets();
+    return { configVersion: b.doc ? null : cur.version, decisions: (b.contexts ?? []).slice(0, 200).map((ctx) => {
+      const m = ctx.merchantId ? doc.merchants.find((x) => x.id === ctx.merchantId) : doc.merchants.find((x) => x.tenantRef === ctx.tenantRef && x.product === ctx.product);
+      return route({ doc, ctx: { ...ctx, bucketKey: ctx.bucketKey ?? 'simulation' }, configVersion: b.doc ? 0 : cur.version, suspended, merchantAccountIds: m ? new Set(m.accounts.filter((a) => a.status === 'ACTIVE').map((a) => a.providerAccountId)) : null });
+    }) };
+  }
   @ApiOkResponse(OBJ) @Get('accounts/:id/retirement') retirement(@Param('id') id: string) { return this.cp.retirementBlockers(id); }
   @ApiOkResponse(OBJ) @Get('accounts/:id/credentials') @ApiOperation({ summary: 'Credential status of a provider account: per secret reference its name, reference, store and state (SET, MISSING, EXPIRED, REFUSED, NO_STORE, ERROR, INVALID). Never a value' })
   async credentials(@Param('id') id: string) {
     const { doc } = await this.cp.inForce();
     const a = doc.providerAccounts.find((x) => x.id === id); if (!a) throw notFound('PROVIDER_ACCOUNT_UNKNOWN', 'Unknown provider account');
     const r = paySecretResolver(); const checkedAt = new Date().toISOString();
-    return { providerAccountId: id, checkedAt, credentials: await Promise.all(Object.entries(a.secretRefs).map(async ([name, ref]) => { const d = await r.describe(ref); return { name, ref, store: d.store, state: d.state, resolved: d.state === 'SET', ...(d.versionId ? { versionId: d.versionId } : {}) }; })) };
+    return { providerAccountId: id, checkedAt, credentials: await Promise.all(Object.entries(a.secretRefs).map(async ([name, ref]) => { const d = await r.describe(ref); return { name, ref, store: d.store, state: d.state, resolved: d.state === 'SET', refreshedAt: checkedAt, ...(d.versionId ? { versionId: d.versionId } : {}) }; })) };
   }
 
   @ApiOkResponse(OBJ) @Roles(...PAY_CONTROL_ROLES.killSwitch) @Post('kill-switches') @HttpCode(201) @ApiOperation({ summary: 'Emergency stop of new payments for a provider account or provider:<id> (one person; follow-ups such as refunds and webhooks continue)' })
