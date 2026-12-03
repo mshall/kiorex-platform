@@ -66,6 +66,16 @@ export function validateControlPlane(raw: unknown): string[] {
     if (!CC.test(m.country)) e.push(`${p}/country must be an ISO country code`);
     if (!(OPERATING_MODELS as readonly string[]).includes(m.operatingModel)) e.push(`${p}/operatingModel is unknown`);
     if (m.legalEntityId && !les.has(m.legalEntityId)) e.push(`${p}/legalEntityId is unknown`);
+    const ob = m.onboarding;
+    if (ob !== undefined) {
+      if (!isObj(ob)) e.push(`${p}/onboarding must be an object`);
+      else {
+        for (const k of ['businessRegistrationRef', 'commercialAgreementRef', 'feeScheduleRef', 'commissionAgreementRef'] as const) if (ob[k] !== undefined && !/^[a-z][a-z0-9_-]{1,30}:[A-Za-z0-9_.:/-]{1,120}$/.test(String(ob[k]))) e.push(`${p}/onboarding/${k} must be a document reference (store:id), never the document`);
+        if (ob.settlementBeneficiaryRef !== undefined && !/^ben_[A-Za-z0-9_-]{4,60}$/.test(String(ob.settlementBeneficiaryRef))) e.push(`${p}/onboarding/settlementBeneficiaryRef must be a beneficiary reference (ben_...), never an account number`);
+        arr(ob.providerOnboarding).forEach((po0, k) => { const po = po0 as { providerAccountId?: string; state?: string }; if (!m.accounts.some((a) => a.providerAccountId === po?.providerAccountId)) e.push(`${p}/onboarding/providerOnboarding/${k} names an account the merchant does not use`); if (!['NOT_STARTED', 'SUBMITTED', 'PROVIDER_REVIEW', 'APPROVED', 'REJECTED'].includes(String(po?.state))) e.push(`${p}/onboarding/providerOnboarding/${k}/state is unknown`); });
+        if (m.status === 'ACTIVE' && arr(ob.providerOnboarding).length && !arr(ob.providerOnboarding).some((po) => (po as { state?: string }).state === 'APPROVED')) e.push(`${p} an ACTIVE merchant needs at least one APPROVED provider onboarding`);
+      }
+    }
     arr(m.accounts).forEach((l0, j) => {
       const l = l0 as Merchantlike; const acct = d.providerAccounts.find((a) => a.id === l.providerAccountId);
       if (!acct) e.push(`${p}/accounts/${j}/providerAccountId is unknown`);

@@ -83,3 +83,14 @@ describe('environment isolation (mandate section 35)', () => {
     expect(payEnvironmentProblem({ SECRET_ENVIRONMENT: 'pilot', KX_PAY_ENVIRONMENT: 'LIVE', KX_PAY_PILOT_LIVE: 'approved' })).toBeNull();
   });
 });
+
+describe('merchant onboarding references (mandate section 17)', () => {
+  const base = () => ({ ...doc([acct('a1')]), merchants: [{ id: 'm1', tenantRef: 'o1', product: 'kiorly-clinic', country: 'EG', operatingModel: 'MARKETPLACE' as const, status: 'ACTIVE' as const, kybStatus: 'APPROVED' as const, accounts: [{ providerAccountId: 'a1', status: 'ACTIVE' as const }] }] });
+  it('accepts references only and refuses account numbers or inline documents', () => {
+    const d = base(); d.merchants[0] = { ...d.merchants[0], onboarding: { commercialAgreementRef: 'docstore:agr-2026-001', settlementBeneficiaryRef: 'ben_org1_main', providerOnboarding: [{ providerAccountId: 'a1', state: 'APPROVED' }] } } as never;
+    expect(validateControlPlane(d)).toEqual([]);
+    const bad = base(); bad.merchants[0] = { ...bad.merchants[0], onboarding: { settlementBeneficiaryRef: 'EG380019000500000000263180002', commercialAgreementRef: 'the whole agreement text', providerOnboarding: [{ providerAccountId: 'a1', state: 'SUBMITTED' }] } } as never;
+    const e = validateControlPlane(bad).join();
+    expect(e).toContain('beneficiary reference'); expect(e).toContain('document reference'); expect(e).toContain('APPROVED provider onboarding');
+  });
+});

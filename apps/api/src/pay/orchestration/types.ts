@@ -85,6 +85,14 @@ export interface Merchant {
   id: string; tenantRef: string; product: string; country: string; legalEntityId?: string; operatingModel: OperatingModel;
   status: 'ONBOARDING' | 'ACTIVE' | 'SUSPENDED' | 'CLOSED'; kybStatus: 'NOT_STARTED' | 'PROVIDER_MANAGED_PENDING' | 'APPROVED' | 'REJECTED';
   riskClass?: 'LOW' | 'MEDIUM' | 'HIGH'; accounts: MerchantAccountLink[];
+  /** Mandate section 17: onboarding tracked by REFERENCE only (documents live with the provider or in the document store; KYC data is minimised, never copied here). */
+  onboarding?: {
+    businessRegistrationRef?: string; commercialAgreementRef?: string; feeScheduleRef?: string; commissionAgreementRef?: string;
+    /** Verified beneficiary reference for settlement (ben_...), never an account number. */
+    settlementBeneficiaryRef?: string;
+    providerOnboarding?: Array<{ providerAccountId: string; state: 'NOT_STARTED' | 'SUBMITTED' | 'PROVIDER_REVIEW' | 'APPROVED' | 'REJECTED'; providerMerchantRef?: string }>;
+    approvedBy?: string; approvedAt?: string; restrictions?: string[];
+  };
 }
 export interface CountryPaymentProfile {
   country: string; currencies: string[]; defaultCurrency: string; settlementCurrencies: string[]; methods: MethodFamily[]; timeZone: string;
