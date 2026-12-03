@@ -459,6 +459,37 @@ export class RecordsService implements OnModuleInit {
     return applied ? 'APPLIED' : 'IGNORED';
   }
 
+  /**
+   * G-P0-02: the Clinic withdrew a consent (PatientConsentRevoked). Links in ANY status count: the MARKETPLACE_SHARING revocation has just switched them off.
+   *  - RECORD_SHARE_<scope>: as RECORD_SHARE_REVOKED: the scope is marked revoked and the copies of that scope are purged, so no viewer token can show them.
+   *  - MARKETPLACE_SHARING: relays stop at the link (IdentityLinkEventsService); here every open wallet viewer token that shows a record from that clinic is revoked.
+   *    The patient's own copies stay in their vault (they are the patient's; nothing new arrives).
+   */
+  async onClinicConsentRevoked(patientId: string, purposeCode: string, clinics: string[]): Promise<Outcome> {
+    if (!patientId || !clinics.length) return 'IGNORED';
+    const links = await this.prisma.kiorlyPatientLink.findMany({ where: { kiorlyPatientId: patientId, clinicId: { in: clinics } } });
+    if (!links.length) return 'UNMAPPED_PATIENT';
+    if (purposeCode === 'MARKETPLACE_SHARING') {
+      let revoked = 0;
+      for (const sub of new Set(links.map((l) => l.sub))) {
+        const fromClinic = new Set((await this.prisma.sharedRecord.findMany({ where: { sub, clinicId: { in: clinics } }, select: { id: true } })).map((r) => r.id));
+        if (!fromClinic.size) continue;
+        const open = await this.prisma.walletShare.findMany({ where: { ownerSub: sub, revokedAt: null, expiresAt: { gt: new Date() } } });
+        const hit = open.filter((s) => (s.recordIds as string[]).some((id) => fromClinic.has(id))).map((s) => s.id);
+        if (hit.length) revoked += (await this.prisma.walletShare.updateMany({ where: { id: { in: hit }, revokedAt: null }, data: { revokedAt: new Date() } })).count;
+      }
+      if (revoked) await this.prisma.auditLog.create({ data: { actor: 'kiorly', action: 'records.viewer_tokens_revoked', resource: 'WalletShare', resourceId: patientId, metadata: { reason: 'CLINIC_CONSENT_REVOKED', purposeCode, count: revoked } } });
+      return revoked ? 'APPLIED' : 'IGNORED';
+    }
+    const scope = purposeCode.startsWith('RECORD_SHARE_') ? purposeCode.slice('RECORD_SHARE_'.length) : '';
+    if (!(SHARE_SCOPES as readonly string[]).includes(scope)) return 'IGNORED';
+    for (const sub of new Set(links.map((l) => l.sub))) {
+      await this.prisma.recordShareConsent.upsert({ where: { sub_scope: { sub, scope } }, create: { sub, scope, granted: false }, update: { granted: false } });
+      await this.deleteScopeCopies(sub, scope as ShareScope, 'REVOKED_IN_KIORLY');
+    }
+    return 'APPLIED';
+  }
+
   private async onRevoked(d: any): Promise<Outcome> {
     const links = await this.subsFor(String(d.patientId ?? ''));
     if (!links.length) return 'UNMAPPED_PATIENT';

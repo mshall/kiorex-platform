@@ -271,7 +271,21 @@ export class ImagingService {
     return links.length === 1 ? links[0]! : null; // none or ambiguous: not stored (fail closed)
   }
   /** RadiologyReferralIssued | Cancelled | Superseded from the issuing Clinic. Stored for a LINKED patient only, and only while the capability is on (nothing is stored while launch-locked). */
-  async onReferralEvent(type: 'RadiologyReferralIssued' | 'RadiologyReferralCancelled' | 'RadiologyReferralSuperseded', e: { eventId?: string; data?: Record<string, any> } & Record<string, any>): Promise<Outcome> {
+  /** G-P0-02: the Clinic withdrew RECORD_SHARE_RADIOLOGY_REFERRALS: every live referral of that patient from that organisation is cancelled exactly as a Clinic cancellation would (the centre is told, an open booking is cancelled). */
+  async onClinicConsentRevoked(patientId: string, clinics: string[], consentId: string): Promise<Outcome> {
+    if (!patientId || !clinics.length) return 'IGNORED';
+    const subs = [...new Set((await this.prisma.kiorlyPatientLink.findMany({ where: { kiorlyPatientId: patientId, clinicId: { in: clinics } } })).map((l) => l.sub))];
+    if (!subs.length) return 'UNMAPPED_PATIENT';
+    const live = await this.prisma.imagingReferral.findMany({ where: { sub: { in: subs }, clinicId: { in: clinics }, status: 'ISSUED' } });
+    let applied = 0;
+    for (const r of live) {
+      const o = await this.onReferralEvent('RadiologyReferralCancelled', { eventId: `consent:${consentId}:${r.referralId}:v${r.version}`, type: 'RadiologyReferralCancelled', data: { referralId: r.referralId, clinicId: r.clinicId, patientRef: patientId, version: r.version, reasonCode: 'PATIENT_REQUEST', cancelledAt: new Date().toISOString() } }, 'CONSENT_WITHDRAWN');
+      if (o === 'APPLIED') applied++;
+    }
+    return applied ? 'APPLIED' : 'IGNORED';
+  }
+
+  async onReferralEvent(type: 'RadiologyReferralIssued' | 'RadiologyReferralCancelled' | 'RadiologyReferralSuperseded', e: { eventId?: string; data?: Record<string, any> } & Record<string, any>, localReason?: string): Promise<Outcome> {
     const d = e.data ?? {};
     if (typeof d.referralId !== 'string' || !Number.isInteger(d.version) || typeof d.clinicId !== 'string' || typeof d.patientRef !== 'string') return 'IGNORED';
     const root = referralRoot(d.referralId);
@@ -292,7 +306,7 @@ export class ImagingService {
     const rows = await this.prisma.imagingReferral.findMany({ where: { referralId: root, clinicId: d.clinicId, version: { lte: d.version } } }); // the issuing clinic only
     if (!rows.length) return 'IGNORED';
     const live = rows.filter((r) => r.status === 'ISSUED');
-    const reason = type === 'RadiologyReferralCancelled' ? (CANCEL_REASONS.includes(d.reasonCode) ? d.reasonCode : 'OTHER') : 'REFERRAL_SUPERSEDED';
+    const reason = localReason ?? (type === 'RadiologyReferralCancelled' ? (CANCEL_REASONS.includes(d.reasonCode) ? d.reasonCode : 'OTHER') : 'REFERRAL_SUPERSEDED'); // the centre gets the contract code; Kiorex records why
     if (type === 'RadiologyReferralCancelled') await this.prisma.imagingReferral.updateMany({ where: { id: { in: live.map((r) => r.id) } }, data: { status: 'CANCELLED', cancelReason: reason, issuedEnvelopeEnc: null } });
     else await this.prisma.imagingReferral.updateMany({ where: { id: { in: live.map((r) => r.id) } }, data: { status: 'SUPERSEDED', supersededBy: typeof d.supersededBy === 'string' ? d.supersededBy : null, issuedEnvelopeEnc: null } });
     // an unfinished booking made on a withdrawn or replaced referral cannot stand: the centre is told, the booking is cancelled, the patient books again against the current referral

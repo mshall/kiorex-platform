@@ -20,6 +20,8 @@ export class IdentityLinkEventsService {
   private readonly log = new Logger('identity-links');
   constructor(private readonly prisma: PrismaService) {}
 
+  /** The Kiorex clinic ids of a Clinic organisation (Provider.tenantId): every consent or identity event is scoped to them. */
+  async clinicsOfTenant(tenantId?: string): Promise<string[]> { return this.clinicsOf(tenantId); }
   private async clinicsOf(tenantId?: string): Promise<string[]> {
     if (!tenantId) return [];
     return [...new Set((await this.prisma.provider.findMany({ where: { tenantId }, select: { clinicId: true } })).map((p) => p.clinicId))];

@@ -271,10 +271,20 @@ export class WebhooksService implements OnModuleInit {
       // G-P1-07 (contracts 1.21.0): only an event that matched its contract is acted on (an off-contract one is acknowledged, its data never stored or used).
       case 'PatientIdentityMerged': // link awareness: the merged patient's Kiorex links follow the survivor (never across two Kiorex accounts)
         return ctx.identityValid ? this.identityLinks.onMerged(env as any) : 'IGNORED';
-      case 'PatientConsentRevoked': case 'PatientConsentGranted': // consent awareness: MARKETPLACE_SHARING switches every relay of the link off and on
-        return ctx.identityValid ? this.identityLinks.onConsent(type, env as any) : 'IGNORED';
-      // The other 11 identity events are not consumed by Kiorex (workspace ADR, G-P1-07): they fall to the default below, acknowledged and stored
-      // minimal by patientIdentityReceiptPayload. The Passport keeps its own consented registration; Kiorex never mirrors Clinic identity details.
+      case 'PatientConsentRevoked': case 'PatientConsentGranted': { // consent awareness: MARKETPLACE_SHARING switches every relay of the link off and on
+        if (!ctx.identityValid) return 'IGNORED';
+        const link = await this.identityLinks.onConsent(type, env as any);
+        if (type === 'PatientConsentGranted') return link; // a grant re-opens the link only; nothing purged comes back (the Clinic shares again)
+        // G-P0-02: a withdrawal also stops what the consent covered on Kiorex: viewer tokens (MARKETPLACE_SHARING), the scope's vault copies (RECORD_SHARE_<scope>),
+        // live radiology referrals (RECORD_SHARE_RADIOLOGY_REFERRALS). DATA_PROCESSING, AI_PROCESSING and MESSAGING_<purpose> govern the Clinic's own processing and
+        // sending (the Clinic checks them before it asks the hub to send): no Kiorex state depends on them, so they are acknowledged only.
+        const purpose = String(data.purposeCode ?? ''); const clinics = await this.identityLinks.clinicsOfTenant((env as any).tenantId ?? data.tenantId);
+        const more = purpose === 'RECORD_SHARE_RADIOLOGY_REFERRALS' ? await this.imaging.onClinicConsentRevoked(String(data.patientId ?? ''), clinics, String(data.consentId ?? ''))
+          : purpose === 'MARKETPLACE_SHARING' || purpose.startsWith('RECORD_SHARE_') ? await this.records.onClinicConsentRevoked(String(data.patientId ?? ''), purpose, clinics) : 'IGNORED';
+        return link === 'APPLIED' || more === 'APPLIED' ? 'APPLIED' : more;
+      }
+      // The other 11 identity events are ACK_ONLY, each for the reason in KIOREX_IDENTITY_DISPOSITION (patient-identity-events.ts, ADR-102): they fall to the default below,
+      // acknowledged and stored minimal by patientIdentityReceiptPayload. The Passport keeps its own consented registration; Kiorex never mirrors Clinic identity details.
       case 'CommunicationRequested': { // ADR-101 step 6: a product's outbox asks the hub to send; only a contract-valid event from a signed product source is acted on
         const v = validateEvent(type, env);
         if (!v.valid) { this.log.warn(`CommunicationRequested failed contract schema: ${((v as { errors?: string[] }).errors ?? []).slice(0, 2).join('; ')}`); return 'IGNORED'; }
