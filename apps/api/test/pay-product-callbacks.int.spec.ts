@@ -44,6 +44,18 @@ describe('Kiorly Pay product callbacks', () => {
     expect(sent.map((s) => s.body).join()).not.toMatch(/sub_|phone|pspRef|syn_/i);
   });
 
+  it('the sequence is one counter per payment across intent and refund events, also with two refunds', async () => {
+    await activate(c, doc());
+    const r = await signed(c, P, 'POST', `${API}/payment-intents`, { merchantRef: { orgId: 'org_1' }, subject: { type: 'appointment', id: 'apt_seq' }, amount: { amountMinor: 10000, currency: 'EGP' }, method: 'card' }).expect(201);
+    const p = await c.prisma.paymentIntent.findUniqueOrThrow({ where: { id: r.body.id } });
+    const ev = JSON.stringify({ eventId: `cap_${p.id}`, type: 'payment.captured', pspRef: p.pspRef, paymentId: p.id, amountMinor: 10000, currency: 'EGP', occurredAt: new Date().toISOString() });
+    await c.http().post('/api/v1/pay/webhooks/synth').set('content-type', 'application/json').set('x-synthetic-signature', SyntheticPspAdapter.sign(ev)).send(ev).expect(200);
+    await signed(c, P, 'POST', `${API}/payment-intents/${p.id}/refunds`, { orgId: 'org_1', amountMinor: 3000, reason: 'part one' }).expect(201); await flush();
+    await signed(c, P, 'POST', `${API}/payment-intents/${p.id}/refunds`, { orgId: 'org_1', amountMinor: 2000, reason: 'part two' }).expect(201); await flush();
+    const seqs = sent.map((s) => JSON.parse(s.body).data.sequence).sort((a: number, b: number) => a - b);
+    expect(seqs).toEqual(Array.from({ length: seqs.length }, (_, i) => i + 1)); // 1..n, no gaps, no repeats
+  });
+
   it('a product that answers 5xx is retried by the outbox; a product without a callback is not called', async () => {
     await activate(c, doc());
     answer = 503;

@@ -16,7 +16,7 @@ describe('Kiorly Pay saved methods (G4, Passport-owned)', () => {
   beforeEach(async () => { await c.reset(); SyntheticPspAdapter.reset(); c.get(GrowthConfigService).invalidate(); });
   const docWithTokens = () => { const d = baseDoc(); d.providerAccounts[1].capabilities.push({ capability: 'TOKEN_CHARGE', methods: ['card'], layers: { ...ALL_SANDBOX } }); return d; };
   const grant = (org = 'org_1') => c.prisma.passportShareGrant.create({ data: { subjectSub: SUB, providerOrgId: org, providerProduct: 'CLINIC', fields: ['name'], purpose: 'CARE' } });
-  const charge = (id: string, initiator: 'CIT' | 'MIT', idem: string, customer: Record<string, string> | null = { kiorexPatientRef: ref() }, amountMinor = 25000) => signed(c, P, 'POST', `${API}/saved-methods/${id}/charges`, { orgId: 'org_1', ...(customer ? { customer } : {}), amount: { amountMinor, currency: 'EGP' }, initiator, subject: { type: 'subscription', id: 'sub_renew_1' } }, idem);
+  const charge = (id: string, initiator: 'CIT' | 'MIT', idem: string, customer: Record<string, string> | null = { kiorexPatientRef: ref() }, amountMinor = 25000, orgId = 'org_1') => signed(c, P, 'POST', `${API}/saved-methods/${id}/charges`, { orgId, ...(customer ? { customer } : {}), amount: { amountMinor, currency: 'EGP' }, initiator, subject: { type: 'subscription', id: 'sub_renew_1' } }, idem);
 
   it('the owner is the Passport subject: a product reaches it only with its pseudonym and an active grant; the patient sees and revokes it in the app', async () => {
     await activate(c, docWithTokens());
@@ -58,5 +58,15 @@ describe('Kiorly Pay saved methods (G4, Passport-owned)', () => {
     const pm = await orch.registerToken({ ownerKind: 'ORGANISATION', ownerRef: 'org_1', providerAccountId: 'acct_paymob_eg', providerTokenRef: 'pm_tok_1' });
     expect((await charge(pm.id, 'CIT', 'pm-charge-0001', null).expect(409)).body.code).toBe('CAPABILITY_NOT_AVAILABLE');
     await expect(c.prisma.paymentMethodToken.create({ data: { id: 'pmt_bad', ownerKind: 'PATIENT', ownerRef: 'x', providerAccountId: 'acct_synth_eg', providerTokenRef: 'y', mitAllowed: true } })).rejects.toThrow(/mit_needs_consent/);
+  });
+
+  it('SaaS billing (model C): Kiorly is the merchant, the billed organisation pays with its own consented token; the SAAS book is used', async () => {
+    const d = docWithTokens(); d.merchants.push({ id: 'm_saas', tenantRef: 'kiorly_saas', product: P, country: 'EG', operatingModel: 'SAAS', status: 'ACTIVE', kybStatus: 'APPROVED', accounts: [{ providerAccountId: 'acct_synth_eg', status: 'ACTIVE' }] });
+    await activate(c, d);
+    const t = await c.get(PayOrchestratorService).registerToken({ ownerKind: 'ORGANISATION', ownerRef: 'lab_77', providerAccountId: 'acct_synth_eg', providerTokenRef: 'syn_tok_lab77', mitConsentRef: 'consent:lab_77:saas' });
+    const r = await charge(t.id, 'MIT', 'saas-renew-0001', { orgRef: 'lab_77' }, 50000, 'kiorly_saas').expect(201);
+    expect(r.body.status).toBe('SUCCEEDED');
+    expect((await c.prisma.ledgerEntry.findMany({ where: { tx: { paymentId: r.body.id } } })).every((e) => e.account.startsWith('SAAS:m_saas:'))).toBe(true);
+    expect((await charge(t.id, 'MIT', 'saas-renew-0002', { orgRef: 'lab_other' }, 50000, 'kiorly_saas').expect(404)).body.code).toBe('SAVED_METHOD_NOT_FOUND');
   });
 });

@@ -4260,6 +4260,14 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "payerOrgRef",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -34381,11 +34389,11 @@
           "kiorexPatientRef": {
             "type": "string",
             "pattern": "^kxpr_[A-Za-z0-9_-]{8,64}$"
+          },
+          "orgRef": {
+            "type": "string"
           }
-        },
-        "required": [
-          "kiorexPatientRef"
-        ]
+        }
       },
       "PayTokenRevokeBody": {
         "type": "object",

@@ -14805,7 +14805,8 @@ export interface components {
             reason: string;
         };
         PayCustomer: {
-            kiorexPatientRef: string;
+            kiorexPatientRef?: string;
+            orgRef?: string;
         };
         PayTokenRevokeBody: {
             orgId: string;
@@ -20394,6 +20395,7 @@ export interface operations {
             query?: {
                 orgId?: string;
                 kiorexPatientRef?: string;
+                payerOrgRef?: string;
             };
             header?: never;
             path?: never;

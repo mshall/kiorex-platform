@@ -25,6 +25,8 @@ import { PayControlPlaneService, type InForce } from './pay-control-plane.servic
 import { route, type RouteDecision } from './routing';
 import { lifecycleAllows, CURRENCY_DIGITS, type Merchant, type MethodFamily, type PayEnvironment, type PaymentContext, type ProviderOperation } from './types';
 
+/** Who pays for a saved-method operation: a patient by Passport pseudonym, or an organisation (SaaS billing). Neither = the merchant's own organisation. */
+export interface PayerRef { kiorexPatientRef?: string; orgRef?: string }
 export interface SubjectEvent { paymentId: string; subjectType: string; subjectId: string; state: string; previousState?: string; amountMinor: number; refundedMinor: number; currency: string; purpose: string; bookingId: string | null; orderRef: string | null; occurredAt: string }
 export const payOrchestrationOn = (env: NodeJS.ProcessEnv = process.env) => env.KX_PAY_ORCHESTRATION === 'true';
 export const payEnvironment = (env: NodeJS.ProcessEnv = process.env): PayEnvironment => (env.KX_PAY_ENVIRONMENT === 'LIVE' || env.KX_PAY_ENVIRONMENT === 'SANDBOX' ? env.KX_PAY_ENVIRONMENT : 'SIMULATED');
@@ -115,7 +117,9 @@ export class PayOrchestratorService implements OnModuleInit, OnModuleDestroy {
   // ───────────── merchant resolution ─────────────
 
   private merchantOf(doc: InForce['doc'], i: { product: string; tenantRef: string; merchantId?: string }): Merchant {
-    const m = i.merchantId ? doc.merchants.find((x) => x.id === i.merchantId) : doc.merchants.find((x) => x.tenantRef === i.tenantRef && x.product === i.product);
+    const all = i.merchantId ? [] : doc.merchants.filter((x) => x.tenantRef === i.tenantRef && x.product === i.product);
+    if (all.length > 1) throw new ApiError(422, 'MERCHANT_AMBIGUOUS', 'This organisation has several merchants for this product (for example STANDALONE and MARKETPLACE): send merchantRef.merchantId');
+    const m = i.merchantId ? doc.merchants.find((x) => x.id === i.merchantId) : all[0];
     if (!m) throw new ApiError(422, 'MERCHANT_NOT_CONFIGURED', 'No payment merchant is configured for this organisation and product');
     if (m.tenantRef !== i.tenantRef || m.product !== i.product) throw new ApiError(403, 'MERCHANT_SCOPE', 'The merchant does not belong to this organisation and product'); // tenant isolation
     if (m.status !== 'ACTIVE') throw new ApiError(422, 'MERCHANT_NOT_ACTIVE', `The merchant is ${m.status}`);
@@ -341,8 +345,13 @@ export class PayOrchestratorService implements OnModuleInit, OnModuleDestroy {
    * pseudonym it already holds (`kiorexPatientRef`, issued when the patient shared their Passport with that provider). A token is visible to the product only when that pseudonym
    * matches AND the patient's Passport share grant with this provider is still active (revoking the grant hides the token at once). No customer = the organisation's own tokens.
    */
-  async payerTokens(scope: { product: string; tenantRef: string }, customer?: { kiorexPatientRef: string }, onlyActive = true) {
-    if (!customer) return this.prisma.paymentMethodToken.findMany({ where: { ownerKind: 'ORGANISATION', ownerRef: scope.tenantRef, ...(onlyActive ? { status: 'ACTIVE' } : {}) } });
+  async payerTokens(scope: { product: string; tenantRef: string }, customer?: PayerRef, onlyActive = true) {
+    if (!customer || customer.orgRef) { // an organisation pays: itself (no customer), or another organisation billed by this merchant (SaaS, model C: Kiorly bills a lab or pharmacy)
+      const { doc } = await this.cp.inForce();
+      const m = doc.merchants.find((x) => x.tenantRef === scope.tenantRef && x.product === scope.product);
+      return this.prisma.paymentMethodToken.findMany({ where: { ownerKind: 'ORGANISATION', ownerRef: customer?.orgRef ?? scope.tenantRef, ...(m ? { providerAccountId: { in: m.accounts.map((a) => a.providerAccountId) } } : {}), ...(onlyActive ? { status: 'ACTIVE' } : { status: { not: 'REVOKED' } }) } });
+    }
+    if (!customer.kiorexPatientRef) return [];
     const code = CONTRACT_PRODUCT[scope.product]; if (!code) return [];
     const { doc } = await this.cp.inForce();
     const m = doc.merchants.find((x) => x.tenantRef === scope.tenantRef && x.product === scope.product); if (!m) return [];
@@ -357,8 +366,8 @@ export class PayOrchestratorService implements OnModuleInit, OnModuleDestroy {
   private present(t: { id: string; methodFamily: string; brand: string | null; last4: string | null; expMonth: number | null; expYear: number | null; mitAllowed: boolean; status: string; createdAt: Date }) {
     return { id: t.id, methodFamily: t.methodFamily, brand: t.brand, last4: t.last4, expMonth: t.expMonth, expYear: t.expYear, mitAllowed: t.mitAllowed, status: t.status, createdAt: t.createdAt };
   }
-  async listTokens(scope: { product: string; tenantRef: string }, customer?: { kiorexPatientRef: string }) { return (await this.payerTokens(scope, customer, false)).map((t) => this.present(t)); }
-  async revokeToken(id: string, scope: { product: string; tenantRef: string }, customer: { kiorexPatientRef: string } | undefined, actor: string) {
+  async listTokens(scope: { product: string; tenantRef: string }, customer?: PayerRef) { return (await this.payerTokens(scope, customer, false)).map((t) => this.present(t)); }
+  async revokeToken(id: string, scope: { product: string; tenantRef: string }, customer: PayerRef | undefined, actor: string) {
     if (!(await this.payerTokens(scope, customer, false)).some((t) => t.id === id)) throw notFound('SAVED_METHOD_NOT_FOUND', 'Unknown saved method');
     await this.prisma.paymentMethodToken.updateMany({ where: { id, status: { not: 'REVOKED' } }, data: { status: 'REVOKED', revokedAt: new Date(), revokedBy: actor } });
     return { id, status: 'REVOKED' };
@@ -376,7 +385,7 @@ export class PayOrchestratorService implements OnModuleInit, OnModuleDestroy {
    * a refusal is final. MIT (merchant-initiated: renewals, commission collection) only with recorded consent. Idempotent on the caller's key. The capture goes through the same
    * verified-event path as a webhook, so the ledger, the outbox and the product event are the ordinary ones.
    */
-  async chargeSavedMethod(i: { product: string; tenantRef: string; tokenId: string; customer?: { kiorexPatientRef: string }; amountMinor: number; currency: string; initiator: 'CIT' | 'MIT'; idempotencyKey: string; subject: { type: string; id: string } }) {
+  async chargeSavedMethod(i: { product: string; tenantRef: string; tokenId: string; customer?: PayerRef; amountMinor: number; currency: string; initiator: 'CIT' | 'MIT'; idempotencyKey: string; subject: { type: string; id: string } }) {
     if (!payOrchestrationOn()) throw new ApiError(404, 'FEATURE_DISABLED', 'Kiorly Pay orchestration is not enabled');
     const key = `${i.product}:${i.tenantRef}:tok:${i.idempotencyKey}`;
     const prior = await this.prisma.paymentIntent.findUnique({ where: { idempotencyKey: key } });

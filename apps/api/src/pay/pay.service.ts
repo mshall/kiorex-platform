@@ -581,7 +581,8 @@ export class PayService implements OnModuleInit, OnModuleDestroy {
   async queueProductEvent(client: Tx | PrismaService, paymentId: string, previous?: string, refund?: { id: string; amountMinor: number; status: string }, failureClass?: string) {
     const p = await client.paymentIntent.findUnique({ where: { id: paymentId } });
     if (!p || !p.product) return; // orchestrated payments only (product API, links, and purpose-bound marketplace payments)
-    const seq = (await client.outboxEvent.count({ where: { aggregateId: p.id, type: 'kiorly_pay.product_event' } })) + (refund ? await client.outboxEvent.count({ where: { aggregateId: refund.id, type: 'kiorly_pay.product_event' } }) : 0) + 1;
+    // one sequence per PAYMENT, shared by its intent and refund events (products order by it): every product event of this payment carries data.intentId
+    const seq = (await client.outboxEvent.count({ where: { type: 'kiorly_pay.product_event', payload: { path: ['data', 'intentId'], equals: p.id } } })) + 1;
     const prev = previous ? intentStateOf({ status: previous, checkoutUrl: p.checkoutUrl }) as IntentState : undefined;
     if (refund) {
       const data = refundEventData(p, refund, { sequence: seq });
