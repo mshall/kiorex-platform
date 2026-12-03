@@ -624,7 +624,7 @@
 | GET | `/api/v1/admin/imaging/radiology-registrations/{id}/facilities` | OP: facilities the registration reports, with their organisation id (Passport service token; needs the service identity configured) |
 | GET | `/api/v1/admin/imaging/radiology-links` | OP: facility -> Radiology registration links |
 | PUT | `/api/v1/admin/imaging/facilities/{facilityId}/radiology-link` | Link a facility to its Radiology registration and organisation (once; a change needs relink=true and a note; audited) |
-| PUT | `/api/v1/admin/imaging/facility-review/{facilityId}/licence-evidence` | OP: record licence evidence checked by operations (number, expiry, document reference); audited; the person who enters it cannot confirm the approval |
+| PUT | `/api/v1/admin/imaging/facility-review/{facilityId}/licence-evidence` | Super admin: record licence evidence checked by Kiorex (number, issuer, expiry, document reference); audited; a second person must confirm the approval (the author cannot) |
 | GET | `/api/v1/admin/imaging/facility-review/proposals` | OP: decision proposals (?status) |
 | POST | `/api/v1/admin/imaging/facility-review/{facilityId}/proposals` | OP (maker): propose APPROVE | REJECT | SUSPEND | REINSTATE | REVOKE |
 | POST | `/api/v1/admin/imaging/facility-review/proposals/{id}/confirm` | OP (checker, a different person): apply the decision |

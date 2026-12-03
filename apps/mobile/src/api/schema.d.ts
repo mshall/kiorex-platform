@@ -7021,7 +7021,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** OP: record licence evidence checked by operations (number, expiry, document reference); audited; the person who enters it cannot confirm the approval */
+        /** Super admin: record licence evidence checked by Kiorex (number, issuer, expiry, document reference); audited; a second person must confirm the approval (the author cannot) */
         put: operations["ImagingController_licenceEvidence"];
         post?: never;
         delete?: never;

@@ -15489,7 +15489,7 @@
             }
           }
         },
-        "summary": "OP: record licence evidence checked by operations (number, expiry, document reference); audited; the person who enters it cannot confirm the approval",
+        "summary": "Super admin: record licence evidence checked by Kiorex (number, issuer, expiry, document reference); audited; a second person must confirm the approval (the author cannot)",
         "tags": [
           "imaging"
         ]

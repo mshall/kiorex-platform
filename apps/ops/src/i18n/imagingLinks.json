@@ -30,7 +30,7 @@
    "relink": "Re-link",
    "linked": "Linked",
    "linkedOther": "Linked to another registration",
-   "onlySuper": "Only a super admin can link or re-link a facility.",
+   "onlySuper": "Only a super admin can link a facility or record licence evidence.",
    "relinkTitle": "Re-link {{facility}}",
    "relinkBody": "This facility is already linked. Moving it changes where bookings, referral updates and report reads go. Say why; the change is audited.",
    "noteLabel": "Reason (at least 3 characters)",
@@ -51,7 +51,7 @@
     "RADIOLOGY_SYNC": "from the centre",
     "record": "Record evidence",
     "title": "Licence evidence for {{facility}}",
-    "body": "Record the licence you checked. This does not verify the centre: approval still needs a proposal and a second person, and you cannot confirm the approval yourself.",
+    "body": "Record the licence you checked. This does not verify the centre: approval still needs a proposal and a second person, and you cannot confirm the approval yourself. Use this when the centre does not send its licence.",
     "licenceNo": "Facility licence number",
     "licenceValidUntil": "Facility licence valid until",
     "radiationLicenceNo": "Radiation licence number (ionising modalities)",
@@ -62,9 +62,10 @@
     "saved": "Licence evidence recorded",
     "err": {
      "PROPOSAL_PENDING": "A decision is pending for this centre: decide or cancel it first.",
-     "VALIDATION_FAILED": "Check the fields: licence number, date and document location are required; the radiation licence needs both number and date.",
+     "VALIDATION_FAILED": "Check the fields: licence number, issuing authority, date and document location are required; the radiation licence needs both number and date.",
      "generic": "Could not save the evidence."
-    }
+    },
+    "issuer": "Issuing authority"
    }
   }
  },
@@ -99,7 +100,7 @@
    "relink": "إعادة الربط",
    "linked": "مرتبطة",
    "linkedOther": "مرتبطة بتسجيل آخر",
-   "onlySuper": "الربط أو إعادة الربط للمشرف العام فقط.",
+   "onlySuper": "ربط المنشأة وتسجيل مستند الترخيص للمشرف العام فقط.",
    "relinkTitle": "إعادة ربط {{facility}}",
    "relinkBody": "هذه المنشأة مرتبطة بالفعل. نقلها يغيّر وجهة الحجوزات وتحديثات الإحالة وقراءة التقارير. اذكر السبب؛ التغيير مسجل في سجل التدقيق.",
    "noteLabel": "السبب (3 أحرف على الأقل)",
@@ -120,7 +121,7 @@
     "RADIOLOGY_SYNC": "من المركز",
     "record": "تسجيل المستند",
     "title": "مستند الترخيص لـ {{facility}}",
-    "body": "سجّل الترخيص الذي راجعته. هذا لا يعتمد المركز: الاعتماد يحتاج اقتراحًا وشخصًا ثانيًا، ولا يمكنك أنت تأكيد الاعتماد.",
+    "body": "سجّل الترخيص الذي راجعته. هذا لا يعتمد المركز: الاعتماد يحتاج اقتراحًا وشخصًا ثانيًا، ولا يمكنك أنت تأكيد الاعتماد. استخدم هذا عندما لا يرسل المركز ترخيصه.",
     "licenceNo": "رقم ترخيص المنشأة",
     "licenceValidUntil": "ترخيص المنشأة ساري حتى",
     "radiationLicenceNo": "رقم ترخيص الإشعاع (للأجهزة المؤينة)",
@@ -131,9 +132,10 @@
     "saved": "تم تسجيل مستند الترخيص",
     "err": {
      "PROPOSAL_PENDING": "يوجد قرار معلّق لهذا المركز: اتخذ القرار أو ألغه أولًا.",
-     "VALIDATION_FAILED": "راجع الحقول: رقم الترخيص والتاريخ ومكان المستند مطلوبة، وترخيص الإشعاع يحتاج الرقم والتاريخ معًا.",
+     "VALIDATION_FAILED": "راجع الحقول: رقم الترخيص وجهة الإصدار والتاريخ ومكان المستند مطلوبة، وترخيص الإشعاع يحتاج الرقم والتاريخ معًا.",
      "generic": "تعذر حفظ المستند."
-    }
+    },
+    "issuer": "جهة الإصدار"
    }
   }
  }

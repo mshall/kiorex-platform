@@ -3,7 +3,9 @@ import { createCtx, TestCtx } from './harness';
 import { PartnerRegistry } from '../src/partners/partners-public';
 import { ImagingService } from '../src/imaging/imaging.service';
 import { PassportServiceTokens } from '../src/imaging/passport-service-token';
+import { signKiorlyRequest } from '@kiorex/contracts';
 import { kiorexPatientRef } from '../src/passport/passport-public';
+import { HttpImagingAdapter } from '../src/imaging/imaging-http.adapter';
 
 /**
  * G-XP-01 (founder decision 3 Dec 2026): Kiorex talks to a real Kiorly Radiology API behind KX_IMAGING_HTTP_ENABLED. Here the Radiology API is a
@@ -12,7 +14,7 @@ import { kiorexPatientRef } from '../src/passport/passport-public';
  */
 const SECRET = 'svc-test-secret-not-real-0123456789';
 const ORG = 'rad_org_nile';
-const EVIDENCE = { licenceNo: 'SYN-FAC-1', licenceValidUntil: '2030-01-01', radiationLicenceNo: 'SYN-RAD-1', radiationLicenceValidUntil: '2030-01-01', documentRef: 'ops-drive://licences/rad-nile-1.pdf', note: 'checked against the original' };
+const EVIDENCE = { licenceNo: 'SYN-FAC-1', issuer: 'Synthetic Licensing Authority', licenceValidUntil: '2030-01-01', radiationLicenceNo: 'SYN-RAD-1', radiationLicenceValidUntil: '2030-01-01', documentRef: 'ops-drive://licences/rad-nile-1.pdf', note: 'checked against the original' };
 class FakePassport {
   server!: Server; port = 0; tokenCalls = 0; refuse = false;
   async start() {
@@ -35,7 +37,7 @@ class FakePassport {
 }
 /** Contract-shaped centre: contracts 1.36.0 openapi/kiorly-radiology-partner.v1 (facilities, services, slots, book, status, cancel, inbox, reports). */
 class FakeRadiology {
-  server!: Server; port = 0; calls: Array<{ method: string; path: string; body: any; scope: string }> = []; bookings = new Map<string, any>(); inbound: any[] = []; reports: Array<{ patientRef: string; reportId: string }> = []; linked = new Set<string>(); down = false;
+  server!: Server; port = 0; calls: Array<{ method: string; path: string; body: any; scope: string }> = []; bookings = new Map<string, any>(); inbound: any[] = []; reports: Array<{ patientRef: string; reportId: string }> = []; linked = new Set<string>(); down = false; licence: Record<string, string> | null = null;
   async start() {
     const need: Array<[RegExp, string, string]> = [[/^\/partner\/v1\/facilities(\/[^/]+\/(services|slots))?$/, 'GET', 'radiology.partner.read'], [/^\/partner\/v1\/bookings\/[^/]+$/, 'GET', 'radiology.partner.read'], [/^\/partner\/v1\/bookings(\/[^/]+\/cancel)?$/, 'POST', 'radiology.partner.book'], [/^\/partner\/v1\/inbound\/events$/, 'POST', 'radiology.partner.inbox'], [/^\/partner\/v1\/patients\//, 'GET', 'radiology.partner.reports']];
     this.server = createServer((req, res) => { let raw = ''; req.on('data', (d) => (raw += d)); req.on('end', () => {
@@ -49,7 +51,7 @@ class FakeRadiology {
       if (!rule) return send(404, { code: 'NOT_FOUND', message: 'route' });
       if (!scope.split(' ').includes(rule[2])) return send(403, { code: 'FORBIDDEN_SCOPE', message: 'scope' });
       if (p === '/partner/v1/facilities') return send(200, [
-        { facilityId: 'rad-nile-1', organizationId: ORG, name: 'Nile Imaging (synthetic)', timezone: 'Africa/Cairo', modalities: ['CT'] },
+        { facilityId: 'rad-nile-1', organizationId: ORG, name: 'Nile Imaging (synthetic)', timezone: 'Africa/Cairo', modalities: ['CT'], ...(this.licence ?? {}) }, // 1.39.0: licence fields only while the centre has them recorded
         { facilityId: 'rad-unlinked', organizationId: ORG, name: 'Not linked (synthetic)', timezone: 'Africa/Cairo', modalities: ['US'] }]);
       if (/\/services$/.test(p)) return send(200, [{ serviceId: 'svc-ct', facilityId: 'rad-nile-1', modality: 'CT', code: 'CT-HEAD', nameEn: 'CT head', priceMinor: 220000, currency: 'EGP', switches: { organization: true, branch: true, department: true, service: true } }]);
       if (/\/slots$/.test(p)) { if (u.searchParams.get('serviceId') !== 'svc-ct') return send(404, { code: 'NOT_FOUND', message: 'service' }); const s = new Date(Date.now() + 3 * 86400_000); s.setUTCMinutes(0, 0, 0); return send(200, [{ startsAt: s.toISOString(), endsAt: new Date(s.getTime() + 1800_000).toISOString() }]); }
@@ -85,20 +87,38 @@ describe('G-XP-01 Kiorex -> Kiorly Radiology over HTTP (flag KX_IMAGING_HTTP_ENA
   beforeAll(async () => { c = await createCtx(); pp = await new FakePassport().start(); rad = await new FakeRadiology().start(); });
   afterAll(async () => { await c.close(); await pp.stop(); await rad.stop(); });
   beforeEach(async () => {
-    await c.reset(); c.get(PassportServiceTokens).reset(); pp.tokenCalls = 0; pp.refuse = false; rad.calls = []; rad.bookings.clear(); rad.inbound = []; rad.reports = []; rad.linked = new Set([kiorexPatientRef('sub_amira', null, ORG, 'RADIOLOGY')]); rad.down = false;
+    await c.reset(); c.get(PassportServiceTokens).reset(); pp.tokenCalls = 0; pp.refuse = false; rad.calls = []; rad.bookings.clear(); rad.inbound = []; rad.reports = []; rad.linked = new Set(); rad.down = false; rad.licence = null;
     process.env.KX_IMAGING_HTTP_ENABLED = 'true'; process.env.PASSPORT_SERVICE_ISSUER = pp.url; process.env.KX_SECRET_PASSPORT_KIOREX_PLATFORM_SERVICE = SECRET;
     regId = (await c.get(PartnerRegistry).upsert('radiology', undefined, { name: 'Nile Radiology (synthetic)', baseUrl: rad.url, clientKey: 'kp_rad_1', clientSecret: 'cs_rad_1_xxxxxxxxx', webhookSecret: 'whs_rad_1_xxxxxxxx' })).id;
+    await c.prisma.patientProfile.create({ data: { sub: 'sub_amira', phone: '+201000000011', nameEn: 'Amira Synthetic', market: 'EG' } });
     ops1 = await c.as('ops1', { roles: ['ops_admin'] }); sa1 = await c.as('sa1', { roles: ['super_admin', 'ops_admin'] }); sa2 = await c.as('sa2', { roles: ['super_admin', 'ops_admin'] }); amira = await c.as('sub_amira');
   });
+  /** What the centre stores: the patient shares their Passport at the centre's desk and the centre redeems it with its partner credentials (passport-redeem). */
+  const redeemAtCentre = async (sub: string) => {
+    const who = await c.as(sub);
+    const redeem = async () => {
+      const token = (await c.http().post('/api/v1/me/passport/tokens').set(who).send({ purpose: 'IDENTITY_SHARE' }).expect(201)).body.token;
+      const path = '/api/v1/partner/passport/redeem'; const raw = JSON.stringify({ token, providerProduct: 'RADIOLOGY' });
+      const sig = signKiorlyRequest({ clientKey: 'kp_rad_1', clientSecret: 'whs_rad_1_xxxxxxxx', method: 'POST', path, body: raw });
+      return c.http().post(path).set({ ...sig.headers, 'X-Kiorly-Org-Ref': regId, 'content-type': 'application/json' }).send(raw);
+    };
+    const first = await redeem(); expect(first.status).toBe(202);
+    await c.http().post(`/api/v1/me/passport/approvals/${first.body.approvalId}`).set(who).send({ decision: 'approve' }).expect(200);
+    const second = await redeem(); expect(second.status).toBe(200);
+    return second.body.kiorexPatientRef as string;
+  };
+  let amiraRef = '';
+
   afterEach(() => { delete process.env.KX_IMAGING_HTTP_ENABLED; delete process.env.PASSPORT_SERVICE_ISSUER; delete process.env.KX_SECRET_PASSPORT_KIOREX_PLATFORM_SERVICE; });
 
   const link = () => c.http().put('/api/v1/admin/imaging/facilities/rad-nile-1/radiology-link').set(sa1).send({ registrationId: regId, radiologyOrgId: ORG });
   const prepare = async () => {
     await link().expect(200);
+    amiraRef = await redeemAtCentre('sub_amira'); rad.linked.add(amiraRef); // the centre knows the patient only by the redeemed reference
     await c.http().put(`/api/v1/admin/flags/${FLAG}/gate`).set(sa1).send({ gateId: 'TEST-FIXTURE-GATE', approver: 'test fixture', approvedOn: '2027-01-01', documentUrl: 'https://example.test/fixture' }).expect(200);
     await c.http().post('/api/v1/admin/imaging/facilities/sync').set(sa1).expect(200);
-    // the partner contract (1.36.0) carries no licence evidence: ops records what it checked (ops1), and a different person confirms the approval (sa2)
-    await c.http().put('/api/v1/admin/imaging/facility-review/rad-nile-1/licence-evidence').set(ops1).send(EVIDENCE).expect(200);
+    // the centre sends no licence here: a super admin records the evidence Kiorex checked (sa1), and a different person confirms the approval (sa2)
+    await c.http().put('/api/v1/admin/imaging/facility-review/rad-nile-1/licence-evidence').set(sa1).send(EVIDENCE).expect(200);
     const p = (await c.http().post('/api/v1/admin/imaging/facility-review/rad-nile-1/proposals').set(sa1).send({ action: 'APPROVE' }).expect(201)).body;
     await c.http().post(`/api/v1/admin/imaging/facility-review/proposals/${p.id}/confirm`).set(sa2).expect(200);
   };
@@ -129,7 +149,10 @@ describe('G-XP-01 Kiorex -> Kiorly Radiology over HTTP (flag KX_IMAGING_HTTP_ENA
     expect((await c.prisma.imagingFacilityRecord.findUniqueOrThrow({ where: { facilityId: 'rad-nile-1' } })).licenceNo).toBe('SYN-FAC-1');
     const b = await bookAs();
     const sent = rad.bookings.get(b.id).req;
-    expect(sent.patient).toEqual({ kiorexPatientRef: kiorexPatientRef('sub_amira', null, ORG, 'RADIOLOGY') });
+    // close-e2e xp-05 (3 Dec 2026): the booking carries exactly the reference the centre got from the Passport redeem, keyed by the partner registration, not the org id
+    expect(sent.patient).toEqual({ kiorexPatientRef: amiraRef });
+    expect(c.get(HttpImagingAdapter).pseudonym('sub_amira', regId)).toBe(amiraRef);
+    expect(amiraRef).not.toBe(kiorexPatientRef('sub_amira', null, ORG, 'RADIOLOGY'));
     expect(sent.referral).toEqual({ referralId: 'rr_1', version: 1, digestSha256: 'b'.repeat(64), consentToken: 'ct_x' }); // the centre checks it against the referral in its inbox
     expect(rad.inbound[0]).toMatchObject({ organizationId: ORG, source: 'kiorex', event: { type: 'RadiologyReferralIssued' } }); // delivered before the booking
     expect(JSON.stringify(rad.calls)).not.toContain('sub_amira');
@@ -146,7 +169,7 @@ describe('G-XP-01 Kiorex -> Kiorly Radiology over HTTP (flag KX_IMAGING_HTTP_ENA
 
   it('read-through: /me/imaging/reports shows the centre\'s released report for the pseudonym, opens it, and another patient sees nothing; a release event naming the pseudonym finds the booking', async () => {
     await prepare(); const b = await bookAs();
-    const ref = kiorexPatientRef('sub_amira', null, ORG, 'RADIOLOGY');
+    const ref = amiraRef; // the centre's own reference for the patient
     rad.reports.push({ patientRef: ref, reportId: 'rep-1' });
     const list = (await c.http().get('/api/v1/me/imaging/reports').set(amira).expect(200)).body;
     expect(list).toEqual({ items: [expect.objectContaining({ facilityId: 'rad-nile-1', reportId: 'rep-1', state: 'RELEASED' })], unavailable: [] });
@@ -161,20 +184,31 @@ describe('G-XP-01 Kiorex -> Kiorly Radiology over HTTP (flag KX_IMAGING_HTTP_ENA
     await link().expect(200);
     await c.http().post('/api/v1/admin/imaging/facilities/sync').set(sa1).expect(200);
     const URL = '/api/v1/admin/imaging/facility-review/rad-nile-1/licence-evidence';
-    expect((await c.http().put(URL).set(ops1).send({ ...EVIDENCE, documentRef: '' }).expect(400)).body.code).toBe('VALIDATION_FAILED');
-    expect((await c.http().put(URL).set(ops1).send({ ...EVIDENCE, licenceValidUntil: 'soon' }).expect(400)).body.code).toBe('VALIDATION_FAILED');
-    expect((await c.http().put(URL).set(ops1).send({ ...EVIDENCE, radiationLicenceValidUntil: undefined }).expect(400)).body.code).toBe('VALIDATION_FAILED');
-    await c.http().put('/api/v1/admin/imaging/facility-review/nope/licence-evidence').set(ops1).send(EVIDENCE).expect(404);
+    for (const bad of [{ documentRef: '' }, { licenceValidUntil: 'soon' }, { radiationLicenceValidUntil: undefined }, { issuer: '' }]) expect((await c.http().put(URL).set(sa1).send({ ...EVIDENCE, ...bad }).expect(400)).body.code).toBe('VALIDATION_FAILED');
+    await c.http().put('/api/v1/admin/imaging/facility-review/nope/licence-evidence').set(sa1).send(EVIDENCE).expect(404);
+    await c.http().put(URL).set(ops1).send(EVIDENCE).expect(403); // super admin only
     await c.http().put(URL).set(amira).send(EVIDENCE).expect(403);
-    expect((await c.http().put(URL).set(sa1).send(EVIDENCE).expect(200)).body).toMatchObject({ licenceNo: 'SYN-FAC-1', licenceSource: 'OPS_ENTRY', licenceEvidenceBy: 'sa1', effectiveVerification: 'NOT_VERIFIED' }); // evidence never verifies by itself
+    expect((await c.http().put(URL).set(sa1).send(EVIDENCE).expect(200)).body).toMatchObject({ licenceNo: 'SYN-FAC-1', licenceIssuer: 'Synthetic Licensing Authority', licenceSource: 'OPS_ENTRY', licenceEvidenceBy: 'sa1', effectiveVerification: 'NOT_VERIFIED' }); // evidence never verifies by itself
     const a = await c.prisma.auditLog.findFirstOrThrow({ where: { action: 'imaging.licence_evidence_recorded' } });
-    expect(a.metadata).toMatchObject({ before: { licenceNo: null }, after: { licenceNo: 'SYN-FAC-1', source: 'OPS_ENTRY' }, documentRef: EVIDENCE.documentRef });
+    expect(a.metadata).toMatchObject({ before: { licenceNo: null }, after: { licenceNo: 'SYN-FAC-1', issuer: 'Synthetic Licensing Authority', source: 'OPS_ENTRY' }, documentRef: EVIDENCE.documentRef });
     const p = (await c.http().post('/api/v1/admin/imaging/facility-review/rad-nile-1/proposals').set(sa2).send({ action: 'APPROVE' }).expect(201)).body;
-    expect((await c.http().put(URL).set(ops1).send({ ...EVIDENCE, licenceNo: 'OTHER' }).expect(409)).body.code).toBe('PROPOSAL_PENDING'); // cannot change under a proposal
+    expect((await c.http().put(URL).set(sa2).send({ ...EVIDENCE, licenceNo: 'OTHER' }).expect(409)).body.code).toBe('PROPOSAL_PENDING'); // cannot change under a proposal
     expect((await c.http().post(`/api/v1/admin/imaging/facility-review/proposals/${p.id}/confirm`).set(sa1).expect(403)).body.code).toBe('EVIDENCE_ENTERER_CANNOT_CONFIRM');
     expect((await c.http().post(`/api/v1/admin/imaging/facility-review/proposals/${p.id}/confirm`).set(ops1).expect(200)).body.outcome).toBe('VERIFIED'); // a third person
     await c.http().post('/api/v1/admin/imaging/facilities/sync').set(sa1).expect(200); // the centre sends no licence: the ops entry stays
     expect(await c.prisma.imagingFacilityRecord.findUniqueOrThrow({ where: { facilityId: 'rad-nile-1' } })).toMatchObject({ licenceNo: 'SYN-FAC-1', licenceSource: 'OPS_ENTRY', verification: 'VERIFIED' });
+  });
+
+  it('contracts 1.39.0: licence fields the centre sends become the record; when the centre stops sending them they are cleared and approval refuses (absent is never proof)', async () => {
+    await link().expect(200);
+    rad.licence = { licenceNo: 'CEN-1', licenceValidUntil: '2031-06-30', radiationLicenceNo: 'CEN-R1', radiationLicenceValidUntil: '2031-06-30' };
+    await c.http().post('/api/v1/admin/imaging/facilities/sync').set(sa1).expect(200);
+    expect(await c.prisma.imagingFacilityRecord.findUniqueOrThrow({ where: { facilityId: 'rad-nile-1' } })).toMatchObject({ licenceNo: 'CEN-1', radiationLicenceNo: 'CEN-R1', licenceSource: 'RADIOLOGY_SYNC' });
+    rad.licence = null;
+    await c.http().post('/api/v1/admin/imaging/facilities/sync').set(sa1).expect(200);
+    expect(await c.prisma.imagingFacilityRecord.findUniqueOrThrow({ where: { facilityId: 'rad-nile-1' } })).toMatchObject({ licenceNo: null, licenceValidUntil: null, radiationLicenceNo: null, licenceSource: null });
+    const p = (await c.http().post('/api/v1/admin/imaging/facility-review/rad-nile-1/proposals').set(sa1).send({ action: 'APPROVE' }).expect(201)).body;
+    expect((await c.http().post(`/api/v1/admin/imaging/facility-review/proposals/${p.id}/confirm`).set(sa2).expect(200)).body).toMatchObject({ status: 'REFUSED', outcome: 'LICENCE_MISSING_OR_EXPIRED' });
   });
 
   it('a patient the centre has not linked is refused with the centre\'s code and the referral is free again; a centre without the partner API configured is a retryable outage', async () => {

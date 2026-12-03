@@ -4259,6 +4259,8 @@ model ImagingFacilityRecord {
   radiationLicenceValidUntil DateTime?
   /// Where the licence facts came from: RADIOLOGY_SYNC (sent by the centre) or OPS_ENTRY (checked and entered by Kiorex operations); null = none yet
   licenceSource              String?
+  /// The authority that issued the facility licence, as read on the checked document (OPS_ENTRY only)
+  licenceIssuer              String?
   /// OPS_ENTRY only: where the checked document is kept (a reference, never the file), who entered it and when. That person cannot confirm the approval.
   licenceEvidenceRef         String?
   licenceEvidenceBy          String?

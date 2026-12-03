@@ -20,10 +20,10 @@ export const useLinkFacility = () => {
 };
 
 /** The imaging centre records as ops sees them (licence facts and where they came from). */
-export interface FacilityRecordView { facilityId: string; name: string; effectiveVerification: string; licenceNo: string | null; licenceValidUntil: string | null; radiationLicenceValidUntil: string | null; licenceSource: string | null; licenceEvidenceBy: string | null }
+export interface FacilityRecordView { facilityId: string; name: string; effectiveVerification: string; licenceNo: string | null; licenceValidUntil: string | null; radiationLicenceValidUntil: string | null; licenceSource: string | null; licenceIssuer?: string | null; licenceEvidenceBy: string | null }
 export const useFacilityRecords = () => useQuery({ queryKey: [...KEY, "records"], queryFn: () => rawApi<FacilityRecordView[]>("GET", "/admin/imaging/facilities") });
-export interface LicenceEvidence { licenceNo: string; licenceValidUntil: string; radiationLicenceNo?: string; radiationLicenceValidUntil?: string; documentRef: string; note?: string }
-/** Licence evidence checked by operations (the partner contract carries none). Audited; the person who enters it cannot confirm the approval. */
+export interface LicenceEvidence { licenceNo: string; issuer: string; licenceValidUntil: string; radiationLicenceNo?: string; radiationLicenceValidUntil?: string; documentRef: string; note?: string }
+/** Licence evidence checked by Kiorex (super admin), when the centre sends none (contracts 1.39.0 fields are optional). Audited; the person who enters it cannot confirm the approval. */
 export const useRecordLicenceEvidence = () => {
   const qc = useQueryClient();
   return useMutation({ mutationFn: (v: { facilityId: string } & LicenceEvidence) => { const { facilityId, ...b } = v; return rawApi<FacilityRecordView>("PUT", `/admin/imaging/facility-review/${encodeURIComponent(facilityId)}/licence-evidence`, b); }, onSuccess: () => void qc.invalidateQueries({ queryKey: KEY }) });

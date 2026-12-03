@@ -19,7 +19,7 @@ const facts = (f: Facility): ImagingFacilityFacts => ({ facilityId: f.facilityId
 /**
  * G-XP-01: the real Kiorly Radiology adapter (contracts 1.36.0 openapi/kiorly-radiology-partner.v1, paths /partner/v1 on the registration's baseUrl), behind
  * KX_IMAGING_HTTP_ENABLED. Every call goes to the centre a facility is LINKED to (ImagingFacilityLink, set by ops) with a Passport service token scoped
- * to the operation. The patient travels only as the per-centre pseudonym kiorexPatientRef(sub, dependantId, centre org, "RADIOLOGY"). Errors: 5xx,
+ * to the operation. The patient travels only as the per-centre pseudonym kiorexPatientRef(sub, dependantId, partner registration id, "RADIOLOGY"). Errors: 5xx,
  * network and token outages are transient (the patient sees "try again"); 4xx map to the closed codes the service already knows.
  */
 @Injectable()
@@ -34,7 +34,12 @@ export class HttpImagingAdapter implements ImagingPort {
     if (!reg || reg.kind !== 'RADIOLOGY' || !reg.active || !reg.baseUrl) throw new ImagingPortError('FACILITY_NOT_LINKED');
     return { link, base: reg.baseUrl.replace(/\/$/, '') };
   }
-  pseudonym(sub: string, radiologyOrgId: string, dependantId: string | null = null) { return kiorexPatientRef(sub, dependantId, radiologyOrgId, 'RADIOLOGY'); }
+  /**
+   * The per-centre pseudonym. Keyed by the Kiorex PARTNER REGISTRATION id of the centre, exactly like the Passport redeem at the centre (passport-redeem.service:
+   * kiorexPatientRef(sub, dependant, partner orgRef = registration id, 'RADIOLOGY')), which is the value the centre stores as the patient's Kiorex reference.
+   * The Radiology organisation id is only the routing value of the relay; it is never a pseudonym input (close-e2e xp-05, 3 Dec 2026: PATIENT_NOT_LINKED).
+   */
+  pseudonym(sub: string, registrationId: string, dependantId: string | null = null) { return kiorexPatientRef(sub, dependantId, registrationId, 'RADIOLOGY'); }
 
   private async call<T>(base: string, scope: string, method: string, path: string, body?: unknown, headers: Record<string, string> = {}, codes: Record<number, string> = {}): Promise<{ status: number; json: T }> {
     let token: string;
@@ -80,7 +85,7 @@ export class HttpImagingAdapter implements ImagingPort {
     // the centre books only against a referral it received through its inbox, with the patient's consent token from that referral
     if (!req.referral.consentToken || !req.referralEnvelope) throw new ImagingPortError('REFERRAL_CONSENT_MISSING');
     await this.deliver(base, link.radiologyOrgId, req.referralEnvelope);
-    const body = { sourceRef: req.sourceRef, facilityId: req.facilityId, serviceId: req.serviceId, slotStartsAt: req.slotStartsAt, patient: { kiorexPatientRef: this.pseudonym(req.patient.externalId, link.radiologyOrgId, (req.patient as { dependantId?: string | null }).dependantId ?? null) },
+    const body = { sourceRef: req.sourceRef, facilityId: req.facilityId, serviceId: req.serviceId, slotStartsAt: req.slotStartsAt, patient: { kiorexPatientRef: this.pseudonym(req.patient.externalId, link.registrationId, (req.patient as { dependantId?: string | null }).dependantId ?? null) },
       referral: { referralId: req.referral.referralId, version: req.referral.version, digestSha256: req.referral.digestSha256, consentToken: req.referral.consentToken } };
     const r = await this.call<{ bookingRef: string; status: 'CONFIRMED' | 'REQUESTED'; created: boolean }>(base, S.write, 'POST', `${P}/bookings`, body, {}, { 404: 'SERVICE_NOT_FOUND', 409: 'SLOT_TAKEN', 422: 'REFERRAL_NOT_VALID' });
     return { bookingRef: r.json.bookingRef, status: r.json.status, created: r.json.created };
@@ -108,12 +113,12 @@ export class HttpImagingAdapter implements ImagingPort {
   }
   async patientReports(facilityId: string, patient: { externalId: string }): Promise<PortReportSummary[]> {
     const { link, base } = await this.linkOf(facilityId);
-    const items = (await this.call<Array<PortReportSummary & { facilityId?: string }>>(base, S.reports, 'GET', `${P}/patients/${encodeURIComponent(this.pseudonym(patient.externalId, link.radiologyOrgId))}/reports?facilityId=${encodeURIComponent(facilityId)}`, undefined, {}, { 404: 'REPORT_NOT_FOUND' })).json ?? [];
+    const items = (await this.call<Array<PortReportSummary & { facilityId?: string }>>(base, S.reports, 'GET', `${P}/patients/${encodeURIComponent(this.pseudonym(patient.externalId, link.registrationId))}/reports?facilityId=${encodeURIComponent(facilityId)}`, undefined, {}, { 404: 'REPORT_NOT_FOUND' })).json ?? [];
     return items.map(({ facilityId: _f, ...r }) => r);
   }
   async patientReport(facilityId: string, patient: { externalId: string }, reportId: string): Promise<{ document: PortReportDocument; imagesAvailable: boolean }> {
     const { link, base } = await this.linkOf(facilityId);
-    const r = await this.call<{ document: PortReportDocument; imagesAvailable: boolean }>(base, S.reports, 'GET', `${P}/patients/${encodeURIComponent(this.pseudonym(patient.externalId, link.radiologyOrgId))}/reports/${encodeURIComponent(reportId)}?facilityId=${encodeURIComponent(facilityId)}`, undefined, {}, { 404: 'REPORT_NOT_FOUND', 403: 'REPORT_NOT_FOUND' });
+    const r = await this.call<{ document: PortReportDocument; imagesAvailable: boolean }>(base, S.reports, 'GET', `${P}/patients/${encodeURIComponent(this.pseudonym(patient.externalId, link.registrationId))}/reports/${encodeURIComponent(reportId)}?facilityId=${encodeURIComponent(facilityId)}`, undefined, {}, { 404: 'REPORT_NOT_FOUND', 403: 'REPORT_NOT_FOUND' });
     return { document: r.json.document, imagesAvailable: !!r.json.imagesAvailable };
   }
   /** Ops (2c-A): the facilities a Radiology registration reports, with the organisation id, to link them. Does not need an existing link. */

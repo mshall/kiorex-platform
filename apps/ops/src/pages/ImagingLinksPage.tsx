@@ -36,7 +36,7 @@ export default function ImagingLinksPage() {
   const byFacility = new Map((links.data ?? []).map((l) => [l.facilityId, l]));
   const records = useFacilityRecords(); const recOf = new Map((records.data ?? []).map((r) => [r.facilityId, r]));
   const evidence = useRecordLicenceEvidence();
-  const blank: LicenceEvidence = { licenceNo: "", licenceValidUntil: "", radiationLicenceNo: "", radiationLicenceValidUntil: "", documentRef: "", note: "" };
+  const blank: LicenceEvidence = { licenceNo: "", issuer: "", licenceValidUntil: "", radiationLicenceNo: "", radiationLicenceValidUntil: "", documentRef: "", note: "" };
   const [ev, setEv] = useState<{ facilityId: string; name: string } | null>(null); const [form, setForm] = useState<LicenceEvidence>(blank);
   const evErr = (e: unknown) => { const code = e instanceof ApiError ? e.code : ""; const k = `imgLink.lic.err.${code}`; return code && t(k) !== k ? t(k) : t("imgLink.lic.err.generic"); };
   const saveEvidence = () => ev && evidence.mutate({ facilityId: ev.facilityId, ...Object.fromEntries(Object.entries(form).filter(([, v]) => v !== "")) as LicenceEvidence }, {
@@ -85,7 +85,7 @@ export default function ImagingLinksPage() {
               <td className="py-2 pe-3" data-testid="img-link-licence">{(() => { const r = recOf.get(l.facilityId); return (
                 <div className="flex flex-col items-start gap-1">
                   {r?.licenceNo ? <span><bdi dir="ltr">{r.licenceNo}</bdi>{r.licenceValidUntil && <span className="text-xs text-muted-foreground"> · {t("imgLink.lic.until", { date: formatDateTime(r.licenceValidUntil, i18n.language) })}</span>}{r.licenceSource && <> <StatusChip tone={r.licenceSource === "OPS_ENTRY" ? "info" : "success"}>{t(`imgLink.lic.${r.licenceSource}`)}</StatusChip></>}</span> : <span className="text-muted-foreground">{t("imgLink.lic.none")}</span>}
-                  {r && <Button size="sm" variant="outline" onClick={() => { setForm(blank); setEv({ facilityId: l.facilityId, name: l.facilityName ?? l.facilityId }); }} data-testid="img-link-evidence">{t("imgLink.lic.record")}</Button>}
+                  {r && isSuper && <Button size="sm" variant="outline" onClick={() => { setForm(blank); setEv({ facilityId: l.facilityId, name: l.facilityName ?? l.facilityId }); }} data-testid="img-link-evidence">{t("imgLink.lic.record")}</Button>}
                 </div>); })()}</td>
               <td className="py-2 pe-3" dir="ltr">{l.linkedBy}</td>
               <td className="py-2 pe-3"><bdi>{l.note ?? "-"}</bdi></td>
@@ -96,14 +96,14 @@ export default function ImagingLinksPage() {
         <DialogContent>
           <DialogHeader><DialogTitle>{t("imgLink.lic.title", { facility: ev?.name ?? "" })}</DialogTitle><DialogDescription>{t("imgLink.lic.body")}</DialogDescription></DialogHeader>
           <div className="grid gap-3">
-            {(["licenceNo", "licenceValidUntil", "radiationLicenceNo", "radiationLicenceValidUntil", "documentRef", "note"] as const).map((k) => (
+            {(["licenceNo", "issuer", "licenceValidUntil", "radiationLicenceNo", "radiationLicenceValidUntil", "documentRef", "note"] as const).map((k) => (
               <Label key={k} className="flex flex-col gap-1">{t(`imgLink.lic.${k}`)}
                 <Input type={k.endsWith("ValidUntil") ? "date" : "text"} maxLength={300} value={form[k] ?? ""} onChange={(e) => setForm({ ...form, [k]: e.target.value })} data-testid={`img-lic-${k}`} />
               </Label>))}
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setEv(null)}>{t("imgLink.cancel")}</Button>
-            <Button onClick={saveEvidence} disabled={!form.licenceNo || !form.licenceValidUntil || form.documentRef.trim().length < 3 || evidence.isPending} data-testid="img-lic-save">{t("imgLink.lic.save")}</Button>
+            <Button onClick={saveEvidence} disabled={!form.licenceNo || form.issuer.trim().length < 2 || !form.licenceValidUntil || form.documentRef.trim().length < 3 || evidence.isPending} data-testid="img-lic-save">{t("imgLink.lic.save")}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
