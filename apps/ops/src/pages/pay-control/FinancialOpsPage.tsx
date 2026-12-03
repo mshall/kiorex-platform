@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router-dom";
-import { useAttempts, useDisputes, useDisputesDue, useInbox, usePaymentsDashboard, usePayouts, usePccActions, useReconExceptions, useReconRuns, useRefunds, useSettlementFiles, useStatements, useTransaction, useTransactions } from "@/api/payControl";
+import { useAttempts, useDisputes, useDisputesDue, useInbox, usePayouts, usePccActions, useReconExceptions, useReconRuns, useRefunds, useSettlementFiles, useStatements, useTransaction, useTransactions } from "@/api/payControl";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -22,7 +22,7 @@ export default function FinancialOpsPage() {
   const { t } = useTranslation(); const [sp, setSp] = useSearchParams();
   const view = (FIN_VIEWS as readonly string[]).includes(sp.get("view") ?? "") ? (sp.get("view") as View) : "transactions";
   return (
-    <div className="grid gap-4" data-testid="pcc-operations">
+    <div className="grid grid-cols-1 gap-4" data-testid="pcc-operations">
       <div role="tablist" aria-label={t("pcc.fin.views")} className="flex flex-wrap gap-1.5">
         {FIN_VIEWS.map((v) => <button key={v} role="tab" type="button" aria-selected={view === v} aria-controls="fin-view" id={`fin-tab-${v}`} onClick={() => setSp({ view: v })} data-testid={`fin-${v}`}
           className={`min-h-10 rounded-full border px-3 text-sm ${view === v ? "border-primary bg-primary text-primary-foreground" : "hover:bg-accent"}`}>{t(`pcc.fin.${v}`)}</button>)}
@@ -42,31 +42,58 @@ export default function FinancialOpsPage() {
   );
 }
 
+/** Cursor paging: a stack of cursors so "previous" works without the API keeping state. */
+function usePager() {
+  const [stack, setStack] = useState<string[]>([]);
+  return { cursor: stack[stack.length - 1] ?? "", reset: () => setStack([]), next: (c: string) => setStack((x) => [...x, c]), prev: () => setStack((x) => x.slice(0, -1)), canPrev: stack.length > 0 };
+}
+function Pager({ p, next }: { p: ReturnType<typeof usePager>; next?: string | null }) {
+  const { t } = useTranslation();
+  if (!p.canPrev && !next) return null;
+  return <div className="flex gap-2"><Button size="sm" variant="outline" disabled={!p.canPrev} onClick={p.prev}>{t("pcc.prev")}</Button><Button size="sm" variant="outline" disabled={!next} onClick={() => next && p.next(next)} data-testid="page-next">{t("pcc.next")}</Button></div>;
+}
+const withCursor = (qs: string, cursor: string) => [qs, cursor ? `cursor=${encodeURIComponent(cursor)}` : ""].filter(Boolean).join("&");
+const TX_STATES = ["CREATED", "PROCESSING", "AUTHORIZED", "CAPTURED", "PARTIALLY_REFUNDED", "REFUNDED", "VOIDED", "FAILED", "UNKNOWN"];
+
 function Transactions() {
-  const { t, i18n } = useTranslation(); const [f, setF] = useState({ q: "", status: "" }); const [qs, setQs] = useState(""); const [open, setOpen] = useState<string | null>(null);
-  const q = useTransactions(qs); const one = useTransaction(open);
+  const { t, i18n } = useTranslation(); const [f, setF] = useState({ q: "", status: "" }); const [qs, setQs] = useState(""); const [open, setOpen] = useState<string | null>(null); const pg = usePager();
+  const q = useTransactions(withCursor(qs, pg.cursor)); const one = useTransaction(open); const d = one.data; const cur = d?.payment.currency ?? "EGP";
   return (
-    <div className="grid gap-4">
+    <div className="grid grid-cols-1 gap-4">
       <Panel id="transactions" title={t("pcc.fin.transactions")} hint={t("pcc.fin.transactionsHint")} q={[q]} pendingApi>
-        <form role="search" className="flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); setQs(new URLSearchParams(Object.entries(f).filter(([, v]) => v)).toString()); }}>
-          <div><Label htmlFor="tx-q">{t("pcc.fin.search")}</Label><Input id="tx-q" dir="ltr" value={f.q} onChange={(e) => setF({ ...f, q: e.target.value })} placeholder="pay_… / prd_…" /></div>
-          <div><Label htmlFor="tx-st">{t("pcc.col.status")}</Label><select id="tx-st" className="h-10 rounded-md border bg-background px-2 text-sm" value={f.status} onChange={(e) => setF({ ...f, status: e.target.value })}><option value="">{t("pcc.all")}</option>{["PROCESSING", "AUTHORIZED", "SUCCEEDED", "FAILED", "UNKNOWN", "REFUNDED", "CANCELED"].map((x) => <option key={x} value={x}>{t(`pcc.status.${x}`)}</option>)}</select></div>
-          <Button type="submit" variant="outline">{t("pcc.filter")}</Button>
+        <form role="search" className="flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); pg.reset(); setQs(new URLSearchParams(Object.entries(f).filter(([, v]) => v)).toString()); }}>
+          <div><Label htmlFor="tx-q">{t("pcc.fin.search")}</Label><Input id="tx-q" dir="ltr" value={f.q} onChange={(e) => setF({ ...f, q: e.target.value })} placeholder="pay_… / bk_… / psp ref" /></div>
+          <div><Label htmlFor="tx-st">{t("pcc.col.status")}</Label><select id="tx-st" className="h-10 rounded-md border bg-background px-2 text-sm" value={f.status} onChange={(e) => setF({ ...f, status: e.target.value })}><option value="">{t("pcc.all")}</option>{TX_STATES.map((x) => <option key={x} value={x}>{t(`pcc.status.${x}`)}</option>)}</select></div>
+          <Button type="submit" variant="outline" data-testid="tx-search">{t("pcc.filter")}</Button>
         </form>
-        {q.data && <Table testid="tx" caption={t("pcc.fin.transactions")} head={[t("pcc.col.payment"), t("pcc.col.amount"), t("pcc.col.status"), t("pcc.col.account"), t("pcc.col.merchant"), t("pcc.col.when"), ""]}
-          rows={q.data.items.map((r) => [<Mono key="i">{s(r.id)}</Mono>, money(n(r.amountMinor), s(r.currency), i18n.language), <Chip key="s" tone={stTone(r.status)}>{t(`pcc.status.${s(r.status)}`, { defaultValue: s(r.status) })}</Chip>, <Mono key="a">{s(r.providerAccountId)}</Mono>, <Mono key="m">{s(r.merchantId)}</Mono>, when(r.createdAt as string, i18n.language),
-            <Button key="o" size="sm" variant="outline" onClick={() => setOpen(s(r.id))}>{t("pcc.open")}</Button>])} />}
+        <p className="text-xs text-muted-foreground">{t("pcc.fin.exactSearch")}</p>
+        {q.data && <Table testid="tx" caption={t("pcc.fin.transactions")} head={[t("pcc.col.payment"), t("pcc.col.amount"), t("pcc.col.status"), t("pcc.col.account"), t("pcc.col.method"), t("pcc.col.country"), t("pcc.col.when"), ""]}
+          rows={q.data.items.map((r) => [<Mono key="i">{r.id}</Mono>, money(r.amountMinor, r.currency, i18n.language), <Chip key="s" tone={stTone(r.status)}>{t(`pcc.status.${r.status}`, { defaultValue: r.status })}</Chip>, <Mono key="a">{r.providerAccountId ?? "-"}</Mono>, r.method ? t(`pcc.method.${r.method}`, { defaultValue: r.method }) : "-", <Mono key="c">{r.country ?? "-"}</Mono>, when(r.createdAt, i18n.language),
+            <Button key="o" size="sm" variant="outline" onClick={() => setOpen(r.id)} data-testid={`tx-open-${r.id}`}>{t("pcc.open")}</Button>])} />}
+        <Pager p={pg} next={q.data?.nextCursor} />
       </Panel>
       {open && (
-        <Panel id="transaction" title={t("pcc.fin.detail", { id: open })} hint={t("pcc.fin.detailHint")} q={[one]} pendingApi actions={<Button size="sm" variant="ghost" onClick={() => setOpen(null)}>{t("pcc.close")}</Button>}>
-          {one.data && (
-            <div className="grid gap-3 text-sm">
-              {(["attempts", "refunds", "disputes", "ledger"] as const).map((k) => (
-                <div key={k}><h3 className="mb-1 font-semibold">{t(`pcc.fin.part.${k}`)}</h3>
-                  <Table testid={`tx-${k}`} caption={t(`pcc.fin.part.${k}`)} head={[t("pcc.col.reference"), t("pcc.col.status"), t("pcc.col.amount"), t("pcc.col.when")]}
-                    rows={((one.data[k] as Row[] | undefined) ?? []).map((r) => [<Mono key="i">{s(r.id ?? r.txId)}</Mono>, s(r.state ?? r.status ?? r.kind), money(n(r.amountMinor), s(r.currency ?? one.data.currency), i18n.language), when((r.createdAt ?? r.startedAt) as string, i18n.language)])} />
-                </div>
-              ))}
+        <Panel id="transaction" title={t("pcc.fin.detail", { id: open })} hint={t("pcc.fin.detailHint")} q={[one]} actions={<Button size="sm" variant="ghost" onClick={() => setOpen(null)}>{t("pcc.close")}</Button>}>
+          {d && (
+            <div className="grid grid-cols-1 gap-4 text-sm" data-testid="tx-detail">
+              <dl className="grid gap-2 sm:grid-cols-4">
+                {([["status", <Chip key="s" tone={stTone(d.payment.status)}>{t(`pcc.status.${d.payment.status}`, { defaultValue: d.payment.status })}</Chip>], ["amount", money(d.payment.amountMinor, cur, i18n.language)], ["refunded", money(d.payment.refundedMinor ?? 0, cur, i18n.language)], ["account", <Mono key="a">{d.payment.providerAccountId ?? "-"}</Mono>], ["merchant", <Mono key="m">{d.payment.merchantId ?? "-"}</Mono>], ["method", d.payment.method ? t(`pcc.method.${d.payment.method}`, { defaultValue: d.payment.method }) : "-"], ["card", d.payment.cardLast4 ? `${d.payment.cardBrand ?? ""} •••• ${d.payment.cardLast4}` : "-"], ["version", d.payment.configVersion != null ? `v${d.payment.configVersion}` : "-"]] as const).map(([k, v]) => <div key={k}><dt className="text-xs text-muted-foreground">{t(`pcc.col.${k}`)}</dt><dd dir="auto">{v}</dd></div>)}
+              </dl>
+              <div><h3 className="mb-1 font-semibold">{t("pcc.fin.part.attempts")}</h3>
+                <Table testid="tx-attempts" caption={t("pcc.fin.part.attempts")} head={["#", t("pcc.col.operation"), t("pcc.col.account"), t("pcc.col.status"), t("pcc.col.failure"), t("pcc.col.resolvedBy"), t("pcc.col.when")]}
+                  rows={d.attempts.map((a) => [a.seq, a.operation, <Mono key="a">{a.providerAccountId}</Mono>, <Chip key="s" tone={stTone(a.state)}>{t(`pcc.status.${a.state}`, { defaultValue: a.state })}</Chip>, <Mono key="f">{a.failureClass ?? "-"}</Mono>, a.resolvedBy ?? "-", when(a.startedAt, i18n.language)])} /></div>
+              <div><h3 className="mb-1 font-semibold">{t("pcc.fin.part.decisions")}</h3>
+                <Table testid="tx-decisions" caption={t("pcc.fin.part.decisions")} head={[t("pcc.col.strategy"), t("pcc.col.chosen"), t("pcc.col.reasons"), t("pcc.col.version")]}
+                  rows={d.decisions.map((x) => [t(`pcc.strategy.${x.strategy}`, { defaultValue: x.strategy }), <Mono key="c">{x.chosen ?? "-"}</Mono>, <span key="r" dir="ltr" className="text-xs">{x.candidates.filter((c) => !c.eligible).map((c) => `${c.providerAccountId}: ${c.reasons.join(", ")}`).join("; ") || "-"}</span>, `v${x.configVersion}`])} /></div>
+              <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+                <div><h3 className="mb-1 font-semibold">{t("pcc.fin.part.refunds")}</h3><Table testid="tx-refunds" caption={t("pcc.fin.part.refunds")} head={[t("pcc.col.reference"), t("pcc.col.amount"), t("pcc.col.status"), t("pcc.col.when")]} rows={d.refunds.map((r) => [<Mono key="i">{r.id}</Mono>, money(r.amountMinor, cur, i18n.language), <Chip key="s" tone={stTone(r.status)}>{t(`pcc.status.${r.status}`, { defaultValue: r.status })}</Chip>, when(r.createdAt, i18n.language)])} /></div>
+                <div><h3 className="mb-1 font-semibold">{t("pcc.fin.part.disputes")}</h3><Table testid="tx-disputes" caption={t("pcc.fin.part.disputes")} head={[t("pcc.col.reference"), t("pcc.col.amount"), t("pcc.col.status"), t("pcc.col.evidenceDue")]} rows={d.disputes.map((x) => [<Mono key="i">{x.id}</Mono>, money(x.amountMinor, cur, i18n.language), <Chip key="s" tone={stTone(x.state)}>{t(`pcc.status.${x.state}`, { defaultValue: x.state })}</Chip>, when(x.evidenceDueAt ?? null, i18n.language)])} /></div>
+              </div>
+              <div><h3 className="mb-1 font-semibold">{t("pcc.fin.part.ledger")}</h3>
+                {d.ledger.length ? <ul className="grid gap-2" data-testid="tx-ledger">{d.ledger.map((l) => (
+                  <li key={l.id} className="rounded-lg border p-2"><p className="flex flex-wrap gap-2 text-xs"><Mono>{l.id}</Mono><span>{l.kind}</span><Mono>{l.key}</Mono><span className="text-muted-foreground">{when(l.createdAt, i18n.language)}</span></p>
+                    <Table caption={t("pcc.fin.part.ledger")} head={[t("pcc.col.ledgerAccount"), t("pcc.col.debit"), t("pcc.col.credit")]} rows={l.postings.map((x) => [<Mono key="a">{x.account}</Mono>, x.debitMinor ? money(x.debitMinor, x.currency, i18n.language) : "", x.creditMinor ? money(x.creditMinor, x.currency, i18n.language) : ""])} /></li>))}</ul> : <Empty />}
+              </div>
             </div>
           )}
         </Panel>
@@ -91,16 +118,14 @@ function Attempts() {
 }
 
 function Refunds() {
-  const { t, i18n } = useTranslation(); const q = useRefunds(); const pd = usePaymentsDashboard();
+  const { t, i18n } = useTranslation(); const [status, setStatus] = useState(""); const pg = usePager(); const q = useRefunds(withCursor(status ? `status=${status}` : "", pg.cursor));
   return (
-    <div className="grid gap-4">
-      <Panel id="refunds-summary" title={t("pcc.fin.refundsByStatus")} q={[pd]}>
-        {pd.data && <Table testid="refund-status" caption={t("pcc.fin.refundsByStatus")} head={[t("pcc.col.status"), t("pcc.col.count"), t("pcc.col.amount")]} rows={pd.data.refunds.map((r) => [<Chip key="s" tone={stTone(r.status)}>{t(`pcc.status.${r.status}`, { defaultValue: r.status })}</Chip>, num(r._count), money(r._sum.amountMinor, "EGP", i18n.language)])} />}
-      </Panel>
-      <Panel id="refunds" title={t("pcc.fin.refunds")} hint={t("pcc.fin.refundsHint")} q={[q]} pendingApi>
-        {q.data && <Table testid="refunds" caption={t("pcc.fin.refunds")} head={[t("pcc.col.reference"), t("pcc.col.payment"), t("pcc.col.amount"), t("pcc.col.status"), t("pcc.col.when")]} rows={q.data.map((r) => [<Mono key="i">{s(r.id)}</Mono>, <Mono key="p">{s(r.paymentId)}</Mono>, money(n(r.amountMinor), s(r.currency ?? "EGP"), i18n.language), <Chip key="s" tone={stTone(r.status)}>{t(`pcc.status.${s(r.status)}`, { defaultValue: s(r.status) })}</Chip>, when(r.createdAt as string, i18n.language)])} />}
-      </Panel>
-    </div>
+    <Panel id="refunds" title={t("pcc.fin.refunds")} hint={t("pcc.fin.refundsHint")} q={[q]} pendingApi>
+      <div className="max-w-xs"><Label htmlFor="rf-st">{t("pcc.col.status")}</Label><select id="rf-st" className="h-10 w-full rounded-md border bg-background px-2 text-sm" value={status} onChange={(e) => { pg.reset(); setStatus(e.target.value); }}><option value="">{t("pcc.all")}</option>{["REQUESTED", "SUCCEEDED", "FAILED"].map((x) => <option key={x} value={x}>{t(`pcc.status.${x}`)}</option>)}</select></div>
+      {q.data && <Table testid="refunds" caption={t("pcc.fin.refunds")} head={[t("pcc.col.reference"), t("pcc.col.payment"), t("pcc.col.amount"), t("pcc.col.status"), t("pcc.col.account"), t("pcc.col.failure"), t("pcc.col.when")]}
+        rows={q.data.items.map((r) => [<Mono key="i">{s(r.id)}</Mono>, <Mono key="p">{s(r.paymentId)}</Mono>, money(n(r.amountMinor), s(r.currency ?? "EGP"), i18n.language), <Chip key="s" tone={stTone(r.status)}>{t(`pcc.status.${s(r.status)}`, { defaultValue: s(r.status) })}</Chip>, <Mono key="a">{s(r.providerAccountId)}</Mono>, <Mono key="f">{s(r.failureCode)}</Mono>, when(r.createdAt as string, i18n.language)])} />}
+      <Pager p={pg} next={q.data?.nextCursor} />
+    </Panel>
   );
 }
 
@@ -109,7 +134,7 @@ function Disputes() {
   const rows = (d: Row[]) => d.map((r) => [<Mono key="i">{s(r.id)}</Mono>, <Mono key="p">{s(r.paymentId)}</Mono>, money(n(r.amountMinor), s(r.currency), i18n.language), <Chip key="s" tone={stTone(r.state)}>{t(`pcc.status.${s(r.state)}`, { defaultValue: s(r.state) })}</Chip>, <Mono key="r">{s(r.reasonCode)}</Mono>, when(r.evidenceDueAt as string, i18n.language)]);
   const head = [t("pcc.col.reference"), t("pcc.col.payment"), t("pcc.col.amount"), t("pcc.col.status"), t("pcc.col.reason"), t("pcc.col.evidenceDue")];
   return (
-    <div className="grid gap-4">
+    <div className="grid grid-cols-1 gap-4">
       <Panel id="disputes-due" title={t("pcc.fin.disputesDue")} hint={t("pcc.fin.disputesDueHint")} q={[due]}>{due.data && <Table testid="disputes-due" caption={t("pcc.fin.disputesDue")} head={head} rows={rows(due.data)} />}</Panel>
       <Panel id="disputes" title={t("pcc.fin.disputes")} q={[q]}>{q.data && <Table testid="disputes" caption={t("pcc.fin.disputes")} head={head} rows={rows(q.data)} />}</Panel>
     </div>
@@ -122,12 +147,13 @@ function Settlements() {
 }
 
 function Payouts() {
-  const { t, i18n } = useTranslation(); const q = usePayouts(); const pd = usePaymentsDashboard();
-  const list = q.data ?? (q.error ? (pd.data?.payouts ?? []) : []);
+  const { t, i18n } = useTranslation(); const [status, setStatus] = useState(""); const pg = usePager(); const q = usePayouts(withCursor(status ? `status=${status}` : "", pg.cursor));
   return (
-    <Panel id="payouts" title={t("pcc.fin.payouts")} hint={t(q.error ? "pcc.fin.payoutsFallback" : "pcc.fin.payoutsHint")} q={q.error ? [pd] : [q]}>
-      <Table testid="payouts" caption={t("pcc.fin.payouts")} head={[t("pcc.col.reference"), t("pcc.col.amount"), t("pcc.col.status"), t("pcc.col.account"), t("pcc.col.when")]}
-        rows={list.map((r) => [<Mono key="i">{s(r.id)}</Mono>, money(n(r.amountMinor), s(r.currency ?? "EGP"), i18n.language), <Chip key="s" tone={stTone(r.status)}>{t(`pcc.status.${s(r.status)}`, { defaultValue: s(r.status) })}</Chip>, <Mono key="a">{s(r.providerAccountId)}</Mono>, when(r.createdAt as string, i18n.language)])} />
+    <Panel id="payouts" title={t("pcc.fin.payouts")} hint={t("pcc.fin.payoutsHint")} q={[q]} pendingApi>
+      <div className="max-w-xs"><Label htmlFor="po-st">{t("pcc.col.status")}</Label><select id="po-st" className="h-10 w-full rounded-md border bg-background px-2 text-sm" value={status} onChange={(e) => { pg.reset(); setStatus(e.target.value); }}><option value="">{t("pcc.all")}</option>{["REQUESTED", "APPROVED", "SUBMITTED", "PROCESSING", "PAID", "CONFIRMED", "RECONCILED", "RETURNED", "FAILED"].map((x) => <option key={x} value={x}>{t(`pcc.status.${x}`)}</option>)}</select></div>
+      {q.data && <Table testid="payouts" caption={t("pcc.fin.payouts")} head={[t("pcc.col.reference"), t("pcc.col.period"), t("pcc.col.amount"), t("pcc.col.commission"), t("pcc.col.status"), t("pcc.col.beneficiary"), t("pcc.col.when")]}
+        rows={q.data.items.map((r) => [<Mono key="i">{s(r.payoutRef ?? r.id)}</Mono>, <Mono key="p">{s(r.periodKey)}</Mono>, money(n(r.amountMinor), s(r.currency ?? "EGP"), i18n.language), money(n(r.commissionDeductedMinor), s(r.currency ?? "EGP"), i18n.language), <Chip key="s" tone={stTone(r.status)}>{t(`pcc.status.${s(r.status)}`, { defaultValue: s(r.status) })}</Chip>, <Mono key="b">{s(r.beneficiaryRef)}</Mono>, when(r.createdAt as string, i18n.language)])} />}
+      <Pager p={pg} next={q.data?.nextCursor} />
       <p className="text-xs text-muted-foreground">{t("pcc.fin.payoutsNote")}</p>
     </Panel>
   );
@@ -136,9 +162,9 @@ function Payouts() {
 function Reconciliation() {
   const { t, i18n } = useTranslation(); const runs = useReconRuns(); const exc = useReconExceptions();
   return (
-    <div className="grid gap-4">
+    <div className="grid grid-cols-1 gap-4">
       <Panel id="recon-runs" title={t("pcc.fin.reconRuns")} q={[runs]}>{runs.data && <Table testid="recon-runs" caption={t("pcc.fin.reconRuns")} head={[t("pcc.col.reference"), t("pcc.col.status"), t("pcc.col.mismatches"), t("pcc.col.when")]} rows={runs.data.map((r) => [<Mono key="i">{s(r.id)}</Mono>, <Chip key="s" tone={stTone(r.status)}>{t(`pcc.status.${s(r.status)}`, { defaultValue: s(r.status) })}</Chip>, num(n(r.mismatches ?? r.mismatchCount)), when(r.createdAt as string, i18n.language)])} />}</Panel>
-      <Panel id="recon-exceptions" title={t("pcc.fin.reconExceptions")} hint={t("pcc.fin.reconExceptionsHint")} q={[exc]} pendingApi>{exc.data && <Table testid="recon-exceptions" caption={t("pcc.fin.reconExceptions")} head={[t("pcc.col.reference"), t("pcc.col.kind"), t("pcc.col.amount"), t("pcc.col.when")]} rows={exc.data.map((r) => [<Mono key="i">{s(r.id)}</Mono>, s(r.kind ?? r.code), money(n(r.amountMinor), s(r.currency ?? "EGP"), i18n.language), when(r.createdAt as string, i18n.language)])} />}</Panel>
+      <Panel id="recon-exceptions" title={t("pcc.fin.reconExceptions")} hint={t("pcc.fin.reconExceptionsHint")} q={[exc]} pendingApi>{exc.data && <Table testid="recon-exceptions" caption={t("pcc.fin.reconExceptions")} head={[t("pcc.col.reference"), t("pcc.col.kind"), t("pcc.col.psp"), t("pcc.col.run"), t("pcc.col.when")]} rows={exc.data.items.map((r) => [<Mono key="i">{r.ref}</Mono>, t(`pcc.discrepancy.${r.type}`, { defaultValue: r.type }), s(r.psp), <Mono key="r">{r.runId}</Mono>, when(r.at, i18n.language)])} />}</Panel>
     </div>
   );
 }

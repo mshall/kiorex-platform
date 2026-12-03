@@ -54,22 +54,38 @@ const API: Record<string, unknown> = {
     { id: "gcv_6", kind: "PAY_CONTROL_PLANE", version: 6, status: "SUPERSEDED", createdBy: "super-2", reason: "Initial Egypt setup", createdAt: now },
   ],
   "GET /ops/growth/config/gcv_8/diff": { id: "gcv_8", version: 8, against: { id: "gcv_7", version: 7, status: "ACTIVE" }, againstIsDefault: false, changes: [{ path: "/providerAccounts/0/lifecycle", kind: "changed", before: "ACTIVE", after: "SUSPENDED" }] },
+  "GET /admin/payments/control-center/summary": { days: 7, since: now, volume: [{ currency: "EGP", capturedMinor: 9_120_000, intents: 846 }], intentsByStatus: { CAPTURED: 812, FAILED: 34 },
+    byProviderAccount: [{ providerAccountId: "pa_paymob_eg", total: 846, succeeded: 812, failed: 34, successRate: 0.96 }, { providerAccountId: "pa_kashier_eg", total: 0, succeeded: 0, failed: 0, successRate: null }],
+    byMethod: [{ method: "card", total: 800, succeeded: 770, failed: 30, successRate: 0.963 }], byMerchant: [{ merchantId: "mer_clinic_1", total: 846, succeeded: 812, failed: 34, successRate: 0.96 }], byCountry: [{ country: "EG", total: 846, succeeded: 812, failed: 34, successRate: 0.96 }],
+    attemptsByAccount: [], refunds: [{ status: "SUCCEEDED", count: 12, amountMinor: 145_000 }], disputes: [{ state: "OPEN", count: 1, amountMinor: 15_000 }], commissions: [{ currency: "EGP", netMinor: 456_000 }], payouts: [{ status: "SUBMITTED", count: 1, amountMinor: 450_000 }], reconciliation: { lastRunAt: now, status: "DISCREPANCIES", openExceptions: 2 } },
+  "GET /admin/payments/transactions": { items: [{ id: "pay_1001", amountMinor: 25_000, refundedMinor: 0, currency: "EGP", status: "CAPTURED", state: "SUCCEEDED", providerAccountId: "pa_paymob_eg", merchantId: "mer_clinic_1", method: "card", purpose: "DEPOSIT", product: "clinic", country: "EG", createdAt: now }], nextCursor: "pay_1000" },
+  "GET /admin/payments/transactions/pay_1001": { payment: { id: "pay_1001", state: "SUCCEEDED", status: "CAPTURED", amountMinor: 25_000, refundedMinor: 5_000, currency: "EGP", providerAccountId: "pa_paymob_eg", merchantId: "mer_clinic_1", method: "card", configVersion: 7, cardBrand: "visa", cardLast4: "4242", createdAt: now },
+    attempts: [{ seq: 1, operation: "CREATE_SESSION", providerAccountId: "pa_paymob_eg", state: "SUCCEEDED", startedAt: now }], decisions: [{ id: "prd_1", strategy: "PRIORITY", chosen: "pa_paymob_eg", configVersion: 7, candidates: [{ providerAccountId: "pa_kashier_eg", eligible: false, reasons: ["lifecycle CONFIGURED"] }], ordered: [], mode: "LIVE", policyLabel: "eg-v1", canary: false, override: false, context: {}, createdAt: now }],
+    refunds: [{ id: "rf_1", amountMinor: 5_000, status: "SUCCEEDED", createdAt: now }], disputes: [], ledger: [{ id: "ltx_1", key: "pay:pay_1001:capture", kind: "CAPTURE", createdAt: now, postings: [{ account: "PSP_CLEARING", debitMinor: 25_000, creditMinor: 0, currency: "EGP" }, { account: "PROVIDER_PAYABLE", debitMinor: 0, creditMinor: 25_000, currency: "EGP" }] }] },
+  "GET /admin/payments/refunds": { items: [{ id: "rf_1", paymentId: "pay_1001", amountMinor: 5_000, status: "SUCCEEDED", currency: "EGP", providerAccountId: "pa_paymob_eg", createdAt: now }], nextCursor: null },
+  "GET /admin/payments/payouts": { items: [{ id: "po_1", payoutRef: "KXP-2026-11-0001", periodKey: "2026-11", amountMinor: 450_000, commissionDeductedMinor: 45_000, currency: "EGP", status: "SUBMITTED", beneficiaryRef: "ben_demo_1", createdAt: now }, { id: "po_2", payoutRef: "KXP-2026-11-0002", periodKey: "2026-11", amountMinor: 120_000, commissionDeductedMinor: 0, currency: "EGP", status: "RECONCILED", beneficiaryRef: "ben_demo_2", createdAt: now }], nextCursor: null },
+  "GET /admin/payments/reconciliation/exceptions": { items: [{ runId: "rr_1", kind: "PSP_DAILY", at: now, type: "AMOUNT_MISMATCH", ref: "pay_1003", psp: "paymob" }, { runId: "rr_1", kind: "PSP_DAILY", at: now, type: "MISSING_AT_PSP", ref: "pay_1004", psp: "paymob" }] },
+  "GET /admin/payments/control-plane/accounts/pa_paymob_eg/credentials": { providerAccountId: "pa_paymob_eg", checkedAt: now, credentials: [{ name: "apiKey", ref: "secret:/kiorex/test/paymob-api-key", store: "local", state: "SET", resolved: true }, { name: "hmac", ref: "env:PAYMOB_HMAC", store: "env", state: "MISSING", resolved: false }, { name: "leaked", ref: "••••", store: "-", state: "INVALID", resolved: false }] },
   "GET /ops/growth/config/gcv_8": { id: "gcv_8", version: 8, status: "PENDING_APPROVAL", createdAt: now, audit: [{ action: "growth.config_submitted", actor: "demo-super", createdAt: now }] },
 };
 
-async function signIn(page: Page, roles: string[], o: { lang?: "en" | "ar"; theme?: "light" | "dark"; dry?: { valid: boolean; errors: string[] } } = {}) {
+async function signIn(page: Page, roles: string[], o: { lang?: "en" | "ar"; theme?: "light" | "dark"; dry?: { valid: boolean; errors: string[] }; stepUp?: boolean } = {}) {
   const sub = roles.includes("super_admin") ? "demo-super" : `demo-${roles[0]}`;
   const access = `${b64({ alg: "none" })}.${b64({ sub, kx_roles: roles })}.x`;
   const user = { access_token: access, id_token: access, token_type: "Bearer", scope: "openid profile", profile: { sub, name: `Demo ${roles[0]}` }, expires_at: Math.floor(Date.now() / 1000) + 3600 };
   await page.addInitScript(([k, v, l, th]) => { sessionStorage.setItem(k!, v!); try { localStorage.setItem("kx-lang", l!); localStorage.setItem("kx-theme", th!); } catch { /* ignore */ } }, [`oidc.user:${AUTHORITY}:kiorex-ops`, JSON.stringify(user), o.lang ?? "en", o.theme ?? "light"]);
   const calls: Array<{ key: string; body: unknown }> = [];
-  const forbiddenForFinance = (p: string) => !roles.some((r) => r === "super_admin" || r === "ops_admin") && p.startsWith("/admin/payments/control-plane");
+  // WS2 PAY_CONTROL_ROLES (91b0efce): reads for super_admin, ops_admin, finance; money detail for super_admin and finance only
+  const READ = ["super_admin", "ops_admin", "finance"], MONEY = ["super_admin", "finance"];
+  const MONEY_PATHS = /^\/admin\/payments\/(transactions|refunds|payouts|reconciliation\/exceptions)/;
+  const forbiddenForFinance = (p: string) => (MONEY_PATHS.test(p) ? !roles.some((r) => MONEY.includes(r)) : (p.startsWith("/admin/payments/control-plane") || p.startsWith("/admin/payments/control-center")) && !roles.some((r) => READ.includes(r)));
   await page.route((u) => u.pathname.startsWith("/api/"), async (route) => {
     const req = route.request(); const u = new URL(req.url()); const p = u.pathname.replace(/^\/api\/v1/, ""); const key = `${req.method()} ${p}`;
     calls.push({ key, body: req.postDataJSON?.() ?? null });
     const json = (status: number, body: unknown) => route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
     if (forbiddenForFinance(p)) return json(403, { code: "FORBIDDEN_ROLE", message: "no" });
     if (key === "POST /admin/payments/control-plane/dry-run") return json(200, { valid: o.dry?.valid ?? true, errors: o.dry?.errors ?? [], currentVersion: 7, lifecycle: [{ id: "pa_paymob_eg", from: "ACTIVE", to: "SUSPENDED" }], simulated: 200, changed: 37, newlyRejected: 0, samples: [] });
+    if (key === "POST /admin/payments/control-plane/proposals" && o.stepUp) return json(401, { code: "STEP_UP_REQUIRED", message: "Verify again" });
     if (key === "POST /admin/payments/control-plane/proposals") return json(201, { id: "gcv_10", kind: "PAY_CONTROL_PLANE", version: 10, status: "PENDING_APPROVAL", createdAt: now });
     if (key === "POST /admin/payments/control-plane/simulate") return json(404, { code: "NOT_FOUND", message: "Cannot POST" });
     if (req.method() === "POST") return json(200, { id: "x", version: 11, status: "OK" });
@@ -133,16 +149,30 @@ test("every financial operations view renders and is axe clean", async ({ page }
     await page.goto(`${BASE}/pay-control/operations?view=${v}`); await expect(page.getByTestId(`fin-${v}`)).toHaveAttribute("aria-selected", "true"); await settle(page);
     expect(await axe(page), v).toEqual([]);
   }
-  await page.goto(`${BASE}/pay-control/operations?view=transactions`);
-  await expect(page.getByTestId("panel-transactions-pending-api")).toBeVisible(); // WS2 API requested, not built: said plainly
-  await page.goto(`${BASE}/pay-control/operations?view=payouts`); await expect(page.getByTestId("payouts-row")).toHaveCount(1); // falls back to the dashboard's payouts
+  await page.goto(`${BASE}/pay-control/operations?view=payouts`); await expect(page.getByTestId("payouts-row")).toHaveCount(2);
+  await page.goto(`${BASE}/pay-control/operations?view=reconciliation`); await expect(page.getByTestId("recon-exceptions")).toContainText("Amount mismatch");
 });
 
-test("overview: live health from metrics, period totals wait for the summary API (never zeros)", async ({ page }) => {
+test("transactions: exact search, cursor paging, detail with attempts, routing reasons, refunds and ledger postings (no payer data)", async ({ page }) => {
+  const calls = await signIn(page, ["finance"]); await page.goto(`${BASE}/pay-control/operations?view=transactions`);
+  await page.locator("#tx-q").fill("pay_1001"); await page.getByTestId("tx-search").click();
+  await expect.poll(() => calls.some((c) => c.key === "GET /admin/payments/transactions" )).toBe(true);
+  await page.getByTestId("page-next").click(); await expect.poll(() => calls.length).toBeGreaterThan(0);
+  await page.getByTestId("tx-open-pay_1001").click();
+  const d = page.getByTestId("tx-detail");
+  await expect(d).toContainText("•••• 4242"); await expect(page.getByTestId("tx-decisions")).toContainText("lifecycle CONFIGURED");
+  await expect(page.getByTestId("tx-ledger")).toContainText("PSP_CLEARING"); await expect(page.getByTestId("tx-refunds-row")).toHaveCount(1);
+  expect(await page.getByRole("main").innerText()).not.toMatch(/\+20\d{9}|@/); // no phone or e-mail
+  expect(await axe(page)).toEqual([]);
+});
+
+test("overview: period totals from the summary API, null success shown as no data, live health from metrics", async ({ page }) => {
   await signIn(page, ["super_admin"]); await page.goto(`${BASE}/pay-control`);
-  await expect(page.getByTestId("panel-window-pending-api")).toBeVisible();
+  await expect(page.getByTestId("fig-volume-EGP")).toHaveText("91,200.00 EGP");
+  await expect(page.getByTestId("dist-byProvider")).toContainText("96%"); await expect(page.getByTestId("dist-byProvider")).toContainText("No data"); // 0 payments: no fake 0 %
+  await expect(page.getByTestId("fig-recon-exceptions")).toHaveText("2");
   await expect(page.getByTestId("fig-unknown")).toHaveText("1"); await expect(page.getByTestId("fig-ledger")).toHaveText("Balanced");
-  await expect(page.getByTestId("perf-row")).toHaveCount(1); await expect(page.getByTestId("perf")).toContainText("93.2%");
+  await page.getByRole("button", { name: "30 days" }).click(); await expect(page.getByRole("button", { name: "30 days" })).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByTestId("pcc-kill-active")).toBeVisible();
 });
 
@@ -152,6 +182,7 @@ test("providers: capability matrix, secret references by name only, retirement b
   await expect(page.getByTestId("capability-matrix-row")).toHaveCount(2);
   await expect(page.getByTestId("capability-matrix")).toContainText("1 layer missing");
   await expect(page.getByTestId("secret-refs")).toContainText("secret:/kiorex/test/paymob-api-key");
+  await expect(page.getByTestId("cred-apiKey")).toHaveText("Set"); await expect(page.getByTestId("cred-hmac")).toHaveText("Missing");
   expect(await page.getByRole("main").innerText()).not.toContain(SECRET_VALUE);
   await expect(page.getByTestId("retire-blockers")).toContainText("Unknown outcomes");
   await expect(page.getByTestId("action-retire")).toBeDisabled(); await expect(page.getByTestId("action-activate")).toBeDisabled(); // already active
@@ -185,9 +216,20 @@ test("ops_admin is read-only: no lifecycle, routing or merchant change is offere
   await page.goto(`${BASE}/pay-control/governance`); await expect(page.getByTestId("approve-9")).toHaveCount(0);
 });
 
-test("finance: the API refuses the control plane, each panel says so instead of failing", async ({ page }) => {
+test("finance reads the control plane; ops_admin is refused money detail by the API and each panel says so", async ({ page }) => {
   await signIn(page, ["finance"]); await page.goto(`${BASE}/pay-control/providers`);
-  await expect(page.getByTestId("panel-accounts-forbidden")).toBeVisible();
+  await expect(page.getByTestId("accounts-row")).toHaveCount(3);
+});
+test("ops_admin: transactions are money detail (super_admin and finance only)", async ({ page }) => {
+  await signIn(page, ["ops_admin"]); await page.goto(`${BASE}/pay-control/operations?view=transactions`);
+  await expect(page.getByTestId("panel-transactions-forbidden")).toBeVisible();
+});
+
+test("a proposal without a fresh MFA step-up gets a 'verify again' prompt", async ({ page }) => {
+  await signIn(page, ["super_admin"], { stepUp: true }); await page.goto(`${BASE}/pay-control/providers`);
+  await page.getByTestId("open-pa_paymob_eg").click(); await page.getByTestId("action-suspend").click(); await expect(page.getByTestId("dry-run-valid")).toBeVisible();
+  await page.getByTestId("propose-reason").fill("Bank outage reported, stop new payments"); await page.getByTestId("propose-submit").click();
+  await expect(page.getByTestId("step-up-needed")).toBeVisible(); await expect(page.getByTestId("step-up-go")).toBeVisible();
 });
 
 test("other departments and Kiorly roles cannot open the Control Center", async ({ page }) => {

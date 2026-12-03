@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { useAuth } from "@/auth/AuthProvider";
 import { CAPABILITY_LAYERS, useCredentials, useInForce, useMetrics, useRetirement, type ControlPlaneDoc, type Lifecycle, type ProviderAccount } from "@/api/payControl";
 import { Button } from "@/components/ui/button";
-import { num } from "@/components/dash/Dash";
+import { num, when } from "@/components/dash/Dash";
 import { actionsFor, grantUsable, lifecycleTone, missingLayers, safeRef, successByAccount, takesNewPayments } from "@/lib/payControl";
 import { withLifecycle } from "@/lib/payControl";
 import { Chip, Empty, Mono, Panel, ProposeChange, Table, YesNo } from "./shared";
@@ -41,7 +41,7 @@ export default function ProvidersPage() {
 }
 
 function AccountDetail({ a, doc }: { a: ProviderAccount; doc: ControlPlaneDoc }) {
-  const { t } = useTranslation(); const isSuper = useIsSuper();
+  const { t, i18n } = useTranslation(); const isSuper = useIsSuper();
   const creds = useCredentials(a.id); const ret = useRetirement(a.id);
   const [change, setChange] = useState<{ title: string; doc: ControlPlaneDoc } | null>(null);
   const ask = (to: Lifecycle, action: string) => setChange({ title: t("pcc.prov.proposeTitle", { action: t(`pcc.actions.${action}`), id: a.id }), doc: withLifecycle(doc, a.id, to) });
@@ -57,9 +57,10 @@ function AccountDetail({ a, doc }: { a: ProviderAccount; doc: ControlPlaneDoc })
         <p className="text-xs text-muted-foreground">{t("pcc.prov.eligibilityNote")}</p>
       </Panel>
       <Panel id="credentials" title={t("pcc.prov.credentials")} hint={t("pcc.prov.credentialsHint")}>
-        <Table testid="secret-refs" caption={t("pcc.prov.credentials")} head={[t("pcc.col.name"), t("pcc.col.reference"), t("pcc.col.resolved")]}
-          rows={Object.entries(a.secretRefs).map(([k, ref]) => { const c = creds.data?.find((x) => x.name === k); return [<Mono key="k">{k}</Mono>, <Mono key="r">{safeRef(ref)}</Mono>, c ? <YesNo key="s" ok={c.resolved} label={t("pcc.col.resolved")} /> : <span key="s" className="text-xs text-muted-foreground">{creds.isLoading ? t("pcc.loading") : t("pcc.prov.statusPendingApi")}</span>]; })} />
-        <p className="text-xs text-muted-foreground">{t("pcc.prov.neverValues")}</p>
+        <Table testid="secret-refs" caption={t("pcc.prov.credentials")} head={[t("pcc.col.name"), t("pcc.col.reference"), t("pcc.col.store"), t("pcc.col.state")]}
+          rows={Object.entries(a.secretRefs).map(([k, ref]) => { const c = creds.data?.credentials.find((x) => x.name === k); return [<Mono key="k">{k}</Mono>, <Mono key="r">{safeRef(ref)}</Mono>, <Mono key="st">{c?.store ?? "-"}</Mono>,
+            c ? <Chip key="s" tone={c.state === "SET" ? "success" : c.state === "EXPIRED" || c.state === "NO_STORE" ? "warning" : "danger"} data-testid={`cred-${k}`}>{t(`pcc.credState.${c.state}`, { defaultValue: c.state })}</Chip> : <span key="s" className="text-xs text-muted-foreground">{creds.isLoading ? t("pcc.loading") : creds.error ? t("pcc.prov.statusUnavailable") : "-"}</span>]; })} />
+        <p className="text-xs text-muted-foreground">{t("pcc.prov.neverValues")}{creds.data ? ` ${t("pcc.prov.checkedAt", { at: when(creds.data.checkedAt, i18n.language) })}` : ""}</p>
       </Panel>
       <Panel id="lifecycle" title={t("pcc.prov.lifecycle")} hint={t(takesNewPayments(a.lifecycle) ? "pcc.prov.takesNew" : "pcc.prov.followUpsOnly")} q={[ret]}>
         <p className="text-sm">{t("pcc.col.lifecycle")}: <Chip tone={lifecycleTone(a.lifecycle)} data-testid="lifecycle-now">{t(`pcc.lifecycle.${a.lifecycle}`)}</Chip></p>

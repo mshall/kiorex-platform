@@ -94,7 +94,12 @@
     "providers": "Providers",
     "accounts": "Provider accounts",
     "merchants": "Merchants",
-    "countries": "Countries"
+    "countries": "Countries",
+    "intents": "Payments {{currency}}",
+    "byStatus": "Payments by state",
+    "disputes": "Disputes",
+    "payouts": "Payouts",
+    "mixedCurrency": "several currencies"
    },
    "prov": {
     "providers": "Providers",
@@ -116,7 +121,9 @@
     "takesNew": "Takes new payments.",
     "followUpsOnly": "Does not take new payments; refunds, disputes and reconciliation of past payments continue.",
     "retireClear": "Nothing still ties this account to money; it can be retired.",
-    "proposeTitle": "{{action}} {{id}}"
+    "proposeTitle": "{{action}} {{id}}",
+    "statusUnavailable": "Status unavailable",
+    "checkedAt": "Checked {{at}}."
    },
    "actions": {
     "activate": "Activate",
@@ -270,7 +277,8 @@
      "attempts": "Attempts",
      "refunds": "Refunds",
      "disputes": "Disputes",
-     "ledger": "Ledger references"
+     "ledger": "Ledger references",
+     "decisions": "Routing decisions"
     },
     "attemptsHint": "Every call to a provider. An unknown outcome is never retried on another provider.",
     "resolveUnknown": "Ask providers about unknown outcomes",
@@ -290,7 +298,8 @@
     "exceptionsHint": "Provider events that failed or were dead-lettered. Replay needs a written reason and is audited.",
     "replay": "Replay",
     "replayReason": "Reason (10+ characters)",
-    "statementsHint": "Partner fee statements."
+    "statementsHint": "Partner fee statements.",
+    "exactSearch": "Exact match on payment id, provider reference, order or booking reference. People are never searched."
    },
    "gov": {
     "versions": "Configuration versions",
@@ -366,7 +375,9 @@
     "RETURNED": "Returned",
     "CAPTURED": "Captured",
     "PROCESSED": "Processed",
-    "COMPLETED": "Completed"
+    "COMPLETED": "Completed",
+    "CREATED": "Created",
+    "VOIDED": "Voided"
    },
    "col": {
     "account": "Account",
@@ -433,7 +444,52 @@
     "url": "URL",
     "usable": "Usable",
     "version": "Version",
-    "when": "When"
+    "when": "When",
+    "failed": "Failed",
+    "refunded": "Refunded",
+    "card": "Card",
+    "resolvedBy": "Resolved by",
+    "ledgerAccount": "Ledger account",
+    "debit": "Debit",
+    "credit": "Credit",
+    "commission": "Commission deducted",
+    "beneficiary": "Beneficiary ref",
+    "run": "Run",
+    "store": "Store",
+    "state": "State"
+   },
+   "prev": "Previous",
+   "next": "Next",
+   "credState": {
+    "SET": "Set",
+    "MISSING": "Missing",
+    "EXPIRED": "Expired",
+    "REFUSED": "Refused",
+    "NO_STORE": "No store bound",
+    "ERROR": "Error",
+    "INVALID": "Invalid reference"
+   },
+   "discrepancy": {
+    "AMOUNT_MISMATCH": "Amount mismatch",
+    "AUTHORIZATION_EXPIRING": "Authorisation expiring",
+    "CAPTURE_WITHOUT_LEDGER": "Capture without ledger entry",
+    "CHARGEBACK_NOT_RECORDED": "Chargeback not recorded",
+    "CORPORATE_LEDGER_MISMATCH": "Corporate ledger mismatch",
+    "CORPORATE_POSTED_MISMATCH": "Corporate posting mismatch",
+    "DISPUTE_EVIDENCE_DUE": "Dispute evidence due",
+    "FEE_MISMATCH": "Fee mismatch",
+    "LEDGER_UNBALANCED": "Ledger unbalanced",
+    "MISSING_AT_PSP": "Missing at the provider",
+    "ORDER_HELD_AFTER_RELEASE": "Order held after release",
+    "PAYOUT_MISMATCH": "Payout mismatch",
+    "REFUND_FAILED": "Refund failed",
+    "REFUND_MISSING_AT_PSP": "Refund missing at the provider",
+    "REFUND_NOT_SETTLED": "Refund not settled",
+    "REVIEW_HOLD_WITHOUT_LEDGER": "Review hold without ledger entry",
+    "SPONSORED_LEDGER_MISMATCH": "Sponsored discount ledger mismatch",
+    "THREE_DS_NOT_ENFORCED": "3-D Secure not enforced",
+    "UNKNOWN_AT_PSP": "Unknown at the provider",
+    "UNKNOWN_REFUND_AT_PSP": "Refund unknown at the provider"
    }
   }
  },
@@ -540,7 +596,12 @@
     "providers": "المزوّدون",
     "accounts": "حسابات المزوّدين",
     "merchants": "التجار",
-    "countries": "الدول"
+    "countries": "الدول",
+    "intents": "المدفوعات {{currency}}",
+    "byStatus": "المدفوعات حسب الحالة",
+    "disputes": "النزاعات",
+    "payouts": "التحويلات",
+    "mixedCurrency": "عملات متعددة"
    },
    "prov": {
     "providers": "المزوّدون",
@@ -566,7 +627,9 @@
     "takesNew": "يقبل مدفوعات جديدة.",
     "followUpsOnly": "لا يقبل مدفوعات جديدة؛ تستمر الاستردادات والنزاعات ومطابقة المدفوعات السابقة.",
     "retireClear": "لا شيء يربط هذا الحساب بأموال؛ يمكن إيقافه نهائيًا.",
-    "proposeTitle": "{{action}} {{id}}"
+    "proposeTitle": "{{action}} {{id}}",
+    "statusUnavailable": "الحالة غير متاحة",
+    "checkedAt": "تم الفحص {{at}}."
    },
    "actions": {
     "activate": "تفعيل",
@@ -724,7 +787,8 @@
      "attempts": "المحاولات",
      "refunds": "الاستردادات",
      "disputes": "النزاعات",
-     "ledger": "مراجع الدفتر"
+     "ledger": "مراجع الدفتر",
+     "decisions": "قرارات التوجيه"
     },
     "attemptsHint": "كل طلب إلى مزوّد. لا تُعاد النتيجة غير المعروفة عبر مزوّد آخر أبدًا.",
     "resolveUnknown": "استعلام المزوّدين عن النتائج غير المعروفة",
@@ -744,7 +808,8 @@
     "exceptionsHint": "أحداث مزوّدين فشلت أو نُقلت إلى قائمة الرسائل المتعذرة. تتطلب إعادة المعالجة سببًا مكتوبًا وتُسجَّل في سجل التدقيق.",
     "replay": "إعادة المعالجة",
     "replayReason": "السبب (10 أحرف أو أكثر)",
-    "statementsHint": "كشوف رسوم الشركاء."
+    "statementsHint": "كشوف رسوم الشركاء.",
+    "exactSearch": "مطابقة تامة لمعرّف الدفعة أو مرجع المزوّد أو مرجع الطلب أو الحجز. لا يُبحث عن أشخاص أبدًا."
    },
    "gov": {
     "versions": "إصدارات الإعداد",
@@ -820,7 +885,9 @@
     "RETURNED": "مُعاد",
     "CAPTURED": "محصّل",
     "PROCESSED": "تمت المعالجة",
-    "COMPLETED": "مكتمل"
+    "COMPLETED": "مكتمل",
+    "CREATED": "أُنشئ",
+    "VOIDED": "مُلغى التفويض"
    },
    "col": {
     "account": "الحساب",
@@ -887,7 +954,52 @@
     "url": "الرابط",
     "usable": "قابلة للاستخدام",
     "version": "الإصدار",
-    "when": "الوقت"
+    "when": "الوقت",
+    "failed": "الفاشلة",
+    "refunded": "المسترد",
+    "card": "البطاقة",
+    "resolvedBy": "حُسمت عبر",
+    "ledgerAccount": "حساب الدفتر",
+    "debit": "مدين",
+    "credit": "دائن",
+    "commission": "العمولة المخصومة",
+    "beneficiary": "مرجع المستفيد",
+    "run": "عملية المطابقة",
+    "store": "المخزن",
+    "state": "الحالة"
+   },
+   "prev": "السابق",
+   "next": "التالي",
+   "credState": {
+    "SET": "مُعرَّف",
+    "MISSING": "مفقود",
+    "EXPIRED": "منتهي الصلاحية",
+    "REFUSED": "مرفوض",
+    "NO_STORE": "لا يوجد مخزن مربوط",
+    "ERROR": "خطأ",
+    "INVALID": "مرجع غير صالح"
+   },
+   "discrepancy": {
+    "AMOUNT_MISMATCH": "اختلاف المبلغ",
+    "AUTHORIZATION_EXPIRING": "تفويض على وشك الانتهاء",
+    "CAPTURE_WITHOUT_LEDGER": "تحصيل بلا قيد في الدفتر",
+    "CHARGEBACK_NOT_RECORDED": "رد مبلغ غير مسجّل",
+    "CORPORATE_LEDGER_MISMATCH": "اختلاف دفتر الشركات",
+    "CORPORATE_POSTED_MISMATCH": "اختلاف قيود الشركات",
+    "DISPUTE_EVIDENCE_DUE": "أدلة نزاع مستحقة",
+    "FEE_MISMATCH": "اختلاف الرسوم",
+    "LEDGER_UNBALANCED": "دفتر غير متوازن",
+    "MISSING_AT_PSP": "غير موجود لدى المزوّد",
+    "ORDER_HELD_AFTER_RELEASE": "طلب محجوز بعد الإفراج",
+    "PAYOUT_MISMATCH": "اختلاف التحويل",
+    "REFUND_FAILED": "فشل الاسترداد",
+    "REFUND_MISSING_AT_PSP": "استرداد غير موجود لدى المزوّد",
+    "REFUND_NOT_SETTLED": "استرداد غير مسوّى",
+    "REVIEW_HOLD_WITHOUT_LEDGER": "حجز مراجعة بلا قيد في الدفتر",
+    "SPONSORED_LEDGER_MISMATCH": "اختلاف دفتر الخصومات الممولة",
+    "THREE_DS_NOT_ENFORCED": "التحقق ثلاثي الأبعاد غير مفعّل",
+    "UNKNOWN_AT_PSP": "غير معروف لدى المزوّد",
+    "UNKNOWN_REFUND_AT_PSP": "استرداد غير معروف لدى المزوّد"
    }
   }
  }

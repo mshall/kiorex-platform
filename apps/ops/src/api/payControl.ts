@@ -43,22 +43,39 @@ const usePcc = <T,>(key: unknown[], path: string, enabled = true) => useQuery({ 
 
 export const useInForce = () => usePcc<InForce>(["in-force"], "/admin/payments/control-plane");
 export const useMetrics = () => usePcc<Metrics>(["metrics"], "/admin/payments/metrics");
-/** Requested from WS2 (pay-core) on 3 Dec 2026; until it lands the panel says it is waiting for the API (404), never shows zeros. */
-export const useSummary = (days: number) => usePcc<Record<string, unknown>>(["summary", days], `/admin/payments/control-center/summary?days=${days}`);
+/** WS2 91b0efce (4 Dec 2026). successRate is a FRACTION (0..1), null when nothing was counted. */
+export interface Rate { total: number; succeeded: number; failed: number; successRate: number | null }
+export interface Summary {
+  days: number; since: string; volume: Array<{ currency: string; capturedMinor: number; intents: number }>; intentsByStatus: Record<string, number>;
+  byProviderAccount: Array<Rate & { providerAccountId: string }>; byMethod: Array<Rate & { method: string }>; byMerchant: Array<Rate & { merchantId: string }>; byCountry: Array<Rate & { country: string }>;
+  attemptsByAccount: Array<{ providerAccountId: string; state: string; count: number }>; refunds: Array<{ status: string; count: number; amountMinor: number }>; disputes: Array<{ state: string; count: number; amountMinor: number }>;
+  commissions: Array<{ currency: string; netMinor: number }>; payouts: Array<{ status: string; count: number; amountMinor: number }>; reconciliation: { lastRunAt: string; status: string; openExceptions: number } | null;
+}
+export interface Page<T> { items: T[]; nextCursor?: string | null }
+export interface TxItem { id: string; amountMinor: number; refundedMinor?: number; currency: string; status: string; state: string; providerAccountId?: string | null; merchantId?: string | null; method?: string | null; purpose?: string | null; product?: string | null; country?: string | null; createdAt: string }
+export interface TxDetail {
+  payment: TxItem & { psp?: string | null; captureMode?: string | null; configVersion?: number | null; capturedAt?: string | null; disputeState?: string | null; cardBrand?: string | null; cardLast4?: string | null; operatingModel?: string | null };
+  attempts: Array<{ seq: number; operation: string; providerAccountId: string; state: string; failureClass?: string | null; failureCode?: string | null; startedAt: string; resolvedBy?: string | null }>;
+  decisions: Decision[]; refunds: Array<{ id: string; amountMinor: number; status: string; createdAt: string; failureCode?: string | null }>;
+  disputes: Array<{ id: string; state: string; amountMinor: number; reasonCode?: string | null; evidenceDueAt?: string | null; liability?: string | null }>;
+  ledger: Array<{ id: string; key: string; kind: string; createdAt: string; postings: Array<{ account: string; debitMinor: number; creditMinor: number; currency: string }> }>;
+}
+export interface Credential { name: string; ref: string; store?: string; state: "SET" | "MISSING" | "EXPIRED" | "REFUSED" | "NO_STORE" | "ERROR" | "INVALID"; resolved: boolean; versionId?: string }
+export const useSummary = (days: number) => usePcc<Summary>(["summary", days], `/admin/payments/control-center/summary?days=${days}`);
 export const usePaymentsDashboard = () => usePcc<{ intents: Array<{ status: string; _count: number; _sum: { amountMinor: number | null } }>; refunds: Array<{ status: string; _count: number; _sum: { amountMinor: number | null } }>; payouts: Array<Record<string, unknown>>; reconciliationRuns: Array<Record<string, unknown>>; disputes: Array<{ state: string; count: number; amountMinor: number }> }>(["pay-dash"], "/admin/payments/dashboard");
 export const useDecisions = (paymentId?: string) => usePcc<Decision[]>(["decisions", paymentId ?? ""], `/admin/payments/control-plane/decisions${paymentId ? `?paymentId=${encodeURIComponent(paymentId)}` : ""}`);
 export const useAttempts = (state?: string) => usePcc<Attempt[]>(["attempts", state ?? ""], `/admin/payments/control-plane/attempts${state ? `?state=${encodeURIComponent(state)}` : ""}`);
 export const useRetirement = (id: string | null) => usePcc<{ blockers: Record<string, number>; clear: boolean }>(["retirement", id ?? ""], `/admin/payments/control-plane/accounts/${encodeURIComponent(id ?? "")}/retirement`, !!id);
-export const useCredentials = (id: string | null) => usePcc<Array<{ name: string; ref: string; resolved: boolean; store?: string; refreshedAt?: string | null }>>(["creds", id ?? ""], `/admin/payments/control-plane/accounts/${encodeURIComponent(id ?? "")}/credentials`, !!id);
-export const useTransactions = (qs: string) => usePcc<{ items: Array<Record<string, unknown>>; nextCursor?: string | null }>(["tx", qs], `/admin/payments/transactions${qs ? `?${qs}` : ""}`);
-export const useTransaction = (id: string | null) => usePcc<Record<string, unknown>>(["tx1", id ?? ""], `/admin/payments/transactions/${encodeURIComponent(id ?? "")}`, !!id);
-export const useRefunds = () => usePcc<Array<Record<string, unknown>>>(["refunds"], "/admin/payments/refunds");
-export const usePayouts = () => usePcc<Array<Record<string, unknown>>>(["payouts"], "/admin/payments/payouts");
+export const useCredentials = (id: string | null) => usePcc<{ providerAccountId: string; checkedAt: string; credentials: Credential[] }>(["creds", id ?? ""], `/admin/payments/control-plane/accounts/${encodeURIComponent(id ?? "")}/credentials`, !!id);
+export const useTransactions = (qs: string) => usePcc<Page<TxItem>>(["tx", qs], `/admin/payments/transactions${qs ? `?${qs}` : ""}`);
+export const useTransaction = (id: string | null) => usePcc<TxDetail>(["tx1", id ?? ""], `/admin/payments/transactions/${encodeURIComponent(id ?? "")}`, !!id);
+export const useRefunds = (qs = "") => usePcc<Page<Record<string, unknown>>>(["refunds", qs], `/admin/payments/refunds${qs ? `?${qs}` : ""}`);
+export const usePayouts = (qs = "") => usePcc<Page<Record<string, unknown>>>(["payouts", qs], `/admin/payments/payouts${qs ? `?${qs}` : ""}`);
 export const useDisputes = () => usePcc<Array<Record<string, unknown>>>(["disputes"], "/admin/payments/disputes");
 export const useDisputesDue = () => usePcc<Array<Record<string, unknown>>>(["disputes-due"], "/admin/payments/disputes-due?days=7");
 export const useSettlementFiles = () => usePcc<Array<Record<string, unknown>>>(["settlement-files"], "/admin/payments/settlement/files");
 export const useReconRuns = () => usePcc<Array<Record<string, unknown>>>(["recon-runs"], "/admin/reconciliation/runs");
-export const useReconExceptions = () => usePcc<Array<Record<string, unknown>>>(["recon-exc"], "/admin/payments/reconciliation/exceptions");
+export const useReconExceptions = () => usePcc<{ items: Array<{ runId: string; kind: string; at: string; type: string; ref: string; psp: string | null }> }>(["recon-exc"], "/admin/payments/reconciliation/exceptions?runs=5");
 export const useInbox = (state?: string) => usePcc<Array<Record<string, unknown>>>(["inbox", state ?? ""], `/admin/payments/webhook-inbox${state ? `?state=${state}` : ""}`);
 export const useStatements = () => usePcc<Array<Record<string, unknown>>>(["statements"], "/admin/fee-statements");
 export const useVersions = () => usePcc<ConfigVersion[]>(["versions"], `/ops/growth/config?kind=${KIND}`);
