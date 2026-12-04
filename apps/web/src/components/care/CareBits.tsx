@@ -21,7 +21,7 @@ export function CareError({ error, testId = "care-error" }: { error: unknown; te
 }
 function Unavailable({ name, code }: { name: string; code: string }) {
   const { t } = useTranslation();
-  return <p className="flex items-start gap-2 rounded-xl bg-muted/60 p-3 text-sm text-muted-foreground" data-testid="care-provider-unavailable"><TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />{code === "FEATURE_DISABLED" ? <span><bdi>{name}</bdi>: {t("care.errors.OFF")}</span> : t("care.unavailable", { provider: name })}</p>;
+  return <p className="flex items-start gap-2 rounded-xl bg-muted/60 p-3 text-sm text-muted-foreground" data-testid="care-provider-unavailable"><TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />{code === "NOT_YET_AVAILABLE" ? t("care.notYet", { provider: name }) : code === "FEATURE_DISABLED" ? <span><bdi>{name}</bdi>: {t("care.errors.OFF")}</span> : t("care.unavailable", { provider: name })}</p>;
 }
 export function Section({ title, icon, id, children, action }: { title: string; icon: ReactNode; id: string; children: ReactNode; action?: ReactNode }) {
   return (

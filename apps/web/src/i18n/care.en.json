@@ -169,5 +169,6 @@
     "GUARDIAN": "You can book only for yourself or your own children.",
     "GENERIC": "Something went wrong. Try again."
   },
-  "unavailable": "{{provider}} is not available right now."
+  "unavailable": "{{provider}} is not available right now.",
+  "notYet": "{{provider}}: not available in the app yet."
 }

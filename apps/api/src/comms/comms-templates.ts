@@ -37,7 +37,8 @@ export const COMMS_TEMPLATES: readonly CommsTemplate[] = [
   ...perProduct('payment_reminder', ['PAYMENT_REMINDER'], { org: 'orgName', money: 'money', date: 'date' }, ['org'], 'Reminder from {org}: a payment{money? of {money}} is due{date? on {date}}.', 'تذكير من {org}: يستحق دفع{money? مبلغ {money}}{date? بتاريخ {date}}.', 'Payment reminder', 'تذكير بالدفع'),
   ...perProduct('recall_reminder', ['RECALL_REMINDER'], { org: 'orgName' }, ['org'], 'It is time for your check-up at {org}. Book in the app.', 'حان وقت المتابعة في {org}. احجز من التطبيق.', 'Time for a check-up', 'موعد المتابعة'),
   ...perProduct('family_update', ['FAMILY_UPDATE'], { org: 'orgName', date: 'date', time: 'time' }, ['org'], 'An update from {org} about a family member{date? on {date}}{time? at {time}}. Open the app for details.', 'تحديث من {org} عن أحد أفراد العائلة{date? يوم {date}}{time? الساعة {time}}. افتح التطبيق للتفاصيل.', 'Family update', 'تحديث عائلي'),
-  ...perProduct('review_invitation', ['REVIEW_INVITATION'], { org: 'orgName' }, ['org'], 'How was your visit to {org}? Share your rating in the app.', 'كيف كانت زيارتك إلى {org}؟ شارك تقييمك في التطبيق.', 'Rate your visit', 'قيّم زيارتك'),
+  // contracts 1.61.0: optional survey link (a signed token, or the request's deepLink SURVEY ref); without a usable link the wording is the earlier in-app one
+  ...perProduct('review_invitation', ['REVIEW_INVITATION'], { org: 'orgName', link: 'linkToken' }, ['org'], 'How was your visit to {org}?{link? Share your rating here: {link}}{nolink? Share your rating in the app.}', 'كيف كانت زيارتك إلى {org}؟{link? شارك تقييمك هنا: {link}}{nolink? شارك تقييمك في التطبيق.}', 'Rate your visit', 'قيّم زيارتك'),
   ...perProduct('supplier_order', ['SUPPLIER_ORDER'], { org: 'orgName', reference: 'reference', link: 'linkToken', date: 'date' }, ['org', 'reference'], '{org} sent you document {reference}{date? for delivery on {date}}.{link? View it here (read only, expires): {link}}{nolink? Please open your supplier portal or e-mail for the details.}', 'أرسلت {org} إليكم المستند {reference}{date? للتسليم يوم {date}}.{link? اعرضه هنا (للقراءة فقط، ينتهي): {link}}{nolink? يرجى فتح بوابة المورد أو البريد الإلكتروني للتفاصيل.}', 'New document {reference}', 'مستند جديد {reference}'),
   ...perProduct('report_delivery', ['REPORT_DELIVERY'], { org: 'orgName', date: 'date' }, ['org'], 'Your report for {org} is ready{date? ({date})}.', 'تقريرك الخاص بـ {org} جاهز{date? ({date})}.', 'Your report is ready', 'تقريرك جاهز'),
 ];
@@ -53,7 +54,9 @@ export const templateOf = (key: string): CommsTemplate | undefined => COMMS_TEMP
 export function withLinks(templateKey: string, vars: Record<string, string | number>, env: Record<string, string | undefined> = process.env): Record<string, string | number> {
   if (vars.link === undefined || vars.link === '') return { ...vars, nolink: '1' };
   const prefix = templateKey.split('.')[0]!.toUpperCase();
-  const base = (env[`COMMS_LINK_BASE_URL_${prefix}`] ?? '').trim();
+  // 1.61.0: a review invitation's survey link goes to the Kiorex survey host when one is configured (COMMS_SURVEY_BASE_URL), else the product's own public host
+  const survey = templateKey.endsWith('.review_invitation') ? (env.COMMS_SURVEY_BASE_URL ?? '').trim() : '';
+  const base = (survey || env[`COMMS_LINK_BASE_URL_${prefix}`] || '').trim();
   if (!/^https:\/\/[^\s]+$/.test(base)) { const { link: _l, ...rest } = vars; return { ...rest, nolink: '1' }; }
   return { ...vars, link: `${base}${encodeURIComponent(String(vars.link))}` };
 }

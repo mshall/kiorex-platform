@@ -139,7 +139,11 @@ describe('patient care across the vertical products (wc-patient)', () => {
     const items = (await c.http().get('/api/v1/me/care/plans').set(me).expect(200)).body.items;
     const physio = items.find((x: { product: string }) => x.product === 'PHYSIO').plans[0];
     expect(physio.sessions).toEqual({ done: 4, planned: 10, left: 6 }); // "6 of 10 left"
-    const dental = items.find((x: { product: string }) => x.product === 'DENTAL').plans[0];
+    // counsel gate: Dental plans in the app wait for dental.patient_app (launch-locked); the Dental provider shows "not available yet", Physio still answers
+    expect(items.find((x: { product: string }) => x.product === 'DENTAL')).toMatchObject({ unavailable: 'NOT_YET_AVAILABLE' });
+    expect((await c.http().post(`/api/v1/me/care/providers/${DENTAL}/plans/mock-dental-plan-1/acceptance`).set(me).send({ planVersion: 3, estimateSha256: 'a'.repeat(64) }).expect(403)).body).toMatchObject({ code: 'FEATURE_DISABLED', key: 'dental.patient_app' });
+    await gate('dental.patient_app');
+    const dental = (await c.http().get('/api/v1/me/care/plans').set(me).expect(200)).body.items.find((x: { product: string }) => x.product === 'DENTAL').plans[0];
     expect(dental).toMatchObject({ state: 'PRESENTED', acceptable: 'OK', phases: expect.arrayContaining([expect.objectContaining({ phase: 3 })]), estimate: { totalMinor: 610000, currency: 'EGP' } });
     const accept = (body: Record<string, unknown>, who = me) => c.http().post(`/api/v1/me/care/providers/${DENTAL}/plans/${dental.planRef}/acceptance`).set(who).send(body);
     expect((await accept({ planVersion: dental.version, estimateSha256: 'f'.repeat(64) }).expect(409)).body.code).toBe('PLAN_CHANGED');

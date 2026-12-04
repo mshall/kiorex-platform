@@ -192,13 +192,19 @@ export class VerticalsService {
   async plans(w: Who) {
     const dependantId = await this.who(w);
     const list = await this.mine(w.sub, dependantId);
-    const items = await this.each(list, async (t) => ({ plans: (await this.port.plans(t, this.ref(t, w.sub, dependantId))).map((p) => ({ ...p, sessions: sessionsLeft(p), acceptable: acceptability(p) })) }));
+    // Dental plans in the app wait for counsel's sign-off (launch-locked dental.patient_app): while it is off a Dental provider shows "not available yet", the others still answer
+    const dentalOn = !list.some((x) => x.t.product === 'DENTAL') || (await this.flags.isEnabled('dental.patient_app', { market: MARKET }));
+    const items = await this.each(list, async (t) => {
+      if (t.product === 'DENTAL' && !dentalOn) throw new VerticalPortError('NOT_YET_AVAILABLE', 'dental plans in the app await sign-off', false, 403, { key: 'dental.patient_app' });
+      return { plans: (await this.port.plans(t, this.ref(t, w.sub, dependantId))).map((p) => ({ ...p, sessions: sessionsLeft(p), acceptable: acceptability(p) })) };
+    });
     return { items };
   }
   async acceptPlan(w: Who, providerId: string, planRef: string, b: { planVersion: number; estimateSha256: string }) {
     await this.flags.assertEnabled('kiorex.patient_plan_acceptance', { market: MARKET });
     const dependantId = await this.who(w);
     const { t } = await this.target(providerId);
+    if (t.product === 'DENTAL') await this.flags.assertEnabled('dental.patient_app', { market: MARKET }); // counsel gate on Dental plans in the app
     const patientRef = this.ref(t, w.sub, dependantId);
     const plan = (await this.port.plans(t, patientRef).catch((e) => this.err(e))).find((p) => p.planRef === planRef);
     if (!plan) throw notFound('PLAN_NOT_FOUND', 'Unknown plan');

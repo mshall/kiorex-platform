@@ -15,7 +15,7 @@ export function CareError({ error, testID = "care-error" }: { error: unknown; te
 }
 function Unavailable({ name, code }: { name: string; code: string }) {
   const { t } = useTranslation();
-  return <T variant="small" muted testID="care-provider-unavailable">{code === "FEATURE_DISABLED" ? `${name}: ${t("care.errors.OFF")}` : t("care.unavailable", { provider: name })}</T>;
+  return <T variant="small" muted testID="care-provider-unavailable">{code === "NOT_YET_AVAILABLE" ? t("care.notYet", { provider: name }) : code === "FEATURE_DISABLED" ? `${name}: ${t("care.errors.OFF")}` : t("care.unavailable", { provider: name })}</T>;
 }
 
 export function Bookings({ items }: { items: CareBooking[] }) {

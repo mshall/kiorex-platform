@@ -1,6 +1,7 @@
 import { flagGate } from '@kiorex/engines';
 import { CATALOGUE_CODE_DEFAULTS, lookupCodeDefault } from '@kiorex/contracts';
-const scopedOf = (k: string) => !!lookupCodeDefault(CATALOGUE_CODE_DEFAULTS, k)?.orgScope;
+const orgScopeOf = (k: string) => lookupCodeDefault(CATALOGUE_CODE_DEFAULTS, k)?.orgScope;
+const scopedOf = (k: string) => !!orgScopeOf(k);
 import { createCtx, TestCtx } from './harness';
 import { FlagsService } from '../src/control-plane/control-plane-public';
 
@@ -20,10 +21,9 @@ describe('G-P1-04 flag gate parity: control plane vs shared engine on the served
     const out: string[] = [];
     for (const product of await products()) {
       const snap = (await flags.snapshot(product)).body as any;
-      const defs = snap.flags.map((f: any) => ({ key: f.key, dependsOn: f.dependsOn ?? [], launchLocked: !!f.launchLocked }));
-      // Org-scoped keys (contracts 1.56.0 orgScope: Nurse edition, physio pack) are evaluated fail-closed by the control plane through the contracts evaluator;
-      // @kiorex/engines flagGate does not know orgScope yet (reported to wc-engines, 4 Dec 2026). They are asserted separately below until the engine catches up.
-      for (const f of snap.flags.filter((x: any) => !scopedOf(x.key))) for (const ctx of [{}, { market: 'EG' }, { market: 'SA' }, { orgId: 'tn_1', market: 'EG' }, { orgId: 'tn_2', market: 'EG' }]) {
+      // definitions carry the contract orgScope (engines 0.13.1), so Nurse and Physio flags fail closed in the engine exactly as in the control plane
+      const defs = snap.flags.map((f: any) => ({ key: f.key, dependsOn: f.dependsOn ?? [], launchLocked: !!f.launchLocked, ...(orgScopeOf(f.key) ? { orgScope: orgScopeOf(f.key) } : {}) }));
+      for (const f of snap.flags) for (const ctx of [{}, { market: 'EG' }, { market: 'SA' }, { orgId: 'tn_1', market: 'EG' }, { orgId: 'tn_2', market: 'EG' }]) {
         const a = (await flags.evaluate(f.key, ctx)).effective;
         const b = flagGate.evaluate(snap, defs, f.key, ctx, { safetyKeys: [] }).enabled;
         if (a !== b) out.push(`${product} ${f.key} ${JSON.stringify(ctx)} control=${a} engine=${b}`);

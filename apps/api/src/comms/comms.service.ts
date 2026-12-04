@@ -93,7 +93,10 @@ export class CommsService implements OnModuleInit, OnModuleDestroy {
     const tpl = await this.admin.resolve(body.templateKey);
     if (!tpl || !tpl.key.startsWith(`${TEMPLATE_PREFIX[product] ?? '\u0000'}.`)) throw err(404, 'TEMPLATE_UNKNOWN', 'Unknown template for this product');
     if (!tpl.purposes.includes(body.purpose)) throw err(422, 'TEMPLATE_VARIABLE_NOT_ALLOWED', 'Template not usable for this purpose', { details: ['/templateKey'] });
-    const vars = (body.variables ?? {}) as Record<string, string | number>;
+    const vars = { ...((body.variables ?? {}) as Record<string, string | number>) };
+    // contracts 1.61.0: deepLink SURVEY carries the signed survey token; a template that takes a link (the review invitation) uses it when the product sent no link itself
+    const dl = body.deepLink as { kind?: string; ref?: string } | undefined;
+    if (dl?.kind === 'SURVEY' && typeof dl.ref === 'string' && dl.ref && vars.link === undefined && 'link' in tpl.variables) vars.link = dl.ref;
     const vc = checkVariables(tpl, vars);
     if (vc.code) throw err(422, vc.code, 'Template variables refused', { details: vc.paths });
     const locale = body.locale === 'en' ? 'en' : 'ar';
