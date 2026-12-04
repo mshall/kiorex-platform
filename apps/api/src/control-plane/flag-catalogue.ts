@@ -219,13 +219,14 @@ export const FLAG_CATALOGUE: FlagDef[] = [
   g('pharmacy.digital_forms', 'kiorly-pharmacy', 'MODULE', ['GLOBAL', 'MARKET', 'ORG'], [], 'Paper or in-app staff entry only; submitted forms stay readable'),
   g('nurse.digital_forms', 'kiorly-nurse', 'MODULE', ['GLOBAL', 'MARKET', 'ORG'], [], 'Paper or in-app staff entry only; submitted forms stay readable', { edition: 'NURSE' }),
   g('clinic.physio_digital_forms', 'kiorly-clinic', 'MODULE', ['GLOBAL', 'MARKET', 'ORG'], [], 'Paper or in-app staff entry only; submitted forms stay readable'),
-  g('clinic.digital_forms', 'kiorly-clinic', 'LAUNCH_LOCKED', ['GLOBAL', 'MARKET', 'ORG'], [], 'Paper or in-app staff entry only; submitted forms stay readable', { launchLocked: true, gateIds: ['FC-WC'], gateHint: 'Founder decision: clinic-affecting feature for general clinics (vertical world-class programme, founder list 4 Dec 2026); OFF until the founder enables it for general clinics' }),
+  g('clinic.digital_forms', 'kiorly-clinic', 'MODULE', ['GLOBAL', 'MARKET', 'ORG'], [], 'Paper or in-app staff entry only; submitted forms stay readable'), // contracts 1.62.0: founder FC-WC "For the clinic gaps apply them as well for the new features"
   g('dental.instalments', 'kiorly-dental', 'MODULE', ['GLOBAL', 'MARKET', 'ORG'], [], 'Single payments only; existing plans stay readable'),
   g('nurse.instalments', 'kiorly-nurse', 'MODULE', ['GLOBAL', 'MARKET', 'ORG'], [], 'Single payments only; existing plans stay readable', { edition: 'NURSE' }),
   g('clinic.physio_instalments', 'kiorly-clinic', 'MODULE', ['GLOBAL', 'MARKET', 'ORG'], [], 'Single payments only; existing plans stay readable'),
   g('dental.insurance_claims', 'kiorly-dental', 'MODULE', ['GLOBAL', 'MARKET', 'ORG'], [], 'Self-pay only; recorded claims stay readable'),
   g('radiology.insurance_claims', 'kiorly-radiology', 'MODULE', ['GLOBAL', 'MARKET', 'ORG'], [], 'Self-pay only; recorded claims stay readable'),
   g('clinic.physio_insurance', 'kiorly-clinic', 'MODULE', ['GLOBAL', 'MARKET', 'ORG'], [], 'Self-pay only; recorded claims stay readable'),
+  g('clinic.insurance_claims', 'kiorly-clinic', 'MODULE', ['GLOBAL', 'MARKET', 'ORG'], [], 'Self-pay only; recorded claims stay readable'), // contracts 1.62.0: S06 for general clinics (FC-WC)
   g('dental.followup_reminders', 'kiorly-dental', 'MODULE', ['GLOBAL', 'MARKET', 'ORG'], [], 'No recall reminders; recall dates stay recorded'),
   g('pharmacy.followup_reminders', 'kiorly-pharmacy', 'MODULE', ['GLOBAL', 'MARKET', 'ORG'], [], 'No recall reminders; recall dates stay recorded'),
   g('radiology.followup_reminders', 'kiorly-radiology', 'MODULE', ['GLOBAL', 'MARKET', 'ORG'], [], 'No recall reminders; recall dates stay recorded'),
@@ -235,7 +236,7 @@ export const FLAG_CATALOGUE: FlagDef[] = [
   g('pharmacy.feedback', 'kiorly-pharmacy', 'MODULE', ['GLOBAL', 'MARKET', 'ORG'], [], 'No feedback requests; received feedback stays readable'),
   g('nurse.feedback', 'kiorly-nurse', 'MODULE', ['GLOBAL', 'MARKET', 'ORG'], [], 'No feedback requests; received feedback stays readable', { edition: 'NURSE' }),
   g('clinic.physio_feedback', 'kiorly-clinic', 'MODULE', ['GLOBAL', 'MARKET', 'ORG'], [], 'No feedback requests; received feedback stays readable'),
-  g('clinic.feedback', 'kiorly-clinic', 'LAUNCH_LOCKED', ['GLOBAL', 'MARKET', 'ORG'], [], 'No feedback requests; received feedback stays readable', { launchLocked: true, gateIds: ['FC-WC'], gateHint: 'Founder decision: clinic-affecting feature for general clinics (vertical world-class programme, founder list 4 Dec 2026); OFF until the founder enables it for general clinics' }),
+  g('clinic.feedback', 'kiorly-clinic', 'MODULE', ['GLOBAL', 'MARKET', 'ORG'], [], 'No feedback requests; received feedback stays readable'), // contracts 1.62.0: founder FC-WC "For the clinic gaps apply them as well for the new features"
   g('dental.analytics', 'kiorly-dental', 'MODULE', ['GLOBAL', 'MARKET', 'ORG'], [], 'No dashboards; reports and exports still work'),
   g('radiology.analytics', 'kiorly-radiology', 'MODULE', ['GLOBAL', 'MARKET', 'ORG'], [], 'No dashboards; reports and exports still work'),
   g('pharmacy.analytics', 'kiorly-pharmacy', 'MODULE', ['GLOBAL', 'MARKET', 'ORG'], [], 'No dashboards; reports and exports still work'),
@@ -253,7 +254,7 @@ export const FLAG_CATALOGUE: FlagDef[] = [
   g('pharmacy.credential_alerts', 'kiorly-pharmacy', 'MODULE', ['GLOBAL', 'MARKET', 'ORG'], [], 'No expiry alerts; the safety block still applies'),
   g('nurse.credential_alerts', 'kiorly-nurse', 'MODULE', ['GLOBAL', 'MARKET', 'ORG'], [], 'No expiry alerts; the safety block still applies', { edition: 'NURSE' }),
   g('clinic.physio_credential_alerts', 'kiorly-clinic', 'MODULE', ['GLOBAL', 'MARKET', 'ORG'], [], 'No expiry alerts; the safety block still applies'),
-  g('clinic.credential_alerts', 'kiorly-clinic', 'LAUNCH_LOCKED', ['GLOBAL', 'MARKET', 'ORG'], [], 'No expiry alerts; the safety block still applies', { launchLocked: true, gateIds: ['FC-WC'], gateHint: 'Founder decision: clinic-affecting feature for general clinics (vertical world-class programme, founder list 4 Dec 2026); OFF until the founder enables it for general clinics' }),
+  g('clinic.credential_alerts', 'kiorly-clinic', 'MODULE', ['GLOBAL', 'MARKET', 'ORG'], [], 'No expiry alerts; the safety block still applies'), // contracts 1.62.0: founder FC-WC "For the clinic gaps apply them as well for the new features"
   g('clinic.field_offline', 'kiorly-clinic', 'MODULE', ['GLOBAL', 'MARKET', 'ORG'], [], 'Online only'),
   g('dental.telehealth', 'kiorly-dental', 'MODULE', ['GLOBAL', 'MARKET', 'ORG'], [], 'In-person visits only'),
   g('nurse.telehealth', 'kiorly-nurse', 'MODULE', ['GLOBAL', 'MARKET', 'ORG'], [], 'In-person visits only', { edition: 'NURSE' }),
@@ -267,7 +268,7 @@ export const FLAG_CATALOGUE: FlagDef[] = [
   g('pharmacy.data_requests', 'kiorly-pharmacy', 'MODULE', ['GLOBAL', 'MARKET', 'ORG'], [], 'Requests are handled by staff offline'),
   g('nurse.data_requests', 'kiorly-nurse', 'MODULE', ['GLOBAL', 'MARKET', 'ORG'], [], 'Requests are handled by staff offline', { edition: 'NURSE' }),
   g('clinic.physio_data_requests', 'kiorly-clinic', 'MODULE', ['GLOBAL', 'MARKET', 'ORG'], [], 'Requests are handled by staff offline'),
-  g('clinic.data_requests', 'kiorly-clinic', 'LAUNCH_LOCKED', ['GLOBAL', 'MARKET', 'ORG'], [], 'Requests are handled by staff offline', { launchLocked: true, gateIds: ['FC-WC'], gateHint: 'Founder decision: clinic-affecting feature for general clinics (vertical world-class programme, founder list 4 Dec 2026); OFF until the founder enables it for general clinics' }),
+  g('clinic.data_requests', 'kiorly-clinic', 'MODULE', ['GLOBAL', 'MARKET', 'ORG'], [], 'Requests are handled by staff offline'), // contracts 1.62.0: founder FC-WC "For the clinic gaps apply them as well for the new features"
   g('dental.referrer_portal', 'kiorly-dental', 'MODULE', ['GLOBAL', 'MARKET', 'ORG'], [], 'Referrers are updated by staff'),
   g('radiology.referrer_portal', 'kiorly-radiology', 'MODULE', ['GLOBAL', 'MARKET', 'ORG'], [], 'Referrers are updated by staff'),
   g('clinic.physio_referrer_portal', 'kiorly-clinic', 'MODULE', ['GLOBAL', 'MARKET', 'ORG'], [], 'Referrers are updated by staff'),
