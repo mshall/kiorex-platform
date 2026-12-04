@@ -22,7 +22,7 @@ import { adviceForConnection, enterprisePolicyAdvice as buildEnterprisePolicyAdv
 import { analysePartnerDocument } from './document-intelligence';
 import { guidedBodies } from './guided-onboarding';
 import { governmentRegistryGate, governmentRegistryPanel } from './government-registry-gate';
-import { radiologyPassportHandshake } from './radiology-handshake';
+import { dentalConnectHandshake, radiologyPassportHandshake } from './radiology-handshake';
 import { KIND_FLAGS, computeSteps, goLiveBlockers, needsHandshakeCreds, progressPct, type CheckResult, type ChecksDoc, type ConnKind, type HumanDoc, type StepInput } from './steps';
 
 /** Secrets never leave this service: the view below omits `secretsEnc` / `pendingSecretsEnc`, logs carry ids and codes only. */
@@ -267,6 +267,13 @@ export class PartnerOnboardingService implements OnModuleInit, OnModuleDestroy {
         const n = h.items ?? 0;
         items.sync_dry_run = h.status === 'FAILED' ? { status: 'FAILED', code: 'NO_HANDSHAKE' } : n > 0 ? { status: 'PASSED', code: 'CATALOGUE_READY', detail: { items: n } } : { status: h.status === 'WARN' ? 'WARN' : 'FAILED', code: h.status === 'WARN' ? 'FLAG_OFF_COUNT_UNKNOWN' : 'EMPTY_CATALOGUE', detail: { items: 0 } };
       }
+    } else if (kind === 'DENTAL') {
+      // DEF-OB-03: Kiorly Dental, not the Kiorly Clinic: readiness counts from the practice's own signed intake, like Radiology
+      const counts = (rd.counts ?? {}) as Record<string, unknown>;
+      const facilities = Number(counts.facilities ?? counts.branches ?? 0); const services = Number(counts.services ?? 0);
+      const hs = dentalConnectHandshake();
+      items.handshake = { status: hs.status, code: hs.code, detail: hs.detail };
+      items.sync_dry_run = facilities > 0 && services > 0 ? { status: 'PASSED', code: 'READINESS_COUNTS', detail: { facilities, services } } : { status: 'WARN', code: 'NO_READINESS_COUNTS', detail: { facilities, services } };
     } else {
       try {
         const res = await this.kiorly.request<{ orgRef?: string; listings?: { total?: number; ready?: number } }>({ method: 'GET', path: `/connection/${encodeURIComponent(r.orgRef)}` });

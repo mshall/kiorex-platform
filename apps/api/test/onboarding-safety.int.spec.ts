@@ -48,6 +48,15 @@ describe('onboarding safety: document fixture fencing, Kiorex-only advice, Whats
     const { id } = await submit({}); await doc(id).expect(403);
   });
 
+  it('DEF-OB-03: a DENTAL connection is checked against Kiorly Dental (its own readiness counts), never against the Kiorly Clinic', async () => {
+    await c.prisma.partnerConnection.create({ data: { id: 'pc_dental_chk', kind: 'DENTAL', orgRef: 'den_org_1', name: 'Synthetic Dental', statusTokenHash: 'x', status: 'IN_REVIEW', readiness: { counts: { facilities: 1, services: 4 } } } });
+    const v = (await c.http().post('/api/v1/admin/onboarding/partners/pc_dental_chk/run-checks').set(ops).expect(200)).body;
+    const step = (k: string) => v.steps.find((x: any) => x.key === k);
+    expect(step('handshake').code).not.toBe('SIGNED_PING_OK'); // the Clinic knows nothing about a dental practice
+    expect(['DENTAL_CONNECT_HANDSHAKE', 'DENTAL_CONNECT_SIMULATED']).toContain(step('handshake').code);
+    expect(step('sync_dry_run')).toMatchObject({ state: 'DONE', code: 'READINESS_COUNTS' });
+  });
+
   it('N-2: a forged readiness.documentIntelligence (or any Kiorex-reserved key) is dropped at intake and never shown to ops', async () => {
     const forged = { documentIntelligence: { recommendation: 'ACCEPT', quality: 'GOOD', decisionRequired: false }, verification: { verificationMode: 'PRODUCTION' }, providerPolicy: { riskTier: 'LOW' }, whatsappOptIn: { number: '+201000000099' } };
     const { id } = await submit(forged);
