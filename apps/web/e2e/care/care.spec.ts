@@ -152,3 +152,24 @@ for (const [lang, theme, vp] of [["ar", "light", { width: 375, height: 812 }], [
     await page.screenshot({ path: path.join(SHOTS, `book-${lang}-${theme}-${vp.width}.png`), fullPage: true });
   });
 }
+
+test("shared survey page (contracts 1.63.0): a signed Clinic link, Arabic on a phone, axe clean, one answer", async ({ browser }) => {
+  const { signSurveyToken } = await import("@kiorex/contracts");
+  const token = signSurveyToken("kx_dev_webhook_secret", { product: "PHYSIO", clientKey: "kx_dev_client", orgRef: "mock-physio-1", orgName: "مركز علاج طبيعي تجريبي", surveyRef: `fb_e2e_${Date.now()}`, expiresAt: new Date(Date.now() + 86_400_000), locale: "ar" });
+  const page = await newPage(browser, { width: 375, height: 812 });
+  await page.addInitScript((c) => { try { localStorage.setItem("kx-consent", c); localStorage.setItem("kx-lang", "ar"); } catch { /* storage unavailable */ } }, CONSENT);
+  await page.goto(`/ar/survey/${token}`);
+  await expect(page.getByTestId("survey")).toContainText("مركز علاج طبيعي تجريبي");
+  await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+  await noOverflow(page, "survey ar 375");
+  expect(await axeSerious(page, "[data-testid='survey']")).toEqual([]);
+  await page.screenshot({ path: path.join(SHOTS, "survey-ar-375.png"), fullPage: true });
+  await page.getByTestId("survey-nps-9").click();
+  await page.getByTestId("survey-comment").fill("خدمة سريعة");
+  await page.getByTestId("survey-send").click();
+  await expect(page.getByTestId("survey-thanks")).toContainText("شكرًا");
+  await page.reload();
+  await expect(page.getByTestId("survey-thanks")).toBeVisible(); // already answered
+  await page.goto(`/en/survey/${token.slice(0, -2)}xx`);
+  await expect(page.getByTestId("survey-error")).toContainText("not valid");
+});
