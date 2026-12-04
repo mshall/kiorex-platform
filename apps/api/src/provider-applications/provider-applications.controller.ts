@@ -1,0 +1,48 @@
+import { Body, Controller, Get, Headers, HttpCode, Param, Post, Query, Res } from '@nestjs/common';
+import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { IsArray, IsIn, IsOptional, IsString, Matches, MaxLength } from 'class-validator';
+import type { Response } from 'express';
+import { AuthUser, CurrentUser, OpsOnly } from '../common/auth';
+import { ProviderApplicationsService } from './provider-applications.service';
+
+const OBJ = { schema: { type: 'object', additionalProperties: true } };
+const ARR = { schema: { type: 'array', items: { type: 'object', additionalProperties: true } } };
+class CreateBody {
+  @IsString() @MaxLength(128) orgRef!: string; @IsString() @MaxLength(2) market!: string; @IsArray() @IsString({ each: true }) verticals!: string[];
+  @IsString() @MaxLength(40) organizationType!: string; @IsString() @MaxLength(40) operatingMode!: string; @IsOptional() @IsString() @MaxLength(128) partnerConnectionId?: string;
+}
+class EvidenceBody { @IsString() @MaxLength(200) evidenceRef!: string }
+class DecisionBody { @IsIn(['VERIFIED', 'REJECTED', 'UNVERIFIED']) decision!: 'VERIFIED' | 'REJECTED' | 'UNVERIFIED'; @IsOptional() @Matches(/^\d{4}-\d{2}-\d{2}$/) expiresOn?: string }
+class LapseBody { @IsIn(['EXPIRED', 'REVOKED']) to!: 'EXPIRED' | 'REVOKED' }
+class TransitionBody { @IsString() @MaxLength(40) to!: string; @IsOptional() @IsString() @MaxLength(300) reason?: string }
+
+/**
+ * OB-09 provider applications (contracts 1.72.0, openapi/kiorex-provider-onboarding.v1). Operator routes today; applicant self-service arrives with the portal (OB-14).
+ * A task is VERIFIED only by a person here (FIXTURE, OCR or AI never verify), and activation is decided server side by the engine (OB-11).
+ */
+@ApiTags('provider-applications')
+@OpsOnly()
+@Controller('provider-applications')
+export class ProviderApplicationsController {
+  constructor(private readonly svc: ProviderApplicationsService) {}
+
+  @Post() @ApiOperation({ summary: 'OP: create (or replay) a provider application; Idempotency-Key header required' }) @ApiOkResponse(OBJ)
+  async create(@CurrentUser() u: AuthUser, @Headers('idempotency-key') key: string | undefined, @Body() b: CreateBody, @Res({ passthrough: true }) res: Response) {
+    const r = await this.svc.create(u.sub, key, b); res.status(r.replay ? 200 : 201); return r.application;
+  }
+  @Get() @ApiOperation({ summary: 'OP: provider applications (newest first), optional ?status= and ?orgRef=' }) @ApiOkResponse(ARR)
+  list(@Query('status') status?: string, @Query('orgRef') orgRef?: string) { return this.svc.list({ status, orgRef }); }
+  @Get(':id') @ApiOperation({ summary: 'OP: one provider application' }) @ApiOkResponse(OBJ) get(@Param('id') id: string) { return this.svc.get(id); }
+  @Post(':id/submit') @HttpCode(200) @ApiOperation({ summary: 'OP: submit the application (engine transition)' }) @ApiOkResponse(OBJ)
+  submit(@CurrentUser() u: AuthUser, @Param('id') id: string, @Headers('idempotency-key') key?: string) { return this.svc.submit(u.sub, id, key); }
+  @Post(':id/transitions') @HttpCode(200) @ApiOperation({ summary: 'OP: move the application to another status; the engine refuses an illegal transition (409)' }) @ApiOkResponse(OBJ)
+  transition(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body() b: TransitionBody, @Headers('idempotency-key') key?: string) { return this.svc.command(u.sub, id, { type: 'TRANSITION', to: b.to as never, reason: b.reason }, key); }
+  @Post(':id/tasks/:taskKey/evidence') @HttpCode(200) @ApiOperation({ summary: 'OP: attach evidence to a task; it then waits for a person' }) @ApiOkResponse(OBJ)
+  evidence(@CurrentUser() u: AuthUser, @Param('id') id: string, @Param('taskKey') taskKey: string, @Body() b: EvidenceBody, @Headers('idempotency-key') key?: string) { return this.svc.attachEvidence(u.sub, id, taskKey, b.evidenceRef, key); }
+  @Post(':id/tasks/:taskKey/decision') @HttpCode(200) @ApiOperation({ summary: 'OP: a person verifies or rejects a task (the only way a task becomes VERIFIED)' }) @ApiOkResponse(OBJ)
+  decide(@CurrentUser() u: AuthUser, @Param('id') id: string, @Param('taskKey') taskKey: string, @Body() b: DecisionBody, @Headers('idempotency-key') key?: string) { return this.svc.decideTask(u.sub, id, taskKey, b.decision, b.expiresOn, key); }
+  @Post(':id/tasks/:taskKey/lapse') @HttpCode(200) @ApiOperation({ summary: 'OP: a verified credential expired or was revoked (OB-18): restricts only the capabilities it backs' }) @ApiOkResponse(OBJ)
+  lapse(@CurrentUser() u: AuthUser, @Param('id') id: string, @Param('taskKey') taskKey: string, @Body() b: LapseBody, @Headers('idempotency-key') key?: string) { return this.svc.lapseCredential(u.sub, id, taskKey, b.to, key); }
+  @Get(':id/activation-gates') @ApiOperation({ summary: 'OP: the five activation gates with reason codes (server-side decision, OB-11)' }) @ApiOkResponse(OBJ)
+  gates(@Param('id') id: string) { return this.svc.activation(id); }
+}

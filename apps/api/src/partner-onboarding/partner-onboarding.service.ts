@@ -17,6 +17,7 @@ import { MarketService } from '../market/market-public';
 import { ProvidersService } from '../providers/providers-public';
 import { PartnerRegistry } from '../partners/partners-public';
 import { parseIntakeBody, type IntakeBody } from './intake-validation';
+import { ProviderApplicationsService } from '../provider-applications/provider-applications-public';
 import { adviceForConnection, enterprisePolicyAdvice as buildEnterprisePolicyAdvice } from './provider-policy-advice';
 import { analysePartnerDocument } from './document-intelligence';
 import { guidedBodies } from './guided-onboarding';
@@ -63,6 +64,7 @@ export class PartnerOnboardingService implements OnModuleInit, OnModuleDestroy {
     private readonly prisma: PrismaService, private readonly flags: FlagsService, private readonly registry: PartnerRegistry, private readonly kiorly: KiorlyClient,
     private readonly catalog: CatalogService, private readonly hub: MessagingHub, private readonly markets: MarketService,
     @Optional() @Inject(ProvidersService) private readonly providers?: ProvidersService,
+    @Optional() @Inject(ProviderApplicationsService) private readonly applications?: ProviderApplicationsService,
   ) {
     limiter = process.env.RATE_LIMIT_STORE === 'memory' ? new SlidingWindowLimiter() : new PgRateLimiter(prisma as any);
   }
@@ -442,6 +444,11 @@ export class PartnerOnboardingService implements OnModuleInit, OnModuleDestroy {
     if (r.status === 'LIVE') return this.view(r); // idempotent
     const blockers = goLiveBlockers(this.input(r));
     if (blockers.length) throw conflict('GO_LIVE_BLOCKED', 'Every automated check and human step must be green', { blockers });
+    // OB-11: a connection backed by a provider application goes live only when the engine opens MARKETPLACE_PARTICIPATION (production or person verification
+    // of every mandatory requirement, risk, agreements); advice is never enough. Connections without an application keep the existing two-person path.
+    const decision = this.applications ? await this.applications.activationForConnection(id) : null;
+    const market = decision?.gates.find((g) => g.gate === 'MARKETPLACE_PARTICIPATION');
+    if (decision && !market?.open) throw conflict('ACTIVATION_GATES_CLOSED', 'The provider application does not allow marketplace activation yet', { applicationId: decision.applicationId, blockedBy: market?.blockedBy ?? [], unmetMandatory: decision.unmetMandatory });
     const kind = r.kind as ConnKind;
     if (needsHandshakeCreds(kind)) {
       let regId = r.registrationId;

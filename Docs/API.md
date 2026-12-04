@@ -1229,6 +1229,20 @@
 | PUT | `/api/v1/admin/policy/{key}` | SA, or ops for the eRx policies: set a policy override at GLOBAL, MARKET or ORG scope (validated, audited) |
 | DELETE | `/api/v1/admin/policy/{key}` | SA, or ops for the eRx policies: remove an override (falls back to the next level / PROPOSED_DEFAULT) |
 
+## provider-applications
+
+| Method | Path | Summary |
+|---|---|---|
+| POST | `/api/v1/provider-applications` | OP: create (or replay) a provider application; Idempotency-Key header required |
+| GET | `/api/v1/provider-applications` | OP: provider applications (newest first), optional ?status= and ?orgRef= |
+| GET | `/api/v1/provider-applications/{id}` | OP: one provider application |
+| POST | `/api/v1/provider-applications/{id}/submit` | OP: submit the application (engine transition) |
+| POST | `/api/v1/provider-applications/{id}/transitions` | OP: move the application to another status; the engine refuses an illegal transition (409) |
+| POST | `/api/v1/provider-applications/{id}/tasks/{taskKey}/evidence` | OP: attach evidence to a task; it then waits for a person |
+| POST | `/api/v1/provider-applications/{id}/tasks/{taskKey}/decision` | OP: a person verifies or rejects a task (the only way a task becomes VERIFIED) |
+| POST | `/api/v1/provider-applications/{id}/tasks/{taskKey}/lapse` | OP: a verified credential expired or was revoked (OB-18): restricts only the capabilities it backs |
+| GET | `/api/v1/provider-applications/{id}/activation-gates` | OP: the five activation gates with reason codes (server-side decision, OB-11) |
+
 ## public-site
 
 | Method | Path | Summary |

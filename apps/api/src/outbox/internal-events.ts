@@ -14,6 +14,8 @@ export const INTERNAL_CONTRACT_EVENTS = [
   'MarketOnboardingStateChanged', 'AssistantConversationEscalated',
   // G-P1-02 (3 Dec 2026): the last three Kiorex-owned events without an emission site
   'PromotionReviewDecided', 'ProductAcquisitionFact', 'LifecycleDecisionRecorded',
+  // contracts 1.72.0 (OB-05): provider onboarding lifecycle, emitted by the provider application store (OB-09) and the credential restriction path (OB-18)
+  'ProviderApplicationStatusChanged', 'ProviderActivationChanged', 'ProviderCredentialStatusChanged',
 ] as const;
 export type InternalContractEvent = (typeof INTERNAL_CONTRACT_EVENTS)[number];
 

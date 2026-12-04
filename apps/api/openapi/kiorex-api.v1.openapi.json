@@ -13050,6 +13050,408 @@
         ]
       }
     },
+    "/api/v1/provider-applications": {
+      "post": {
+        "operationId": "ProviderApplicationsController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "OP: create (or replay) a provider application; Idempotency-Key header required",
+        "tags": [
+          "provider-applications"
+        ]
+      },
+      "get": {
+        "operationId": "ProviderApplicationsController_list",
+        "parameters": [
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "orgRef",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": true
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "OP: provider applications (newest first), optional ?status= and ?orgRef=",
+        "tags": [
+          "provider-applications"
+        ]
+      }
+    },
+    "/api/v1/provider-applications/{id}": {
+      "get": {
+        "operationId": "ProviderApplicationsController_get",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "OP: one provider application",
+        "tags": [
+          "provider-applications"
+        ]
+      }
+    },
+    "/api/v1/provider-applications/{id}/submit": {
+      "post": {
+        "operationId": "ProviderApplicationsController_submit",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "idempotency-key",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "OP: submit the application (engine transition)",
+        "tags": [
+          "provider-applications"
+        ]
+      }
+    },
+    "/api/v1/provider-applications/{id}/transitions": {
+      "post": {
+        "operationId": "ProviderApplicationsController_transition",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "idempotency-key",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TransitionBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "OP: move the application to another status; the engine refuses an illegal transition (409)",
+        "tags": [
+          "provider-applications"
+        ]
+      }
+    },
+    "/api/v1/provider-applications/{id}/tasks/{taskKey}/evidence": {
+      "post": {
+        "operationId": "ProviderApplicationsController_evidence",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "taskKey",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "idempotency-key",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EvidenceBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "OP: attach evidence to a task; it then waits for a person",
+        "tags": [
+          "provider-applications"
+        ]
+      }
+    },
+    "/api/v1/provider-applications/{id}/tasks/{taskKey}/decision": {
+      "post": {
+        "operationId": "ProviderApplicationsController_decide",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "taskKey",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "idempotency-key",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecisionBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "OP: a person verifies or rejects a task (the only way a task becomes VERIFIED)",
+        "tags": [
+          "provider-applications"
+        ]
+      }
+    },
+    "/api/v1/provider-applications/{id}/tasks/{taskKey}/lapse": {
+      "post": {
+        "operationId": "ProviderApplicationsController_lapse",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "taskKey",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "idempotency-key",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LapseBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "OP: a verified credential expired or was revoked (OB-18): restricts only the capabilities it backs",
+        "tags": [
+          "provider-applications"
+        ]
+      }
+    },
+    "/api/v1/provider-applications/{id}/activation-gates": {
+      "get": {
+        "operationId": "ProviderApplicationsController_gates",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "OP: the five activation gates with reason codes (server-side decision, OB-11)",
+        "tags": [
+          "provider-applications"
+        ]
+      }
+    },
     "/api/v1/admin/comms/templates": {
       "get": {
         "operationId": "CommsAdminController_templates",
@@ -39105,58 +39507,39 @@
       "CreateBody": {
         "type": "object",
         "properties": {
-          "providerId": {
-            "type": "string"
-          },
-          "typeId": {
-            "type": "string"
-          },
-          "startsAt": {
-            "type": "string"
-          },
-          "endsAt": {
-            "type": "string"
-          },
-          "dependantId": {
-            "type": "string"
-          },
-          "channel": {
+          "orgRef": {
             "type": "string",
-            "enum": [
-              "MARKETPLACE",
-              "CLINIC_LINK"
-            ]
+            "maxLength": 128
           },
-          "bookingPageSlug": {
-            "type": "string"
-          },
-          "serviceLocation": {
+          "market": {
             "type": "string",
-            "enum": [
-              "IN_CLINIC",
-              "HOME"
-            ]
+            "maxLength": 2
           },
-          "addressId": {
-            "type": "string"
+          "verticals": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           },
-          "lt": {
+          "organizationType": {
             "type": "string",
-            "maxLength": 600
+            "maxLength": 40
           },
-          "urgency": {
+          "operatingMode": {
             "type": "string",
-            "enum": [
-              "ROUTINE",
-              "URGENT",
-              "EMERGENCY"
-            ]
+            "maxLength": 40
+          },
+          "partnerConnectionId": {
+            "type": "string",
+            "maxLength": 128
           }
         },
         "required": [
-          "providerId",
-          "typeId",
-          "startsAt"
+          "orgRef",
+          "market",
+          "verticals",
+          "organizationType",
+          "operatingMode"
         ]
       },
       "BookingDepositDto": {
@@ -41448,6 +41831,69 @@
         },
         "required": [
           "decision"
+        ]
+      },
+      "TransitionBody": {
+        "type": "object",
+        "properties": {
+          "to": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 300
+          }
+        },
+        "required": [
+          "to"
+        ]
+      },
+      "EvidenceBody": {
+        "type": "object",
+        "properties": {
+          "evidenceRef": {
+            "type": "string",
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "evidenceRef"
+        ]
+      },
+      "DecisionBody": {
+        "type": "object",
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "QUALIFY_OVERRIDE",
+              "REJECT",
+              "RELEASE_HOLD"
+            ]
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 300
+          }
+        },
+        "required": [
+          "decision"
+        ]
+      },
+      "LapseBody": {
+        "type": "object",
+        "properties": {
+          "to": {
+            "type": "string",
+            "enum": [
+              "EXPIRED",
+              "REVOKED"
+            ]
+          }
+        },
+        "required": [
+          "to"
         ]
       },
       "OpsProviderDto": {
@@ -48237,26 +48683,6 @@
         },
         "required": [
           "code"
-        ]
-      },
-      "DecisionBody": {
-        "type": "object",
-        "properties": {
-          "decision": {
-            "type": "string",
-            "enum": [
-              "QUALIFY_OVERRIDE",
-              "REJECT",
-              "RELEASE_HOLD"
-            ]
-          },
-          "note": {
-            "type": "string",
-            "maxLength": 300
-          }
-        },
-        "required": [
-          "decision"
         ]
       },
       "QuoteBody": {

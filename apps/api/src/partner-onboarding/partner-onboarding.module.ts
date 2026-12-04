@@ -4,6 +4,7 @@ import { VerificationUpdateService } from './verification-update.consumer';
 import { PartnerEnrolmentService } from './partner-enrolment.service';
 import { PartnerOnboardingService } from './partner-onboarding.service';
 import { ProvidersModule } from '../providers/providers-public';
+import { ProviderApplicationsModule } from '../provider-applications/provider-applications-public';
 
-@Module({ imports: [ProvidersModule], controllers: [PartnerConnectionPublicController, PartnerEnrolmentController, PartnerOnboardingController, VerificationUpdateController], providers: [PartnerOnboardingService, PartnerEnrolmentService, VerificationUpdateService], exports: [PartnerOnboardingService, PartnerEnrolmentService, VerificationUpdateService] })
+@Module({ imports: [ProvidersModule, ProviderApplicationsModule], controllers: [PartnerConnectionPublicController, PartnerEnrolmentController, PartnerOnboardingController, VerificationUpdateController], providers: [PartnerOnboardingService, PartnerEnrolmentService, VerificationUpdateService], exports: [PartnerOnboardingService, PartnerEnrolmentService, VerificationUpdateService] })
 export class PartnerOnboardingModule {}
