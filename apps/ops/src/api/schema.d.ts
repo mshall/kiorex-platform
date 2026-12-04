@@ -4160,6 +4160,305 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/reliability": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My reliability record: the facts, the indicator a provider would see, the valued-patient badge and any account decision (kiorex.patient_reliability) */
+        get: operations["ReliabilityPatientController_mine"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/reliability/entries/{id}/dispute": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Dispute one entry; it is excluded while under review */
+        post: operations["ReliabilityPatientController_dispute"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/reliability/badge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Show or hide my valued-patient badge to providers I book with (kiorex.valued_patient_badge) */
+        put: operations["ReliabilityPatientController_badge"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/account-sanctions/{id}/appeal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Appeal a warning or suspension */
+        post: operations["ReliabilityPatientController_appeal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vertical/reliability/indicator": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The simple reliability indicator for the patient of one active booking at the calling organisation (RELIABLE | NEW | NOTE with factual text). Audited. Never public. */
+        post: operations["ReliabilityVerticalController_indicator"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vertical/reliability/excuse": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mark a no-show or late cancellation at your organisation as excused (patient illness, provider fault) */
+        post: operations["ReliabilityVerticalController_excuse"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vertical/reliability/badge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Recognise a patient who attended at your organisation as a valued patient (positive only; shown only with the patient's consent) */
+        post: operations["ReliabilityVerticalController_badge"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vertical/reliability/conduct-reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Privately report harassment or abuse to Kiorex Trust & Safety; never shown on any profile */
+        post: operations["ReliabilityVerticalController_conduct"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/reliability/config": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ReliabilityOpsController_config"];
+        /** Thresholds, windows and AR/EN wording (audited with a reason) */
+        put: operations["ReliabilityOpsController_setConfig"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/reliability/disputes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ReliabilityOpsController_disputes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/reliability/disputes/{id}/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ReliabilityOpsController_resolve"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/reliability/conduct": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ReliabilityOpsController_conduct"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/reliability/conduct/{id}/decide": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ReliabilityOpsController_decide"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/reliability/sanctions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ReliabilityOpsController_sanctions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/reliability/sanctions/{id}/appeal-decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ReliabilityOpsController_appeal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/reliability/patients/{sub}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One patient's record for a dispute or support case (reason required, audited) */
+        get: operations["ReliabilityOpsController_record"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/reliability/patients/{sub}/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What a provider would see for this patient (audited) */
+        get: operations["ReliabilityOpsController_preview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/reliability/audit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ReliabilityOpsController_audit"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/navigation/symptoms": {
         parameters: {
             query?: never;
@@ -4239,6 +4538,23 @@ export interface paths {
         put?: never;
         /** Kiorly Radiology outbox webhook (RadiologyReportReleased, RadiologyCriticalFindingEscalated only): per-registration secret selected by X-Kiorly-Client-Key (PartnerRegistration kind RADIOLOGY, no env default), same signature scheme */
         post: operations["WebhooksController_radiology"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/webhooks/dental": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Kiorly Dental outbox webhook (the six vertical events only, contracts 1.59.0): per-registration secret selected by X-Kiorly-Client-Key (PartnerRegistration kind DENTAL, no env default), same signature scheme */
+        post: operations["WebhooksController_dental"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5021,7 +5337,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Set a product's callbackUrl, callbackSecretRef, lookupBaseUrl, hubKeyId, hubKeySecretRef, orgIds or allowedIps (partial update; secret values refused; audited without values) */
+        /** Set a product's callbackUrl, replyRouting (it serves {callbackUrl}/replies), callbackSecretRef, lookupBaseUrl, hubKeyId, hubKeySecretRef, orgIds or allowedIps (partial update; secret values refused; audited without values) */
         put: operations["CommsAdminController_setProduct"];
         post?: never;
         delete?: never;
@@ -8541,6 +8857,433 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/dental/links/{id}/invoices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My open invoices at this clinic, with what can still be paid online */
+        get: operations["DentalCareController_invoices"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/dental/links/{id}/invoices/{invoiceId}/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Pay an invoice (whole balance or amountMinor) with a method family; answers with the checkout action. Idempotency-Key required */
+        post: operations["DentalCareController_pay"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/dental/links/{id}/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My online payments at this clinic and their refunds */
+        get: operations["DentalCareController_payments"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/dental/links/{id}/payments/{intentId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One payment: status from the clinic (moved only by its signed Kiorly Pay callback) */
+        get: operations["DentalCareController_payment"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/dental/links/{id}/refunds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My refunds at this clinic */
+        get: operations["DentalCareController_refunds"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/care/providers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Organisations of a vertical product that take online bookings (S01) */
+        get: operations["VerticalsController_providers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/care/providers/{providerId}/services": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Services this organisation lets patients book online */
+        get: operations["VerticalsController_services"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/care/providers/{providerId}/slots": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Free times for a service, grouped by the organisation's local day */
+        get: operations["VerticalsController_slots"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/care/holds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Hold a time at the organisation (it expires unless confirmed); Idempotency-Key makes a retry hold once */
+        post: operations["VerticalsController_hold"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/care/bookings/{id}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Confirm a held time into a booking (a deposit, when the organisation asks for one, is recorded, never charged here) */
+        post: operations["VerticalsController_confirm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/care/bookings/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Release a held time or cancel the booking */
+        delete: operations["VerticalsController_release"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/care/bookings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My held and confirmed vertical bookings */
+        get: operations["VerticalsController_bookings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/care/forms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Forms and questionnaires my providers ask me to fill (with my past scores for outcome questionnaires) */
+        get: operations["VerticalsController_forms"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/care/providers/{providerId}/forms/{templateRef}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The published form */
+        get: operations["VerticalsController_form"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/care/providers/{providerId}/forms/{templateRef}/submissions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Submit a completed form (answers go to the organisation; Kiorex keeps their digest only) */
+        post: operations["VerticalsController_submit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/care/plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My treatment and care plans with estimates and sessions left (S16) */
+        get: operations["VerticalsController_plans"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/care/providers/{providerId}/plans/{planRef}/acceptance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Accept a plan and its estimate as shown (version and estimate digest must still match) */
+        post: operations["VerticalsController_accept"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/care/programmes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My home exercise programmes: today's exercises and adherence (T03) */
+        get: operations["VerticalsController_programmes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/care/providers/{providerId}/programmes/{programmeRef}/ticks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Tick off exercise rounds for today or yesterday; Idempotency-Key makes a retry count once */
+        post: operations["VerticalsController_tick"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/care/family": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Family access I gave and was given (N04) */
+        get: operations["VerticalsController_grants"];
+        put?: never;
+        /** Let a family member with a Kiorex account follow my care (view only, up to 365 days) */
+        post: operations["VerticalsController_invite"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/care/family/{id}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Accept an invitation to follow a family member's care */
+        post: operations["VerticalsController_acceptGrant"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/care/family/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** End family access (the owner revokes or the member leaves) */
+        delete: operations["VerticalsController_endGrant"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/care/family/{id}/view": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Follow a family member's home care: schedule, care plan, visit summaries, invoices */
+        get: operations["VerticalsController_familyView"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vertical/grants/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Is this family grant active for this patient at the calling organisation? ACTIVE | PENDING | EXPIRED | REVOKED | UNKNOWN with the allowed scopes (kiorex.vertical_grant_verify) */
+        post: operations["VerticalGrantsController_verify"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/surveys/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The survey behind a signed link: organisation name, language, whether it was answered (404 SURVEY_INVALID, 410 SURVEY_EXPIRED) */
+        get: operations["SurveyController_view"];
+        put?: never;
+        /** Answer the survey once: a 0-10 score and an optional comment, sent to the organisation (409 ALREADY_ANSWERED) */
+        post: operations["SurveyController_answer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/lab/compare": {
         parameters: {
             query?: never;
@@ -9289,6 +10032,23 @@ export interface paths {
         put?: never;
         /** KXMHV08 (P3 draft) request a care plan; 403 FEATURE_DISABLED until nurse.care_plans (GKN1) and kiorex.home_visits are effective */
         post: operations["HomeCareController_requestPlan"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/care-plans/availability": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Visit plans: the provider's free times for a plan (one visit, 1-3 weeks, monthly subscription, sessions) and a suggested selection */
+        post: operations["HomeCareController_planAvailability"];
         delete?: never;
         options?: never;
         head?: never;
@@ -15328,6 +16088,8 @@ export interface components {
             serviceLocation?: "IN_CLINIC" | "HOME";
             addressId?: string;
             lt?: string;
+            /** @enum {string} */
+            urgency?: "ROUTINE" | "URGENT" | "EMERGENCY";
         };
         BookingDepositDto: {
             /** @enum {string} */
@@ -15602,6 +16364,63 @@ export interface components {
             createdAt: string;
             id: string;
             category: string;
+        };
+        ReliabilityDisputeBody: {
+            /** @enum {string} */
+            reasonCode: "DID_ATTEND" | "PROVIDER_CANCELLED" | "WRONG_PERSON" | "EMERGENCY" | "PAID_ALREADY" | "OTHER";
+            note?: string;
+        };
+        ReliabilityBadgeBody: {
+            visible: boolean;
+        };
+        ReliabilityAppealBody: {
+            note: string;
+        };
+        ReliabilityBookingRefBody: {
+            bookingRef: string;
+        };
+        ReliabilityExcuseBody: {
+            bookingRef: string;
+            /** @enum {string} */
+            excuseCode: "PATIENT_ILLNESS" | "PROVIDER_FAULT" | "OTHER_AGREED";
+        };
+        ReliabilityConductBody: {
+            bookingRef: string;
+            /** @enum {string} */
+            category: "HARASSMENT" | "VERBAL_ABUSE" | "THREAT" | "VIOLENCE" | "DISCRIMINATION" | "OTHER";
+            note?: string;
+        };
+        ReliabilityConfigBody: {
+            reason: string;
+            windowBookings?: number;
+            windowMonths?: number;
+            newPatientMinBookings?: number;
+            lateCancelHours?: {
+                [key: string]: number;
+            };
+            depositNoShowThreshold?: number;
+            depositAmountMinor?: number;
+            badgeMinAttended?: number;
+            shareAcrossProviders?: boolean;
+            wording?: {
+                [key: string]: unknown;
+            };
+        };
+        ReliabilityDecisionBody: {
+            /** @enum {string} */
+            decision: "UPHOLD" | "REJECT";
+            reason: string;
+        };
+        ReliabilityConductActionBody: {
+            /** @enum {string} */
+            action: "WARN" | "SUSPEND" | "DISMISS";
+            reason: string;
+            days?: number;
+        };
+        ReliabilityAppealDecisionBody: {
+            /** @enum {string} */
+            decision: "LIFT" | "UPHOLD";
+            reason: string;
         };
         NavBody: {
             text: string;
@@ -16835,7 +17654,7 @@ export interface components {
         PassportRedeemBody: {
             token: string;
             /** @enum {string} */
-            providerProduct: "CLINIC" | "PHARMACY" | "LAB" | "RADIOLOGY";
+            providerProduct: "CLINIC" | "PHARMACY" | "LAB" | "RADIOLOGY" | "DENTAL";
             requestedFields?: string[];
             /** @enum {string} */
             purpose?: "IDENTITY_SHARE" | "CHECK_IN";
@@ -17201,6 +18020,54 @@ export interface components {
         DentalRequestBody: {
             note?: string;
         };
+        DentalInvoicePaymentBody: {
+            /** @enum {string} */
+            method: "card" | "wallet" | "cash_reference" | "bank_transfer" | "qr" | "bnpl";
+            amountMinor?: number;
+            /** @enum {string} */
+            channel?: "web" | "ios" | "android";
+            returnUrl?: string;
+        };
+        CareHoldBody: {
+            providerId: string;
+            serviceRef: string;
+            startsAt: string;
+            endsAt: string;
+            clinicianRef?: string;
+            dependantId?: string;
+        };
+        CareFormBody: {
+            version: number;
+            answers: {
+                [key: string]: unknown;
+            };
+            signedName?: string;
+            dependantId?: string;
+        };
+        CarePlanAcceptBody: {
+            planVersion: number;
+            estimateSha256: string;
+            dependantId?: string;
+        };
+        CareTickBody: {
+            date: string;
+            exerciseRef: string;
+            done: number;
+            dependantId?: string;
+        };
+        CareFamilyInviteBody: {
+            phone: string;
+            days: number;
+        };
+        GrantVerifyBody: {
+            grantRef: string;
+            orgRef: string;
+            patientRef: string;
+        };
+        SurveyAnswerBody: {
+            nps: number;
+            comment?: string;
+        };
         PartnerDto: {
             id: string;
             /** @enum {string} */
@@ -17384,9 +18251,30 @@ export interface components {
             category: string;
             status: string;
         };
+        VisitPlanBody: {
+            /** @enum {string} */
+            kind: "ONE_TIME" | "WEEKS" | "MONTHLY" | "SESSIONS";
+            /** @example 2027-01-02 */
+            startDate: string;
+            weeks?: number;
+            visitsPerWeek?: number;
+            sessions?: number;
+            weekdays?: number[];
+            /** @example 10:00 */
+            timeOfDay?: string;
+        };
         CarePlanBody: {
+            /** @description Required for a home visit plan */
+            addressId?: string;
+            /**
+             * @description Visit plans: IN_CLINIC for physiotherapy at the clinic (default HOME)
+             * @enum {string}
+             */
+            location?: "HOME" | "IN_CLINIC";
+            plan?: components["schemas"]["VisitPlanBody"];
+            /** @description Times picked from POST /care-plans/availability */
+            selectedStarts?: string[];
             providerId: string;
-            addressId: string;
             typeId?: string;
             preferredStartDate?: string;
             notes?: string;
@@ -17413,9 +18301,63 @@ export interface components {
             createdAt: string;
             /** @description One booking with a schedule; each visit has its own status (KXMHV08) */
             visits: components["schemas"]["CarePlanVisitDto"][];
+            /**
+             * @description Visit plans; null for a classic care plan request
+             * @enum {string|null}
+             */
+            planKind: "ONE_TIME" | "WEEKS" | "MONTHLY" | "SESSIONS" | null;
+            /** @description The plan as chosen (weeks, visits per week, sessions, preferred days and time) */
+            plan: {
+                [key: string]: unknown;
+            } | null;
+            /** @enum {string|null} */
+            location: "HOME" | "IN_CLINIC" | null;
             id: string;
             providerId: string;
             completedVisits: number;
+        };
+        CarePlanAvailabilityBody: {
+            /** @enum {string} */
+            location?: "HOME" | "IN_CLINIC";
+            plan: components["schemas"]["VisitPlanBody"];
+            providerId: string;
+        };
+        CarePlanWindowDto: {
+            /** Format: date */
+            from: string;
+            /**
+             * Format: date
+             * @description exclusive
+             */
+            to: string;
+            perWeek: number | null;
+            periodDays: number | null;
+            kind: string;
+            visitsWanted: number;
+        };
+        CarePlanSlotDto: {
+            /** Format: date-time */
+            startsAt: string;
+            /** Format: date-time */
+            endsAt: string;
+        };
+        CarePlanDayDto: {
+            /** Format: date */
+            date: string;
+            slots: components["schemas"]["CarePlanSlotDto"][];
+        };
+        CarePlanAvailabilityDto: {
+            /** @enum {string} */
+            location: "HOME" | "CLINIC";
+            plan: components["schemas"]["CarePlanWindowDto"];
+            /** @description Every day of the plan window with the provider's free times (none = fully booked) */
+            days: components["schemas"]["CarePlanDayDto"][];
+            /** @description Suggested times (pre-selected in the app) */
+            suggestion: string[];
+            /** @description Visits the calendar has no room for */
+            shortfall: number;
+            timezone: string;
+            typeId: string;
         };
         SafetySloDto: {
             /** Format: date-time */
@@ -24187,6 +25129,545 @@ export interface operations {
             };
         };
     };
+    ReliabilityPatientController_mine: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    ReliabilityPatientController_dispute: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReliabilityDisputeBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    ReliabilityPatientController_badge: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReliabilityBadgeBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    ReliabilityPatientController_appeal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReliabilityAppealBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    ReliabilityVerticalController_indicator: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Product client key (Kiorly Clinic key, or the registered Dental or Radiology key) */
+                "X-Kiorly-Client-Key": string;
+                /** @description Unix milliseconds */
+                "X-Kiorly-Timestamp": string;
+                /** @description One-time value; a replay is 401 */
+                "X-Kiorly-Nonce": string;
+                /** @description Kiorly request HMAC over method, path and body hash */
+                "X-Kiorly-Signature": string;
+                /** @description Clinic: the organisation (required). Dental and Radiology: optional, must equal the registration */
+                "X-Kiorly-Org-Ref"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReliabilityBookingRefBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Unsigned, unknown key, wrong secret, stale or replayed signature */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ReliabilityVerticalController_excuse: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Product client key (Kiorly Clinic key, or the registered Dental or Radiology key) */
+                "X-Kiorly-Client-Key": string;
+                /** @description Unix milliseconds */
+                "X-Kiorly-Timestamp": string;
+                /** @description One-time value; a replay is 401 */
+                "X-Kiorly-Nonce": string;
+                /** @description Kiorly request HMAC over method, path and body hash */
+                "X-Kiorly-Signature": string;
+                /** @description Clinic: the organisation (required). Dental and Radiology: optional, must equal the registration */
+                "X-Kiorly-Org-Ref"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReliabilityExcuseBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Unsigned, unknown key, wrong secret, stale or replayed signature */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ReliabilityVerticalController_badge: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Product client key (Kiorly Clinic key, or the registered Dental or Radiology key) */
+                "X-Kiorly-Client-Key": string;
+                /** @description Unix milliseconds */
+                "X-Kiorly-Timestamp": string;
+                /** @description One-time value; a replay is 401 */
+                "X-Kiorly-Nonce": string;
+                /** @description Kiorly request HMAC over method, path and body hash */
+                "X-Kiorly-Signature": string;
+                /** @description Clinic: the organisation (required). Dental and Radiology: optional, must equal the registration */
+                "X-Kiorly-Org-Ref"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReliabilityBookingRefBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Unsigned, unknown key, wrong secret, stale or replayed signature */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ReliabilityVerticalController_conduct: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Product client key (Kiorly Clinic key, or the registered Dental or Radiology key) */
+                "X-Kiorly-Client-Key": string;
+                /** @description Unix milliseconds */
+                "X-Kiorly-Timestamp": string;
+                /** @description One-time value; a replay is 401 */
+                "X-Kiorly-Nonce": string;
+                /** @description Kiorly request HMAC over method, path and body hash */
+                "X-Kiorly-Signature": string;
+                /** @description Clinic: the organisation (required). Dental and Radiology: optional, must equal the registration */
+                "X-Kiorly-Org-Ref"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReliabilityConductBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Unsigned, unknown key, wrong secret, stale or replayed signature */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ReliabilityOpsController_config: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    ReliabilityOpsController_setConfig: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReliabilityConfigBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    ReliabilityOpsController_disputes: {
+        parameters: {
+            query?: {
+                status?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    }[];
+                };
+            };
+        };
+    };
+    ReliabilityOpsController_resolve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReliabilityDecisionBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    ReliabilityOpsController_conduct: {
+        parameters: {
+            query?: {
+                status?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    }[];
+                };
+            };
+        };
+    };
+    ReliabilityOpsController_decide: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReliabilityConductActionBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    ReliabilityOpsController_sanctions: {
+        parameters: {
+            query?: {
+                status?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    }[];
+                };
+            };
+        };
+    };
+    ReliabilityOpsController_appeal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReliabilityAppealDecisionBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    ReliabilityOpsController_record: {
+        parameters: {
+            query?: {
+                reason?: string;
+            };
+            header?: never;
+            path: {
+                sub: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    ReliabilityOpsController_preview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sub: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    ReliabilityOpsController_audit: {
+        parameters: {
+            query?: {
+                take?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    }[];
+                };
+            };
+        };
+    };
     AiGatewayController_navigate: {
         parameters: {
             query?: never;
@@ -24283,6 +25764,30 @@ export interface operations {
         };
     };
     WebhooksController_radiology: {
+        parameters: {
+            query?: never;
+            header: {
+                "x-kiorly-signature": string;
+                "x-kiorly-timestamp": string;
+                "x-kiorly-event-id": string;
+                "x-kiorly-client-key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WebhookAckDto"];
+                };
+            };
+        };
+    };
+    WebhooksController_dental: {
         parameters: {
             query?: never;
             header: {
@@ -30573,6 +32078,683 @@ export interface operations {
             };
         };
     };
+    DentalCareController_invoices: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    DentalCareController_pay: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+            };
+            path: {
+                id: string;
+                invoiceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DentalInvoicePaymentBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    DentalCareController_payments: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    DentalCareController_payment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                intentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    DentalCareController_refunds: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    VerticalsController_providers: {
+        parameters: {
+            query?: {
+                product?: "DENTAL" | "RADIOLOGY" | "NURSE" | "PHYSIO";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    VerticalsController_services: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                providerId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    VerticalsController_slots: {
+        parameters: {
+            query?: {
+                serviceRef?: string;
+                from?: string;
+                to?: string;
+            };
+            header?: never;
+            path: {
+                providerId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    VerticalsController_hold: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CareHoldBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    VerticalsController_confirm: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    VerticalsController_release: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    VerticalsController_bookings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    VerticalsController_forms: {
+        parameters: {
+            query?: {
+                dependantId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    VerticalsController_form: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                providerId: string;
+                templateRef: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    VerticalsController_submit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                providerId: string;
+                templateRef: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CareFormBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    VerticalsController_plans: {
+        parameters: {
+            query?: {
+                dependantId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    VerticalsController_accept: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                providerId: string;
+                planRef: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CarePlanAcceptBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    VerticalsController_programmes: {
+        parameters: {
+            query?: {
+                dependantId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    VerticalsController_tick: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+            };
+            path: {
+                providerId: string;
+                programmeRef: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CareTickBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    VerticalsController_grants: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    VerticalsController_invite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CareFamilyInviteBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    VerticalsController_acceptGrant: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    VerticalsController_endGrant: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    VerticalsController_familyView: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    VerticalGrantsController_verify: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Product client key (Kiorly Clinic key, or the registered Dental or Radiology key) */
+                "X-Kiorly-Client-Key": string;
+                /** @description Unix milliseconds */
+                "X-Kiorly-Timestamp": string;
+                /** @description One-time value; a replay is 401 */
+                "X-Kiorly-Nonce": string;
+                /** @description Kiorly request HMAC over method, path and body hash */
+                "X-Kiorly-Signature": string;
+                /** @description Clinic: the organisation (required). Dental and Radiology: optional, must equal the registration */
+                "X-Kiorly-Org-Ref"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GrantVerifyBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Unsigned, unknown key, wrong secret, stale or replayed signature */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    SurveyController_view: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    SurveyController_answer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SurveyAnswerBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
     DiagnosticsController_compare: {
         parameters: {
             query?: never;
@@ -31677,6 +33859,29 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CarePlanDto"];
+                };
+            };
+        };
+    };
+    HomeCareController_planAvailability: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CarePlanAvailabilityBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CarePlanAvailabilityDto"];
                 };
             };
         };

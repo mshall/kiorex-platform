@@ -58,6 +58,7 @@ const TelemedicinePage = lazy(() => import("@/pages/TelemedicinePage"));
 const TeleSessionPage = lazy(() => import("@/pages/TeleSessionPage"));
 const TeleRoomPage = lazy(() => import("@/pages/TeleSessionPage").then((m) => ({ default: m.TeleRoomPage })));
 const AddressesPage = lazy(() => import("@/pages/AddressesPage"));
+const ReliabilityPage = lazy(() => import("@/pages/ReliabilityPage"));
 const CarePlansPage = lazy(() => import("@/pages/CarePlansPage"));
 const AccountPage = lazy(() => import("@/pages/AccountPage"));
 const PassportPage = lazy(() => import("@/pages/PassportPage")); // Kiorex Digital Health Passport
@@ -145,6 +146,7 @@ export function AppRoutes() {
           <Route path="invite/:code" element={<InviteLanding />} />
           <Route path=":cc/invite/:code" element={<InviteLanding />} />
           <Route path="account/addresses" element={guard(<AddressesPage />)} />
+          <Route path="account/reliability" element={guard(<ReliabilityPage />)} />
           <Route path="care-plans" element={guard(<CarePlansPage />)} />
           <Route path="*" element={<NotFoundPage />} />
         </Route>

@@ -897,6 +897,17 @@
 | GET | `/api/v1/admin/commissions/policy/{market}` | One market: counsel sign-off in force and pending, disclosure texts, every real-mode gate with its reason, history of both records |
 | POST | `/api/v1/admin/commissions/policy/{market}/propose` | Propose a new counsel sign-off or disclosure version for a market (maker). A different super admin must approve. |
 | POST | `/api/v1/admin/commissions/policy/versions/{id}/decide` | Approve or reject a proposal (checker: never its author). An approved change in force is pushed to the products. |
+| GET | `/api/v1/admin/reliability/config` |  |
+| PUT | `/api/v1/admin/reliability/config` | Thresholds, windows and AR/EN wording (audited with a reason) |
+| GET | `/api/v1/admin/reliability/disputes` |  |
+| POST | `/api/v1/admin/reliability/disputes/{id}/resolve` |  |
+| GET | `/api/v1/admin/reliability/conduct` |  |
+| POST | `/api/v1/admin/reliability/conduct/{id}/decide` |  |
+| GET | `/api/v1/admin/reliability/sanctions` |  |
+| POST | `/api/v1/admin/reliability/sanctions/{id}/appeal-decision` |  |
+| GET | `/api/v1/admin/reliability/patients/{sub}` | One patient's record for a dispute or support case (reason required, audited) |
+| GET | `/api/v1/admin/reliability/patients/{sub}/preview` | What a provider would see for this patient (audited) |
+| GET | `/api/v1/admin/reliability/audit` |  |
 | GET | `/api/v1/admin/comms/templates` | ADR-101 hub template versions (DB); the built-in registry applies where no ACTIVE version exists |
 | POST | `/api/v1/admin/comms/templates` | Propose a template version (EN/AR, declared typed variables; PENDING until a different super admin approves) |
 | POST | `/api/v1/admin/comms/templates/{id}/decision` | APPROVE (the previous ACTIVE version retires) or REJECT (reason) a pending template version; two-person rule |
@@ -1078,6 +1089,10 @@
 |---|---|---|
 | GET | `/api/v1/partner/commissions/settlement-statement` | Settlement statement of the signed partner's own organisation and period (same figures and shape as the ops route; Clinic: tenant in X-Kiorly-Org-Ref; Pharmacy and Lab: the partner registration) |
 | GET | `/api/v1/partner/commissions/settlement-statement/export` | CSV of the same statement (audited) |
+| POST | `/api/v1/vertical/reliability/indicator` | The simple reliability indicator for the patient of one active booking at the calling organisation (RELIABLE | NEW | NOTE with factual text). Audited. Never public. |
+| POST | `/api/v1/vertical/reliability/excuse` | Mark a no-show or late cancellation at your organisation as excused (patient illness, provider fault) |
+| POST | `/api/v1/vertical/reliability/badge` | Recognise a patient who attended at your organisation as a valued patient (positive only; shown only with the patient's consent) |
+| POST | `/api/v1/vertical/reliability/conduct-reports` | Privately report harassment or abuse to Kiorex Trust & Safety; never shown on any profile |
 | POST | `/api/v1/partner/passport/redeem` | Redeem a scanned kxhp1 token: 200 with ONLY the granted demographics, or 202 PENDING_PATIENT_APPROVAL when this provider has no grant yet |
 | GET | `/api/v1/partner/passport/approvals/{id}` | Poll a pending request: 202 while waiting; 200 GRANTED with the data once (after approval), DENIED, EXPIRED or REVOKED |
 | POST | `/api/v1/vertical/grants/verify` | Is this family grant active for this patient at the calling organisation? ACTIVE | PENDING | EXPIRED | REVOKED | UNKNOWN with the allowed scopes (kiorex.vertical_grant_verify) |
@@ -1204,6 +1219,15 @@
 | GET | `/api/v1/me/follow-ups` | KXM-RC-03 follow-up reminders (doctor-specified or patient-set) |
 | POST | `/api/v1/me/follow-ups` | KXM-RC-03 set a follow-up reminder N days from now (optionally tied to a vault record) |
 | DELETE | `/api/v1/me/follow-ups/{id}` |  |
+
+## reliability
+
+| Method | Path | Summary |
+|---|---|---|
+| GET | `/api/v1/me/reliability` | My reliability record: the facts, the indicator a provider would see, the valued-patient badge and any account decision (kiorex.patient_reliability) |
+| POST | `/api/v1/me/reliability/entries/{id}/dispute` | Dispute one entry; it is excluded while under review |
+| PUT | `/api/v1/me/reliability/badge` | Show or hide my valued-patient badge to providers I book with (kiorex.valued_patient_badge) |
+| POST | `/api/v1/me/account-sanctions/{id}/appeal` | Appeal a warning or suspension |
 
 ## survey
 

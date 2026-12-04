@@ -385,6 +385,8 @@ model BookingIntent {
   // Growth engine (GRW-P1-B0, additive and nullable): commission-relevant origin decided by the attribution function; null = decided before the engine existed or flag OFF (treated as UNATTRIBUTED).
   acquisitionOrigin     String? // PROVIDER_LED | MARKETPLACE | UNATTRIBUTED
   attributionDecisionId String? // GrowthAttributionDecision.id
+  /// Patient reliability (migration 20270511090000): ROUTINE (null) | URGENT | EMERGENCY as the patient chose it. URGENT and EMERGENCY are never asked for a reliability deposit and never counted against the patient.
+  urgency               String?
 
   events BookingEvent[]
 
@@ -5088,4 +5090,131 @@ model SurveyResponse {
 
   @@unique([clientKey, orgRef, surveyRef])
   @@index([deliveredAt, attempts])
+}
+
+// ───────────────────────── patient reliability (KXM-RV-REL, kiorex.patient_reliability) ─────────────────────────
+// PRIVATE, fact-based and never public (founder 4 Dec 2026: no patient rating). Only system-derived facts: no opinion, no free text from providers, nothing clinical,
+// no diagnosis or service detail. Purpose (recorded per row): BOOKING_PROTECTION. Rows expire with the rolling window; disputed rows are excluded while under review.
+
+/// One fact that actually happened at one provider. Derived from a Kiorex booking, a vertical booking or a signed product outcome event; never typed by a provider.
+model ReliabilityFact {
+  id           String    @id // kx_rf_<id>
+  sub          String
+  /// PRODUCT:registration:org (or CLINIC:tenant). A provider can only act on facts whose providerKey is its own.
+  providerKey  String
+  providerType String // CLINIC | NURSE | PHYSIO | DENTAL | RADIOLOGY | PHARMACY | LAB
+  sourceType   String // BOOKING | VERTICAL_BOOKING | PRODUCT_EVENT
+  sourceRef    String
+  kind         String // ATTENDED | NO_SHOW | LATE_CANCEL | PAYMENT_SETTLED | PAYMENT_OVERDUE
+  occurredAt   DateTime
+  /// Urgent or emergency visits are recorded for the patient's own view only and never count against them.
+  urgent       Boolean   @default(false)
+  status       String    @default("ACTIVE") // ACTIVE | DISPUTED | EXCUSED | REMOVED
+  excuseCode   String? // PATIENT_ILLNESS | PROVIDER_FAULT | OTHER_AGREED
+  excusedBy    String?
+  excusedAt    DateTime?
+  purpose      String    @default("BOOKING_PROTECTION")
+  expiresAt    DateTime
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  @@unique([sourceType, sourceRef, kind])
+  @@index([sub, occurredAt])
+  @@index([providerKey, sub])
+  @@index([expiresAt])
+}
+
+/// A patient's dispute of one fact. While OPEN the fact is excluded. Ops decides with a reason (audited).
+model ReliabilityDispute {
+  id               String    @id // kx_rd_<id>
+  factId           String
+  sub              String
+  reasonCode       String // DID_ATTEND | PROVIDER_CANCELLED | WRONG_PERSON | EMERGENCY | PAID_ALREADY | OTHER
+  note             String? // optional, max 300, refused when it looks like health or identity data
+  status           String    @default("OPEN") // OPEN | UPHELD (fact removed) | REJECTED (fact restored)
+  resolutionReason String?
+  resolvedBy       String?
+  createdAt        DateTime  @default(now())
+  resolvedAt       DateTime?
+
+  @@index([status, createdAt])
+  @@index([factId])
+  @@index([sub])
+}
+
+/// Ops-editable rules per market: windows, late-cancel hours per provider type, thresholds and the AR/EN wording.
+model ReliabilityConfig {
+  market                 String   @id
+  windowBookings         Int      @default(10)
+  windowMonths           Int      @default(12)
+  newPatientMinBookings  Int      @default(3)
+  lateCancelHours        Json // { CLINIC: 24, NURSE: 12, ... }
+  depositNoShowThreshold Int      @default(2)
+  depositAmountMinor     Int      @default(0)
+  badgeMinAttended       Int      @default(5)
+  shareAcrossProviders   Boolean  @default(true)
+  wording                Json // { RELIABLE: {en, ar}, NEW: {en, ar}, NOTE_NO_SHOWS: {en, ar}, ... } with {n} {total} placeholders
+  version                Int      @default(1)
+  updatedBy              String
+  updatedAt              DateTime @updatedAt
+}
+
+/// A provider's "valued patient" recognition (positive only). Shown only with the patient's consent.
+model ReliabilityBadgeGrant {
+  id          String   @id // kx_rb_<id>
+  sub         String
+  providerKey String
+  grantedBy   String
+  createdAt   DateTime @default(now())
+  expiresAt   DateTime
+
+  @@unique([sub, providerKey])
+}
+
+/// The patient's own choices: the badge is shown to providers only when badgeConsent is true (default false).
+model PatientReliabilityPrefs {
+  sub          String   @id
+  badgeConsent Boolean  @default(false)
+  updatedAt    DateTime @updatedAt
+}
+
+/// A provider's private report of harassment or abuse to Kiorex Trust & Safety (a T&S case of type CONDUCT). Never on any profile.
+model ConductReport {
+  id          String    @id // kx_cr_<id>
+  sub         String
+  providerKey String
+  bookingRef  String
+  category    String // HARASSMENT | VERBAL_ABUSE | THREAT | VIOLENCE | DISCRIMINATION | OTHER
+  note        String?
+  status      String    @default("OPEN") // OPEN | ACTIONED | DISMISSED
+  outcome     String? // WARNED | SUSPENDED | NO_ACTION
+  decidedBy   String?
+  reason      String?
+  createdAt   DateTime  @default(now())
+  decidedAt   DateTime?
+
+  @@index([status, createdAt])
+  @@index([sub])
+}
+
+/// An ops decision on a patient account (warning or suspension) with an audited reason and an appeal. Never shown to providers or publicly.
+model AccountSanction {
+  id             String    @id // kx_sx_<id>
+  sub            String
+  kind           String // WARNING | SUSPENSION
+  reason         String
+  reportId       String?
+  status         String    @default("ACTIVE") // ACTIVE | APPEALED | LIFTED | UPHELD
+  endsAt         DateTime?
+  appealNote     String?
+  appealedAt     DateTime?
+  appealDecision String? // LIFTED | UPHELD
+  appealReason   String?
+  decidedBy      String?
+  createdBy      String
+  createdAt      DateTime  @default(now())
+  decidedAt      DateTime?
+
+  @@index([sub, status])
+  @@index([status])
 }

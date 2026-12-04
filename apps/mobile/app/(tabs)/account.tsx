@@ -1,3 +1,4 @@
+import { useFeature } from "@/hooks/useFeature";
 import { useEffect, useState } from "react";
 import { usePayEnabled } from "@/modules/pay/api";
 import { Pressable, Switch, View } from "react-native";
@@ -83,6 +84,7 @@ function AccountInner() {
   const [signOutOpen, setSignOutOpen] = useState(false);
   const { pref, setPref } = useTheme();
   const me = useMe(status === "signedIn");
+  const reliabilityOn = useFeature("kiorex.patient_reliability").enabled; // private booking record: launch-locked, the entry exists only while the flag is effective
   const loyaltyOn = useLoyaltyEnabled(); // the loyalty entry exists only when the bootstrap says features.loyalty is true
   const referralOn = useReferralEnabled(); // GRW-P2-B3: the invite entry exists only when the bootstrap says features.referral is true
 
@@ -123,6 +125,7 @@ function AccountInner() {
         <NavRow testID="nav-consents" icon="shield" label={t("account.consentsTitle")} onPress={() => router.push("/settings/consents")} />
         <NavRow testID="nav-preferences" icon="bell" label={t("account.prefsTitle")} onPress={() => router.push("/settings/preferences" as never)} />
         <NavRow testID="nav-passport" icon="shield" label={t("passport.nav")} onPress={() => router.push("/settings/passport" as never)} />
+        {reliabilityOn ? <NavRow testID="nav-reliability" icon="shield" label={t("rel.nav")} onPress={() => router.push("/reliability" as never)} /> : null}
         <NavRow testID="nav-sessions" icon="device" label={t("account.sessionsTitle")} onPress={() => router.push("/settings/sessions")} />
       </Card>
       <PushCard />

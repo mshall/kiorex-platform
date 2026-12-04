@@ -4160,6 +4160,305 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/reliability": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My reliability record: the facts, the indicator a provider would see, the valued-patient badge and any account decision (kiorex.patient_reliability) */
+        get: operations["ReliabilityPatientController_mine"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/reliability/entries/{id}/dispute": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Dispute one entry; it is excluded while under review */
+        post: operations["ReliabilityPatientController_dispute"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/reliability/badge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Show or hide my valued-patient badge to providers I book with (kiorex.valued_patient_badge) */
+        put: operations["ReliabilityPatientController_badge"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/account-sanctions/{id}/appeal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Appeal a warning or suspension */
+        post: operations["ReliabilityPatientController_appeal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vertical/reliability/indicator": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The simple reliability indicator for the patient of one active booking at the calling organisation (RELIABLE | NEW | NOTE with factual text). Audited. Never public. */
+        post: operations["ReliabilityVerticalController_indicator"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vertical/reliability/excuse": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mark a no-show or late cancellation at your organisation as excused (patient illness, provider fault) */
+        post: operations["ReliabilityVerticalController_excuse"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vertical/reliability/badge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Recognise a patient who attended at your organisation as a valued patient (positive only; shown only with the patient's consent) */
+        post: operations["ReliabilityVerticalController_badge"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vertical/reliability/conduct-reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Privately report harassment or abuse to Kiorex Trust & Safety; never shown on any profile */
+        post: operations["ReliabilityVerticalController_conduct"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/reliability/config": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ReliabilityOpsController_config"];
+        /** Thresholds, windows and AR/EN wording (audited with a reason) */
+        put: operations["ReliabilityOpsController_setConfig"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/reliability/disputes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ReliabilityOpsController_disputes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/reliability/disputes/{id}/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ReliabilityOpsController_resolve"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/reliability/conduct": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ReliabilityOpsController_conduct"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/reliability/conduct/{id}/decide": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ReliabilityOpsController_decide"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/reliability/sanctions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ReliabilityOpsController_sanctions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/reliability/sanctions/{id}/appeal-decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ReliabilityOpsController_appeal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/reliability/patients/{sub}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One patient's record for a dispute or support case (reason required, audited) */
+        get: operations["ReliabilityOpsController_record"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/reliability/patients/{sub}/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What a provider would see for this patient (audited) */
+        get: operations["ReliabilityOpsController_preview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/reliability/audit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ReliabilityOpsController_audit"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/navigation/symptoms": {
         parameters: {
             query?: never;
@@ -15789,6 +16088,8 @@ export interface components {
             serviceLocation?: "IN_CLINIC" | "HOME";
             addressId?: string;
             lt?: string;
+            /** @enum {string} */
+            urgency?: "ROUTINE" | "URGENT" | "EMERGENCY";
         };
         BookingDepositDto: {
             /** @enum {string} */
@@ -16063,6 +16364,63 @@ export interface components {
             createdAt: string;
             id: string;
             category: string;
+        };
+        ReliabilityDisputeBody: {
+            /** @enum {string} */
+            reasonCode: "DID_ATTEND" | "PROVIDER_CANCELLED" | "WRONG_PERSON" | "EMERGENCY" | "PAID_ALREADY" | "OTHER";
+            note?: string;
+        };
+        ReliabilityBadgeBody: {
+            visible: boolean;
+        };
+        ReliabilityAppealBody: {
+            note: string;
+        };
+        ReliabilityBookingRefBody: {
+            bookingRef: string;
+        };
+        ReliabilityExcuseBody: {
+            bookingRef: string;
+            /** @enum {string} */
+            excuseCode: "PATIENT_ILLNESS" | "PROVIDER_FAULT" | "OTHER_AGREED";
+        };
+        ReliabilityConductBody: {
+            bookingRef: string;
+            /** @enum {string} */
+            category: "HARASSMENT" | "VERBAL_ABUSE" | "THREAT" | "VIOLENCE" | "DISCRIMINATION" | "OTHER";
+            note?: string;
+        };
+        ReliabilityConfigBody: {
+            reason: string;
+            windowBookings?: number;
+            windowMonths?: number;
+            newPatientMinBookings?: number;
+            lateCancelHours?: {
+                [key: string]: number;
+            };
+            depositNoShowThreshold?: number;
+            depositAmountMinor?: number;
+            badgeMinAttended?: number;
+            shareAcrossProviders?: boolean;
+            wording?: {
+                [key: string]: unknown;
+            };
+        };
+        ReliabilityDecisionBody: {
+            /** @enum {string} */
+            decision: "UPHOLD" | "REJECT";
+            reason: string;
+        };
+        ReliabilityConductActionBody: {
+            /** @enum {string} */
+            action: "WARN" | "SUSPEND" | "DISMISS";
+            reason: string;
+            days?: number;
+        };
+        ReliabilityAppealDecisionBody: {
+            /** @enum {string} */
+            decision: "LIFT" | "UPHOLD";
+            reason: string;
         };
         NavBody: {
             text: string;
@@ -24767,6 +25125,545 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ComplaintCreatedDto"];
+                };
+            };
+        };
+    };
+    ReliabilityPatientController_mine: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    ReliabilityPatientController_dispute: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReliabilityDisputeBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    ReliabilityPatientController_badge: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReliabilityBadgeBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    ReliabilityPatientController_appeal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReliabilityAppealBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    ReliabilityVerticalController_indicator: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Product client key (Kiorly Clinic key, or the registered Dental or Radiology key) */
+                "X-Kiorly-Client-Key": string;
+                /** @description Unix milliseconds */
+                "X-Kiorly-Timestamp": string;
+                /** @description One-time value; a replay is 401 */
+                "X-Kiorly-Nonce": string;
+                /** @description Kiorly request HMAC over method, path and body hash */
+                "X-Kiorly-Signature": string;
+                /** @description Clinic: the organisation (required). Dental and Radiology: optional, must equal the registration */
+                "X-Kiorly-Org-Ref"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReliabilityBookingRefBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Unsigned, unknown key, wrong secret, stale or replayed signature */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ReliabilityVerticalController_excuse: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Product client key (Kiorly Clinic key, or the registered Dental or Radiology key) */
+                "X-Kiorly-Client-Key": string;
+                /** @description Unix milliseconds */
+                "X-Kiorly-Timestamp": string;
+                /** @description One-time value; a replay is 401 */
+                "X-Kiorly-Nonce": string;
+                /** @description Kiorly request HMAC over method, path and body hash */
+                "X-Kiorly-Signature": string;
+                /** @description Clinic: the organisation (required). Dental and Radiology: optional, must equal the registration */
+                "X-Kiorly-Org-Ref"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReliabilityExcuseBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Unsigned, unknown key, wrong secret, stale or replayed signature */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ReliabilityVerticalController_badge: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Product client key (Kiorly Clinic key, or the registered Dental or Radiology key) */
+                "X-Kiorly-Client-Key": string;
+                /** @description Unix milliseconds */
+                "X-Kiorly-Timestamp": string;
+                /** @description One-time value; a replay is 401 */
+                "X-Kiorly-Nonce": string;
+                /** @description Kiorly request HMAC over method, path and body hash */
+                "X-Kiorly-Signature": string;
+                /** @description Clinic: the organisation (required). Dental and Radiology: optional, must equal the registration */
+                "X-Kiorly-Org-Ref"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReliabilityBookingRefBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Unsigned, unknown key, wrong secret, stale or replayed signature */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ReliabilityVerticalController_conduct: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Product client key (Kiorly Clinic key, or the registered Dental or Radiology key) */
+                "X-Kiorly-Client-Key": string;
+                /** @description Unix milliseconds */
+                "X-Kiorly-Timestamp": string;
+                /** @description One-time value; a replay is 401 */
+                "X-Kiorly-Nonce": string;
+                /** @description Kiorly request HMAC over method, path and body hash */
+                "X-Kiorly-Signature": string;
+                /** @description Clinic: the organisation (required). Dental and Radiology: optional, must equal the registration */
+                "X-Kiorly-Org-Ref"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReliabilityConductBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Unsigned, unknown key, wrong secret, stale or replayed signature */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ReliabilityOpsController_config: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    ReliabilityOpsController_setConfig: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReliabilityConfigBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    ReliabilityOpsController_disputes: {
+        parameters: {
+            query?: {
+                status?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    }[];
+                };
+            };
+        };
+    };
+    ReliabilityOpsController_resolve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReliabilityDecisionBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    ReliabilityOpsController_conduct: {
+        parameters: {
+            query?: {
+                status?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    }[];
+                };
+            };
+        };
+    };
+    ReliabilityOpsController_decide: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReliabilityConductActionBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    ReliabilityOpsController_sanctions: {
+        parameters: {
+            query?: {
+                status?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    }[];
+                };
+            };
+        };
+    };
+    ReliabilityOpsController_appeal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReliabilityAppealDecisionBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    ReliabilityOpsController_record: {
+        parameters: {
+            query?: {
+                reason?: string;
+            };
+            header?: never;
+            path: {
+                sub: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    ReliabilityOpsController_preview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sub: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    ReliabilityOpsController_audit: {
+        parameters: {
+            query?: {
+                take?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    }[];
                 };
             };
         };

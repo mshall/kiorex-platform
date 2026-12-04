@@ -19,6 +19,8 @@ class CreateBody {
   @IsOptional() @IsString() addressId?: string;
   /** GRW-P1-C: signed in-session provider-link token carried from the provider's link, QR or widget. Optional; a forged or expired token is ignored, never an error. */
   @IsOptional() @IsString() @MaxLength(600) lt?: string;
+  /** Patient reliability: URGENT and EMERGENCY bookings are never asked for a reliability deposit and never blocked. */
+  @IsOptional() @IsIn(['ROUTINE', 'URGENT', 'EMERGENCY']) urgency?: 'ROUTINE' | 'URGENT' | 'EMERGENCY';
 }
 class ConfirmBody {
   @IsBoolean() marketplaceConsent!: boolean;

@@ -15,6 +15,7 @@ import { PayService } from '../pay/pay-public';
 import { BOOKING_GROWTH, REWARDS_PORT, VISIT_TIMES_KIND, visitTimesDetail, SPONSORED_DISCOUNT_PORT, type BookingGrowthContext, type BookingGrowthPort, type RewardsPort, type SponsoredDiscountPort } from '../growth/growth-ports-public';
 import { PrismaService } from '../prisma/prisma.service';
 import { AddressService, VisitAddress } from '../address/address-public';
+import { ReliabilityService, type Urgency } from '../reliability/reliability-public';
 import { addressForLog } from '../common/district';
 import { isTelehealthEvent, parseTelehealth, presentTelehealth, safeJoinUrl, TELE_EVENT_STATE, TeleBlock, TeleState } from './telehealth';
 import { BookingStatus, fromKiorlyStatus, HomeState, isHomeEvent, isTerminal, nextHomeState, nextStatus } from './booking-state';
@@ -25,6 +26,8 @@ export interface CreateIntentInput {
   serviceLocation?: 'IN_CLINIC' | 'HOME'; addressId?: string; carePlanId?: string;
   /** GRW-P1-C: signed in-session provider link token (`lt`) the request carried. Verified by the attribution function, never trusted here. */
   lt?: string;
+  /** Patient reliability: ROUTINE (default) | URGENT | EMERGENCY. URGENT and EMERGENCY are never asked for a reliability deposit. */
+  urgency?: Urgency;
 }
 /** Home sub-state change delivered to listeners (family share, KXMHV07). Carries NO address. */
 export type HomeStatusKind = 'ASSIGNED' | 'EN_ROUTE' | 'ARRIVED' | 'FINISHED' | 'ABORTED_UNSAFE' | 'CONFIRMED';
@@ -48,6 +51,8 @@ export class BookingService implements OnModuleInit, OnModuleDestroy {
     private readonly addresses: AddressService, @Inject(BOOKING_GROWTH) private readonly growth: BookingGrowthPort, @Optional() @Inject(REWARDS_PORT) private readonly rewards?: RewardsPort,
     /** GRW-P2-S: provider-sponsored discounts (flag growth.sponsored_promotions, launch-locked). Absent or OFF: the booking call is byte-identical to before. */
     @Optional() @Inject(SPONSORED_DISCOUNT_PORT) private readonly sponsored?: SponsoredDiscountPort,
+    /** Patient reliability (kiorex.patient_reliability): protection only. It may ADD a deposit to a ROUTINE booking; it never blocks one and never touches urgent or emergency visits. */
+    @Optional() private readonly reliability?: ReliabilityService,
   ) {}
 
   /** Other modules (family share) subscribe to home status changes without this module importing them. */
@@ -206,14 +211,21 @@ export class BookingService implements OnModuleInit, OnModuleDestroy {
     if (this.kiorly.isCircuitOpen(p.clinicId)) throw unavailable('CLINIC_SYSTEM_BUSY', 'Clinic system busy; new holds are paused for this clinic', { retryable: true });
     const start = new Date(i.startsAt);
     if (Number.isNaN(start.getTime()) || start <= new Date()) throw badRequest('INVALID_START', 'startsAt must be a future time');
-    const dep = (await this.flags.isEnabled('kiorex.pay_deposits', { market: p.market })) ? this.catalog.depositFor(p, i.typeId, { home }) : { required: false, amountMinor: 0 };
+    const urgency: Urgency = i.urgency === 'URGENT' || i.urgency === 'EMERGENCY' ? i.urgency : 'ROUTINE';
+    if (this.reliability) await this.reliability.assertMayBook(sub, urgency); // an ops suspension (conduct, appealable) stops ROUTINE bookings only
+    const depositsOn = await this.flags.isEnabled('kiorex.pay_deposits', { market: p.market });
+    let dep: { required: boolean; amountMinor: number; policy?: string } = depositsOn ? this.catalog.depositFor(p, i.typeId, { home }) : { required: false, amountMinor: 0 };
+    // Reliability deposit rule (kiorex.reliability_deposit_rule): only adds a deposit to a ROUTINE booking through the existing deposit flow; with deposits OFF it is recorded, not asked.
+    const advice = !dep.required && this.reliability ? await this.reliability.depositAdvice(sub, urgency) : null;
+    if (advice && depositsOn && advice.amountMinor > 0) dep = { required: true, amountMinor: advice.amountMinor, policy: 'RELIABILITY_NO_SHOWS' };
     const id = newId('kx_bk');
     const end = i.endsAt ? new Date(i.endsAt) : new Date(start.getTime() + 30 * 60_000);
     const surcharge = home && fee?.homeSurcharge ? Math.round(Number(fee.homeSurcharge) * 100) : 0; // BR56: a separate invoice line, outside S and C
     let b = await this.prisma.bookingIntent.create({
       data: { id, sub, dependantId: i.dependantId, providerId: p.id, clinicId: p.clinicId, clinicianId: p.clinicianId, tenantId: p.tenantId, typeId: i.typeId, startsAt: start, endsAt: end, status: 'INTENT', channel: i.channel ?? 'MARKETPLACE', currency: p.currency, feeMinor: this.catalog.feeFor(p, i.typeId), depositStatus: dep.required ? 'REQUIRED' : 'NONE', depositAmountMinor: dep.amountMinor, holdExternalRef: `${id}:hold`, patientSnapshot: i.bookingPageSlug || i.lt ? ({ ...(i.bookingPageSlug ? { bookingPageSlug: i.bookingPageSlug } : {}), ...(i.lt ? { growthLt: i.lt.slice(0, 600) } : {}) } as any) : undefined,
-        serviceLocation: location, careType: p.careType, visitDistrict: addressRow?.district, homeSurchargeMinor: surcharge, carePlanId: i.carePlanId },
+        serviceLocation: location, careType: p.careType, visitDistrict: addressRow?.district, homeSurchargeMinor: surcharge, carePlanId: i.carePlanId, urgency: urgency === 'ROUTINE' ? null : urgency },
     });
+    if (advice) await this.ev(id, 'RELIABILITY', { depositAdvised: true, asked: dep.policy === 'RELIABILITY_NO_SHOWS', simulated: dep.policy !== 'RELIABILITY_NO_SHOWS' });
     if (home && addressRow) await this.addresses.snapshot(id, sub, addressRow); // KXMHV03: the address lives under the patient + this encrypted snapshot, never on the provider projection
     await this.ev(id, 'INTENT', { providerId: p.id, typeId: i.typeId, serviceLocation: location, ...(home ? { address: addressForLog({ district: addressRow?.district, governorate: addressRow?.governorate }) } : {}), ...((dep as any).policy ? { depositPolicy: (dep as any).policy } : {}) });
     await this.growth.onIntent(b, p.market, { ...g, platform: i.channel === 'WHATSAPP' ? 'whatsapp' : g.platform }); // SlotSelected + BookingInitiated (idempotent facts)

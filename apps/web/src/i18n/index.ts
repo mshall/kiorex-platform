@@ -25,6 +25,8 @@ import lpAr from "./lp.ar.json";
 import lpEn from "./lp.en.json";
 import obAr from "./ob.ar.json";
 import obEn from "./ob.en.json";
+import relAr from "./reliability.ar.json";
+import relEn from "./reliability.en.json";
 import { initialLang, storeLang, toRouteLang } from "./langRoute";
 
 export const SUPPORTED = ["ar", "en"] as const;
@@ -42,7 +44,7 @@ export const setDocumentDirection = (language: string) => {
 void i18n
   .use(initReactI18next)
   .init({
-    resources: { ar: { translation: { ...ar, referral: referralAr, sponsored: sponsoredAr, continuity: continuityAr, care: careAr, corporate: corporateAr, loyalty: loyaltyAr, dx: dxAr, rxc: rxcAr, passport: passportAr, lp: lpAr, entry: obAr.entry, welcome: obAr.welcome, home: { ...ar.home, ...obAr.home } } }, en: { translation: { ...en, referral: referralEn, sponsored: sponsoredEn, continuity: continuityEn, care: careEn, corporate: corporateEn, loyalty: loyaltyEn, dx: dxEn, rxc: rxcEn, passport: passportEn, lp: lpEn, entry: obEn.entry, welcome: obEn.welcome, home: { ...en.home, ...obEn.home } } } }, // GRW-P2-B3: namespace referral.* in its own files
+    resources: { ar: { translation: { ...ar, referral: referralAr, sponsored: sponsoredAr, continuity: continuityAr, care: careAr, corporate: corporateAr, loyalty: loyaltyAr, dx: dxAr, rxc: rxcAr, passport: passportAr, lp: lpAr, rel: relAr, entry: obAr.entry, welcome: obAr.welcome, home: { ...ar.home, ...obAr.home } } }, en: { translation: { ...en, referral: referralEn, sponsored: sponsoredEn, continuity: continuityEn, care: careEn, corporate: corporateEn, loyalty: loyaltyEn, dx: dxEn, rxc: rxcEn, passport: passportEn, lp: lpEn, rel: relEn, entry: obEn.entry, welcome: obEn.welcome, home: { ...en.home, ...obEn.home } } } }, // GRW-P2-B3: namespace referral.* in its own files
     lng: initialLang(),
     fallbackLng: "ar",
     supportedLngs: SUPPORTED as unknown as string[],

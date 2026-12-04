@@ -8,7 +8,9 @@ import { isVerticalProduct, type VerticalProduct } from './vertical-core';
 
 const MARKET = 'EG';
 const CLINIC_HOST = 'kiorly-clinic';
-export const VERTICAL_EVENT_TYPES: ReadonlySet<string> = new Set(['VerticalBookingHeld', 'VerticalBookingHoldResolved', 'FormSubmitted', 'InsuranceClaimStateChanged', 'SerialDispensed', 'AssessmentScored']);
+export const VERTICAL_EVENT_TYPES: ReadonlySet<string> = new Set(['VerticalBookingHeld', 'VerticalBookingHoldResolved', 'FormSubmitted', 'InsuranceClaimStateChanged', 'SerialDispensed', 'AssessmentScored', 'VerticalVisitOutcome']);
+/** Patient reliability (contracts 1.65.0): the attended / no-show / late-cancel / payment outcome of a Kiorex vertical booking, applied by the reliability module when it is registered. */
+export type VisitOutcomeHandler = (e: { product: string; registrationId: string | null; orgRef: string; data: Record<string, any> }) => Promise<'APPLIED' | 'IGNORED'>;
 /** Which vertical products a signed source may speak for (a Dental source never speaks for Radiology, the Clinic only for its Nurse and Physio organisations). */
 const PRODUCTS_OF: Record<string, readonly string[]> = { dental: ['DENTAL'], radiology: ['RADIOLOGY'], kiorly: ['NURSE', 'PHYSIO', 'CLINIC'], pharmacy: ['PHARMACY'] };
 export type VerticalSource = { source: string; registrationId: string | null };
@@ -23,7 +25,10 @@ const ISO = (v: unknown) => (typeof v === 'string' && !Number.isNaN(Date.parse(v
  */
 @Injectable()
 export class VerticalEventsService {
+  private outcomeHandler?: VisitOutcomeHandler;
   constructor(private readonly prisma: PrismaService, private readonly flags: FlagsService) {}
+  /** The reliability module registers here so verticals never depend on it. */
+  onVisitOutcome(h: VisitOutcomeHandler) { this.outcomeHandler = h; }
 
   /** The vertical product named by the event, when the signed source may speak for it. */
   private productOf(src: VerticalSource, data: Record<string, any>): VerticalProduct | null {
@@ -46,6 +51,7 @@ export class VerticalEventsService {
     if (type === 'VerticalBookingHeld') return this.held(t, data);
     if (type === 'VerticalBookingHoldResolved') return this.resolved(t, data);
     if (type === 'FormSubmitted') return this.form(t, data);
+    if (type === 'VerticalVisitOutcome') return this.outcomeHandler ? this.outcomeHandler({ ...t, data }) : 'IGNORED';
     return 'IGNORED';
   }
 

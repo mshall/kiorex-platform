@@ -45,6 +45,7 @@ export default function MoreLayout() {
       <Stack.Screen name="lab/compare" options={{ title: t("dx.compare.title") }} />
       <Stack.Screen name="lab/orders" options={{ title: t("dx.orders.title") }} />
       <Stack.Screen name="loyalty/index" options={{ title: t("loyalty.title") }} />
+      <Stack.Screen name="reliability/index" options={{ title: t("rel.title") }} />
       <Stack.Screen name="referral/rewards" options={{ title: t("referral.rewardsTitle") }} />
       <Stack.Screen name="records/[id]" options={{ title: t("records.title") }} />
       <Stack.Screen name="records/sharing" options={{ title: t("records.sharing") }} />

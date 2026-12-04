@@ -1,0 +1,64 @@
+{
+ "en": {
+  "nav": { "reliability": "Patient reliability" },
+  "rel": {
+   "title": "Patient reliability",
+   "hint": "Private, fact-based booking record. Never public, never in search. Every decision needs a reason and is audited.",
+   "lockNote": "Launch-locked: counsel review (Egypt law 151/2020, medical ethics) before production.",
+   "tabs": { "disputes": "Disputes", "conduct": "Conduct reports", "appeals": "Appeals", "settings": "Rules and wording", "audit": "Audit" },
+   "status": { "OPEN": "Open", "UPHELD": "Upheld", "REJECTED": "Rejected", "ACTIONED": "Actioned", "DISMISSED": "Dismissed", "APPEALED": "Appealed", "LIFTED": "Lifted", "ACTIVE": "Active" },
+   "kind": { "ATTENDED": "Attended", "NO_SHOW": "No-show", "LATE_CANCEL": "Late cancellation", "PAYMENT_SETTLED": "Payment settled", "PAYMENT_OVERDUE": "Payment overdue" },
+   "col": { "opened": "Opened", "patient": "Patient (id)", "entry": "Entry", "reason": "Patient's reason", "provider": "Provider", "category": "Category", "note": "Note", "decision": "Decision", "sanction": "Decision", "appeal": "Appeal" },
+   "reasons": { "DID_ATTEND": "Says they attended", "PROVIDER_CANCELLED": "Provider cancelled or changed it", "WRONG_PERSON": "Not them", "EMERGENCY": "Had an emergency", "PAID_ALREADY": "Already paid", "OTHER": "Other" },
+   "cat": { "HARASSMENT": "Harassment", "VERBAL_ABUSE": "Verbal abuse", "THREAT": "Threat", "VIOLENCE": "Violence", "DISCRIMINATION": "Discrimination", "OTHER": "Other" },
+   "act": { "uphold": "Uphold (remove entry)", "reject": "Reject (keep entry)", "warn": "Warn", "suspend": "Suspend routine bookings", "dismiss": "No action", "lift": "Lift", "keep": "Keep decision" },
+   "dialog": { "reason": "Reason (shown to the patient)", "reasonHint": "At least 5 characters. Facts only.", "days": "Days (empty = until lifted)", "confirm": "Confirm", "cancel": "Cancel" },
+   "none": "Nothing waiting.",
+   "done": "Saved and audited.",
+   "settings": {
+    "windows": "Windows", "windowBookings": "Last X bookings", "windowMonths": "Past N months", "newMin": "\"New\" until this many bookings",
+    "lateCancel": "Late cancellation (hours before the visit)",
+    "deposit": "Deposit rule (own flag, never for urgent or emergency visits)", "depositThreshold": "No-shows before a deposit", "depositAmount": "Deposit amount (minor units, 0 = record only)",
+    "badge": "Valued patient", "badgeMin": "Attended visits with no negatives",
+    "share": "Share counts across providers (never which provider)",
+    "wording": "Wording (Arabic and English)", "en": "English", "ar": "Arabic",
+    "placeholders": "{n} is the number, {total} the bookings considered, {n:one|many} picks the English singular.",
+    "reason": "Reason for this change", "save": "Save", "version": "Version {{v}}"
+   },
+   "preview": { "title": "What a provider sees", "hint": "In the provider's booking view, next to the patient's name, for a booking with them only.", "sample": "Sample", "lookup": "Preview a patient (audited)", "sub": "Patient id", "go": "Preview", "deposit": "Deposit may be asked (routine visits only)", "patient": "Patient booked", "time": "Tomorrow, 10:30" },
+   "w": { "RELIABLE": "Reliable", "NEW": "New", "NOTE_NO_SHOWS": "No-shows", "NOTE_LATE_CANCELS": "Late cancellations", "NOTE_OVERDUE": "Overdue payments", "VALUED": "Valued patient badge" },
+   "err": { "generic": "Could not save. Check the values.", "REASON_REQUIRED": "A reason is required.", "INVALID_CONFIG": "Some values are out of range." }
+  }
+ },
+ "ar": {
+  "nav": { "reliability": "التزام المرضى" },
+  "rel": {
+   "title": "التزام المرضى",
+   "hint": "سجل حجوزات خاص قائم على الوقائع. لا يُنشر ولا يظهر في البحث. كل قرار يحتاج سببًا ويُسجَّل.",
+   "lockNote": "مقفل حتى الإطلاق: مراجعة قانونية (القانون 151 لسنة 2020، أخلاقيات المهنة) قبل الإنتاج.",
+   "tabs": { "disputes": "الاعتراضات", "conduct": "بلاغات السلوك", "appeals": "التظلمات", "settings": "القواعد والصياغة", "audit": "السجل" },
+   "status": { "OPEN": "مفتوح", "UPHELD": "مقبول", "REJECTED": "مرفوض", "ACTIONED": "تم اتخاذ إجراء", "DISMISSED": "بلا إجراء", "APPEALED": "متظلم منه", "LIFTED": "أُلغي", "ACTIVE": "سارٍ" },
+   "kind": { "ATTENDED": "حضور", "NO_SHOW": "عدم حضور", "LATE_CANCEL": "إلغاء متأخر", "PAYMENT_SETTLED": "دفعة مسددة", "PAYMENT_OVERDUE": "دفعة متأخرة" },
+   "col": { "opened": "تاريخ الفتح", "patient": "المريض (معرّف)", "entry": "البند", "reason": "سبب المريض", "provider": "مقدم الخدمة", "category": "النوع", "note": "ملاحظة", "decision": "القرار", "sanction": "القرار", "appeal": "التظلم" },
+   "reasons": { "DID_ATTEND": "يقول إنه حضر", "PROVIDER_CANCELLED": "مقدم الخدمة ألغاه أو غيّره", "WRONG_PERSON": "ليس هو", "EMERGENCY": "حالة طارئة", "PAID_ALREADY": "دفع بالفعل", "OTHER": "أخرى" },
+   "cat": { "HARASSMENT": "تحرش", "VERBAL_ABUSE": "إساءة لفظية", "THREAT": "تهديد", "VIOLENCE": "عنف", "DISCRIMINATION": "تمييز", "OTHER": "أخرى" },
+   "act": { "uphold": "قبول (حذف البند)", "reject": "رفض (إبقاء البند)", "warn": "تنبيه", "suspend": "إيقاف الحجوزات العادية", "dismiss": "بلا إجراء", "lift": "إلغاء القرار", "keep": "إبقاء القرار" },
+   "dialog": { "reason": "السبب (يظهر للمريض)", "reasonHint": "5 أحرف على الأقل. وقائع فقط.", "days": "الأيام (فارغ = حتى الإلغاء)", "confirm": "تأكيد", "cancel": "إلغاء" },
+   "none": "لا يوجد ما ينتظر.",
+   "done": "تم الحفظ والتسجيل.",
+   "settings": {
+    "windows": "الفترات", "windowBookings": "آخر X حجوزات", "windowMonths": "آخر N شهرًا", "newMin": "\"جديد\" حتى هذا العدد من الحجوزات",
+    "lateCancel": "الإلغاء المتأخر (ساعات قبل الموعد)",
+    "deposit": "قاعدة العربون (لها مفتاح خاص، ولا تنطبق على الزيارات العاجلة أو الطارئة)", "depositThreshold": "عدد مرات عدم الحضور قبل طلب عربون", "depositAmount": "قيمة العربون (بالوحدة الصغرى، 0 = تسجيل فقط)",
+    "badge": "مريض مميز", "badgeMin": "زيارات حضرها دون أي بند سلبي",
+    "share": "مشاركة الأعداد بين مقدمي الخدمة (دون ذكر أي مقدم خدمة)",
+    "wording": "الصياغة (عربي وإنجليزي)", "en": "الإنجليزية", "ar": "العربية",
+    "placeholders": "{n} هو العدد، و{total} عدد الحجوزات المحسوبة، و{n:one|many} يختار المفرد في الإنجليزية.",
+    "reason": "سبب هذا التغيير", "save": "حفظ", "version": "الإصدار {{v}}"
+   },
+   "preview": { "title": "ما يراه مقدم الخدمة", "hint": "في شاشة الحجز لدى مقدم الخدمة بجانب اسم المريض، ولحجز معه فقط.", "sample": "مثال", "lookup": "معاينة مريض (تُسجَّل)", "sub": "معرّف المريض", "go": "معاينة", "deposit": "قد يُطلب عربون (للزيارات العادية فقط)", "patient": "مريض محجوز", "time": "غدًا، 10:30" },
+   "w": { "RELIABLE": "ملتزم", "NEW": "جديد", "NOTE_NO_SHOWS": "عدم الحضور", "NOTE_LATE_CANCELS": "الإلغاء المتأخر", "NOTE_OVERDUE": "المدفوعات المتأخرة", "VALUED": "شارة مريض مميز" },
+   "err": { "generic": "تعذر الحفظ. راجع القيم.", "REASON_REQUIRED": "السبب مطلوب.", "INVALID_CONFIG": "بعض القيم خارج الحدود." }
+  }
+ }
+}

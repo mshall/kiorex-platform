@@ -20,6 +20,7 @@ Start with the [README](../README.md), then pick a document.
 | [CONSENT.md](CONSENT.md) | Consent records, preference centre, suppression, marketing gate and caps, banner (GRW-P1-I) |
 | [PROVIDERS.md](PROVIDERS.md) | SMS / Email / WhatsApp / Payment provider contract: env, neutral payloads, webhooks, mock simulators, go-live |
 | [PRODUCT_AREAS.md](PRODUCT_AREAS.md) | Imaging marketplace (R-P0-10): centre verification, switch-gated listing, referral-only booking, contracts 1.19.0 events, mocked radiology adapter |
+| [PATIENT_RELIABILITY.md](PATIENT_RELIABILITY.md) | Private patient reliability record (no public patient rating): facts, window, who sees what, disputes, deposit rule, conduct reports, valued-patient badge, data-protection note for counsel |
 | [NEEDS_HUMAN.md](NEEDS_HUMAN.md) | Open decisions and STOP flags |
 | [VERTICALS.md](VERTICALS.md) | Pharmacy, Lab, telemedicine and records design notes |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Brand tokens and UI rules |
