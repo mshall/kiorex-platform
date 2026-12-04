@@ -1248,6 +1248,16 @@
 | POST | `/api/v1/provider-applications/{id}/kyc/{checkId}/refresh` | OP: read the KYC result; REVIEW or REJECT adds a risk signal, nothing is ever verified by it (OB-10) |
 | GET | `/api/v1/provider-applications/{id}/activation-gates` | OP: the five activation gates with reason codes (server-side decision, OB-11) |
 
+## provider-applications-partner
+
+| Method | Path | Summary |
+|---|---|---|
+| POST | `/api/v1/partners/v1/provider-applications` | PARTNER (signed): create or replay the authenticated organisation's application; Idempotency-Key required |
+| GET | `/api/v1/partners/v1/provider-applications/{id}` | PARTNER (signed): one application of the authenticated organisation |
+| POST | `/api/v1/partners/v1/provider-applications/{id}/submit` | PARTNER (signed): submit the application |
+| POST | `/api/v1/partners/v1/provider-applications/{id}/tasks/{taskKey}/evidence` | PARTNER (signed): attach evidence to a task; a Kiorex person verifies it |
+| GET | `/api/v1/partners/v1/provider-applications/{id}/activation-gates` | PARTNER (signed): the activation decision (risk, unmet requirements, gates with reason codes) |
+
 ## public-site
 
 | Method | Path | Summary |

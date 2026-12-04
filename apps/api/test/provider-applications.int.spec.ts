@@ -173,8 +173,8 @@ describe('provider applications (OB-09, OB-11)', () => {
     const rows = await c.prisma.outboxEvent.findMany({ where: { type: 'ProviderApplicationStatusChanged', aggregateId: r.body.applicationId } });
     expect(rows).toHaveLength(1);
     const v = (rows[0]!.payload as any).policyPackVersion as string;
-    expect(v.length).toBeLessThanOrEqual(60);
-    expect(r.body.policyPackVersion.length).toBeGreaterThan(60); // the full composed version stays on the application itself
+    expect(r.body.policyPackVersion.length).toBeGreaterThan(60); // longer than the 1.72.0 limit that dropped the event
+    expect(v).toBe(r.body.policyPackVersion); // contracts 1.78.0 takes up to 255, so the event carries the full composed version
   });
 
   it('DEF-OB-02: verifying a credential whose expiry date has already passed is refused and the task stays unmet', async () => {

@@ -13650,6 +13650,577 @@
         ]
       }
     },
+    "/api/v1/partners/v1/provider-applications": {
+      "post": {
+        "operationId": "ProviderApplicationsPartnerController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PartnerProviderApplicationCreateBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "PARTNER (signed): create or replay the authenticated organisation's application; Idempotency-Key required",
+        "tags": [
+          "provider-applications-partner"
+        ]
+      }
+    },
+    "/api/v1/partners/v1/provider-applications/{id}": {
+      "get": {
+        "operationId": "ProviderApplicationsPartnerController_get",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "PARTNER (signed): one application of the authenticated organisation",
+        "tags": [
+          "provider-applications-partner"
+        ]
+      }
+    },
+    "/api/v1/partners/v1/provider-applications/{id}/submit": {
+      "post": {
+        "operationId": "ProviderApplicationsPartnerController_submit",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "idempotency-key",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "PARTNER (signed): submit the application",
+        "tags": [
+          "provider-applications-partner"
+        ]
+      }
+    },
+    "/api/v1/partners/v1/provider-applications/{id}/tasks/{taskKey}/evidence": {
+      "post": {
+        "operationId": "ProviderApplicationsPartnerController_evidence",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "taskKey",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "idempotency-key",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PartnerProviderApplicationEvidenceBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "PARTNER (signed): attach evidence to a task; a Kiorex person verifies it",
+        "tags": [
+          "provider-applications-partner"
+        ]
+      }
+    },
+    "/api/v1/partners/v1/provider-applications/{id}/activation-gates": {
+      "get": {
+        "operationId": "ProviderApplicationsPartnerController_gates",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "PARTNER (signed): the activation decision (risk, unmet requirements, gates with reason codes)",
+        "tags": [
+          "provider-applications-partner"
+        ]
+      }
+    },
+    "/api/v1/me/passport/tokens": {
+      "post": {
+        "operationId": "PassportController_issue",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PassportIssueBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Issue a kxhp1 token (120 s, single use) for yourself or, as guardian, a dependant",
+        "tags": [
+          "passport"
+        ]
+      }
+    },
+    "/api/v1/me/passport/tokens/revoke-all": {
+      "post": {
+        "operationId": "PassportController_revokeAll",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Lost device: revoke every outstanding token and deny pending approvals",
+        "tags": [
+          "passport"
+        ]
+      }
+    },
+    "/api/v1/me/passport/tokens/{jti}/revoke": {
+      "post": {
+        "operationId": "PassportController_revoke",
+        "parameters": [
+          {
+            "name": "jti",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Revoke one outstanding token",
+        "tags": [
+          "passport"
+        ]
+      }
+    },
+    "/api/v1/me/passport/shares": {
+      "get": {
+        "operationId": "PassportController_shares",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Sharing history: grants (who may read which fields) and events (ids and codes only)",
+        "tags": [
+          "passport"
+        ]
+      }
+    },
+    "/api/v1/me/passport/shares/{id}/revoke": {
+      "post": {
+        "operationId": "PassportController_revokeShare",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Revoke a grant: the provider's next scan asks for approval again",
+        "tags": [
+          "passport"
+        ]
+      }
+    },
+    "/api/v1/me/passport/pending-approvals": {
+      "get": {
+        "operationId": "PassportController_pending",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Providers waiting for your decision after scanning an IDENTITY_SHARE QR",
+        "tags": [
+          "passport"
+        ]
+      }
+    },
+    "/api/v1/me/passport/approvals/{id}": {
+      "post": {
+        "operationId": "PassportController_decide",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PassportDecideBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Approve (optionally a subset of the fields) or deny a pending request",
+        "tags": [
+          "passport"
+        ]
+      }
+    },
+    "/api/v1/partner/passport/redeem": {
+      "post": {
+        "operationId": "PassportPartnerController_redeem",
+        "parameters": [
+          {
+            "name": "X-Kiorly-Client-Key",
+            "in": "header",
+            "description": "Partner client key (Clinic: the Clinic key; Pharmacy and Lab: the registered client key)",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Kiorly-Timestamp",
+            "in": "header",
+            "description": "Unix milliseconds, within 5 minutes of the server clock",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Kiorly-Nonce",
+            "in": "header",
+            "description": "One-time value; a replay is 401",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Kiorly-Signature",
+            "in": "header",
+            "description": "Kiorly request HMAC over method, path and body hash (same scheme as the settlement statement route)",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Kiorly-Org-Ref",
+            "in": "header",
+            "description": "Clinic: the tenant id (required). Pharmacy and Lab: optional, must equal the registration",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PassportRedeemBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unsigned, unknown key, wrong secret, stale or replayed signature"
+          },
+          "429": {
+            "description": "PARTNER_RATE_LIMITED or PASSPORT_RATE_LIMITED, with Retry-After"
+          }
+        },
+        "summary": "Redeem a scanned kxhp1 token: 200 with ONLY the granted demographics, or 202 PENDING_PATIENT_APPROVAL when this provider has no grant yet",
+        "tags": [
+          "partner"
+        ]
+      }
+    },
+    "/api/v1/partner/passport/approvals/{id}": {
+      "get": {
+        "operationId": "PassportPartnerController_poll",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Kiorly-Client-Key",
+            "in": "header",
+            "description": "Partner client key (Clinic: the Clinic key; Pharmacy and Lab: the registered client key)",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Kiorly-Timestamp",
+            "in": "header",
+            "description": "Unix milliseconds, within 5 minutes of the server clock",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Kiorly-Nonce",
+            "in": "header",
+            "description": "One-time value; a replay is 401",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Kiorly-Signature",
+            "in": "header",
+            "description": "Kiorly request HMAC over method, path and body hash (same scheme as the settlement statement route)",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Kiorly-Org-Ref",
+            "in": "header",
+            "description": "Clinic: the tenant id (required). Pharmacy and Lab: optional, must equal the registration",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unsigned, unknown key, wrong secret, stale or replayed signature"
+          },
+          "429": {
+            "description": "PARTNER_RATE_LIMITED or PASSPORT_RATE_LIMITED, with Retry-After"
+          }
+        },
+        "summary": "Poll a pending request: 202 while waiting; 200 GRANTED with the data once (after approval), DENIED, EXPIRED or REVOKED",
+        "tags": [
+          "partner"
+        ]
+      }
+    },
     "/api/v1/admin/comms/templates": {
       "get": {
         "operationId": "CommsAdminController_templates",
@@ -18903,382 +19474,6 @@
         },
         "tags": [
           "records"
-        ]
-      }
-    },
-    "/api/v1/me/passport/tokens": {
-      "post": {
-        "operationId": "PassportController_issue",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PassportIssueBody"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": true
-                }
-              }
-            }
-          }
-        },
-        "summary": "Issue a kxhp1 token (120 s, single use) for yourself or, as guardian, a dependant",
-        "tags": [
-          "passport"
-        ]
-      }
-    },
-    "/api/v1/me/passport/tokens/revoke-all": {
-      "post": {
-        "operationId": "PassportController_revokeAll",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": true
-                }
-              }
-            }
-          }
-        },
-        "summary": "Lost device: revoke every outstanding token and deny pending approvals",
-        "tags": [
-          "passport"
-        ]
-      }
-    },
-    "/api/v1/me/passport/tokens/{jti}/revoke": {
-      "post": {
-        "operationId": "PassportController_revoke",
-        "parameters": [
-          {
-            "name": "jti",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": true
-                }
-              }
-            }
-          }
-        },
-        "summary": "Revoke one outstanding token",
-        "tags": [
-          "passport"
-        ]
-      }
-    },
-    "/api/v1/me/passport/shares": {
-      "get": {
-        "operationId": "PassportController_shares",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": true
-                }
-              }
-            }
-          }
-        },
-        "summary": "Sharing history: grants (who may read which fields) and events (ids and codes only)",
-        "tags": [
-          "passport"
-        ]
-      }
-    },
-    "/api/v1/me/passport/shares/{id}/revoke": {
-      "post": {
-        "operationId": "PassportController_revokeShare",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": true
-                }
-              }
-            }
-          }
-        },
-        "summary": "Revoke a grant: the provider's next scan asks for approval again",
-        "tags": [
-          "passport"
-        ]
-      }
-    },
-    "/api/v1/me/passport/pending-approvals": {
-      "get": {
-        "operationId": "PassportController_pending",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": true
-                }
-              }
-            }
-          }
-        },
-        "summary": "Providers waiting for your decision after scanning an IDENTITY_SHARE QR",
-        "tags": [
-          "passport"
-        ]
-      }
-    },
-    "/api/v1/me/passport/approvals/{id}": {
-      "post": {
-        "operationId": "PassportController_decide",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PassportDecideBody"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": true
-                }
-              }
-            }
-          }
-        },
-        "summary": "Approve (optionally a subset of the fields) or deny a pending request",
-        "tags": [
-          "passport"
-        ]
-      }
-    },
-    "/api/v1/partner/passport/redeem": {
-      "post": {
-        "operationId": "PassportPartnerController_redeem",
-        "parameters": [
-          {
-            "name": "X-Kiorly-Client-Key",
-            "in": "header",
-            "description": "Partner client key (Clinic: the Clinic key; Pharmacy and Lab: the registered client key)",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "X-Kiorly-Timestamp",
-            "in": "header",
-            "description": "Unix milliseconds, within 5 minutes of the server clock",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "X-Kiorly-Nonce",
-            "in": "header",
-            "description": "One-time value; a replay is 401",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "X-Kiorly-Signature",
-            "in": "header",
-            "description": "Kiorly request HMAC over method, path and body hash (same scheme as the settlement statement route)",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "X-Kiorly-Org-Ref",
-            "in": "header",
-            "description": "Clinic: the tenant id (required). Pharmacy and Lab: optional, must equal the registration",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PassportRedeemBody"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": true
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unsigned, unknown key, wrong secret, stale or replayed signature"
-          },
-          "429": {
-            "description": "PARTNER_RATE_LIMITED or PASSPORT_RATE_LIMITED, with Retry-After"
-          }
-        },
-        "summary": "Redeem a scanned kxhp1 token: 200 with ONLY the granted demographics, or 202 PENDING_PATIENT_APPROVAL when this provider has no grant yet",
-        "tags": [
-          "partner"
-        ]
-      }
-    },
-    "/api/v1/partner/passport/approvals/{id}": {
-      "get": {
-        "operationId": "PassportPartnerController_poll",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "X-Kiorly-Client-Key",
-            "in": "header",
-            "description": "Partner client key (Clinic: the Clinic key; Pharmacy and Lab: the registered client key)",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "X-Kiorly-Timestamp",
-            "in": "header",
-            "description": "Unix milliseconds, within 5 minutes of the server clock",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "X-Kiorly-Nonce",
-            "in": "header",
-            "description": "One-time value; a replay is 401",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "X-Kiorly-Signature",
-            "in": "header",
-            "description": "Kiorly request HMAC over method, path and body hash (same scheme as the settlement statement route)",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "X-Kiorly-Org-Ref",
-            "in": "header",
-            "description": "Clinic: the tenant id (required). Pharmacy and Lab: optional, must equal the registration",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": true
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unsigned, unknown key, wrong secret, stale or replayed signature"
-          },
-          "429": {
-            "description": "PARTNER_RATE_LIMITED or PASSPORT_RATE_LIMITED, with Retry-After"
-          }
-        },
-        "summary": "Poll a pending request: 202 while waiting; 200 GRANTED with the data once (after approval), DENIED, EXPIRED or REVOKED",
-        "tags": [
-          "partner"
         ]
       }
     },
@@ -42227,6 +42422,148 @@
           "familyName"
         ]
       },
+      "PartnerProviderApplicationCreateBody": {
+        "type": "object",
+        "properties": {
+          "market": {
+            "type": "string",
+            "maxLength": 2
+          },
+          "verticals": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "organizationType": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "operatingMode": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "parentApplicationId": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 128
+          },
+          "partnerConnectionId": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "market",
+          "verticals",
+          "organizationType",
+          "operatingMode"
+        ]
+      },
+      "PartnerProviderApplicationEvidenceBody": {
+        "type": "object",
+        "properties": {
+          "evidenceRef": {
+            "type": "string",
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "evidenceRef"
+        ]
+      },
+      "PassportIssueBody": {
+        "type": "object",
+        "properties": {
+          "dependantId": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "purpose": {
+            "type": "string",
+            "enum": [
+              "IDENTITY_SHARE",
+              "CHECK_IN"
+            ]
+          },
+          "providerScope": {
+            "type": "string",
+            "pattern": "^(ANY_ON_SCAN|[A-Za-z0-9_-]{3,64})$"
+          }
+        },
+        "required": [
+          "purpose"
+        ]
+      },
+      "PassportDecideBody": {
+        "type": "object",
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "approve",
+              "deny"
+            ]
+          },
+          "fields": {
+            "maxItems": 8,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "expiresInDays": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 3650
+          }
+        },
+        "required": [
+          "decision"
+        ]
+      },
+      "PassportRedeemBody": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "maxLength": 4096
+          },
+          "providerProduct": {
+            "type": "string",
+            "enum": [
+              "CLINIC",
+              "PHARMACY",
+              "LAB",
+              "RADIOLOGY",
+              "DENTAL"
+            ]
+          },
+          "requestedFields": {
+            "maxItems": 8,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "purpose": {
+            "type": "string",
+            "enum": [
+              "IDENTITY_SHARE",
+              "CHECK_IN"
+            ]
+          },
+          "providerName": {
+            "type": "string",
+            "maxLength": 80
+          }
+        },
+        "required": [
+          "token",
+          "providerProduct"
+        ]
+      },
       "OpsProviderDto": {
         "type": "object",
         "properties": {
@@ -45694,97 +46031,6 @@
         },
         "required": [
           "afterDays"
-        ]
-      },
-      "PassportIssueBody": {
-        "type": "object",
-        "properties": {
-          "dependantId": {
-            "type": "string",
-            "maxLength": 64
-          },
-          "purpose": {
-            "type": "string",
-            "enum": [
-              "IDENTITY_SHARE",
-              "CHECK_IN"
-            ]
-          },
-          "providerScope": {
-            "type": "string",
-            "pattern": "^(ANY_ON_SCAN|[A-Za-z0-9_-]{3,64})$"
-          }
-        },
-        "required": [
-          "purpose"
-        ]
-      },
-      "PassportDecideBody": {
-        "type": "object",
-        "properties": {
-          "decision": {
-            "type": "string",
-            "enum": [
-              "approve",
-              "deny"
-            ]
-          },
-          "fields": {
-            "maxItems": 8,
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "expiresInDays": {
-            "type": "number",
-            "minimum": 0,
-            "maximum": 3650
-          }
-        },
-        "required": [
-          "decision"
-        ]
-      },
-      "PassportRedeemBody": {
-        "type": "object",
-        "properties": {
-          "token": {
-            "type": "string",
-            "maxLength": 4096
-          },
-          "providerProduct": {
-            "type": "string",
-            "enum": [
-              "CLINIC",
-              "PHARMACY",
-              "LAB",
-              "RADIOLOGY",
-              "DENTAL"
-            ]
-          },
-          "requestedFields": {
-            "maxItems": 8,
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "purpose": {
-            "type": "string",
-            "enum": [
-              "IDENTITY_SHARE",
-              "CHECK_IN"
-            ]
-          },
-          "providerName": {
-            "type": "string",
-            "maxLength": 80
-          }
-        },
-        "required": [
-          "token",
-          "providerProduct"
         ]
       },
       "JoinWaitlistBody": {

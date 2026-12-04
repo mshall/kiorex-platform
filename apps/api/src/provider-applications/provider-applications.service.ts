@@ -238,8 +238,8 @@ function credentialKindOf(key: string): string {
   return 'OTHER';
 }
 
-/** DEF-OB-01: the composed version of a multi-layer policy can exceed the contract's 60 characters; events carry it as is when it fits, else a stable hash. */
-export const eventPolicyVersion = (v: string) => (v.length <= 60 ? v : `sha256:${createHash('sha256').update(v).digest('hex').slice(0, 32)}`);
+/** DEF-OB-01: the composed version of a multi-layer policy can exceed the contract limit (255 since contracts 1.78.0); events carry it as is when it fits, else a stable hash. */
+export const eventPolicyVersion = (v: string) => (v.length <= 255 ? v : `sha256:${createHash('sha256').update(v).digest('hex').slice(0, 32)}`);
 
 function emitStatus(client: Parameters<typeof emitInternalEventSafe>[0], r: Rec, from: string | null, causationId: string, actorType: ActorType, actorRef: string, strict = false) {
   return (strict ? emitInternalEvent : emitInternalEventSafe)(client, { type: 'ProviderApplicationStatusChanged', aggregateType: 'ProviderApplication', aggregateId: r.applicationId, dedupeKey: `${r.applicationId}:${r.revision}:${r.status}`,
