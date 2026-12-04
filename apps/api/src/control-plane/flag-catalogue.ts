@@ -263,6 +263,7 @@ export const FLAG_CATALOGUE: FlagDef[] = [
   // contracts 1.58.0 / 1.59.0 (wave 2, wc-patient): products verify a Kiorex family grant; Kiorex consumes the six vertical events
   g('kiorex.vertical_grant_verify', 'kiorex', 'MODULE', ['GLOBAL', 'MARKET'], [], 'Products cannot verify family grants: the family view stays closed (409 GRANT_NOT_ACTIVE) and nothing else changes'),
   g('kiorex.vertical_events', 'kiorex', 'MODULE', ['GLOBAL', 'MARKET'], [], 'The six vertical events are acknowledged and recorded only (no dead letter, no read-model change); products may keep emitting'),
+  g('kiorex.survey_page', 'kiorex', 'MODULE', ['GLOBAL', 'MARKET'], [], 'Survey links show "this survey is not available" and nothing is recorded; products keep their own in-app rating'), // contracts 1.63.0
   g('dental.data_requests', 'kiorly-dental', 'MODULE', ['GLOBAL', 'MARKET', 'ORG'], [], 'Requests are handled by staff offline'),
   g('radiology.data_requests', 'kiorly-radiology', 'MODULE', ['GLOBAL', 'MARKET', 'ORG'], [], 'Requests are handled by staff offline'),
   g('pharmacy.data_requests', 'kiorly-pharmacy', 'MODULE', ['GLOBAL', 'MARKET', 'ORG'], [], 'Requests are handled by staff offline'),

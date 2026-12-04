@@ -1205,6 +1205,13 @@
 | POST | `/api/v1/me/follow-ups` | KXM-RC-03 set a follow-up reminder N days from now (optionally tied to a vault record) |
 | DELETE | `/api/v1/me/follow-ups/{id}` |  |
 
+## survey
+
+| Method | Path | Summary |
+|---|---|---|
+| GET | `/api/v1/surveys/{token}` | The survey behind a signed link: organisation name, language, whether it was answered (404 SURVEY_INVALID, 410 SURVEY_EXPIRED) |
+| POST | `/api/v1/surveys/{token}` | Answer the survey once: a 0-10 score and an optional comment, sent to the organisation (409 ALREADY_ANSWERED) |
+
 ## telemedicine
 
 | Method | Path | Summary |

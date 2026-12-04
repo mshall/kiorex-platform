@@ -170,5 +170,24 @@
     "GENERIC": "Something went wrong. Try again."
   },
   "unavailable": "{{provider}} is not available right now.",
-  "notYet": "{{provider}}: not available in the app yet."
+  "notYet": "{{provider}}: not available in the app yet.",
+  "survey": {
+    "title": "Rate your visit",
+    "hint": "A short question from {{org}}.",
+    "question": "How likely are you to recommend {{org}} to a friend or family member?",
+    "low": "0: not likely",
+    "high": "10: very likely",
+    "comment": "Anything to add? (optional)",
+    "commentHint": "Please do not include health details, names or phone numbers.",
+    "send": "Send",
+    "thanks": "Thank you. Your answer was sent.",
+    "privacy": "Your answer goes to {{org}}. Kiorex keeps the score only, not who you are.",
+    "err": {
+      "expired": "This survey has closed.",
+      "answered": "This survey was already answered. Thank you.",
+      "off": "This survey is not available right now.",
+      "invalid": "This survey link is not valid.",
+      "generic": "Something went wrong. Try again."
+    }
+  }
 }

@@ -46,6 +46,7 @@ const CareHubPage = lazy(() => import("@/pages/CareHubPage")); // wave 2 wc-pati
 const CareBookPage = lazy(() => import("@/pages/CareBookPage"));
 const CareFormPage = lazy(() => import("@/pages/CareFormPage"));
 const CareFamilyPage = lazy(() => import("@/pages/CareFamilyPage"));
+const SurveyPage = lazy(() => import("@/pages/SurveyPage")); // contracts 1.63.0: shared survey page (public, signed link)
 const PaymentPage = lazy(() => import("@/pages/PaymentPage")); // Kiorly Pay patient side (WS5, KX_PAY_ORCHESTRATION)
 const AccountPaymentsPage = lazy(() => import("@/pages/AccountPaymentsPage"));
 const LabComparePage = lazy(() => import("@/pages/diagnostics/LabComparePage"));
@@ -126,6 +127,7 @@ export function AppRoutes() {
           <Route path="care/book/:product" element={guard(<CareBookPage />)} />
           <Route path="care/forms/:providerId/:templateRef" element={guard(<CareFormPage />)} />
           <Route path="care/family" element={guard(<CareFamilyPage />)} />
+          <Route path="survey/:token" element={<SurveyPage />} />
           <Route path="payments/:id" element={guard(<PaymentPage />)} />
           <Route path="account/payments" element={guard(<AccountPaymentsPage />)} />
           <Route path="telemedicine" element={guard(<TelemedicinePage />)} />

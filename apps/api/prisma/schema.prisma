@@ -5070,3 +5070,22 @@ model CareFamilyGrant {
   @@index([ownerSub, status])
   @@index([memberSub, status])
 }
+
+/// Contracts 1.63.0: an answer given on the shared Kiorex survey page (signed sv1 link from a product's review invitation). One per survey. The comment is held encrypted only
+/// until the product has it (signed callback), then cleared; Kiorex keeps the score and references, never who the patient is.
+model SurveyResponse {
+  id          String    @id // kx_sr_<id>
+  product     String // DENTAL | RADIOLOGY | PHARMACY | NURSE | PHYSIO | CLINIC
+  clientKey   String
+  orgRef      String
+  surveyRef   String
+  nps         Int
+  commentEnc  String?
+  answeredAt  DateTime  @default(now())
+  deliveredAt DateTime?
+  attempts    Int       @default(0)
+  lastError   String?
+
+  @@unique([clientKey, orgRef, surveyRef])
+  @@index([deliveredAt, attempts])
+}

@@ -67,6 +67,7 @@ describe('flag-OFF contract per Kiorex flag', () => {
     // recorded when OFF, never refused; both are asserted in vertical-events.int.spec.ts
     'kiorex.vertical_grant_verify': () => c.http().post('/api/v1/vertical/grants/verify').send({}),
     'kiorex.vertical_events': () => c.http().get('/api/v1/health/live'),
+    'kiorex.survey_page': () => c.http().get('/api/v1/surveys/sv1notatoken'), // 1.63.0: the shared survey page shows nothing while OFF
     'kiorex.wallet_ocr': async () => { await recordGate('kiorex.diagnostic_wallet'); return c.http().post('/api/v1/me/wallet/external-reports/x/ocr').set(auth); },
   };
 

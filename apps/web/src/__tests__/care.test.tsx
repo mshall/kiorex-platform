@@ -187,3 +187,29 @@ describe("Family access", () => {
     expect(within(v).getByTestId("care-fv-invoice")).toHaveTextContent("500");
   });
 });
+
+import SurveyPage from "@/pages/SurveyPage";
+describe("Survey page (contracts 1.63.0)", () => {
+  const page = (lang: "en" | "ar" = "en") => renderApp(<Routes><Route path="/survey/:token" element={<SurveyPage />} /></Routes>, { lang, route: "/survey/sv1token" });
+  it("shows the organisation, needs a score, sends score and comment, thanks the patient", async () => {
+    let body: unknown;
+    server.use(
+      http.get("/api/v1/surveys/:token", () => HttpResponse.json({ orgName: "Demo Pharmacy", product: "PHARMACY", locale: "en", answered: false, expiresAt: at(9, 0) })),
+      http.post("/api/v1/surveys/:token", async ({ request }) => { body = await request.json(); return HttpResponse.json({ status: "RECORDED" }, { status: 201 }); }),
+    );
+    page();
+    expect(await screen.findByText(/recommend Demo Pharmacy/)).toBeInTheDocument();
+    expect(screen.getByTestId("survey-send")).toBeDisabled();
+    await userEvent.click(screen.getByTestId("survey-nps-9"));
+    await userEvent.type(screen.getByTestId("survey-comment"), "Quick and kind.");
+    await userEvent.click(screen.getByTestId("survey-send"));
+    expect(await screen.findByTestId("survey-thanks")).toHaveTextContent("Your answer was sent");
+    expect(body).toEqual({ nps: 9, comment: "Quick and kind." });
+  });
+  it("an expired link says the survey closed; an answered one says thanks; Arabic", async () => {
+    server.use(http.get("/api/v1/surveys/:token", () => HttpResponse.json({ code: "SURVEY_EXPIRED", message: "x" }, { status: 410 })));
+    const r = page(); expect(await screen.findByTestId("survey-error")).toHaveTextContent("closed"); r.unmount();
+    server.use(http.get("/api/v1/surveys/:token", () => HttpResponse.json({ orgName: "صيدلية تجريبية", product: "PHARMACY", locale: "ar", answered: true, expiresAt: at(9, 0) })));
+    page("ar"); expect(await screen.findByTestId("survey-thanks")).toHaveTextContent("تمت الإجابة");
+  });
+});

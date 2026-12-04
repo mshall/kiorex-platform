@@ -19911,6 +19911,78 @@
         ]
       }
     },
+    "/api/v1/surveys/{token}": {
+      "get": {
+        "operationId": "SurveyController_view",
+        "parameters": [
+          {
+            "name": "token",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "The survey behind a signed link: organisation name, language, whether it was answered (404 SURVEY_INVALID, 410 SURVEY_EXPIRED)",
+        "tags": [
+          "survey"
+        ]
+      },
+      "post": {
+        "operationId": "SurveyController_answer",
+        "parameters": [
+          {
+            "name": "token",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SurveyAnswerBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Answer the survey once: a 0-10 score and an optional comment, sent to the organisation (409 ALREADY_ANSWERED)",
+        "tags": [
+          "survey"
+        ]
+      }
+    },
     "/api/v1/lab/compare": {
       "get": {
         "operationId": "DiagnosticsController_compare",
@@ -44040,6 +44112,23 @@
           "grantRef",
           "orgRef",
           "patientRef"
+        ]
+      },
+      "SurveyAnswerBody": {
+        "type": "object",
+        "properties": {
+          "nps": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 10
+          },
+          "comment": {
+            "type": "string",
+            "maxLength": 1000
+          }
+        },
+        "required": [
+          "nps"
         ]
       },
       "PartnerDto": {

@@ -35,7 +35,7 @@
     "test:e2e:private": "NODE_OPTIONS='--experimental-vm-modules --max-old-space-size=8192' jest --selectProjects e2e --runInBand"
   },
   "dependencies": {
-    "@kiorex/contracts": "file:../../vendor/kiorex-contracts-1.62.0.tgz",
+    "@kiorex/contracts": "file:../../vendor/kiorex-contracts-1.63.0.tgz",
     "@kiorex/engines": "file:../../vendor/kiorex-engines-0.13.1.tgz",
     "@kiorex/erx-core": "file:../../vendor/kiorex-erx-core-0.4.0.tgz",
     "@kiorex/patient-identity": "file:../../vendor/kiorex-patient-identity-0.1.1.tgz",
