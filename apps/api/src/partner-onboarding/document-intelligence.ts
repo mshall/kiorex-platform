@@ -16,6 +16,7 @@ export type DocumentAnalyseResult = providerOnboarding.DocumentIntelligenceResul
   advisory: true;
   engine: 'providerOnboarding.analyseDocumentFixture';
   analysedAt: string;
+  nextActions: ReturnType<typeof providerOnboarding.documentNextActions>;
 };
 
 export function analysePartnerDocument(i: DocumentAnalyseInput): DocumentAnalyseResult {
