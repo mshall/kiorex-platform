@@ -23,9 +23,15 @@ describe('governmentRegistryGate (human confirmation)', () => {
   });
 
   it('maps kinds to expected registries', () => {
-    expect(governmentRegistriesForKind('PHARMACY')).toEqual(['EDA']);
+    expect(governmentRegistriesForKind('PHARMACY')).toEqual(['EDA', 'PHARMACISTS_SYNDICATE']); // engines 0.14.0 (N-5): the professional syndicates are listed too
     expect(governmentRegistriesForKind('LAB')).toEqual(['MOH']);
     expect(governmentRegistriesForKind('CLINIC')).toEqual(['EMS']);
-    expect(governmentRegistryPanel('DENTAL', {}).every((r) => r.humanVerificationRequired)).toBe(true);
+    expect(governmentRegistriesForKind('DENTAL')).toEqual(['DENTAL_SYNDICATE']);
+    expect(governmentRegistriesForKind('NURSE')).toEqual(['NURSING_SYNDICATE']);
+    for (const k of ['CLINIC', 'NURSE', 'PHARMACY', 'LAB', 'RADIOLOGY', 'DENTAL']) {
+      const panel = governmentRegistryPanel(k, {});
+      expect(panel.length).toBeGreaterThan(0);
+      expect(panel.every((r) => r.humanVerificationRequired && r.liveIntegrationAllowed === false)).toBe(true);
+    }
   });
 });

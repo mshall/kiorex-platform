@@ -5,7 +5,8 @@
 import { providerOnboarding } from '@kiorex/engines';
 import type { ConnKind } from './steps';
 
-export type GovernmentRegistry = 'EMS' | 'EDA' | 'MOH';
+/** Every registry the engine knows (engines 0.14.0 adds the professional syndicates: dentists, pharmacists, nurses, physiotherapists, N-5). */
+export type GovernmentRegistry = providerOnboarding.GovernmentRegistry;
 export type GovernmentRegistryGate = providerOnboarding.GovernmentRegistryGate;
 
 export function governmentRegistryGate(
@@ -30,7 +31,7 @@ const VERTICAL: Record<ConnKind, providerOnboarding.VerticalKind> = {
 
 export function governmentRegistriesForKind(kind: string): GovernmentRegistry[] {
   const v = VERTICAL[kind as ConnKind] ?? 'CLINIC';
-  return providerOnboarding.defaultRegistriesForVertical(v).filter((r): r is GovernmentRegistry => r === 'EMS' || r === 'EDA' || r === 'MOH');
+  return providerOnboarding.defaultRegistriesForVertical(v); // every registry, syndicates included: a human verifies each one; none is live without the founder
 }
 
 export function governmentRegistryPanel(kind: string, env: NodeJS.ProcessEnv = process.env) {

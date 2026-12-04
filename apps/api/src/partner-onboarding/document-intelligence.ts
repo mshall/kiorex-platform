@@ -25,7 +25,7 @@ export function analysePartnerDocument(i: DocumentAnalyseInput): DocumentAnalyse
     mimeType: i.mimeType.slice(0, 80),
     byteLength: i.byteLength,
     label: i.label?.slice(0, 200),
-  });
+  }, { mode: 'FIXTURE' }); // engines 0.14.0: the fixture refuses without this explicit mode and in production (N-1)
   return {
     ...r,
     advisory: true,

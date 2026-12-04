@@ -15,7 +15,7 @@ describe('provider-policy-advice (E09 / ADR-109)', () => {
     }
   });
 
-  it('RADIOLOGY requires radiation safety; PHARMACY requires EDA; DENTAL requires EMS', () => {
+  it('RADIOLOGY requires radiation safety; PHARMACY requires EDA; DENTAL requires the Dental Syndicate, not the Medical Syndicate (N-5, engines 0.14.0)', () => {
     const rad = adviceForConnection({ kind: 'RADIOLOGY', market: 'EG' });
     expect(rad.documents.some((d) => d.key === 'radiation_safety')).toBe(true);
     expect(rad.credentials.some((c) => c.key === 'radiation')).toBe(true);
@@ -24,7 +24,8 @@ describe('provider-policy-advice (E09 / ADR-109)', () => {
     expect(ph.credentials.some((c) => c.registry === 'EDA')).toBe(true);
 
     const den = adviceForConnection({ kind: 'DENTAL', market: 'EG' });
-    expect(den.credentials.some((c) => c.registry === 'EMS')).toBe(true);
+    expect(den.credentials.some((c) => c.registry === 'DENTAL_SYNDICATE')).toBe(true);
+    expect(den.credentials.some((c) => c.registry === 'EMS')).toBe(false);
   });
 
   it('never grants marketplace activation under fixture verification even when readiness looks complete', () => {

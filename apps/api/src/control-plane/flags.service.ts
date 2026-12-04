@@ -53,12 +53,15 @@ export class FlagsService implements OnModuleInit, OnModuleDestroy {
 
   // ───────────── evaluation (local, in-process) ─────────────
 
+  /** Bumped on every invalidate: a load that started before it must not write its (now stale) result back into the cache. */
+  private generation = 0;
   invalidate() {
-    this.cache = undefined;
+    this.cache = undefined; this.generation++;
   }
 
   private async load(): Promise<Cache> {
     if (this.cache && Date.now() - this.cache.at < 1000) return this.cache;
+    const gen = this.generation;
     const [defs, values, gates, state, attrs] = await Promise.all([
       this.prisma.flagDefinition.findMany(),
       this.prisma.flagValue.findMany({ where: { value: 'OFF' } }),
@@ -94,8 +97,9 @@ export class FlagsService implements OnModuleInit, OnModuleDestroy {
       if (v.expiresAt && (!earliest.get(v.flagKey) || v.expiresAt < earliest.get(v.flagKey)!)) earliest.set(v.flagKey, v.expiresAt);
     }
     for (const [k, d] of earliest) map.get(k)!.expiresAt = d.toISOString();
-    this.cache = { at: Date.now(), version: state?.version ?? 1, map, defs: new Map(defs.map((d) => [d.key, d])), orgCohort };
-    return this.cache;
+    const fresh = { at: Date.now(), version: state?.version ?? 1, map, defs: new Map(defs.map((d) => [d.key, d])), orgCohort };
+    if (gen === this.generation) this.cache = fresh; // an invalidate during the load wins: the next call reads again
+    return fresh;
   }
 
   /** Launch lock (ADR-024): when the definition names gate ids ALL must have human-recorded evidence (e.g. GHV1 + GHV2); otherwise any single evidence row satisfies it. */
