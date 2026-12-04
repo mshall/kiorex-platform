@@ -1649,6 +1649,7 @@
     "expires": "Expires {{date}}",
     "remove": "Remove",
     "removeTitle": "Remove this payment method?",
-    "removeBody": "{{method}} will no longer be used for any payment. You can add it again when you next pay."
+    "removeBody": "{{method}} will no longer be used for any payment. You can add it again when you next pay.",
+    "redirectBlocked": "This payment cannot continue from here. Please contact support."
   }
 }

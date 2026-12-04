@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { payRedirectAllowed } from '../pay-redirect-allowlist';
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import type { PaymentIntent } from '../../prisma/generated/client';
 import { cfg } from '../../common/config';
@@ -200,6 +201,9 @@ export class PayOrchestratorService implements OnModuleInit, OnModuleDestroy {
         const action: CheckoutAction = co.action ?? (o.method === 'qr' ? { type: 'qr', kind: 'LINK', content: co.checkoutUrl } : { type: 'redirect', url: co.checkoutUrl });
         const actionProblems = validateCheckoutAction(action);
         if (actionProblems.length) throw new ProviderError('BAD_RESPONSE', false, undefined, 1, `INVALID_ACTION:${actionProblems[0]}`.slice(0, 80));
+        // Kiorly Pay threat 5: the payer is only sent to a trusted host (PAY_REDIRECT_HOSTS or our own hosted page; strict in production); a provider answering with another host is a bad response, not a checkout
+        const leaves = action.type === 'redirect' ? action.url : co.checkoutUrl;
+        if (leaves && !payRedirectAllowed(leaves)) throw new ProviderError('BAD_RESPONSE', false, undefined, 1, 'REDIRECT_HOST_NOT_ALLOWED');
         await this.prisma.$transaction([
           this.prisma.paymentAttempt.update({ where: { id: att.id }, data: { state: 'SUCCEEDED', providerRef: co.pspRef, finishedAt: new Date() } }),
           this.prisma.paymentIntent.update({ where: { id: p.id }, data: { status: 'CREATED', psp: prov.adapter === 'synthetic' ? prov.id : prov.adapter, providerAccountId: acct.id, pspRef: co.pspRef, checkoutUrl: co.checkoutUrl, nextAction: action as never, configVersion: cp.version, pspMode: acct.environment.toLowerCase() } }),

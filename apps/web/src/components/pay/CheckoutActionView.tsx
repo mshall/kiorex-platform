@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { safeCheckoutHref } from "@/lib/safe-checkout";
 import { toast } from "sonner";
 import { Building2, Copy, ExternalLink, Hourglass, Landmark, MonitorSmartphone, QrCode, ReceiptText, ShieldCheck, Smartphone, TabletSmartphone } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -25,15 +26,19 @@ function Expiry({ at }: { at?: string }) {
 
 /** A POST redirect (fields) is a real form submitted by the payer's click, so the browser goes to the provider with the fields the server gave. */
 function RedirectButton({ a, label }: { a: Extract<CheckoutAction, { type: "redirect" }>; label: string }) {
+  const { t } = useTranslation();
+  // Kiorly Pay threat 5: only ever to a safe https checkout (the API has already checked the host against its allow-list)
+  const url = safeCheckoutHref(a.url);
+  if (!url) return <p className="text-sm text-destructive" role="alert" data-testid="pay-redirect-blocked">{t("pay.redirectBlocked")}</p>;
   if (a.method === "POST") {
     return (
-      <form method="post" action={a.url} data-testid="pay-redirect-form">
+      <form method="post" action={url} data-testid="pay-redirect-form">
         {Object.entries(a.fields ?? {}).map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}
         <Button type="submit" size="lg" className="w-full sm:w-auto" data-testid="pay-redirect"><ExternalLink aria-hidden="true" />{label}</Button>
       </form>
     );
   }
-  return <Button asChild size="lg" className="w-full sm:w-auto"><a href={a.url} data-testid="pay-redirect"><ExternalLink aria-hidden="true" />{label}</a></Button>;
+  return <Button asChild size="lg" className="w-full sm:w-auto"><a href={url} data-testid="pay-redirect"><ExternalLink aria-hidden="true" />{label}</a></Button>;
 }
 
 /**
