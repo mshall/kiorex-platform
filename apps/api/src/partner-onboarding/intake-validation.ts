@@ -23,7 +23,7 @@ export function parseIntakeBody(raw: string): IntakeBody {
   let b: any; try { b = JSON.parse(raw); } catch { throw badRequest('INVALID_JSON', 'Body is not JSON'); }
   if (!b || typeof b !== 'object' || Array.isArray(b)) throw badRequest('INVALID_REQUEST', 'Body must be a JSON object');
   for (const k of Object.keys(b)) if (!ALLOWED.has(k)) throw badRequest('INVALID_REQUEST', 'Unknown field', { field: k.slice(0, 40) });
-  if (!CONN_KINDS.includes(b.kind)) throw badRequest('INVALID_KIND', 'kind must be CLINIC, NURSE, PHARMACY or LAB');
+  if (!CONN_KINDS.includes(b.kind)) throw badRequest('INVALID_KIND', 'kind must be CLINIC, NURSE, PHARMACY, LAB, RADIOLOGY or DENTAL');
   const out: IntakeBody = { kind: b.kind, nonce: str(b.nonce, 'nonce', 64, 16), orgRef: str(b.orgRef, 'orgRef', 80), name: str(b.name, 'name', 160) };
   if (!INTAKE_NONCE_PATTERN.test(out.nonce)) throw badRequest('INVALID_REQUEST', 'Invalid nonce', { field: 'nonce' });
   if (!ORGREF_RE.test(out.orgRef)) throw badRequest('INVALID_REQUEST', 'Invalid orgRef', { field: 'orgRef' });

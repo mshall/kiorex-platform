@@ -16,7 +16,7 @@ class LicenceAdviceBody { @IsIn(['EMS', 'EDA', 'MOH']) registry!: 'EMS' | 'EDA' 
 class FeesBody { @IsIn(['STANDARD', 'ORG_OVERRIDE']) mode!: 'STANDARD' | 'ORG_OVERRIDE'; @IsOptional() @IsString() @MaxLength(200) note?: string }
 class PartnerReasonBody { @IsString() @MaxLength(300) reason!: string }
 class EnrolmentBody {
-  @IsIn(['CLINIC', 'NURSE', 'PHARMACY', 'LAB']) kind!: string; @IsString() @MaxLength(120) label!: string;
+  @IsIn(['CLINIC', 'NURSE', 'PHARMACY', 'LAB', 'RADIOLOGY', 'DENTAL']) kind!: string; @IsString() @MaxLength(120) label!: string;
   @IsOptional() @IsString() @MaxLength(80) orgRef?: string; @IsOptional() @IsInt() @Min(1) @Max(336) ttlHours?: number;
 }
 
