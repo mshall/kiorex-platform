@@ -5481,3 +5481,54 @@ model OnboardingConsultantProposal {
 
   @@index([draftId, status])
 }
+
+// ───────────────────────── provider success after activation (OB-36, kiorex.provider_success) ─────────────────────────
+// System-detected setup gaps per provider organisation (counts and step keys only, never patient data), the nudges sent through the single communication layer
+// (MessagingHub via CommsService, purpose STAFF_ALERT) with consent, frequency caps and opt-out, and a deterministic holdout so the effect can be measured.
+
+/// One open (resolvedAt null) or resolved signal for an organisation. `cohort` is fixed when first seen: HOLDOUT signals are never nudged (control group).
+model ProviderSuccessSignal {
+  id          String    @id // kx_pss_<id>
+  orgRef      String
+  product     String // CLINIC | NURSE | PHYSIO | PHARMACY | LAB | RADIOLOGY | DENTAL
+  signal      String // ABANDONED_ONBOARDING | INCOMPLETE_SETUP | UNACCEPTED_INVITES | MISSING_CATALOGUE | MISSING_AVAILABILITY | INACTIVE_LISTING | SUBSCRIPTION_ISSUE
+  source      String // APPLICATION | CONNECTION | LISTING
+  sourceRef   String
+  cohort      String // TREATMENT | HOLDOUT
+  detail      Json?
+  firstSeenAt DateTime  @default(now())
+  lastSeenAt  DateTime  @default(now())
+  resolvedAt  DateTime?
+  nudges      Int       @default(0)
+
+  @@unique([orgRef, signal, sourceRef, firstSeenAt])
+  @@index([resolvedAt, signal])
+  @@index([orgRef, resolvedAt])
+}
+
+/// Every nudge decision, sent or not, with why (consent, cap, opt-out, holdout, hub refused).
+model ProviderSuccessNudge {
+  id              String   @id // kx_psn_<id>
+  signalId        String
+  orgRef          String
+  signal          String
+  templateKey     String
+  status          String // SENT | SKIPPED_NO_CONSENT | SKIPPED_OPTED_OUT | SKIPPED_CAP | SKIPPED_NO_CONTACT | HUB_REFUSED
+  reason          String?
+  communicationId String?
+  createdAt       DateTime @default(now())
+
+  @@index([orgRef, createdAt])
+  @@index([signalId])
+}
+
+/// The organisation's choice: nudges only with recorded consent (default none); an opt-out stops them at once.
+model ProviderSuccessPreference {
+  orgRef        String    @id
+  consent       Boolean   @default(false)
+  consentSource String?
+  consentAt     DateTime?
+  optedOutAt    DateTime?
+  updatedBy     String
+  updatedAt     DateTime  @updatedAt
+}

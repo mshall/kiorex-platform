@@ -68,6 +68,9 @@ describe('flag-OFF contract per Kiorex flag', () => {
     'kiorex.vertical_grant_verify': () => c.http().post('/api/v1/vertical/grants/verify').send({}),
     'kiorex.vertical_events': () => c.http().get('/api/v1/health/live'),
     'kiorex.survey_page': () => c.http().get('/api/v1/surveys/sv1notatoken'), // 1.63.0: the shared survey page shows nothing while OFF
+    'kiorex.onboarding_kpis': () => c.http().get('/api/v1/admin/onboarding-kpis').set(admin), // OB-19: the funnel dashboard (the alarm scrape keeps working)
+    'kiorex.provider_success': () => c.http().get('/api/v1/admin/provider-success').set(admin), // OB-36: dashboard and evaluation
+    'kiorex.provider_success_nudges': () => c.http().get('/api/v1/health/live'), // OB-36: OFF sends no reminder (behaviour, tested in test/provider-success.int.spec.ts), never a 403
     'kiorex.patient_feedback': () => c.http().get(`/api/v1/feedback/services/booking/${doneBooking}`).set(auth), // 1.64.0: the review form
     'kiorex.onboarding_document_intelligence': async () => { // N-1: the fixture document reader (409 DOC_INTEL_NOT_CONFIGURED when ON without fixture mode)
       await c.prisma.partnerConnection.upsert({ where: { id: 'pc_flagoff_doc' }, create: { id: 'pc_flagoff_doc', kind: 'CLINIC', orgRef: 'org_flagoff_doc', name: 'Flag-off clinic', statusTokenHash: 'x', status: 'IN_REVIEW' }, update: {} });
@@ -93,7 +96,7 @@ describe('flag-OFF contract per Kiorex flag', () => {
     expect(KIOREX_OWN_FLAGS.length).toBe(FLAG_CATALOGUE.filter((f) => f.product === 'kiorex' || f.key === 'dental.marketplace' || f.key === 'dental.patient_app').length);
   });
 
-  const guarded = Object.keys(actions).filter((k) => k !== 'kiorex.ai_navigation' && k !== 'kiorex.comms_ingress' && k !== 'kiorex.comms_web_push' && k !== 'kiorex.lab_identity_events' && k !== 'kiorex.vertical_grant_verify' && k !== 'kiorex.vertical_events' && k !== 'kiorex.review_ai_moderation' && k !== 'kiorex.onboarding_whatsapp' && k !== 'kiorex.onboarding_ai_consultant'); // AI degrades to rules instead of 403 (see ai test)
+  const guarded = Object.keys(actions).filter((k) => k !== 'kiorex.ai_navigation' && k !== 'kiorex.comms_ingress' && k !== 'kiorex.comms_web_push' && k !== 'kiorex.lab_identity_events' && k !== 'kiorex.vertical_grant_verify' && k !== 'kiorex.vertical_events' && k !== 'kiorex.review_ai_moderation' && k !== 'kiorex.onboarding_whatsapp' && k !== 'kiorex.onboarding_ai_consultant' && k !== 'kiorex.provider_success_nudges'); // AI degrades to rules instead of 403 (see ai test)
 
   it.each(guarded)('%s OFF (global) → 403 FEATURE_DISABLED {key, scope}; reversible', async (key) => {
     const meta = FLAG_CATALOGUE.find((f) => f.key === key)!;

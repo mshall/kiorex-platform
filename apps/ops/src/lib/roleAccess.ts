@@ -51,7 +51,7 @@ const RULES: ReadonlyArray<readonly [string, readonly string[]]> = [
   // Kiorly Pay WS6 Payment Control Center: read for ops and finance (each panel says when the API refuses its call); every change is a super-admin proposal approved by a second super admin
   ["/pay-control", PAY_CONTROL],
   // Kiorex operations (ops_admin and super_admin only; refused for every other role by the API)
-  ["/bookings", OPS], ["/outbox", OPS], ["/finance", OPS], ["/moderation", OPS], ["/reliability", OPS], ["/liquidity", OPS], ["/messaging", OPS], ["/integrations", OPS], ["/orders", OPS], ["/policy", OPS],
+  ["/bookings", OPS], ["/outbox", OPS], ["/finance", OPS], ["/moderation", OPS], ["/onboarding-kpis", OPS], ["/provider-success", OPS], ["/reliability", OPS], ["/liquidity", OPS], ["/messaging", OPS], ["/integrations", OPS], ["/orders", OPS], ["/policy", OPS],
   ["/operations", OPS], ["/safety", OPS], ["/held-deposits", OPS], ["/payments-connection", OPS], ["/channels-config", OPS], ["/reconciliation", OPS], ["/home-gate", OPS], ["/flags", OPS],
   ["/growth-analytics", OPS], ["/acquisition", OPS], ["/rx-relay", OPS], ["/imaging-links", OPS], ["/lab-result-holds", ["super_admin"]], ["/comms", OPS],
   // growth engine: read for ops, finance and growth_admin; the money views of it for finance and super admin

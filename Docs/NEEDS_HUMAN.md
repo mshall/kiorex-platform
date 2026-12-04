@@ -358,3 +358,12 @@ The details are in [PATIENT_RELIABILITY.md](PATIENT_RELIABILITY.md). All three f
   - offer "excuse", "valued patient" and "report conduct";
   - emit `VerticalVisitOutcome` (contracts 1.65.0).
 
+## Onboarding funnel KPIs and provider success (OB-19, OB-36, 4 Dec 2026)
+
+The details are in [ONBOARDING_KPIS_AND_PROVIDER_SUCCESS.md](ONBOARDING_KPIS_AND_PROVIDER_SUCCESS.md).
+
+- **GPS1, founder:** approve the reminder wording, the consent wording and the caps (1 per signal per 7 days, 3 per organisation per 30 days, 10 % holdout). Then a second super admin approves the `kiorex.provider_success_*` templates.
+- **Founder or ops:** confirm the abandonment windows (14 and 7 days) and the minimum cell size of 5.
+- **Alarms:** create `ONBOARDING_METRICS_TOKEN`, install the `kx-onboarding-metrics` timer, apply the `onboarding_alarms` module, and choose the SNS recipients.
+- **Products:** emit a staff-invitation-accepted event (Clinic ON-06 and the others), so that staff activation can be measured.
+

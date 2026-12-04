@@ -9,3 +9,4 @@ export { PSP_INTEGRATION_KEY } from './psp';
 export { PSP_NAMES } from './psp-config';
 export { PayControlPlaneService } from './orchestration/pay-control-plane.service';
 export { PayOrchestratorService } from './orchestration/pay-orchestrator.service';
+export { scrapeDecision, SCRAPE_LIMITS } from './pay-metrics-scrape.controller';

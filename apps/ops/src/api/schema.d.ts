@@ -4160,6 +4160,282 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/feedback/services/{kind}/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The review form of one completed Kiorex booking or order (kind booking | pharmacy | lab | imaging): provider type and name, dimensions and tags, the existing review */
+        get: operations["FeedbackController_form"];
+        put?: never;
+        /** Review the service (one per service; a second call inside the edit window changes it). 403 NOT_A_COMPLETED_SERVICE, REVIEW_EDIT_WINDOW_CLOSED */
+        post: operations["FeedbackController_submit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/feedback/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My reviews */
+        get: operations["FeedbackController_mine"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/feedback/invite/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The review form behind a product review invitation (signed sv1 link). 404 SURVEY_INVALID, 410 SURVEY_EXPIRED */
+        get: operations["FeedbackController_inviteForm"];
+        put?: never;
+        /** Review from the invitation (once; inside the edit window the same link changes it). The 0-10 recommend answer also reaches the product survey */
+        post: operations["FeedbackController_inviteSubmit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/feedback/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Live check of a comment before sending: OK or NEEDS_REPHRASE, with categories and stripped personal-data kinds (never the matched words) */
+        post: operations["FeedbackController_check"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/feedback/config/{type}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Active dimensions and tags of a provider type (AR/EN) */
+        get: operations["FeedbackController_config"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/feedback/providers/{type}/{ref}/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Public rating of a provider: average, count, distribution, per-dimension averages, the "New" rule */
+        get: operations["FeedbackController_summary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/feedback/providers/{type}/{ref}/reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Public verified reviews (first name and initial only, provider reply), sorted recent | highest | lowest, filtered by stars, comment or tag */
+        get: operations["FeedbackController_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/feedback/ratings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Listing cards: ratings of up to 50 providers (ids=TYPE:ref,TYPE:ref) */
+        get: operations["FeedbackController_ratings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/feedback/reviews/{id}/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Report a review (one report per reporter); repeated reports send it back to moderation */
+        post: operations["FeedbackController_report"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/feedback/moderation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Review moderation queue (OPEN | RESOLVED) */
+        get: operations["FeedbackAdminController_queue"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/feedback/moderation/{id}/decide": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** APPROVE | HIDE | MASK (edited text) with a reason; audited */
+        post: operations["FeedbackAdminController_decide"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/feedback/config/{type}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Dimensions and tags of a provider type (all, with active flags) */
+        get: operations["FeedbackAdminController_getConfig"];
+        /** Replace the dimensions and tags of a provider type (AR/EN labels; overall stays); new version; audited */
+        put: operations["FeedbackAdminController_putConfig"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/feedback/lexicon": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Built-in and added lexicon terms */
+        get: operations["FeedbackAdminController_lexicon"];
+        put?: never;
+        /** Add a term or switch one on/off; audited */
+        post: operations["FeedbackAdminController_setTerm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/feedback/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["FeedbackAdminController_settings"];
+        /** Engine settings (stars while pending, New threshold, Bayesian prior, edit window, report threshold); audited */
+        put: operations["FeedbackAdminController_putSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vertical/reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The calling organisation's reviews (newest first, 20 per page; unreplied=true filters) */
+        get: operations["FeedbackProviderController_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vertical/reviews/{id}/reply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Public reply to one review (one per review, editable; 422 REPLY_NEEDS_REPHRASE) */
+        put: operations["FeedbackProviderController_reply"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/reliability": {
         parameters: {
             query?: never;
@@ -4936,6 +5212,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/onboarding/partners/enterprise-policy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** OP: Mode D multi-vertical / enterprise policy advice (E09; fixture verification) */
+        post: operations["PartnerOnboardingController_enterprisePolicy"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/onboarding/partners/{id}": {
         parameters: {
             query?: never;
@@ -5033,6 +5326,41 @@ export interface paths {
         /** OP: advisory licence lookup through the provider layer (flag KX_WIRE_KYC_LICENCE); a person still verifies the licence */
         post: operations["PartnerOnboardingController_licAdvice"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/onboarding/partners/{id}/document-intelligence": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** OP: E09 document-intelligence fixture (advisory only; never verifies a credential) */
+        post: operations["PartnerOnboardingController_analyseDoc"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/onboarding/partners/{id}/whatsapp-opt-in": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** OP: record the partner's WhatsApp opt-in with its evidence (OB-12); guided WhatsApp goes only to this number */
+        post: operations["PartnerOnboardingController_optIn"];
+        /** OP: withdraw the recorded WhatsApp opt-in (OB-12) */
+        delete: operations["PartnerOnboardingController_optOut"];
         options?: never;
         head?: never;
         patch?: never;
@@ -5236,6 +5564,143 @@ export interface paths {
         put?: never;
         /** OP: approve, reject or ask for more information; the decision is delivered to the Clinic (ProviderVerificationDecided) */
         post: operations["VerificationUpdateController_decide"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/provider-applications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** OP: provider applications (newest first), optional ?status= and ?orgRef= */
+        get: operations["ProviderApplicationsController_list"];
+        put?: never;
+        /** OP: create (or replay) a provider application; Idempotency-Key header required */
+        post: operations["ProviderApplicationsController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/provider-applications/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** OP: one provider application */
+        get: operations["ProviderApplicationsController_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/provider-applications/{id}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** OP: submit the application (engine transition) */
+        post: operations["ProviderApplicationsController_submit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/provider-applications/{id}/transitions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** OP: move the application to another status; the engine refuses an illegal transition (409) */
+        post: operations["ProviderApplicationsController_transition"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/provider-applications/{id}/tasks/{taskKey}/evidence": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** OP: attach evidence to a task; it then waits for a person */
+        post: operations["ProviderApplicationsController_evidence"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/provider-applications/{id}/tasks/{taskKey}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** OP: a person verifies or rejects a task (the only way a task becomes VERIFIED) */
+        post: operations["ProviderApplicationsController_decide"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/provider-applications/{id}/tasks/{taskKey}/lapse": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** OP: a verified credential expired or was revoked (OB-18): restricts only the capabilities it backs */
+        post: operations["ProviderApplicationsController_lapse"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/provider-applications/{id}/activation-gates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** OP: the five activation gates with reason codes (server-side decision, OB-11) */
+        get: operations["ProviderApplicationsController_gates"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -14595,6 +15060,142 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/onboarding-kpis": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** OB-19 onboarding funnel: started, completed, abandoned, time to register/verify/activate, straight-through and manual rates, failures, provisioning, marketplace conversion, time to first value, renewals; segments by country, vertical, organisation type, mode, channel, workflow version and verification mode (kiorex.onboarding_kpis) */
+        get: operations["OnboardingKpisController_report"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/onboarding-kpis/live": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** OB-19 live gauges: open applications by status, stalled, manual-review queue and oldest age, failures and activations in 24 hours, open FIXTURE applications */
+        get: operations["OnboardingKpisController_live"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/provider-success": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** OB-36 provider success: organisations by activation health score, open signals, nudges in 30 days (kiorex.provider_success) */
+        get: operations["ProviderSuccessOpsController_overview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/provider-success/effectiveness": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** OB-36 do nudges help? resolution rate of nudged signals vs the holdout, per signal, small cells suppressed */
+        get: operations["ProviderSuccessOpsController_effectiveness"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/provider-success/evaluate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** OB-36 run the evaluation now (it also runs daily) */
+        post: operations["ProviderSuccessOpsController_evaluate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/provider-success/templates/propose": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** OB-36 propose the reminder templates (AR/EN, purpose MARKETING) to the hub; a different super admin approves them on the comms page (two-person rule) */
+        post: operations["ProviderSuccessOpsController_proposeTemplates"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/provider-success/preferences/{orgRef}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** OB-36 record an organisation's consent to setup reminders (with its source) or its opt-out (audited) */
+        put: operations["ProviderSuccessOpsController_preference"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vertical/provider-success/preferences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** OB-36 the calling organisation's choice about setup reminders (signed; the organisation is the authenticated one) */
+        post: operations["ProviderSuccessVerticalController_preference"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/health/live": {
         parameters: {
             query?: never;
@@ -16365,6 +16966,45 @@ export interface components {
             id: string;
             category: string;
         };
+        FeedbackReviewBody: {
+            overall: number;
+            dimensions?: {
+                [key: string]: number;
+            };
+            tags?: string[];
+            comment?: string;
+            recommendNps?: number;
+            /** @enum {string} */
+            locale?: "ar" | "en";
+        };
+        FeedbackCheckBody: {
+            comment: string;
+        };
+        FeedbackReportBody: {
+            /** @enum {string} */
+            reason: "OFFENSIVE" | "PERSONAL_DATA" | "FAKE" | "NOT_A_PATIENT" | "OTHER";
+        };
+        FeedbackDecideBody: {
+            /** @enum {string} */
+            action: "APPROVE" | "HIDE" | "MASK";
+            reason: string;
+            maskedText?: string;
+        };
+        FeedbackConfigBody: {
+            dimensions: Record<string, never>[];
+            tags: Record<string, never>[];
+        };
+        FeedbackLexiconBody: {
+            term: string;
+            /** @enum {string} */
+            lang: "EN" | "AR" | "ARABIZI";
+            /** @enum {string} */
+            category: "PROFANITY" | "SLUR" | "SEXUAL" | "THREAT" | "HEALTH_DETAIL";
+            active: boolean;
+        };
+        FeedbackReplyBody: {
+            text: string;
+        };
         ReliabilityDisputeBody: {
             /** @enum {string} */
             reasonCode: "DID_ATTEND" | "PROVIDER_CANCELLED" | "WRONG_PERSON" | "EMERGENCY" | "PAID_ALREADY" | "OTHER";
@@ -16509,7 +17149,7 @@ export interface components {
             /** @example kxe_ab12cd34 */
             id: string;
             /** @enum {string} */
-            kind: "CLINIC" | "NURSE" | "PHARMACY" | "LAB";
+            kind: "CLINIC" | "NURSE" | "PHARMACY" | "LAB" | "RADIOLOGY" | "DENTAL";
             orgRef?: string | null;
             label: string;
             /** @enum {string} */
@@ -16524,7 +17164,7 @@ export interface components {
         };
         EnrolmentBody: {
             /** @enum {string} */
-            kind: "CLINIC" | "NURSE" | "PHARMACY" | "LAB";
+            kind: "CLINIC" | "NURSE" | "PHARMACY" | "LAB" | "RADIOLOGY" | "DENTAL";
             label: string;
             orgRef?: string;
             ttlHours?: number;
@@ -16533,7 +17173,7 @@ export interface components {
             /** @example kxe_ab12cd34 */
             id: string;
             /** @enum {string} */
-            kind: "CLINIC" | "NURSE" | "PHARMACY" | "LAB";
+            kind: "CLINIC" | "NURSE" | "PHARMACY" | "LAB" | "RADIOLOGY" | "DENTAL";
             orgRef?: string | null;
             label: string;
             /** @enum {string} */
@@ -16563,6 +17203,13 @@ export interface components {
             humanActions: string[];
             createdAt: string;
             updatedAt: string;
+        };
+        EnterprisePolicyBody: {
+            verticals: ("CLINIC" | "NURSE" | "PHARMACY" | "LAB" | "RADIOLOGY" | "DENTAL")[];
+            /** @enum {string} */
+            organizationType: "MULTI_VERTICAL" | "ENTERPRISE_GROUP" | "HOSPITAL" | "FRANCHISE" | "MULTI_BRANCH" | "SINGLE_BRANCH" | "DEPARTMENT" | "INDEPENDENT_PROFESSIONAL";
+            /** @enum {string} */
+            operatingMode?: "KIORLY_STANDALONE" | "KIOREX_MARKETPLACE" | "COMBINED";
         };
         PartnerStepDto: {
             key: string;
@@ -16649,6 +17296,16 @@ export interface components {
             recommendation: string;
             validUntil?: string | null;
         };
+        DocumentAnalyseBody: {
+            documentRef: string;
+            mimeType: string;
+            byteLength: number;
+            label?: string;
+        };
+        WhatsappOptInBody: {
+            number?: string;
+            evidenceRef?: string;
+        };
         FeesBody: {
             /** @enum {string} */
             mode: "STANDARD" | "ORG_OVERRIDE";
@@ -16661,6 +17318,30 @@ export interface components {
             /** @enum {string} */
             decision: "APPROVED" | "REJECTED" | "NEEDS_INFO";
             note?: string;
+        };
+        ProviderApplicationCreateBody: {
+            orgRef: string;
+            market: string;
+            verticals: string[];
+            organizationType: string;
+            operatingMode: string;
+            partnerConnectionId?: string;
+        };
+        ProviderApplicationTransitionBody: {
+            to: string;
+            reason?: string;
+        };
+        ProviderApplicationEvidenceBody: {
+            evidenceRef: string;
+        };
+        ProviderApplicationDecisionBody: {
+            /** @enum {string} */
+            decision: "VERIFIED" | "REJECTED" | "UNVERIFIED";
+            expiresOn?: string;
+        };
+        ProviderApplicationLapseBody: {
+            /** @enum {string} */
+            to: "EXPIRED" | "REVOKED";
         };
         OpsProviderDto: {
             /** @description Mirrored Kiorly listing status (LIVE, PAUSED, ...) */
@@ -18766,6 +19447,11 @@ export interface components {
         };
         RedeemBody: {
             code: string;
+        };
+        ProviderSuccessPreferenceBody: {
+            consent?: boolean;
+            source?: string;
+            optOut?: boolean;
         };
         LiveDto: {
             /** @example ok */
@@ -25129,6 +25815,548 @@ export interface operations {
             };
         };
     };
+    FeedbackController_form: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    FeedbackController_submit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FeedbackReviewBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    FeedbackController_mine: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    FeedbackController_inviteForm: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    FeedbackController_inviteSubmit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FeedbackReviewBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    FeedbackController_check: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FeedbackCheckBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    FeedbackController_config: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                type: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    FeedbackController_summary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                type: string;
+                ref: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    FeedbackController_list: {
+        parameters: {
+            query?: {
+                sort?: string;
+                stars?: string;
+                withComment?: string;
+                tag?: string;
+                page?: string;
+            };
+            header?: never;
+            path: {
+                type: string;
+                ref: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    FeedbackController_ratings: {
+        parameters: {
+            query?: {
+                ids?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    FeedbackController_report: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FeedbackReportBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    FeedbackAdminController_queue: {
+        parameters: {
+            query?: {
+                status?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    FeedbackAdminController_decide: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FeedbackDecideBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    FeedbackAdminController_getConfig: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                type: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    FeedbackAdminController_putConfig: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                type: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FeedbackConfigBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    FeedbackAdminController_lexicon: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    FeedbackAdminController_setTerm: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FeedbackLexiconBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    FeedbackAdminController_settings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    FeedbackAdminController_putSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    FeedbackProviderController_list: {
+        parameters: {
+            query?: {
+                page?: string;
+                unreplied?: string;
+            };
+            header: {
+                "X-Kiorly-Client-Key": string;
+                "X-Kiorly-Timestamp": string;
+                "X-Kiorly-Nonce": string;
+                "X-Kiorly-Signature": string;
+                /** @description Clinic: the organisation (required). Radiology, Dental, Pharmacy, Lab: the centre the signed links name (scopes to that centre); omitted = every centre of the registration */
+                "X-Kiorly-Org-Ref"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Unsigned, unknown key, wrong secret, stale or replayed signature */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    FeedbackProviderController_reply: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Kiorly-Client-Key": string;
+                "X-Kiorly-Timestamp": string;
+                "X-Kiorly-Nonce": string;
+                "X-Kiorly-Signature": string;
+                /** @description Clinic: the organisation (required). Radiology, Dental, Pharmacy, Lab: the centre the signed links name (scopes to that centre); omitted = every centre of the registration */
+                "X-Kiorly-Org-Ref"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FeedbackReplyBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Unsigned, unknown key, wrong secret, stale or replayed signature */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     ReliabilityPatientController_mine: {
         parameters: {
             query?: never;
@@ -26344,6 +27572,31 @@ export interface operations {
             };
         };
     };
+    PartnerOnboardingController_enterprisePolicy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EnterprisePolicyBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
     PartnerOnboardingController_get: {
         parameters: {
             query?: never;
@@ -26478,6 +27731,79 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LicenceAdviceDto"];
+                };
+            };
+        };
+    };
+    PartnerOnboardingController_analyseDoc: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DocumentAnalyseBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    PartnerOnboardingController_optIn: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WhatsappOptInBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartnerConnectionDto"];
+                };
+            };
+        };
+    };
+    PartnerOnboardingController_optOut: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartnerConnectionDto"];
                 };
             };
         };
@@ -26747,6 +28073,245 @@ export interface operations {
                 "application/json": components["schemas"]["VerificationDecisionBody"];
             };
         };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    ProviderApplicationsController_list: {
+        parameters: {
+            query?: {
+                status?: string;
+                orgRef?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    }[];
+                };
+            };
+        };
+    };
+    ProviderApplicationsController_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProviderApplicationCreateBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    ProviderApplicationsController_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    ProviderApplicationsController_submit: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    ProviderApplicationsController_transition: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProviderApplicationTransitionBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    ProviderApplicationsController_evidence: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+            };
+            path: {
+                id: string;
+                taskKey: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProviderApplicationEvidenceBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    ProviderApplicationsController_decide: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+            };
+            path: {
+                id: string;
+                taskKey: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProviderApplicationDecisionBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    ProviderApplicationsController_lapse: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+            };
+            path: {
+                id: string;
+                taskKey: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProviderApplicationLapseBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    ProviderApplicationsController_gates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             200: {
                 headers: {
@@ -29617,6 +31182,8 @@ export interface operations {
             header?: never;
             path: {
                 id: string;
+                /** @description ROBOTS or REDIRECTS (the version id decides; kept in the path for the console) */
+                surface: string;
             };
             cookie?: never;
         };
@@ -29640,6 +31207,8 @@ export interface operations {
             header?: never;
             path: {
                 id: string;
+                /** @description ROBOTS or REDIRECTS (the version id decides; kept in the path for the console) */
+                surface: string;
             };
             cookie?: never;
         };
@@ -29663,6 +31232,8 @@ export interface operations {
             header?: never;
             path: {
                 id: string;
+                /** @description ROBOTS or REDIRECTS (the version id decides; kept in the path for the console) */
+                surface: string;
             };
             cookie?: never;
         };
@@ -32924,7 +34495,9 @@ export interface operations {
         parameters: {
             query?: never;
             header?: never;
-            path?: never;
+            path: {
+                id: string;
+            };
             cookie?: never;
         };
         requestBody?: never;
@@ -40817,6 +42390,194 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    OnboardingKpisController_report: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+                country?: string;
+                vertical?: string;
+                organizationType?: string;
+                mode?: string;
+                channel?: string;
+                workflowVersion?: string;
+                verificationMode?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    OnboardingKpisController_live: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    ProviderSuccessOpsController_overview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    ProviderSuccessOpsController_effectiveness: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    ProviderSuccessOpsController_evaluate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    ProviderSuccessOpsController_proposeTemplates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    ProviderSuccessOpsController_preference: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgRef: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProviderSuccessPreferenceBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    ProviderSuccessVerticalController_preference: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProviderSuccessPreferenceBody"];
+            };
+        };
         responses: {
             200: {
                 headers: {

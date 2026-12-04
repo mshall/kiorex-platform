@@ -1052,6 +1052,13 @@
 | POST | `/api/v1/admin/safety/alerts/{id}/escalate` |  |
 | POST | `/api/v1/admin/safety/alerts/{id}/resolve` |  |
 | POST | `/api/v1/admin/safety/sweep` | Retry undelivered alerts and auto-escalate alerts unacknowledged for 10 minutes |
+| GET | `/api/v1/admin/onboarding-kpis` | OB-19 onboarding funnel: started, completed, abandoned, time to register/verify/activate, straight-through and manual rates, failures, provisioning, marketplace conversion, time to first value, renewals; segments by country, vertical, organisation type, mode, channel, workflow version and verification mode (kiorex.onboarding_kpis) |
+| GET | `/api/v1/admin/onboarding-kpis/live` | OB-19 live gauges: open applications by status, stalled, manual-review queue and oldest age, failures and activations in 24 hours, open FIXTURE applications |
+| GET | `/api/v1/admin/provider-success` | OB-36 provider success: organisations by activation health score, open signals, nudges in 30 days (kiorex.provider_success) |
+| GET | `/api/v1/admin/provider-success/effectiveness` | OB-36 do nudges help? resolution rate of nudged signals vs the holdout, per signal, small cells suppressed |
+| POST | `/api/v1/admin/provider-success/evaluate` | OB-36 run the evaluation now (it also runs daily) |
+| POST | `/api/v1/admin/provider-success/templates/propose` | OB-36 propose the reminder templates (AR/EN, purpose MARKETING) to the hub; a different super admin approves them on the comms page (two-person rule) |
+| PUT | `/api/v1/admin/provider-success/preferences/{orgRef}` | OB-36 record an organisation's consent to setup reminders (with its source) or its opt-out (audited) |
 
 ## ops-leads
 
@@ -1153,6 +1160,7 @@
 | POST | `/api/v1/vertical/reliability/badge` | Recognise a patient who attended at your organisation as a valued patient (positive only; shown only with the patient's consent) |
 | POST | `/api/v1/vertical/reliability/conduct-reports` | Privately report harassment or abuse to Kiorex Trust & Safety; never shown on any profile |
 | POST | `/api/v1/vertical/grants/verify` | Is this family grant active for this patient at the calling organisation? ACTIVE | PENDING | EXPIRED | REVOKED | UNKNOWN with the allowed scopes (kiorex.vertical_grant_verify) |
+| POST | `/api/v1/vertical/provider-success/preferences` | OB-36 the calling organisation's choice about setup reminders (signed; the organisation is the authenticated one) |
 
 ## partner-connections
 
