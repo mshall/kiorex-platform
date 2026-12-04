@@ -7,7 +7,7 @@ import { SponsoredLabel } from "@/components/ChannelBadge";
 import { track } from "@/lib/analytics";
 import type { DoctorSummary, Slot, Specialty } from "@/api/types";
 import { VerifiedBadge } from "./VerifiedBadge";
-import { Rating } from "./StarRating";
+import { RatingBadge } from "./feedback/RatingBadge";
 import { DoctorAvatar } from "./DoctorAvatar";
 import { StatusChip } from "./kit";
 import { specialtyLabel } from "@/lib/specialties";
@@ -33,7 +33,7 @@ export function DoctorCard({ doctor, specialties, onPickSlot }: { doctor: Doctor
           </div>
           <p className="flex items-center gap-1.5 text-sm text-muted-foreground"><SpecialtyIcon code={doctor.specialtyCode} className="h-[18px] w-[18px] text-primary" /><span>{specialtyLabel(doctor.specialtyCode, lang, specialties)} · {pick(doctor, "clinicName", lang)}</span></p>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm">
-            <Rating avg={doctor.ratingAvg} count={doctor.ratingCount} />
+            <RatingBadge average={doctor.ratingAvg} count={doctor.ratingCount} />
             <span className="inline-flex items-center gap-1.5"><Wallet className="h-4 w-4 text-muted-foreground" aria-hidden="true" /><span className="kx-label-num font-semibold">{t("doctor.feeFrom", { fee: formatMoney(doctor.feeFromEgp, lang) })}</span></span>
             {(!!pick(doctor, "area", lang) || doctor.distanceKm != null) && <span className="inline-flex items-center gap-1.5 text-muted-foreground"><MapPin className="h-4 w-4" aria-hidden="true" />{pick(doctor, "area", lang)}{doctor.distanceKm != null && `${pick(doctor, "area", lang) ? " · " : ""}${t("doctor.distance", { km: formatNumber(doctor.distanceKm, lang) })}`}</span>}
           </div>

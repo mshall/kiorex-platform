@@ -945,8 +945,32 @@ model Review {
   syncStatus          String   @default("PENDING") // PENDING | SYNCED | REJECTED
   createdAt           DateTime @default(now())
   updatedAt           DateTime @updatedAt
+  // ── Patient feedback engine (contracts 1.64.0, kiorex.patient_feedback). status also takes PENDING_MODERATION (comment held for ops). ──
+  /// CLINIC_DOCTOR | NURSE | PHYSIO | PHARMACY | LAB | RADIOLOGY | DENTAL. providerId is the public provider reference of that type.
+  providerType        String   @default("CLINIC_DOCTOR")
+  /// KIOREX_BOOKING | KIOREX_ORDER | PRODUCT_INVITATION (signed sv1 link from a product)
+  source              String   @default("KIOREX_BOOKING")
+  /// Product organisation reference (product invitations, vertical orders), never shown publicly
+  orgRef              String?
+  /// Star answers per dimension key (1-5), overall included; the configuration version they answered
+  dimensions          Json?
+  configVersion       Int?
+  tags                String[] @default([])
+  /// Optional 0-10 "how likely to recommend" (sent to the product's survey when the review came from a product link)
+  recommendNps        Int?
+  /// Public author label: first name and initial only ("Sara M."), or null for "Verified patient"
+  authorLabel         String?
+  locale              String?
+  /// NONE | PUBLISHED | PENDING_MODERATION | HIDDEN | MASKED (personal data is always stripped before storing)
+  commentState        String   @default("NONE")
+  /// Whether the stars count in the public average (VISIBLE always; PENDING_MODERATION per setting starsCountWhilePending)
+  countsInRating      Boolean  @default(true)
+  replyAt             DateTime?
+  reportCount         Int      @default(0)
+  surveyResponseId    String?
 
   @@index([providerId, status])
+  @@index([providerType, providerId, status])
 }
 
 model ModerationCase {
@@ -958,8 +982,83 @@ model ModerationCase {
   resolvedBy String?
   createdAt  DateTime  @default(now())
   resolvedAt DateTime?
+  /// Patient feedback engine: FILTER (lexicon/personal data) | REPORT (report-abuse button) | AI (optional adapter) | EDIT
+  kind       String    @default("FILTER")
+  /// Lexicon categories and kinds that matched (never the matched words)
+  matches    Json?
+  /// Ops reason for the decision (required for APPROVED / HIDDEN / MASKED)
+  note       String?
 
   @@index([status])
+  @@index([reviewId])
+}
+
+/// Patient feedback engine: the public rating of one provider (all types). id = providerType:providerRef.
+model ProviderRating {
+  id           String   @id
+  providerType String
+  providerRef  String
+  orgRef       String?
+  average      Float    @default(0)
+  count        Int      @default(0)
+  /// {"1":n,...,"5":n}
+  distribution Json
+  /// {dimensionKey: average}
+  dimensions   Json
+  /// Bayesian-weighted score used for sorting ((C*m + sum) / (C + n))
+  bayesScore   Float    @default(0)
+  updatedAt    DateTime @updatedAt
+
+  @@unique([providerType, providerRef])
+  @@index([providerType, bayesScore])
+}
+
+/// Rating dimensions and tag chips per provider type, edited by ops or marketing (AR/EN). Absent row = code defaults.
+model ReviewTypeConfig {
+  providerType String   @id
+  version      Int      @default(1)
+  /// [{key, en, ar, active, order}]
+  dimensions   Json
+  /// [{key, en, ar, tone: POSITIVE|NEGATIVE, active}]
+  tags         Json
+  updatedBy    String
+  updatedAt    DateTime @updatedAt
+}
+
+/// Editable offensive-language lexicon (added terms, or a built-in term switched off). Built-in seed lives in code.
+model ReviewLexiconTerm {
+  id        String   @id @default(cuid())
+  /// Stored normalised
+  term      String
+  /// EN | AR | ARABIZI
+  lang      String
+  /// PROFANITY | SLUR | SEXUAL | THREAT | HEALTH_DETAIL
+  category  String
+  active    Boolean  @default(true)
+  createdBy String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([term, lang])
+}
+
+/// Engine settings (starsCountWhilePending, newBelowCount, bayesPriorCount, bayesPriorMean, editWindowDays, reportHoldThreshold)
+model ReviewSetting {
+  key       String   @id
+  value     Json
+  updatedBy String
+  updatedAt DateTime @updatedAt
+}
+
+/// Report-abuse button: one report per reporter per review (reporterKey = salted hash of the signed-in user or the client address)
+model ReviewReport {
+  id          String   @id @default(cuid())
+  reviewId    String
+  reason      String
+  reporterKey String
+  createdAt   DateTime @default(now())
+
+  @@unique([reviewId, reporterKey])
 }
 
 model Complaint {

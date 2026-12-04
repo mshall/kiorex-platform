@@ -34,6 +34,8 @@ const SEO_SETTINGS: readonly AllowRoute[] = [
 ];
 const SEO_QUALITY: readonly AllowRoute[] = [g('admin/growth/seo-automation/overview'), g('admin/growth/seo-automation/reports'), g('admin/growth/seo-automation/indexation'), g('admin/growth/seo-automation/vitals')];
 const CAMPAIGNS_READ: readonly AllowRoute[] = [g('admin/growth/campaigns'), g('admin/growth/campaigns/:id'), g('admin/growth/campaigns/:id/report')];
+/** Patient feedback engine (contracts 1.64.0): marketing edits the rating questions and tags per provider type (AR/EN); moderation stays with operations. */
+const REVIEW_QUESTIONS: readonly AllowRoute[] = [g('admin/feedback/config/:type'), { m: 'PUT', path: 'admin/feedback/config/:type' }];
 const LEADS_READ: readonly AllowRoute[] = [g('admin/leads'), g('admin/leads/summary'), g('admin/leads/:id'), g('admin/partner-leads'), g('admin/partner-leads/funnel')];
 const SEAL_VERIFY: readonly AllowRoute[] = [g('admin/audit-integrity/verify'), g('admin/comms/audit/verify')];
 const STAFF: readonly AllowRoute[] = [g('admin/internal/staff'), p('admin/internal/staff'), p('admin/internal/staff/:id/offboard'), g('admin/internal/access-reviews'), p('admin/internal/access-reviews')];
@@ -49,7 +51,7 @@ export const INTERNAL_ROLES: readonly InternalRole[] = [
   { role: 'finance', brand: 'kiorex', department: 'finance', scoped: false, dashboards: ['finance'], stepUp: true, allow: [] },
   { role: 'support', brand: 'kiorex', department: 'support', scoped: false, dashboards: ['support'], allow: [] },
   { role: 'growth_admin', brand: 'kiorex', department: 'growth', scoped: false, dashboards: ['marketing'], allow: [] },
-  { role: 'marketing', brand: 'kiorex', department: 'marketing', scoped: true, dashboards: ['marketing'], allow: [...BASE, ...SEO_SETTINGS, ...SEO_QUALITY, ...CAMPAIGNS_READ] },
+  { role: 'marketing', brand: 'kiorex', department: 'marketing', scoped: true, dashboards: ['marketing'], allow: [...BASE, ...SEO_SETTINGS, ...SEO_QUALITY, ...CAMPAIGNS_READ, ...REVIEW_QUESTIONS] },
   { role: 'sales', brand: 'kiorex', department: 'sales', scoped: true, dashboards: ['sales'], allow: [...BASE, ...LEADS_READ, g('admin/growth/corporate/accounts'), g('admin/commissions/summary')] },
   { role: 'legal', brand: 'kiorex', department: 'legal', scoped: true, dashboards: ['legal'], stepUp: true, allow: [...BASE, ...SEAL_VERIFY, ...LEGAL_ACTIONS] },
   { role: 'hr', brand: 'kiorex', department: 'hr', scoped: true, dashboards: ['hr', 'access-review'], stepUp: true, allow: [...BASE, ...STAFF] },

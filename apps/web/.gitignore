@@ -15,3 +15,4 @@ e2e/.auth/
 e2e/ui-review/.state/
 e2e/ui-review/.api-dist/
 e2e/ui-review/out/
+e2e/feedback/.state/

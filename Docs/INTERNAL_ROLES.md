@@ -14,7 +14,7 @@ Founder request, 3 Dec 2026: every internal department of Kiorex and Kiorly has 
 | `finance` | kiorex | finance | no | yes | finance | 0 |
 | `support` | kiorex | support | no | no | support | 0 |
 | `growth_admin` | kiorex | growth | no | no | marketing | 0 |
-| `marketing` | kiorex | marketing | yes | no | marketing | 18 |
+| `marketing` | kiorex | marketing | yes | no | marketing | 20 |
 | `sales` | kiorex | sales | yes | no | sales | 10 |
 | `legal` | kiorex | legal | yes | yes | legal | 6 |
 | `hr` | kiorex | hr | yes | yes | hr, access-review | 8 |

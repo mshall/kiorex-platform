@@ -44,6 +44,7 @@ const HomeGatePage = lazy(() => import("@/pages/HomeGatePage"));
 const FlagsPage = lazy(() => import("@/pages/FlagsPage"));
 const OnboardingPage = lazy(() => import("@/pages/OnboardingPage"));
 const StaffPage = lazy(() => import("@/pages/internal/InternalPages").then((m) => ({ default: m.StaffPage })));
+const ReviewsPage = lazy(() => import("@/pages/ReviewsPage")); // contracts 1.64.0: patient feedback engine
 const AccessReviewPage = lazy(() => import("@/pages/internal/InternalPages").then((m) => ({ default: m.AccessReviewPage })));
 const SupportLookupPage = lazy(() => import("@/pages/internal/InternalPages").then((m) => ({ default: m.SupportLookupPage })));
 const OnboardingBatchPage = lazy(() => import("@/pages/OnboardingBatchPage"));
@@ -142,6 +143,7 @@ export function AppRoutes() {
           <Route path="outbox" element={<OutboxPage />} />
           <Route path="finance" element={<FinancePage />} />
           <Route path="moderation" element={<ModerationPage />} />
+          <Route path="reviews" element={<ReviewsPage />} />
           <Route path="liquidity" element={<LiquidityPage />} />
           <Route path="messaging" element={<MessagingPage />} />
           <Route path="integrations" element={<IntegrationsCenterPage />} />

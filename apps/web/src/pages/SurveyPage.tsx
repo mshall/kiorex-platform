@@ -8,9 +8,19 @@ import { PageHeader, StatusBanner } from "@/components/kit";
 import { ApiError } from "@/api/errors";
 import { NPS, surveyErrorKey, useAnswerSurvey, useSurvey } from "@/api/survey";
 import { cn } from "@/lib/utils";
+import { useFeature } from "@/hooks/useFeature";
+import RateServicePage from "@/pages/RateServicePage";
 
 /** `/survey/:token`: rate a visit from a provider's review invitation (no sign-in; the signed link is the key). The answer goes to the provider; Kiorex keeps the score only. */
 export default function SurveyPage() {
+  // contracts 1.64.0: with the patient feedback engine on, a product's survey link opens the one Kiorex review form (stars per provider type + 0-10); asked once
+  const fb = useFeature("kiorex.patient_feedback");
+  if (fb.isLoading) return <CardSkeleton rows={2} />;
+  if (fb.enabled) return <RateServicePage />;
+  return <LegacySurvey />;
+}
+
+function LegacySurvey() {
   const { token = "" } = useParams();
   const { t } = useTranslation();
   const q = useSurvey(token);

@@ -15,6 +15,11 @@ import { VerifiedBadge } from "@/components/VerifiedBadge";
 import { Rating } from "@/components/StarRating";
 import { SlotPicker } from "@/components/SlotPicker";
 import { ReviewSummary } from "@/components/ReviewSummary";
+import { ProviderReviews } from "@/components/feedback/ProviderReviews";
+import type { ProviderType } from "@/api/feedback";
+
+/** The review form and profile use the provider type's questions (dentist, nurse, physio or doctor). */
+const providerTypeOf = (d: { careType?: string; specialtyCode: string }): ProviderType => (d.careType === "PHYSIOTHERAPY" ? "PHYSIO" : d.careType === "HOME_NURSING" ? "NURSE" : d.specialtyCode === "dentistry" ? "DENTAL" : "CLINIC_DOCTOR");
 import { DoctorAvatar } from "@/components/DoctorAvatar";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
@@ -60,6 +65,7 @@ export default function DoctorProfilePage() {
   useEffect(() => { if (doctor.data) trackGrowth("ProviderViewed", { landingKind: "DOCTOR", careType: "DOCTORS" }); }, [doctor.isSuccess, id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const homeFlag = useFeature("kiorex.home_visits");
+  const fbFlag = useFeature("kiorex.patient_feedback");
   const [locSel, setLocSel] = useState<ServiceLocation | null>(sp.get("loc") === "home" ? "HOME" : null);
   const [addr, setAddr] = useState<Address | undefined>();
   const offersHome = !!doctor.data?.serviceLocations.includes("HOME");
@@ -226,6 +232,7 @@ export default function DoctorProfilePage() {
             </Section>
           )}
 
+          {fbFlag.enabled ? <ProviderReviews type={providerTypeOf(d)} providerRef={d.id} providerName={pick(d, "name", lang)} /> : (
           <section aria-labelledby="reviews-title" className="space-y-4">
             <h2 id="reviews-title" className="kx-section-title">{t("doctor.reviews")}</h2>
             {reviews.isLoading ? <CardSkeleton rows={1} /> : reviews.error ? <ErrorState error={reviews.error} onRetry={() => void reviews.refetch()} /> : reviews.data!.items.length === 0 ? (
@@ -245,6 +252,7 @@ export default function DoctorProfilePage() {
               </>
             )}
           </section>
+          )}
         </div>
 
         {desktop ? (

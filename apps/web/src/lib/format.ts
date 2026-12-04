@@ -15,6 +15,9 @@ export const formatDayLong = (iso: string, lang: string) =>
 export const formatNumber = (n: number, lang: string, digits = 1) =>
   new Intl.NumberFormat(loc(lang), { maximumFractionDigits: digits }).format(n);
 
+/** A star average, always with one decimal (4.0, ٤٫٦): patient feedback engine. */
+export const formatRating = (n: number, lang: string) => new Intl.NumberFormat(loc(lang), { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(n);
+
 /** Calendar-day key in Africa/Cairo, used to group slots. */
 export const dayKey = (iso: string) =>
   new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Cairo" }).format(new Date(iso));

@@ -10,7 +10,8 @@ import { useEditReview, useMyReviews } from "@/api/engagement";
 import { ApiError } from "@/api/errors";
 import { EmptyState, ErrorState, LoadingState } from "@/components/states";
 import { StarInput } from "@/components/StarRating";
-import { FeatureGate } from "@/hooks/useFeature";
+import { FeatureGate, useFeature } from "@/hooks/useFeature";
+import RateServicePage from "@/pages/RateServicePage";
 import { pick } from "@/lib/format";
 import { track } from "@/lib/analytics";
 
@@ -73,5 +74,8 @@ function ReviewForm() {
 }
 
 export default function ReviewPage() {
+  const fb = useFeature("kiorex.patient_feedback"); // contracts 1.64.0: the one review form with the doctor's dimensions
+  if (fb.isLoading) return <LoadingState />;
+  if (fb.enabled) return <RateServicePage />;
   return <FeatureGate flag="kiorex.reviews"><ReviewForm /></FeatureGate>;
 }

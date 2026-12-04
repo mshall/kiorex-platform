@@ -9404,6 +9404,861 @@
         ]
       }
     },
+    "/api/v1/feedback/services/{kind}/{id}": {
+      "get": {
+        "operationId": "FeedbackController_form",
+        "parameters": [
+          {
+            "name": "kind",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "The review form of one completed Kiorex booking or order (kind booking | pharmacy | lab | imaging): provider type and name, dimensions and tags, the existing review",
+        "tags": [
+          "feedback"
+        ]
+      },
+      "post": {
+        "operationId": "FeedbackController_submit",
+        "parameters": [
+          {
+            "name": "kind",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FeedbackReviewBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Review the service (one per service; a second call inside the edit window changes it). 403 NOT_A_COMPLETED_SERVICE, REVIEW_EDIT_WINDOW_CLOSED",
+        "tags": [
+          "feedback"
+        ]
+      }
+    },
+    "/api/v1/feedback/me": {
+      "get": {
+        "operationId": "FeedbackController_mine",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "My reviews",
+        "tags": [
+          "feedback"
+        ]
+      }
+    },
+    "/api/v1/feedback/invite/{token}": {
+      "get": {
+        "operationId": "FeedbackController_inviteForm",
+        "parameters": [
+          {
+            "name": "token",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "The review form behind a product review invitation (signed sv1 link). 404 SURVEY_INVALID, 410 SURVEY_EXPIRED",
+        "tags": [
+          "feedback"
+        ]
+      },
+      "post": {
+        "operationId": "FeedbackController_inviteSubmit",
+        "parameters": [
+          {
+            "name": "token",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FeedbackReviewBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Review from the invitation (once; inside the edit window the same link changes it). The 0-10 recommend answer also reaches the product survey",
+        "tags": [
+          "feedback"
+        ]
+      }
+    },
+    "/api/v1/feedback/check": {
+      "post": {
+        "operationId": "FeedbackController_check",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FeedbackCheckBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Live check of a comment before sending: OK or NEEDS_REPHRASE, with categories and stripped personal-data kinds (never the matched words)",
+        "tags": [
+          "feedback"
+        ]
+      }
+    },
+    "/api/v1/feedback/config/{type}": {
+      "get": {
+        "operationId": "FeedbackController_config",
+        "parameters": [
+          {
+            "name": "type",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Active dimensions and tags of a provider type (AR/EN)",
+        "tags": [
+          "feedback"
+        ]
+      }
+    },
+    "/api/v1/feedback/providers/{type}/{ref}/summary": {
+      "get": {
+        "operationId": "FeedbackController_summary",
+        "parameters": [
+          {
+            "name": "type",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "ref",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Public rating of a provider: average, count, distribution, per-dimension averages, the \"New\" rule",
+        "tags": [
+          "feedback"
+        ]
+      }
+    },
+    "/api/v1/feedback/providers/{type}/{ref}/reviews": {
+      "get": {
+        "operationId": "FeedbackController_list",
+        "parameters": [
+          {
+            "name": "type",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "ref",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sort",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "stars",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "withComment",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "tag",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Public verified reviews (first name and initial only, provider reply), sorted recent | highest | lowest, filtered by stars, comment or tag",
+        "tags": [
+          "feedback"
+        ]
+      }
+    },
+    "/api/v1/feedback/ratings": {
+      "get": {
+        "operationId": "FeedbackController_ratings",
+        "parameters": [
+          {
+            "name": "ids",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Listing cards: ratings of up to 50 providers (ids=TYPE:ref,TYPE:ref)",
+        "tags": [
+          "feedback"
+        ]
+      }
+    },
+    "/api/v1/feedback/reviews/{id}/report": {
+      "post": {
+        "operationId": "FeedbackController_report",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FeedbackReportBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Report a review (one report per reporter); repeated reports send it back to moderation",
+        "tags": [
+          "feedback"
+        ]
+      }
+    },
+    "/api/v1/admin/feedback/moderation": {
+      "get": {
+        "operationId": "FeedbackAdminController_queue",
+        "parameters": [
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Review moderation queue (OPEN | RESOLVED)",
+        "tags": [
+          "feedback-admin"
+        ]
+      }
+    },
+    "/api/v1/admin/feedback/moderation/{id}/decide": {
+      "post": {
+        "operationId": "FeedbackAdminController_decide",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FeedbackDecideBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "APPROVE | HIDE | MASK (edited text) with a reason; audited",
+        "tags": [
+          "feedback-admin"
+        ]
+      }
+    },
+    "/api/v1/admin/feedback/config/{type}": {
+      "get": {
+        "operationId": "FeedbackAdminController_getConfig",
+        "parameters": [
+          {
+            "name": "type",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Dimensions and tags of a provider type (all, with active flags)",
+        "tags": [
+          "feedback-admin"
+        ]
+      },
+      "put": {
+        "operationId": "FeedbackAdminController_putConfig",
+        "parameters": [
+          {
+            "name": "type",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FeedbackConfigBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Replace the dimensions and tags of a provider type (AR/EN labels; overall stays); new version; audited",
+        "tags": [
+          "feedback-admin"
+        ]
+      }
+    },
+    "/api/v1/admin/feedback/lexicon": {
+      "get": {
+        "operationId": "FeedbackAdminController_lexicon",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Built-in and added lexicon terms",
+        "tags": [
+          "feedback-admin"
+        ]
+      },
+      "post": {
+        "operationId": "FeedbackAdminController_setTerm",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FeedbackLexiconBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Add a term or switch one on/off; audited",
+        "tags": [
+          "feedback-admin"
+        ]
+      }
+    },
+    "/api/v1/admin/feedback/settings": {
+      "get": {
+        "operationId": "FeedbackAdminController_settings",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "feedback-admin"
+        ]
+      },
+      "put": {
+        "operationId": "FeedbackAdminController_putSettings",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Engine settings (stars while pending, New threshold, Bayesian prior, edit window, report threshold); audited",
+        "tags": [
+          "feedback-admin"
+        ]
+      }
+    },
+    "/api/v1/vertical/reviews": {
+      "get": {
+        "operationId": "FeedbackProviderController_list",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "unreplied",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Kiorly-Client-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Kiorly-Timestamp",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Kiorly-Nonce",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Kiorly-Signature",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Kiorly-Org-Ref",
+            "in": "header",
+            "description": "Clinic: the organisation (required)",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unsigned, unknown key, wrong secret, stale or replayed signature"
+          }
+        },
+        "summary": "The calling organisation's reviews (newest first, 20 per page; unreplied=true filters)",
+        "tags": [
+          "partner"
+        ]
+      }
+    },
+    "/api/v1/vertical/reviews/{id}/reply": {
+      "put": {
+        "operationId": "FeedbackProviderController_reply",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Kiorly-Client-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Kiorly-Timestamp",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Kiorly-Nonce",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Kiorly-Signature",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Kiorly-Org-Ref",
+            "in": "header",
+            "description": "Clinic: the organisation (required)",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FeedbackReplyBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unsigned, unknown key, wrong secret, stale or replayed signature"
+          }
+        },
+        "summary": "Public reply to one review (one per review, editable; 422 REPLY_NEEDS_REPHRASE)",
+        "tags": [
+          "partner"
+        ]
+      }
+    },
     "/api/v1/me/reliability": {
       "get": {
         "operationId": "ReliabilityPatientController_mine",
@@ -39111,6 +39966,176 @@
           "createdAt",
           "id",
           "category"
+        ]
+      },
+      "FeedbackReviewBody": {
+        "type": "object",
+        "properties": {
+          "overall": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 5
+          },
+          "dimensions": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "number"
+            }
+          },
+          "tags": {
+            "maxItems": 8,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 40
+            }
+          },
+          "comment": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "recommendNps": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 10
+          },
+          "locale": {
+            "enum": [
+              "ar",
+              "en"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "overall"
+        ]
+      },
+      "FeedbackCheckBody": {
+        "type": "object",
+        "properties": {
+          "comment": {
+            "type": "string",
+            "maxLength": 1000
+          }
+        },
+        "required": [
+          "comment"
+        ]
+      },
+      "FeedbackReportBody": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "enum": [
+              "OFFENSIVE",
+              "PERSONAL_DATA",
+              "FAKE",
+              "NOT_A_PATIENT",
+              "OTHER"
+            ]
+          }
+        },
+        "required": [
+          "reason"
+        ]
+      },
+      "FeedbackDecideBody": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "APPROVE",
+              "HIDE",
+              "MASK"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 500
+          },
+          "maskedText": {
+            "type": "string",
+            "maxLength": 1000
+          }
+        },
+        "required": [
+          "action",
+          "reason"
+        ]
+      },
+      "FeedbackConfigBody": {
+        "type": "object",
+        "properties": {
+          "dimensions": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          }
+        },
+        "required": [
+          "dimensions",
+          "tags"
+        ]
+      },
+      "FeedbackLexiconBody": {
+        "type": "object",
+        "properties": {
+          "term": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "lang": {
+            "type": "string",
+            "enum": [
+              "EN",
+              "AR",
+              "ARABIZI"
+            ]
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "PROFANITY",
+              "SLUR",
+              "SEXUAL",
+              "THREAT",
+              "HEALTH_DETAIL"
+            ]
+          },
+          "active": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "term",
+          "lang",
+          "category",
+          "active"
+        ]
+      },
+      "FeedbackReplyBody": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000
+          }
+        },
+        "required": [
+          "text"
         ]
       },
       "ReliabilityDisputeBody": {

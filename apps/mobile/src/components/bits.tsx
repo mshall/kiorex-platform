@@ -54,7 +54,8 @@ export function DoctorCard({ d, onOpen, onPickSlot, home }: { d: DoctorSummary; 
               {d.verified ? <VerifiedBadge /> : null}
               {d.professionBadge && d.careType !== "DOCTORS" ? <Badge tone="ocean" icon="shield" label={lang.startsWith("ar") ? d.professionBadge.ar : d.professionBadge.en} /> : null}
               {d.homeEnabled ? <Badge tone="success" icon="home" label={t("hv.visitsAtHome")} /> : null}
-              {d.ratingAvg ? <Row gap={4}><Stars value={d.ratingAvg} /><T variant="caption" muted accessibilityLabel={t("doctor.ratingLabel", { avg: d.ratingAvg, count: d.ratingCount })}>{formatNumber(d.ratingAvg, lang)} ({d.ratingCount})</T></Row> : null}
+              {/* contracts 1.64.0: under 3 verified reviews the card says "New" instead of an average one review would decide */}
+              {d.ratingAvg && d.ratingCount >= 3 ? <Row gap={4}><Stars value={d.ratingAvg} /><T variant="caption" muted accessibilityLabel={t("doctor.ratingLabel", { avg: d.ratingAvg, count: d.ratingCount })}>{formatNumber(d.ratingAvg, lang)} ({d.ratingCount})</T></Row> : d.ratingCount ? <Badge tone="ocean" icon="star" label={t("fb.summary.new")} testID="rating-new" /> : null}
             </Row>
           </View>
         </Row>

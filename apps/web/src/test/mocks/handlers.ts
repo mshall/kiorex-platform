@@ -73,7 +73,7 @@ export const handlers = [
   ...newFeatureDefaults,
   http.get("/api/v1/flags/effective", () => {
     const off = flagsOff();
-    const keys = ["kiorex.marketplace", "kiorex.pay_deposits", "kiorex.reviews", "kiorex.family_accounts"];
+    const keys = ["kiorex.marketplace", "kiorex.pay_deposits", "kiorex.reviews", "kiorex.family_accounts", "kiorex.patient_feedback"];
     return HttpResponse.json({ flags: Object.fromEntries(keys.map((k) => [k, off.includes(k) ? { enabled: false, scope: "global" } : { enabled: true }])) });
   }),
   // Catalog handlers emit the REAL API wire shapes (minor-unit money, {en,ar} specialty labels, startsAt-keyed slots).

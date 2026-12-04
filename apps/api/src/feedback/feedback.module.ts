@@ -1,0 +1,13 @@
+import { Global, Module } from '@nestjs/common';
+import { NoopReviewAiModerator, REVIEW_AI_MODERATOR } from './ai-moderation';
+import { FeedbackAdminController, FeedbackController, FeedbackProviderController } from './feedback.controller';
+import { FeedbackService } from './feedback.service';
+
+/** Patient feedback engine (contracts 1.64.0). The AI moderation adapter is a no-op unless a reviewed adapter is bound (flag kiorex.review_ai_moderation, OFF). */
+@Global()
+@Module({
+  controllers: [FeedbackController, FeedbackAdminController, FeedbackProviderController],
+  providers: [FeedbackService, { provide: REVIEW_AI_MODERATOR, useClass: NoopReviewAiModerator }],
+  exports: [FeedbackService],
+})
+export class FeedbackModule {}

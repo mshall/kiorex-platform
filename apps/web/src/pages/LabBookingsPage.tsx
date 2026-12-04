@@ -10,6 +10,7 @@ import { asPayment, PayPanel, ProgressSteps } from "@/components/OrderBits";
 import { orderTone } from "@/pages/PharmacyOrdersPage";
 import { formatDateTime, formatMinor } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { RateCta } from "@/components/feedback/RateCta";
 import { medName } from "@/lib/localName";
 import { IconTile, PageHeader, Row, StatusBanner, StatusChip } from "@/components/kit";
 
@@ -63,6 +64,7 @@ export default function LabBookingPage() {
         <StatusBanner tone="success" icon={<FileText />} title={t("lab.resultReady")} data-testid="lab-result-ready"><p>{t("lab.resultReadyBody")}</p>
           {b.resultRecordId && <Link to={`/records/${b.resultRecordId}`} className={cn(buttonVariants({ size: "sm" }), "mt-2")} data-testid="lab-result-link">{t("lab.openResult")}</Link>}</StatusBanner>
       )}
+      {b.status === "RESULT_RELEASED" && <RateCta kind="lab" id={b.id} />}
       <div className="kx-card p-5 sm:px-6"><ProgressSteps steps={STEPS} current={b.status} failed={failed} i18nPrefix="lab.status" /></div>
       {b.status === "PENDING_PAYMENT" && <PayPanel payment={pay} label={t("pharmacy.pay", { total: formatMinor(b.totalMinor, i18n.language) })} />}
       <section className="kx-card space-y-2 p-5">

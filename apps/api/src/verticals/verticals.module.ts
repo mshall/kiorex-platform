@@ -14,6 +14,6 @@ import { SurveyService } from './survey.service';
 @Module({
   controllers: [VerticalsController, VerticalGrantsController, SurveyController],
   providers: [VerticalsService, VerticalEventsService, SurveyService, MockVerticalAdapter, HttpVerticalAdapter, { provide: VERTICAL_PORT, useFactory: (m: MockVerticalAdapter, h: HttpVerticalAdapter) => (process.env.VERTICALS_MODE === 'real' ? h : m), inject: [MockVerticalAdapter, HttpVerticalAdapter] }],
-  exports: [VerticalsService, VerticalEventsService],
+  exports: [VerticalsService, VerticalEventsService, SurveyService],
 })
 export class VerticalsModule {}

@@ -40,6 +40,8 @@ const RULES: ReadonlyArray<readonly [string, readonly string[]]> = [
   // internal back office (internal-roles.ts): HR directory and access review per brand, masked support lookup, SEO settings (owned by the SEO settings work)
   ["/staff", ["super_admin", "hr", "kiorly_hr"]], ["/access-review", ["super_admin", "hr", "kiorly_hr"]], ["/support-lookup", ["super_admin", "support", "kiorly_support"]],
   ["/seo", ["super_admin", "ops_admin", "marketing", "kiorly_marketing"]],
+  // patient feedback engine (1.64.0): ops moderate; marketing edits the questions (the page shows marketing the Questions tab only)
+  ["/reviews", ["super_admin", "ops_admin", "marketing", "growth_admin"]],
   // Kiorly-side work: Kiorex ops and super admin and the two Kiorly roles
   ["/providers", [...OPS, ...KIORLY]], ["/leads", [...OPS, ...KIORLY, "sales", "kiorly_sales"]], ["/partner-leads", [...OPS, ...KIORLY, "sales", "kiorly_sales"]], ["/onboarding", [...OPS, ...KIORLY]], ["/partner-onboarding", [...OPS, ...KIORLY]],
   ["/fees", [...OPS, ...KIORLY, "kiorly_finance"]], ["/kiorly-markets", [...OPS, ...KIORLY]], ["/kiorly-plans", [...OPS, ...KIORLY]], ["/reference-catalogues", [...OPS, ...KIORLY]], ["/lab-facilities", [...OPS, ...KIORLY]],

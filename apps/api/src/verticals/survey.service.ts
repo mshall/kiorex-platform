@@ -52,6 +52,13 @@ export class SurveyService implements OnModuleInit, OnModuleDestroy {
   }
   private async check(token: string): Promise<{ c: Claims; target: Target }> {
     await this.flags.assertEnabled('kiorex.survey_page', { market: MARKET });
+    return this.verify(token);
+  }
+  /**
+   * 1.64.0 patient feedback engine: verify a product's sv1 link without the survey-page flag (the review form has its own flag, kiorex.patient_feedback).
+   * 404 SURVEY_INVALID / 410 SURVEY_EXPIRED exactly like the survey page.
+   */
+  async verify(token: string): Promise<{ c: Claims; target: Target }> {
     const raw = readSurveyToken(token);
     const r = raw ? await this.resolve(raw) : null;
     const v = r ? verifySurveyToken(token, [r.secret]) : { ok: false as const, reason: 'INVALID' as const };
@@ -62,7 +69,7 @@ export class SurveyService implements OnModuleInit, OnModuleDestroy {
 
   async view(token: string) {
     const { c } = await this.check(token);
-    return { orgName: c.orgName, product: c.product, locale: c.locale ?? null, answered: !!(await this.row(c)), expiresAt: c.expiresAt.toISOString() };
+    return { orgName: (await this.displayName(c)).en, product: c.product, locale: c.locale ?? null, answered: !!(await this.row(c)), expiresAt: c.expiresAt.toISOString() };
   }
 
   async answer(token: string, b: { nps: unknown; comment?: unknown }) {
@@ -75,6 +82,43 @@ export class SurveyService implements OnModuleInit, OnModuleDestroy {
     await this.deliver(id, target).catch(() => undefined); // never fails the patient's answer; retried by the job
     return { status: 'RECORDED' };
   }
+
+  /**
+   * 1.64.0: the review form answered a product's survey link. The 0-10 "would recommend" answer (and the published, personal-data-free comment) goes to the product
+   * exactly like a survey-page answer, so the product's own NPS keeps working while the patient is asked once. Returns the response id, or null when this survey
+   * was already answered (the review is still recorded).
+   */
+  async recordFromReview(token: string, nps: number, comment?: string): Promise<string | null> {
+    const { c, target } = await this.verify(token);
+    const id = newId('kx_sr_');
+    const text = (comment ?? '').trim().slice(0, 1000);
+    const r = await this.prisma.surveyResponse.createMany({ skipDuplicates: true, data: [{ id, product: c.product, clientKey: c.clientKey, orgRef: c.orgRef, surveyRef: c.surveyRef, nps, commentEnc: text ? encryptField(text) : null }] });
+    if (!r.count) return null;
+    await this.deliver(id, target).catch(() => undefined);
+    return id;
+  }
+  /**
+   * Contracts 1.68.0: orgName is optional in sv1 claims (long Arabic names). The name shown is the claim, else the listing named by providerRef (Clinic listing, lab,
+   * imaging centre), else the partner registration's name, else the Clinic organisation's clinic name, else null (the page then says "your provider").
+   */
+  async displayName(c: Pick<Claims, 'orgName' | 'providerRef' | 'clientKey' | 'orgRef'>): Promise<{ en: string | null; ar: string | null }> {
+    if (c.orgName) return { en: c.orgName, ar: c.orgName };
+    if (c.providerRef) {
+      const p = await this.prisma.provider.findUnique({ where: { id: c.providerRef }, select: { nameEn: true, nameAr: true } });
+      if (p && (p.nameEn || p.nameAr)) return { en: p.nameEn ?? p.nameAr, ar: p.nameAr ?? p.nameEn };
+      const lab = await this.prisma.labFacilityRecord.findUnique({ where: { labId: c.providerRef }, select: { name: true } });
+      if (lab?.name) return { en: lab.name, ar: lab.name };
+      const img = await this.prisma.imagingFacilityRecord.findUnique({ where: { facilityId: c.providerRef }, select: { name: true, nameAr: true } });
+      if (img) return { en: img.name, ar: img.nameAr ?? img.name };
+    }
+    const reg = await this.prisma.partnerRegistration.findFirst({ where: { clientKey: c.clientKey }, select: { name: true } });
+    if (reg?.name) return { en: reg.name, ar: reg.name };
+    const clinic = await this.prisma.provider.findFirst({ where: { tenantId: c.orgRef }, select: { clinicNameEn: true, clinicNameAr: true } });
+    if (clinic && (clinic.clinicNameEn || clinic.clinicNameAr)) return { en: clinic.clinicNameEn ?? clinic.clinicNameAr, ar: clinic.clinicNameAr ?? clinic.clinicNameEn };
+    return { en: null, ar: null };
+  }
+  /** Was this product survey already answered (on the survey page or the review form)? */
+  async answeredFor(c: Pick<Claims, 'clientKey' | 'orgRef' | 'surveyRef'>) { return !!(await this.prisma.surveyResponse.findUnique({ where: { clientKey_orgRef_surveyRef: { clientKey: c.clientKey, orgRef: c.orgRef, surveyRef: c.surveyRef } } })); }
 
   /** Sends one stored answer to the product; on success the comment is cleared. Idempotent on the response id at the product. */
   async deliver(id: string, target?: Target): Promise<boolean> {

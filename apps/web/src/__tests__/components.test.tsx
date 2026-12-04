@@ -161,11 +161,13 @@ describe("Appointment (status, pending-clinic, deposit link, review)", () => {
     await waitFor(() => expect(screen.getByTestId("appt-status")).toHaveTextContent("ملغى"));
   });
   it("only a completed visit can be reviewed; submitting marks it reviewed", async () => {
+    localStorage.setItem("kx-mock-flags-off", "kiorex.patient_feedback"); // the legacy single-star form (engine OFF)
     appt("kx_bk_done");
     await userEvent.click(await screen.findByTestId("leave-review"));
     await userEvent.click((await screen.findAllByRole("radio", { name: "5" }))[0]);
     await userEvent.click(screen.getByTestId("submit-review"));
     await waitFor(() => expect(mockBookings().find((b) => b.id === "kx_bk_done")?.reviewed).toBe(true));
+    localStorage.removeItem("kx-mock-flags-off");
   });
 });
 

@@ -15,6 +15,8 @@ import { useFeature } from "@/hooks/useFeature";
 import { formatMinor } from "@/lib/format";
 import { medForm, medName } from "@/lib/localName";
 import { cn } from "@/lib/utils";
+import { useCardRatings } from "@/api/feedback";
+import { RatingBadge } from "@/components/feedback/RatingBadge";
 import { IconTile, PageHeader, Row, SegmentedControl, StatusChip } from "@/components/kit";
 
 const errMsg = (e: unknown, t: (k: string) => string) => (e instanceof ApiError ? (e.isFeatureDisabled ? t("unavailable.title") : e.code === "RX_REQUIRED" || e.code === "PRESCRIPTION_REQUIRED" ? t("pharmacy.errors.rx") : e.code === "ITEM_UNAVAILABLE" || e.code === "OUT_OF_STOCK" ? t("pharmacy.errors.stock") : t("pharmacy.errors.generic")) : t("pharmacy.errors.generic"));
@@ -24,6 +26,7 @@ const Num = ({ n }: { n: number }) => <span className="flex h-7 w-7 items-center
 function PharmacyPicker({ value, onChange }: { value?: string; onChange: (p: Pharmacy) => void }) {
   const { t, i18n } = useTranslation();
   const q = usePharmacies();
+  const ratings = useCardRatings((q.data ?? []).map((p) => `PHARMACY:${p.id}`)); // contracts 1.64.0: one request for every card
   if (q.isLoading) return <CardSkeleton rows={1} />;
   if (q.error) return <ErrorState error={q.error} onRetry={() => void q.refetch()} />;
   if (!q.data?.length) return <EmptyState icon={<Store className="h-10 w-10" aria-hidden="true" />} title={t("pharmacy.noPharmacies")} hint={t("pharmacy.noPharmaciesHint")} />;
@@ -35,7 +38,7 @@ function PharmacyPicker({ value, onChange }: { value?: string; onChange: (p: Pha
           <button key={p.id} type="button" role="radio" aria-checked={on} onClick={() => onChange(p)} className={cn("kx-card kx-card-interactive flex w-full items-start gap-3 p-4 text-start", on && "border-primary bg-accent ring-1 ring-primary")} data-testid="pharmacy-option">
             <IconTile tone={on ? "brand" : "neutral"} className={on ? "bg-primary text-primary-foreground" : ""}>{on ? <Check /> : <Store />}</IconTile>
             <span className="min-w-0 space-y-1.5">
-              <span className="block font-semibold leading-snug">{p.name}</span>
+              <span className="flex flex-wrap items-center gap-x-2 gap-y-1"><span className="font-semibold leading-snug">{p.name}</span>{ratings.data && <RatingBadge average={ratings.data.get(`PHARMACY:${p.id}`)?.average} count={ratings.data.get(`PHARMACY:${p.id}`)?.count ?? 0} />}</span>
               <span className="flex flex-wrap gap-1.5">
                 {p.pickup && <StatusChip tone="neutral" dot={false}><Store className="h-3 w-3" aria-hidden="true" />{t("pharmacy.pickup")}</StatusChip>}
                 {p.deliveryEnabled && <StatusChip tone="info" dot={false}><Truck className="h-3 w-3" aria-hidden="true" />{t("pharmacy.delivery")} · <span className="kx-label-num">{formatMinor(p.deliveryFeeMinor, i18n.language)}</span></StatusChip>}

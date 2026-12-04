@@ -12,6 +12,7 @@ import { OutboxService } from '../outbox/outbox-public';
 import { PatientService } from '../patient/patient-public';
 import { PrismaService } from '../prisma/prisma.service';
 import { detectAbuse, detectPhi } from '../safety/safety-public';
+import { FeedbackService } from '../feedback/feedback-public';
 
 const EDIT_WINDOW_MS = 7 * 24 * 3600_000;
 /** NEEDS_HUMAN: complaint SLA hours (KXM-OP-05) — placeholder, not a committed commitment. */
@@ -29,6 +30,7 @@ export class TrustService implements OnModuleInit {
   constructor(
     private readonly prisma: PrismaService, private readonly booking: BookingService, private readonly catalog: CatalogService, private readonly flags: FlagsService,
     private readonly engagement: EngagementService, private readonly kiorly: KiorlyClient, private readonly outbox: OutboxService, private readonly patients: PatientService,
+    private readonly feedback: FeedbackService,
   ) {}
 
   onModuleInit() {
@@ -73,9 +75,9 @@ export class TrustService implements OnModuleInit {
     await this.outbox.enqueue(this.prisma, { type: 'kiorly.reviews_sync', target: 'KIORLY', aggregateType: 'Provider', aggregateId: r.providerId, payload: { providerId: r.providerId } });
   }
 
+  /** One aggregate for every review of a listing (legacy and patient-feedback engine): the feedback engine stores it, mirrors it on the listing and tells the product. */
   async recompute(providerId: string) {
-    const a = await this.prisma.review.aggregate({ where: { providerId, status: 'VISIBLE' }, _avg: { rating: true }, _count: true });
-    await this.catalog.updateRating(providerId, Math.round((a._avg.rating ?? 0) * 100) / 100, a._count);
+    await this.feedback.recomputeListing(providerId);
   }
 
   /** KXM-RV-03: push aggregate + recent reviews (incl. HIDDEN status) to Kiorly; idempotent upsert per appointment. */

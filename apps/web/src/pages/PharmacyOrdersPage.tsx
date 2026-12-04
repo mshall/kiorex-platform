@@ -1,3 +1,4 @@
+import { RateCta } from "@/components/feedback/RateCta";
 import { Link, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -101,6 +102,7 @@ export default function PharmacyOrderPage() {
         <StatusChip tone={orderTone(o.status)} data-testid="order-status">{t(statusKey(o))}</StatusChip>
       </header>
 
+      {(o.status === "DISPENSED" || o.status === "PARTIALLY_FULFILLED") && <RateCta kind="pharmacy" id={o.id} />}
       {o.status === "REJECTED" && <StatusBanner tone="danger" icon={<XCircle />} title={t("pharmacy.rejectedTitle")} data-testid="order-rejected"><p data-testid="reject-reason">{t(`pharmacy.rejectReason.${REJECT_CODES.includes(o.rejectionReason ?? "") ? o.rejectionReason : "OTHER"}`)}</p><p className="flex items-center gap-1.5 font-medium text-foreground"><RotateCcw className="h-4 w-4 text-info" aria-hidden="true" />{t("pharmacy.autoRefund")}</p></StatusBanner>}
       {o.status === "PARTIAL_REVIEW" && <StatusBanner tone="warning" icon={<ScanSearch />} data-testid="order-partial">{t("pharmacy.partialReview")}</StatusBanner>}
       {refunded && o.status === "CANCELLED" && <StatusBanner tone="info" icon={<RotateCcw />} data-testid="order-refunded">{t("pharmacy.refundedNote")}</StatusBanner>}

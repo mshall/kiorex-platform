@@ -395,7 +395,9 @@ export class CatalogService implements OnModuleInit, OnModuleDestroy {
     }
     const tie = Prisma.sql`, p.id ASC`; // deterministic order => stable pagination
     const earliestOrder = Prisma.sql`(CASE WHEN p."nextSlotAt" >= now() THEN p."nextSlotAt" END) ASC NULLS LAST, p."ratingAvg" DESC, p."ratingCount" DESC${tie}`;
-    const order = sort === 'distance' && hasGeo ? Prisma.sql`distance ASC NULLS LAST${tie}` : sort === 'rating' ? Prisma.sql`p."ratingAvg" DESC, p."ratingCount" DESC${tie}` : sort === 'fee' ? Prisma.sql`p."minFeeMinor" ASC NULLS LAST${tie}` : indexed ? earliestOrder : Prisma.sql`p."ratingAvg" DESC, p."ratingCount" DESC${tie}`;
+    // Patient feedback engine: "top rated" is Bayesian-weighted ((C*m + avg*n) / (C + n), C = 5 reviews, m = 4.0), so one 5-star review never outranks 40 reviews at 4.8
+    const bayes = Prisma.sql`((5 * 4.0 + p."ratingAvg" * p."ratingCount") / (5 + p."ratingCount")) DESC, p."ratingCount" DESC`;
+    const order = sort === 'distance' && hasGeo ? Prisma.sql`distance ASC NULLS LAST${tie}` : sort === 'rating' ? Prisma.sql`${bayes}${tie}` : sort === 'fee' ? Prisma.sql`p."minFeeMinor" ASC NULLS LAST${tie}` : indexed ? earliestOrder : Prisma.sql`p."ratingAvg" DESC, p."ratingCount" DESC${tie}`;
     const limit = memorySlotSort ? 120 : pageSize;
     const offset = memorySlotSort ? 0 : (page - 1) * pageSize;
     const rows = await this.prisma.$queryRaw<(Provider & { distance: number | null })[]>(Prisma.sql`SELECT p.*, ${dist} AS distance FROM "Provider" p WHERE ${slotWhere} ORDER BY ${order} LIMIT ${limit} OFFSET ${offset}`);

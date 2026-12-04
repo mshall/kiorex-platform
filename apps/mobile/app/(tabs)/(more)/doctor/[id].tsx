@@ -3,6 +3,7 @@ import { Linking, ScrollView, View } from "react-native";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { useDoctor, useDoctorReviews, useSlots } from "@/api/hooks";
+import { ProviderReviewsCard } from "@/modules/feedback/ProviderReviews";
 import { useAddresses } from "@/api/homecare";
 import type { Address, ServiceLocation } from "@/api/types";
 import type { Slot } from "@/api/types";
@@ -34,6 +35,7 @@ export default function DoctorProfile() {
   const { status } = useAuth();
   const doctor = useDoctor(id);
   const reviews = useDoctorReviews(id);
+  const fbOn = useFeature("kiorex.patient_feedback").enabled; // contracts 1.64.0: the engine's profile reviews
   const marketplace = useFeature("kiorex.marketplace");
   const homeFlag = useFeature("kiorex.home_visits");
   const [loc, setLoc] = useState<ServiceLocation | undefined>(locParam === "HOME" ? "HOME" : undefined);
@@ -166,6 +168,7 @@ export default function DoctorProfile() {
           </Row>
         </Card>
 
+        {fbOn ? <ProviderReviewsCard type={s.careType === "PHYSIOTHERAPY" ? "PHYSIO" : s.careType === "HOME_NURSING" ? "NURSE" : "CLINIC_DOCTOR"} providerRef={id} /> : (
         <Card testID="reviews" style={{ gap: 10 }}>
           <T variant="h2">{t("doctor.reviews")}</T>
           {reviews.isLoading ? <LoadingState /> : !reviews.data?.items.length ? (
@@ -178,6 +181,7 @@ export default function DoctorProfile() {
             </View>
           ))}
         </Card>
+        )}
       </Screen>
       <SlotTakenSheet alternatives={booking.alternatives} onClose={booking.clearAlternatives} onPick={booking.startAlternative} />
     </>

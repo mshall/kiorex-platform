@@ -232,6 +232,35 @@
 | GET | `/api/v1/me/devices` |  |
 | DELETE | `/api/v1/me/devices/{id}` |  |
 
+## feedback
+
+| Method | Path | Summary |
+|---|---|---|
+| GET | `/api/v1/feedback/services/{kind}/{id}` | The review form of one completed Kiorex booking or order (kind booking | pharmacy | lab | imaging): provider type and name, dimensions and tags, the existing review |
+| POST | `/api/v1/feedback/services/{kind}/{id}` | Review the service (one per service; a second call inside the edit window changes it). 403 NOT_A_COMPLETED_SERVICE, REVIEW_EDIT_WINDOW_CLOSED |
+| GET | `/api/v1/feedback/me` | My reviews |
+| GET | `/api/v1/feedback/invite/{token}` | The review form behind a product review invitation (signed sv1 link). 404 SURVEY_INVALID, 410 SURVEY_EXPIRED |
+| POST | `/api/v1/feedback/invite/{token}` | Review from the invitation (once; inside the edit window the same link changes it). The 0-10 recommend answer also reaches the product survey |
+| POST | `/api/v1/feedback/check` | Live check of a comment before sending: OK or NEEDS_REPHRASE, with categories and stripped personal-data kinds (never the matched words) |
+| GET | `/api/v1/feedback/config/{type}` | Active dimensions and tags of a provider type (AR/EN) |
+| GET | `/api/v1/feedback/providers/{type}/{ref}/summary` | Public rating of a provider: average, count, distribution, per-dimension averages, the "New" rule |
+| GET | `/api/v1/feedback/providers/{type}/{ref}/reviews` | Public verified reviews (first name and initial only, provider reply), sorted recent | highest | lowest, filtered by stars, comment or tag |
+| GET | `/api/v1/feedback/ratings` | Listing cards: ratings of up to 50 providers (ids=TYPE:ref,TYPE:ref) |
+| POST | `/api/v1/feedback/reviews/{id}/report` | Report a review (one report per reporter); repeated reports send it back to moderation |
+
+## feedback-admin
+
+| Method | Path | Summary |
+|---|---|---|
+| GET | `/api/v1/admin/feedback/moderation` | Review moderation queue (OPEN | RESOLVED) |
+| POST | `/api/v1/admin/feedback/moderation/{id}/decide` | APPROVE | HIDE | MASK (edited text) with a reason; audited |
+| GET | `/api/v1/admin/feedback/config/{type}` | Dimensions and tags of a provider type (all, with active flags) |
+| PUT | `/api/v1/admin/feedback/config/{type}` | Replace the dimensions and tags of a provider type (AR/EN labels; overall stays); new version; audited |
+| GET | `/api/v1/admin/feedback/lexicon` | Built-in and added lexicon terms |
+| POST | `/api/v1/admin/feedback/lexicon` | Add a term or switch one on/off; audited |
+| GET | `/api/v1/admin/feedback/settings` |  |
+| PUT | `/api/v1/admin/feedback/settings` | Engine settings (stars while pending, New threshold, Bayesian prior, edit window, report threshold); audited |
+
 ## finance-documents
 
 | Method | Path | Summary |
@@ -1089,6 +1118,8 @@
 |---|---|---|
 | GET | `/api/v1/partner/commissions/settlement-statement` | Settlement statement of the signed partner's own organisation and period (same figures and shape as the ops route; Clinic: tenant in X-Kiorly-Org-Ref; Pharmacy and Lab: the partner registration) |
 | GET | `/api/v1/partner/commissions/settlement-statement/export` | CSV of the same statement (audited) |
+| GET | `/api/v1/vertical/reviews` | The calling organisation's reviews (newest first, 20 per page; unreplied=true filters) |
+| PUT | `/api/v1/vertical/reviews/{id}/reply` | Public reply to one review (one per review, editable; 422 REPLY_NEEDS_REPHRASE) |
 | POST | `/api/v1/vertical/reliability/indicator` | The simple reliability indicator for the patient of one active booking at the calling organisation (RELIABLE | NEW | NOTE with factual text). Audited. Never public. |
 | POST | `/api/v1/vertical/reliability/excuse` | Mark a no-show or late cancellation at your organisation as excused (patient illness, provider fault) |
 | POST | `/api/v1/vertical/reliability/badge` | Recognise a patient who attended at your organisation as a valued patient (positive only; shown only with the patient's consent) |

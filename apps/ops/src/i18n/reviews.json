@@ -1,0 +1,70 @@
+{
+  "en": {
+    "nav": { "reviews": "Patient reviews" },
+    "rv": {
+      "title": "Patient reviews",
+      "hint": "Comments the filter held, reviews patients reported, the questions per provider type, the lexicon and the rules. Every decision needs a reason and is audited.",
+      "tabs": { "queue": "Moderation queue", "questions": "Questions", "lexicon": "Lexicon", "settings": "Rules" },
+      "open": "Open", "resolved": "Resolved", "none": "Nothing waiting. Well done.",
+      "kind": { "FILTER": "Filter", "REPORT": "Reported", "AI": "AI second opinion", "EDIT": "Edited after a decision" },
+      "cat": { "PROFANITY": "Profanity", "SLUR": "Slur", "SEXUAL": "Sexual", "THREAT": "Threat", "HEALTH_DETAIL": "Health detail", "AI": "AI" },
+      "noComment": "(no comment; stars only)",
+      "reports": "{{n}} reports",
+      "approve": "Approve", "hide": "Hide", "mask": "Edit and publish",
+      "reason": "Reason (required, audited)", "masked": "Edited text that will be published",
+      "confirm": "Confirm", "done": "Decision saved.",
+      "resolution": "Decision", "note": "Reason",
+      "type": "Provider type", "version": "Version {{v}}",
+      "dims": "Rating questions (1-5 stars)", "tags": "Tag chips",
+      "key": "Key", "en": "English", "ar": "Arabic", "active": "Shown", "tone": "Tone",
+      "positive": "Positive", "negative": "Needs work",
+      "addDim": "Add question", "addTag": "Add tag", "save": "Save new version", "saved": "Saved. Patients see the new questions now.",
+      "overallLocked": "Overall satisfaction is always asked.",
+      "term": "Term", "lang": "Language", "category": "Category", "add": "Add term", "builtIn": "Built-in", "custom": "Added by ops",
+      "on": "On", "off": "Off", "turnOff": "Switch off", "turnOn": "Switch on", "lexiconHint": "Matching ignores case, Arabic diacritics, repeated letters, symbols and spacing, and reads Arabizi digits. Changes apply within 30 seconds.",
+      "settings": {
+        "starsCountWhilePending": "Stars of a held comment count in the average",
+        "newBelowCount": "Show “New” until a provider has this many reviews",
+        "bayesPriorCount": "Search ranking: prior weight (reviews)",
+        "bayesPriorMean": "Search ranking: prior average (1-5)",
+        "editWindowDays": "Patients can edit for (days)",
+        "reportHoldThreshold": "Send back to moderation after (reports)",
+        "pageSize": "Reviews per page"
+      }
+    }
+  },
+  "ar": {
+    "nav": { "reviews": "تقييمات المرضى" },
+    "rv": {
+      "title": "تقييمات المرضى",
+      "hint": "تعليقات أوقفها الفلتر، وتقييمات أبلغ عنها المرضى، وأسئلة كل نوع مقدّم خدمة، وقائمة الكلمات والقواعد. كل قرار يحتاج سببًا ويُسجَّل.",
+      "tabs": { "queue": "قائمة المراجعة", "questions": "الأسئلة", "lexicon": "قائمة الكلمات", "settings": "القواعد" },
+      "open": "مفتوحة", "resolved": "تم البت", "none": "لا شيء بانتظار المراجعة.",
+      "kind": { "FILTER": "الفلتر", "REPORT": "بلاغ", "AI": "رأي الذكاء الاصطناعي", "EDIT": "عُدّل بعد القرار" },
+      "cat": { "PROFANITY": "ألفاظ نابية", "SLUR": "إهانة عنصرية", "SEXUAL": "إيحاء جنسي", "THREAT": "تهديد", "HEALTH_DETAIL": "تفاصيل صحية", "AI": "ذكاء اصطناعي" },
+      "noComment": "(بدون تعليق؛ نجوم فقط)",
+      "reports": "{{n}} بلاغات",
+      "approve": "اعتماد", "hide": "إخفاء", "mask": "تعديل ونشر",
+      "reason": "السبب (مطلوب ويُسجَّل)", "masked": "النص المعدّل الذي سيُنشر",
+      "confirm": "تأكيد", "done": "تم حفظ القرار.",
+      "resolution": "القرار", "note": "السبب",
+      "type": "نوع مقدّم الخدمة", "version": "الإصدار {{v}}",
+      "dims": "أسئلة التقييم (1-5 نجوم)", "tags": "الوسوم",
+      "key": "المفتاح", "en": "الإنجليزية", "ar": "العربية", "active": "ظاهر", "tone": "النوع",
+      "positive": "إيجابي", "negative": "يحتاج تحسين",
+      "addDim": "أضف سؤالًا", "addTag": "أضف وسمًا", "save": "احفظ إصدارًا جديدًا", "saved": "تم الحفظ. يرى المرضى الأسئلة الجديدة الآن.",
+      "overallLocked": "الرضا العام يُسأل دائمًا.",
+      "term": "الكلمة", "lang": "اللغة", "category": "الفئة", "add": "أضف كلمة", "builtIn": "مدمجة", "custom": "أضافها الفريق",
+      "on": "مفعّلة", "off": "متوقفة", "turnOff": "أوقف", "turnOn": "فعّل", "lexiconHint": "المطابقة تتجاهل حالة الأحرف والتشكيل وتكرار الحروف والرموز والمسافات، وتقرأ أرقام الفرانكو. تسري التغييرات خلال 30 ثانية.",
+      "settings": {
+        "starsCountWhilePending": "تُحتسب نجوم التعليق الموقوف في المتوسط",
+        "newBelowCount": "اعرض «جديد» حتى يصل مقدّم الخدمة إلى هذا العدد من التقييمات",
+        "bayesPriorCount": "ترتيب البحث: الوزن المسبق (تقييمات)",
+        "bayesPriorMean": "ترتيب البحث: المتوسط المسبق (1-5)",
+        "editWindowDays": "يمكن للمرضى التعديل خلال (أيام)",
+        "reportHoldThreshold": "أعد للمراجعة بعد (بلاغات)",
+        "pageSize": "عدد التقييمات في الصفحة"
+      }
+    }
+  }
+}
