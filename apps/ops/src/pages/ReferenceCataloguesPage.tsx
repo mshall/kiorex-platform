@@ -10,7 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { CardSkeleton, EmptyState, ErrorState } from "@/components/states";
 import { PageHeader, StatusChip } from "@/components/kit";
 import { diffCsv, exportCsv, useCreateImport, useFacets, useImport, useImportAction, useImports, useIssues, useItem, useItems, useOverview, useRestore, useUploadFile, type CatalogueInfo, type CatalogueKind, type Filters, type ImportView, type Overview } from "@/api/referenceCatalogues";
-import { asOfOk, emptyFilters, fmtBytes, importActions, isLoinc, LICENCES, licenceTone, shortSha, statusTone } from "@/lib/referenceCataloguesLogic";
+import { asOfOk, emptyFilters, fmtBytes, importActions, isLoinc, LICENCES, licenceTone, needsRelease, parseKind, shortSha, statusTone } from "@/lib/referenceCataloguesLogic";
 import { errorCode } from "@/lib/kiorlyMarketsLogic";
 
 function useErrText() {
@@ -150,7 +150,7 @@ function NewImportDialog({ kind, onClose, onCreated }: { kind: CatalogueKind; on
   const { t } = useTranslation(); const errText = useErrText(); const mut = useCreateImport();
   const [f, setF] = useState({ sourceName: "", sourceAsOf: "", licenceCode: LICENCES[kind][0]!, licenceEvidenceRef: "", sourceVersion: "", mode: "FULL", note: "" });
   const [err, setErr] = useState<string | null>(null);
-  const bad = f.sourceName.trim().length < 3 || f.licenceEvidenceRef.trim().length < 5 || !asOfOk(f.sourceAsOf) || (isLoinc(kind) && f.licenceCode === "LOINC_LICENCE" && !f.sourceVersion.trim());
+  const bad = f.sourceName.trim().length < 3 || f.licenceEvidenceRef.trim().length < 5 || !asOfOk(f.sourceAsOf) || (needsRelease(kind, f.licenceCode) && !f.sourceVersion.trim());
   const submit = () => { if (bad || mut.isPending) return; setErr(null); mut.mutate({ kind, body: { ...f, sourceVersion: f.sourceVersion.trim() || undefined, note: f.note.trim() || undefined } }, { onSuccess: onCreated, onError: (e) => setErr(errText(e)) }); };
   const row = (id: string, label: string, el: React.ReactNode, hint?: string) => <div><Label htmlFor={id}>{label}</Label>{el}{hint ? <p className="mt-1 text-xs text-muted-foreground">{hint}</p> : null}</div>;
   return (
@@ -162,7 +162,7 @@ function NewImportDialog({ kind, onClose, onCreated }: { kind: CatalogueKind; on
           {row("ni-asof", t("refCat.new.asOf"), <Input id="ni-asof" type="date" dir="ltr" className="max-w-48" value={f.sourceAsOf} onChange={(e) => setF({ ...f, sourceAsOf: e.target.value })} data-testid="ni-asof" />)}
           {row("ni-lic", t("refCat.new.licence"), <select id="ni-lic" className="min-h-11 w-full rounded-md border bg-background px-2 text-sm" value={f.licenceCode} onChange={(e) => setF({ ...f, licenceCode: e.target.value })} data-testid="ni-licence">{[...LICENCES[kind], "TEST_FIXTURE"].map((l) => <option key={l} value={l}>{t(`refCat.licence.${l}`)}</option>)}</select>, f.licenceCode === "TEST_FIXTURE" ? t("refCat.new.testFixture") : undefined)}
           {row("ni-ev", t("refCat.new.evidence"), <Input id="ni-ev" value={f.licenceEvidenceRef} maxLength={500} onChange={(e) => setF({ ...f, licenceEvidenceRef: e.target.value })} data-testid="ni-evidence" />, t(`refCat.new.evidenceHint.${kind}`))}
-          {isLoinc(kind) ? row("ni-ver", t("refCat.new.version"), <Input id="ni-ver" dir="ltr" className="max-w-48" value={f.sourceVersion} maxLength={100} onChange={(e) => setF({ ...f, sourceVersion: e.target.value })} data-testid="ni-version" />, t("refCat.new.versionHint")) : row("ni-ver2", t("refCat.new.versionOptional"), <Input id="ni-ver2" dir="ltr" className="max-w-48" value={f.sourceVersion} maxLength={100} onChange={(e) => setF({ ...f, sourceVersion: e.target.value })} />)}
+          {isLoinc(kind) || kind === "RAD_LOINC_PLAYBOOK" ? row("ni-ver", t("refCat.new.version"), <Input id="ni-ver" dir="ltr" className="max-w-48" value={f.sourceVersion} maxLength={100} onChange={(e) => setF({ ...f, sourceVersion: e.target.value })} data-testid="ni-version" />, t("refCat.new.versionHint")) : row("ni-ver2", t("refCat.new.versionOptional"), <Input id="ni-ver2" dir="ltr" className="max-w-48" value={f.sourceVersion} maxLength={100} onChange={(e) => setF({ ...f, sourceVersion: e.target.value })} />)}
           {row("ni-mode", t("refCat.new.mode"), <select id="ni-mode" className="min-h-11 w-full rounded-md border bg-background px-2 text-sm" value={f.mode} onChange={(e) => setF({ ...f, mode: e.target.value })} data-testid="ni-mode"><option value="FULL">{t("refCat.new.modeFull")}</option><option value="DELTA">{t("refCat.new.modeDelta")}</option></select>)}
           {row("ni-note", t("refCat.new.note"), <Textarea id="ni-note" rows={2} maxLength={1000} value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} />)}
           {err ? <p role="alert" className="text-sm text-destructive" data-testid="ni-error">{err}</p> : null}
@@ -272,7 +272,7 @@ function ImportsTab({ c, caps }: { c: CatalogueInfo; caps: Overview["capabilitie
 
 export default function ReferenceCataloguesPage() {
   const { t } = useTranslation(); const [sp, setSp] = useSearchParams(); const q = useOverview();
-  const kind: CatalogueKind = sp.get("kind") === "LAB_LOINC" ? "LAB_LOINC" : "DRUG_EG"; const tab = sp.get("tab") === "imports" ? "imports" : "items";
+  const kind: CatalogueKind = parseKind(sp.get("kind")); const tab = sp.get("tab") === "imports" ? "imports" : "items";
   const go = (p: Record<string, string>) => setSp((cur) => { const n = new URLSearchParams(cur); for (const [k, v] of Object.entries(p)) n.set(k, v); return n; }, { replace: true });
   const c = q.data?.catalogues.find((x) => x.kind === kind);
   return (

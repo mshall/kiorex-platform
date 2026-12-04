@@ -1,0 +1,5 @@
+Code,Name,Name (Arabic),Category,Tooth Scope,Mapped System,Mapped Code
+D2140,TEST bad code,رمز خاطئ,RESTORATIVE,SURFACE,,
+KXD-9004,TEST no arabic,,RESTORATIVE,TOOTH,,
+KXD-9005,TEST mapped to CDT,إجراء تجريبي,RESTORATIVE,TOOTH,CDT,D0000
+KXD-9006,TEST bad scope,إجراء تجريبي,MAGIC,EVERYWHERE,,

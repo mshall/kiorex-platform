@@ -16,7 +16,7 @@ describe('shared survey page (contracts 1.63.0)', () => {
   beforeEach(async () => {
     await c.reset(); svc.delivered.length = 0; svc.mockFail = null; admin = await c.as('adm1', { roles: ['super_admin'] });
     await c.prisma.partnerRegistration.create({ data: { id: PH.id, kind: 'PHARMACY', name: 'Demo Pharmacy', baseUrl: 'http://127.0.0.1:1', clientKey: PH.key, clientSecretEnc: encryptField('cs_unused_0123456789'), webhookSecretEnc: encryptField(PH.secret) } });
-  });
+  }, 120_000); // c.reset() truncates every table; under a loaded CI runner it exceeded the 30 s default once (run on 482996e6)
 
   it('shows the organisation, records one answer, sends it to the product and stops holding the comment', async () => {
     const t = tok();

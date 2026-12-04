@@ -12256,6 +12256,31 @@
         ]
       }
     },
+    "/api/v1/admin/onboarding/partners/enterprise-policy": {
+      "post": {
+        "operationId": "PartnerOnboardingController_enterprisePolicy",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EnterprisePolicyBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "OP: Mode D multi-vertical / enterprise policy advice (E09; fixture verification)",
+        "tags": [
+          "ops-onboarding"
+        ]
+      }
+    },
     "/api/v1/admin/onboarding/partners/{id}": {
       "get": {
         "operationId": "PartnerOnboardingController_get",
@@ -12470,6 +12495,40 @@
           }
         },
         "summary": "OP: advisory licence lookup through the provider layer (flag KX_WIRE_KYC_LICENCE); a person still verifies the licence",
+        "tags": [
+          "ops-onboarding"
+        ]
+      }
+    },
+    "/api/v1/admin/onboarding/partners/{id}/document-intelligence": {
+      "post": {
+        "operationId": "PartnerOnboardingController_analyseDoc",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DocumentAnalyseBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "OP: E09 document-intelligence fixture (advisory only; never verifies a credential)",
         "tags": [
           "ops-onboarding"
         ]
@@ -40676,7 +40735,9 @@
               "CLINIC",
               "NURSE",
               "PHARMACY",
-              "LAB"
+              "LAB",
+              "RADIOLOGY",
+              "DENTAL"
             ]
           },
           "orgRef": {
@@ -40740,7 +40801,9 @@
               "CLINIC",
               "NURSE",
               "PHARMACY",
-              "LAB"
+              "LAB",
+              "RADIOLOGY",
+              "DENTAL"
             ]
           },
           "label": {
@@ -40775,7 +40838,9 @@
               "CLINIC",
               "NURSE",
               "PHARMACY",
-              "LAB"
+              "LAB",
+              "RADIOLOGY",
+              "DENTAL"
             ]
           },
           "orgRef": {
@@ -40890,6 +40955,50 @@
           "humanActions",
           "createdAt",
           "updatedAt"
+        ]
+      },
+      "EnterprisePolicyBody": {
+        "type": "object",
+        "properties": {
+          "verticals": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "CLINIC",
+                "NURSE",
+                "PHARMACY",
+                "LAB",
+                "RADIOLOGY",
+                "DENTAL"
+              ]
+            }
+          },
+          "organizationType": {
+            "type": "string",
+            "enum": [
+              "MULTI_VERTICAL",
+              "ENTERPRISE_GROUP",
+              "HOSPITAL",
+              "FRANCHISE",
+              "MULTI_BRANCH",
+              "SINGLE_BRANCH",
+              "DEPARTMENT",
+              "INDEPENDENT_PROFESSIONAL"
+            ]
+          },
+          "operatingMode": {
+            "type": "string",
+            "enum": [
+              "KIORLY_STANDALONE",
+              "KIOREX_MARKETPLACE",
+              "COMBINED"
+            ]
+          }
+        },
+        "required": [
+          "verticals",
+          "organizationType"
         ]
       },
       "PartnerStepDto": {
@@ -41161,6 +41270,32 @@
           "provenance",
           "result",
           "recommendation"
+        ]
+      },
+      "DocumentAnalyseBody": {
+        "type": "object",
+        "properties": {
+          "documentRef": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "mimeType": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "byteLength": {
+            "type": "number",
+            "minimum": 0
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "documentRef",
+          "mimeType",
+          "byteLength"
         ]
       },
       "FeesBody": {

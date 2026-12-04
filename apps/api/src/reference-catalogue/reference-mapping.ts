@@ -1,8 +1,8 @@
 import { createHash } from 'node:crypto';
-import { isValidGtin, isValidLoincNum, normaliseSearchText, type ReferenceCatalogueKind } from '@kiorex/contracts';
+import { DENTAL_PROCEDURE_CATEGORIES, DENTAL_TOOTH_SCOPES, isValidDentalProcedureCode, isValidGtin, isValidLoincNum, normaliseSearchText, type ReferenceCatalogueKind } from '@kiorex/contracts';
 
 /**
- * Column mapping, row normalisation and validation for the two catalogues. Pure functions. The platform never supplies content: a value is either in the uploaded file or it is null.
+ * Column mapping, row normalisation and validation for the catalogues (medicines, lab tests, and since contracts 1.70.0 imaging procedures and curated dental procedures). Pure functions. The platform never supplies content: a value is either in the uploaded file or it is null.
  * Headers are matched by alias (case, spaces and punctuation ignored); a super admin may override any field with an exact file header (`mapping`).
  */
 export type Severity = 'ERROR' | 'WARNING';
@@ -62,7 +62,44 @@ export const LAB_FIELDS: FieldDef[] = [
   f('whoEdlCategory', ['WHO EDL Category', 'WHO Category']),
 ];
 
-export const fieldsFor = (kind: ReferenceCatalogueKind): FieldDef[] => (kind === 'DRUG_EG' ? DRUG_FIELDS : LAB_FIELDS);
+/** Contracts 1.70.0: the LOINC/RSNA Radiology Playbook file (LoincRsnaRadiologyPlaybook.csv column names, plus a few plain aliases). */
+export const RAD_FIELDS: FieldDef[] = [
+  f('loincNum', ['LoincNumber', 'LOINC_NUM', 'LOINC Number', 'LOINC', 'LOINC Code'], true),
+  f('longCommonName', ['LongCommonName', 'LONG_COMMON_NAME', 'Long Common Name', 'Name'], true),
+  f('rpid', ['RPID', 'RadLex Playbook ID', 'PartNumber RPID']),
+  f('modality', ['Rad.Modality.Modality Type', 'Modality', 'Modality Type']),
+  f('modalitySubtype', ['Rad.Modality.Modality Subtype', 'Modality Subtype']),
+  f('anatomicRegion', ['Rad.Anatomic Location.Region Imaged', 'Region Imaged', 'Anatomic Region', 'Body Region']),
+  f('anatomicFocus', ['Rad.Anatomic Location.Imaging Focus', 'Imaging Focus', 'Anatomic Focus']),
+  f('laterality', ['Rad.Anatomic Location.Laterality', 'Laterality']),
+  f('view', ['Rad.View.Aggregation', 'Rad.View.View Type', 'View', 'View Type']),
+  f('timing', ['Rad.Timing', 'Timing']),
+  f('pharmaceutical', ['Rad.Pharmaceutical.Substance Given', 'Pharmaceutical', 'Contrast']),
+  f('reason', ['Rad.Reason for Exam', 'Reason for Exam', 'Reason']),
+  f('loincStatus', ['STATUS', 'LOINC Status', 'Status']),
+  f('loincVersion', ['LOINC Version', 'LoincVersion']),
+  f('playbookVersion', ['Playbook Version', 'PlaybookVersion']),
+  f('nameAr', ['Arabic Name', 'Name Arabic', 'Long Common Name Arabic']),
+  f('arabicSource', ['Arabic Source', 'Arabic Layer']),
+];
+
+/** Contracts 1.70.0: the Kiorex-curated dental procedure list (codes KXD-0000). Every row needs both names, a category and a tooth scope. */
+export const DENTAL_FIELDS: FieldDef[] = [
+  f('procedureCode', ['Code', 'Procedure Code', 'KXD Code'], true),
+  f('nameEn', ['Name', 'Name (English)', 'English Name', 'Procedure'], true),
+  f('nameAr', ['Name (Arabic)', 'Arabic Name', 'Name Arabic'], true),
+  f('category', ['Category', 'Procedure Category'], true),
+  f('toothScope', ['Tooth Scope', 'Scope', 'Recorded Against'], true),
+  f('surfacesRequired', ['Surfaces Required', 'Surfaces']),
+  f('descriptionEn', ['Description', 'Description (English)']),
+  f('descriptionAr', ['Description (Arabic)', 'Arabic Description']),
+  f('mappedSystem', ['Mapped System', 'External System']),
+  f('mappedCode', ['Mapped Code', 'External Code']),
+];
+
+export const fieldsFor = (kind: ReferenceCatalogueKind): FieldDef[] => (kind === 'DRUG_EG' ? DRUG_FIELDS : kind === 'LAB_LOINC' ? LAB_FIELDS : kind === 'RAD_LOINC_PLAYBOOK' ? RAD_FIELDS : DENTAL_FIELDS);
+/** External systems a curated dental row may never map to without a licence record (contracts 1.70.0): the import refuses them. */
+const UNLICENSED_DENTAL_SYSTEMS = /^(cdt|ada[\s_-]*cdt|snomed([\s_-]*ct)?)$/i;
 const normHeader = (h: string) => h.toLowerCase().normalize('NFKC').replace(/[^\p{L}\p{N}]+/gu, '');
 
 export interface MappingResult { byField: Record<string, number>; headerOf: Record<string, string>; unmapped: string[]; missingRequired: string[] }
@@ -163,6 +200,52 @@ export function buildRows(kind: ReferenceCatalogueKind, headers: string[], data:
         const search = normaliseSearchText([regNo, name, payload.tradeNameAr, payload.genericName, payload.applicant, payload.manufacturer, payload.strength, payload.gtin].filter(Boolean).join(' '));
         rows.push({ rowNo, itemKey, code: regNo, nameEn: name, nameAr: (payload.tradeNameAr as string | null) ?? null, subtitle: (payload.genericName as string | null) ?? null, form: (payload.dosageForm as string | null) ?? null, groupKey: (payload.productType as string | null) ?? null, lifecycle: (payload.registrationStatus as string | null) ?? null, sortKey: normaliseSearchText(name).slice(0, 120) || itemKey, searchText: search, payload, rowHash: rowHashOf(regNo, name, (payload.tradeNameAr as string | null) ?? null, payload) });
       } else if (regNo && seen.has(regNo) === false && errorCount > before) { /* invalid row: reported only */ }
+    } else if (kind === 'RAD_LOINC_PLAYBOOK') {
+      const loinc = keyOf(get(r, 'loincNum')); const name = text('longCommonName');
+      if (!loinc) add(rowNo, 'ERROR', 'MISSING_LOINC', 'LOINC code is empty');
+      else if (!isValidLoincNum(loinc)) add(rowNo, 'ERROR', 'BAD_LOINC_CHECK_DIGIT', `LOINC code ${loinc.slice(0, 20)} is malformed or its check digit is wrong`);
+      if (!name) add(rowNo, 'ERROR', 'MISSING_NAME', 'Long common name is empty');
+      for (const k of ['modalitySubtype', 'anatomicRegion', 'anatomicFocus', 'laterality', 'view', 'timing', 'pharmaceutical', 'reason', 'loincVersion', 'playbookVersion', 'nameAr', 'arabicSource']) payload[k] = text(k);
+      payload.loincNum = loinc; payload.longCommonName = name;
+      payload.modality = clean(get(r, 'modality'))?.toUpperCase() ?? null;
+      payload.rpid = keyOf(get(r, 'rpid'))?.toUpperCase() ?? null;
+      if (payload.rpid && !/^RPID\d{1,7}$/.test(String(payload.rpid))) add(rowNo, 'WARNING', 'RPID_FORMAT', `"${String(payload.rpid).slice(0, 20)}" does not look like a RadLex Playbook identifier (RPID and digits)`);
+      payload.loincStatus = clean(get(r, 'loincStatus'))?.toUpperCase() ?? null;
+      if (payload.loincStatus && !['ACTIVE', 'TRIAL', 'DISCOURAGED', 'DEPRECATED'].includes(String(payload.loincStatus))) add(rowNo, 'WARNING', 'UNKNOWN_STATUS', `LOINC status "${payload.loincStatus}" is not one of ACTIVE, TRIAL, DISCOURAGED, DEPRECATED`);
+      bump('modality', payload.modality as string | null); bump('anatomicRegion', payload.anatomicRegion as string | null); bump('loincStatus', payload.loincStatus as string | null);
+      if (errorCount === before && loinc && name) {
+        const prevRow = seen.get(loinc);
+        if (prevRow !== undefined) { add(rowNo, 'ERROR', 'DUPLICATE_KEY', `LOINC code ${loinc} already appears in row ${prevRow}`); return; }
+        seen.set(loinc, rowNo);
+        const search = normaliseSearchText([loinc, name, payload.rpid, payload.modality, payload.anatomicRegion, payload.anatomicFocus, payload.nameAr].filter(Boolean).join(' '));
+        rows.push({ rowNo, itemKey: loinc, code: loinc, nameEn: name, nameAr: (payload.nameAr as string | null) ?? null, subtitle: (payload.anatomicFocus as string | null) ?? (payload.anatomicRegion as string | null) ?? null, form: (payload.modality as string | null) ?? null, groupKey: (payload.modality as string | null) ?? null, lifecycle: (payload.loincStatus as string | null) ?? null, sortKey: normaliseSearchText(name).slice(0, 120) || loinc, searchText: search, payload, rowHash: rowHashOf(loinc, name, (payload.nameAr as string | null) ?? null, payload) });
+      }
+    } else if (kind === 'DENTAL_PROCEDURE_CURATED') {
+      const code = keyOf(get(r, 'procedureCode'))?.toUpperCase() ?? null; const name = text('nameEn'); const nameAr = text('nameAr');
+      if (!code) add(rowNo, 'ERROR', 'MISSING_CODE', 'Procedure code is empty');
+      else if (!isValidDentalProcedureCode(code)) add(rowNo, 'ERROR', 'BAD_DENTAL_CODE', `Procedure code "${code.slice(0, 20)}" is not KXD- and four digits (the list is Kiorex-curated; CDT and SNOMED CT codes are not accepted)`);
+      if (!name) add(rowNo, 'ERROR', 'MISSING_NAME', 'English name is empty');
+      if (!nameAr) add(rowNo, 'ERROR', 'MISSING_NAME_AR', 'Arabic name is empty');
+      const category = clean(get(r, 'category'))?.toUpperCase().replace(/[\s-]+/g, '_') ?? null;
+      if (!category || !(DENTAL_PROCEDURE_CATEGORIES as readonly string[]).includes(category)) add(rowNo, 'ERROR', 'BAD_CATEGORY', `Category "${(category ?? '').slice(0, 30)}" is not one of ${DENTAL_PROCEDURE_CATEGORIES.join(', ')}`);
+      const scope = clean(get(r, 'toothScope'))?.toUpperCase() ?? null;
+      if (!scope || !(DENTAL_TOOTH_SCOPES as readonly string[]).includes(scope)) add(rowNo, 'ERROR', 'BAD_TOOTH_SCOPE', `Tooth scope "${(scope ?? '').slice(0, 30)}" is not one of ${DENTAL_TOOTH_SCOPES.join(', ')}`);
+      const surf = clean(get(r, 'surfacesRequired'))?.toLowerCase() ?? null;
+      payload.surfacesRequired = surf === null ? null : ['yes', 'true', '1', 'y', 'نعم'].includes(surf) ? true : ['no', 'false', '0', 'n', 'لا'].includes(surf) ? false : null;
+      if (surf !== null && payload.surfacesRequired === null) add(rowNo, 'WARNING', 'BAD_SURFACES_FLAG', `"Surfaces required" value "${surf.slice(0, 10)}" is not yes or no; left empty`);
+      if (payload.surfacesRequired === true && scope !== 'SURFACE') add(rowNo, 'WARNING', 'SURFACES_WITHOUT_SURFACE_SCOPE', 'Surfaces are required but the tooth scope is not SURFACE');
+      for (const k of ['descriptionEn', 'descriptionAr', 'mappedSystem', 'mappedCode']) payload[k] = text(k);
+      if (payload.mappedSystem && UNLICENSED_DENTAL_SYSTEMS.test(String(payload.mappedSystem))) add(rowNo, 'ERROR', 'UNLICENSED_MAPPING', `No licence is on file for ${String(payload.mappedSystem).slice(0, 20)}: remove the mapped code (CDT is licensed by the ADA, SNOMED CT needs a national licence)`);
+      if (!!payload.mappedSystem !== !!payload.mappedCode) add(rowNo, 'ERROR', 'INCOMPLETE_MAPPING', 'A mapped code needs its system, and a mapped system needs its code');
+      payload.procedureCode = code; payload.nameEn = name; payload.nameAr = nameAr; payload.category = category; payload.toothScope = scope;
+      bump('category', category); bump('toothScope', scope);
+      if (errorCount === before && code && name && nameAr) {
+        const prevRow = seen.get(code);
+        if (prevRow !== undefined) { add(rowNo, 'ERROR', 'DUPLICATE_KEY', `Procedure code ${code} already appears in row ${prevRow}`); return; }
+        seen.set(code, rowNo);
+        const search = normaliseSearchText([code, name, nameAr, payload.descriptionEn, payload.descriptionAr].filter(Boolean).join(' '));
+        rows.push({ rowNo, itemKey: code, code, nameEn: name, nameAr, subtitle: (payload.descriptionEn as string | null) ?? null, form: scope, groupKey: category, lifecycle: null, sortKey: code, searchText: search, payload, rowHash: rowHashOf(code, name, nameAr, payload) });
+      }
     } else {
       const loinc = keyOf(get(r, 'loincNum')); const name = text('longCommonName');
       if (!loinc) add(rowNo, 'ERROR', 'MISSING_LOINC', 'LOINC code is empty');

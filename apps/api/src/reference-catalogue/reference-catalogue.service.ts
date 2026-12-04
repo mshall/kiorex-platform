@@ -11,7 +11,7 @@ const MAX_PAGE = 100;
 const EXPORT_MAX_ROWS = 100_000;
 const EXPORT_PER_HOUR = 5;
 /** Which product may pull which catalogue (control-plane product key). Tenant data never travels either way. */
-export const FEED_PRODUCTS: Record<ReferenceCatalogueKind, string[]> = { DRUG_EG: ['kiorly-pharmacy'], LAB_LOINC: ['kiorly-lab'] };
+export const FEED_PRODUCTS: Record<ReferenceCatalogueKind, string[]> = { DRUG_EG: ['kiorly-pharmacy'], LAB_LOINC: ['kiorly-lab'], RAD_LOINC_PLAYBOOK: ['kiorly-radiology'], DENTAL_PROCEDURE_CURATED: ['kiorly-dental'] };
 
 export interface ItemFilters { q?: string; form?: string; group?: string; lifecycle?: string; status?: string; hasArabic?: string; hasGtin?: string; cursor?: string; limit?: string }
 
@@ -43,7 +43,8 @@ export class ReferenceCatalogueService {
 
   async overview(u: AuthUser) {
     await Promise.all(REFERENCE_CATALOGUE_KINDS.map((k) => this.ensure(k)));
-    const cats = await this.prisma.referenceCatalogue.findMany({ orderBy: { kind: 'asc' } });
+    const order = (k: string) => (REFERENCE_CATALOGUE_KINDS as readonly string[]).indexOf(k);
+    const cats = (await this.prisma.referenceCatalogue.findMany()).sort((a, b) => order(a.kind) - order(b.kind)); // contract order: medicines, lab tests, then imaging and dental (1.70.0)
     const pending = await this.prisma.referenceImport.groupBy({ by: ['catalogueId'], where: { status: 'PENDING_APPROVAL' }, _count: { _all: true } });
     return {
       catalogues: cats.map((c) => ({ ...this.info(c), pendingApprovals: pending.find((p) => p.catalogueId === c.id)?._count._all ?? 0 })),
@@ -124,6 +125,8 @@ export class ReferenceCatalogueService {
     const info = this.info(c);
     const head = [`# ${info.name}`, `# Snapshot ${info.snapshotSeq}, as of ${info.asOf ?? 'n/a'}${info.sourceVersion ? `, version ${info.sourceVersion}` : ''}, source: ${info.sourceName ?? 'n/a'}, licence: ${info.licenceCode ?? 'n/a'}`, ...c.attributionText.split(/\r?\n/).map((l: string) => `# ${l}`)];
     const cols = c.kind === 'DRUG_EG' ? ['edaRegNo', 'tradeNameEn', 'tradeNameAr', 'genericName', 'strength', 'dosageForm', 'packDetails', 'applicant', 'manufacturer', 'productType', 'registrationStatus', 'regExpiry', 'status', 'version', 'asOf']
+      : c.kind === 'RAD_LOINC_PLAYBOOK' ? ['loincNum', 'longCommonName', 'nameAr', 'rpid', 'modality', 'anatomicRegion', 'anatomicFocus', 'laterality', 'loincStatus', 'status', 'version', 'asOf']
+      : c.kind === 'DENTAL_PROCEDURE_CURATED' ? ['procedureCode', 'nameEn', 'nameAr', 'category', 'toothScope', 'surfacesRequired', 'status', 'version', 'asOf']
       : ['loincNum', 'longCommonName', 'nameAr', 'component', 'system', 'class', 'exampleUcumUnits', 'loincStatus', 'externalCopyrightNotice', 'status', 'version', 'asOf'];
     const lines = [...head, cols.join(',')];
     for (const r of rows) lines.push(cols.map((k) => q(k === 'status' ? r.status : k === 'version' ? r.version : k === 'asOf' ? (r.sourceAsOf as Date).toISOString().slice(0, 10) : r.payload?.[k])).join(','));

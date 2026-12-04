@@ -4290,10 +4290,10 @@ model LeadSetting {
 
 // ───────────── Reference catalogues (ADR-063): national medicines (EDA) and lab tests (LOINC). Master copy, read-only for products. ─────────────
 
-/** One row per catalogue kind (DRUG_EG, LAB_LOINC), created by the migration. Holds the current snapshot sequence and the licence/attribution that must be shown with the data. */
+/** One row per catalogue kind (DRUG_EG, LAB_LOINC; RAD_LOINC_PLAYBOOK and DENTAL_PROCEDURE_CURATED since contracts 1.70.0), created by the migrations. Holds the current snapshot sequence and the licence/attribution that must be shown with the data. */
 model ReferenceCatalogue {
   id                 String    @id // rc_drug_eg | rc_lab_loinc
-  kind               String    @unique // DRUG_EG | LAB_LOINC
+  kind               String    @unique // DRUG_EG | LAB_LOINC | RAD_LOINC_PLAYBOOK | DENTAL_PROCEDURE_CURATED
   name               String
   nameAr             String?
   licenceCode        String? // licence of the latest applied import; null while no import was applied (the console shows "permission pending")

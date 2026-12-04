@@ -1,0 +1,4 @@
+LoincNumber,LongCommonName,RPID,Rad.Modality.Modality Type,Rad.Anatomic Location.Region Imaged,Rad.Anatomic Location.Imaging Focus,Rad.Anatomic Location.Laterality,STATUS,Arabic Name
+990101-8,TEST imaging procedure A of TEST region,RPID990001,CT,TEST region A,TEST focus A,,ACTIVE,إجراء تصوير تجريبي أ
+990111-7,TEST imaging procedure B of TEST region,RPID990002,MR,TEST region B,,Left,ACTIVE,
+990121-6,TEST imaging procedure C of TEST region,NOT-AN-RPID,US,TEST region C,,,TRIAL,

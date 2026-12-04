@@ -2,7 +2,8 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tansta
 import { rawApi, rawText } from "./client";
 
 /** Kiorly admin and Kiorex console, Reference catalogues (ADR-063). The platform holds the master lists; nothing is kept here beyond the query cache. */
-export type CatalogueKind = "DRUG_EG" | "LAB_LOINC";
+export const CATALOGUE_KINDS = ["DRUG_EG", "LAB_LOINC", "RAD_LOINC_PLAYBOOK", "DENTAL_PROCEDURE_CURATED"] as const; // imaging and dental since contracts 1.70.0
+export type CatalogueKind = (typeof CATALOGUE_KINDS)[number];
 export type ImportStatus = "DRAFT" | "VALIDATED" | "PENDING_APPROVAL" | "APPLIED" | "REJECTED" | "CANCELLED" | "SUPERSEDED";
 export interface CatalogueInfo { kind: CatalogueKind; name: string; nameAr: string | null; licenceCode: string | null; attributionText: string; exportAllowed: boolean; snapshotSeq: number; asOf: string | null; sourceName: string | null; sourceVersion: string | null; itemCount: number; pendingApprovals?: number }
 export interface Overview { catalogues: CatalogueInfo[]; capabilities: { canImport: boolean; canApprove: boolean; you: string }; loincNotice: string }

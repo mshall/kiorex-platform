@@ -9,7 +9,9 @@
    "readOnlyForProducts": "Read-only for pharmacies and labs",
    "source": {
     "DRUG_EG": "EDA",
-    "LAB_LOINC": "LOINC"
+    "LAB_LOINC": "LOINC",
+    "RAD_LOINC_PLAYBOOK": "Radiology Playbook",
+    "DENTAL_PROCEDURE_CURATED": "Kiorex dental list"
    },
    "licence": {
     "PENDING": "Permission pending",
@@ -37,20 +39,28 @@
    "search": "Search",
    "searchPlaceholder": {
     "DRUG_EG": "Search by name, Arabic name, ingredient, registration number or GTIN",
-    "LAB_LOINC": "Search by test name, Arabic name, component or LOINC code"
+    "LAB_LOINC": "Search by test name, Arabic name, component or LOINC code",
+    "RAD_LOINC_PLAYBOOK": "Search by procedure name, Arabic name, modality, region or LOINC code",
+    "DENTAL_PROCEDURE_CURATED": "Search by procedure name, Arabic name or KXD code"
    },
    "filter": {
     "form": {
      "DRUG_EG": "Dosage form",
-     "LAB_LOINC": "Specimen system"
+     "LAB_LOINC": "Specimen system",
+     "RAD_LOINC_PLAYBOOK": "Modality",
+     "DENTAL_PROCEDURE_CURATED": "Tooth scope"
     },
     "group": {
      "DRUG_EG": "Product type",
-     "LAB_LOINC": "Class"
+     "LAB_LOINC": "Class",
+     "RAD_LOINC_PLAYBOOK": "Modality",
+     "DENTAL_PROCEDURE_CURATED": "Category"
     },
     "lifecycle": {
      "DRUG_EG": "Registration status",
-     "LAB_LOINC": "LOINC status"
+     "LAB_LOINC": "LOINC status",
+     "RAD_LOINC_PLAYBOOK": "LOINC status",
+     "DENTAL_PROCEDURE_CURATED": "Status"
     },
     "status": "State",
     "all": "All",
@@ -71,6 +81,14 @@
     "LAB_LOINC": {
      "title": "No LOINC import has been approved yet",
      "hint": "Download the LOINC table from loinc.org (free account), prepare it with the import helper and import it here. Labs see an empty reference list until a second super admin approves it."
+    },
+    "RAD_LOINC_PLAYBOOK": {
+     "title": "No Radiology Playbook import has been approved yet",
+     "hint": "Import the LOINC/RSNA Radiology Playbook file once the LOINC and RadLex licences are on record. Radiology sites see an empty procedure list until a second super admin approves it."
+    },
+    "DENTAL_PROCEDURE_CURATED": {
+     "title": "No dental procedure list has been approved yet",
+     "hint": "Import the Kiorex-curated dental list (codes KXD-). It is not CDT or SNOMED CT; those need their own licence. Dental clinics see an empty list until a second super admin approves it."
     }
    },
    "noMatch": "Nothing matches these filters.",
@@ -96,6 +114,28 @@
      "source": "Source",
      "version": "Version",
      "asOf": "As of"
+    },
+    "RAD_LOINC_PLAYBOOK": {
+     "code": "LOINC code",
+     "nameEn": "Long common name",
+     "nameAr": "Arabic name",
+     "subtitle": "Region or focus",
+     "form": "Modality",
+     "status": "Status",
+     "source": "Source",
+     "version": "Version",
+     "asOf": "As of"
+    },
+    "DENTAL_PROCEDURE_CURATED": {
+     "code": "Code",
+     "nameEn": "Procedure",
+     "nameAr": "Arabic name",
+     "subtitle": "Description",
+     "form": "Tooth scope",
+     "status": "Status",
+     "source": "Source",
+     "version": "Version",
+     "asOf": "As of"
     }
    },
    "loadMore": "Load more",
@@ -110,7 +150,9 @@
     "create": "Create import",
     "intro": {
      "DRUG_EG": "Only a file you hold written permission for. Nothing is copied from the EDA website, and no data is ever scraped.",
-     "LAB_LOINC": "The LOINC table you downloaded from loinc.org, prepared with the import helper."
+     "LAB_LOINC": "The LOINC table you downloaded from loinc.org, prepared with the import helper.",
+     "RAD_LOINC_PLAYBOOK": "The LOINC/RSNA Radiology Playbook file from the LOINC download, only once the LOINC and RadLex licences are on record.",
+     "DENTAL_PROCEDURE_CURATED": "The dental procedure list Kiorex curates (codes KXD- and four digits). CDT and SNOMED CT codes are refused without a licence."
     },
     "sourceName": "Source of the file",
     "sourceNameHint": "Organisation and file name, for example the sender and the file title.",
@@ -120,7 +162,9 @@
     "evidence": "Licence evidence",
     "evidenceHint": {
      "DRUG_EG": "Reference of the written permission (letter number, e-mail reference or agreement).",
-     "LAB_LOINC": "For LOINC: the licence address http://loinc.org/license and your download date."
+     "LAB_LOINC": "For LOINC: the licence address http://loinc.org/license and your download date.",
+     "RAD_LOINC_PLAYBOOK": "Both licences: http://loinc.org/license and the RadLex licence of RSNA, with your download date.",
+     "DENTAL_PROCEDURE_CURATED": "Reference of the curation record (who reviewed the list and when)."
     },
     "version": "LOINC release",
     "versionHint": "The release number printed in the download, for example 2.xx.",
@@ -238,7 +282,9 @@
    "readOnlyForProducts": "للقراءة فقط للصيدليات والمعامل",
    "source": {
     "DRUG_EG": "هيئة الدواء",
-    "LAB_LOINC": "LOINC"
+    "LAB_LOINC": "LOINC",
+    "RAD_LOINC_PLAYBOOK": "دليل الأشعة",
+    "DENTAL_PROCEDURE_CURATED": "قائمة كيوريكس للأسنان"
    },
    "licence": {
     "PENDING": "الإذن قيد الانتظار",
@@ -266,20 +312,28 @@
    "search": "بحث",
    "searchPlaceholder": {
     "DRUG_EG": "ابحث بالاسم أو الاسم العربي أو المادة الفعالة أو رقم التسجيل أو GTIN",
-    "LAB_LOINC": "ابحث باسم الفحص أو الاسم العربي أو المكوّن أو رمز LOINC"
+    "LAB_LOINC": "ابحث باسم الفحص أو الاسم العربي أو المكوّن أو رمز LOINC",
+    "RAD_LOINC_PLAYBOOK": "ابحث باسم الإجراء أو الاسم العربي أو نوع الجهاز أو المنطقة أو رمز LOINC",
+    "DENTAL_PROCEDURE_CURATED": "ابحث باسم الإجراء أو الاسم العربي أو رمز KXD"
    },
    "filter": {
     "form": {
      "DRUG_EG": "الشكل الدوائي",
-     "LAB_LOINC": "نوع العينة"
+     "LAB_LOINC": "نوع العينة",
+     "RAD_LOINC_PLAYBOOK": "نوع الجهاز",
+     "DENTAL_PROCEDURE_CURATED": "نطاق السن"
     },
     "group": {
      "DRUG_EG": "نوع المنتج",
-     "LAB_LOINC": "الفئة"
+     "LAB_LOINC": "الفئة",
+     "RAD_LOINC_PLAYBOOK": "نوع الجهاز",
+     "DENTAL_PROCEDURE_CURATED": "الفئة"
     },
     "lifecycle": {
      "DRUG_EG": "حالة التسجيل",
-     "LAB_LOINC": "حالة LOINC"
+     "LAB_LOINC": "حالة LOINC",
+     "RAD_LOINC_PLAYBOOK": "حالة LOINC",
+     "DENTAL_PROCEDURE_CURATED": "الحالة"
     },
     "status": "الحالة",
     "all": "الكل",
@@ -300,6 +354,14 @@
     "LAB_LOINC": {
      "title": "لم يُعتمد أي استيراد لـ LOINC بعد",
      "hint": "نزّل جدول LOINC من loinc.org (حساب مجاني)، وجهّزه بأداة الاستيراد ثم استورده هنا. ترى المعامل قائمة مرجعية فارغة إلى أن يعتمدها مدير عام ثانٍ."
+    },
+    "RAD_LOINC_PLAYBOOK": {
+     "title": "لم يُعتمد أي استيراد لدليل الأشعة بعد",
+     "hint": "استورد ملف دليل الأشعة LOINC/RSNA بعد تسجيل ترخيصي LOINC وRadLex. ترى مراكز الأشعة قائمة إجراءات فارغة إلى أن يعتمدها مدير عام ثانٍ."
+    },
+    "DENTAL_PROCEDURE_CURATED": {
+     "title": "لم تُعتمد أي قائمة لإجراءات الأسنان بعد",
+     "hint": "استورد قائمة كيوريكس لإجراءات الأسنان (رموز KXD-). ليست CDT ولا SNOMED CT، فلكل منهما ترخيصه. ترى عيادات الأسنان قائمة فارغة إلى أن يعتمدها مدير عام ثانٍ."
     }
    },
    "noMatch": "لا يوجد ما يطابق هذه الفلاتر.",
@@ -325,6 +387,28 @@
      "source": "المصدر",
      "version": "الإصدار",
      "asOf": "بتاريخ"
+    },
+    "RAD_LOINC_PLAYBOOK": {
+     "code": "رمز LOINC",
+     "nameEn": "الاسم الشائع الطويل",
+     "nameAr": "الاسم العربي",
+     "subtitle": "المنطقة أو التركيز",
+     "form": "نوع الجهاز",
+     "status": "الحالة",
+     "source": "المصدر",
+     "version": "الإصدار",
+     "asOf": "بتاريخ"
+    },
+    "DENTAL_PROCEDURE_CURATED": {
+     "code": "الرمز",
+     "nameEn": "الإجراء",
+     "nameAr": "الاسم العربي",
+     "subtitle": "الوصف",
+     "form": "نطاق السن",
+     "status": "الحالة",
+     "source": "المصدر",
+     "version": "الإصدار",
+     "asOf": "بتاريخ"
     }
    },
    "loadMore": "عرض المزيد",
@@ -339,7 +423,9 @@
     "create": "إنشاء الاستيراد",
     "intro": {
      "DRUG_EG": "فقط ملف لديك إذن كتابي به. لا يُنسخ شيء من موقع هيئة الدواء ولا تُجمع أي بيانات آليًا.",
-     "LAB_LOINC": "جدول LOINC الذي نزّلته من loinc.org بعد تجهيزه بأداة الاستيراد."
+     "LAB_LOINC": "جدول LOINC الذي نزّلته من loinc.org بعد تجهيزه بأداة الاستيراد.",
+     "RAD_LOINC_PLAYBOOK": "ملف دليل الأشعة LOINC/RSNA من تنزيل LOINC، فقط بعد تسجيل ترخيصي LOINC وRadLex.",
+     "DENTAL_PROCEDURE_CURATED": "قائمة إجراءات الأسنان التي تعدّها كيوريكس (رموز KXD- وأربعة أرقام). تُرفض رموز CDT وSNOMED CT دون ترخيص."
     },
     "sourceName": "مصدر الملف",
     "sourceNameHint": "الجهة واسم الملف، مثل المُرسِل وعنوان الملف.",
@@ -349,7 +435,9 @@
     "evidence": "دليل الترخيص",
     "evidenceHint": {
      "DRUG_EG": "مرجع الإذن الكتابي (رقم الخطاب أو مرجع البريد أو الاتفاقية).",
-     "LAB_LOINC": "لـ LOINC: عنوان الترخيص http://loinc.org/license وتاريخ التنزيل."
+     "LAB_LOINC": "لـ LOINC: عنوان الترخيص http://loinc.org/license وتاريخ التنزيل.",
+     "RAD_LOINC_PLAYBOOK": "الترخيصان: http://loinc.org/license وترخيص RadLex من RSNA، مع تاريخ التنزيل.",
+     "DENTAL_PROCEDURE_CURATED": "مرجع سجل الإعداد (من راجع القائمة ومتى)."
     },
     "version": "إصدار LOINC",
     "versionHint": "رقم الإصدار المطبوع في التنزيل، مثل 2.xx.",

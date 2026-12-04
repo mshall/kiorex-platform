@@ -1,7 +1,7 @@
 import { timingSafeEqual } from 'node:crypto';
 
 /** Products that may pull a reference catalogue, as the platform names them (they also scope the catalogue kind: FEED_PRODUCTS in the service). */
-export const FEED_CLIENT_PRODUCTS = ['kiorly-pharmacy', 'kiorly-lab'] as const;
+export const FEED_CLIENT_PRODUCTS = ['kiorly-pharmacy', 'kiorly-lab', 'kiorly-radiology', 'kiorly-dental'] as const; // Radiology and Dental since contracts 1.70.0
 export type FeedClientProduct = (typeof FEED_CLIENT_PRODUCTS)[number];
 export interface FeedClient { product: FeedClientProduct; keyId: string; secret: string }
 export const FEED_KEY_MIN = 8;
@@ -11,7 +11,7 @@ export const FEED_MAX_PER_PRODUCT = 2;
 const safeEq = (a: string, b: string) => { const x = Buffer.from(a), y = Buffer.from(b); return x.length === y.length && timingSafeEqual(x, y); };
 
 /**
- * Parses `KIORLY_REFERENCE_FEED_CLIENTS` (secret bag of the environment): a JSON array of `{ "product": "kiorly-pharmacy" | "kiorly-lab", "keyId": "...", "secret": "..." }`.
+ * Parses `KIORLY_REFERENCE_FEED_CLIENTS` (secret bag of the environment): a JSON array of `{ "product": "kiorly-pharmacy" | "kiorly-lab" | "kiorly-radiology" | "kiorly-dental", "keyId": "...", "secret": "..." }`.
  * Dedicated to the reference feed, NOT the plan-price pair. At most two entries per product (rotation: add the new pair, switch the product, remove the old one). Anything malformed is dropped
  * (fail closed: a bad entry never grants access); `problems` says why, without ever repeating a secret.
  */

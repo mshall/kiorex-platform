@@ -11,7 +11,11 @@ import { ReferenceCatalogueService } from './reference-catalogue.service';
 
 export const MAX_UPLOAD_BYTES = 50 * 1024 * 1024;
 /** Licence codes an import of each kind may carry. TEST_FIXTURE is refused unless the environment explicitly allows it (private test stacks only). */
-const LICENCES: Record<ReferenceCatalogueKind, string[]> = { DRUG_EG: ['EDA_WRITTEN_PERMISSION', 'TEST_FIXTURE'], LAB_LOINC: ['LOINC_LICENCE', 'TEST_FIXTURE'] };
+const LICENCES: Record<ReferenceCatalogueKind, string[]> = {
+  DRUG_EG: ['EDA_WRITTEN_PERMISSION', 'TEST_FIXTURE'], LAB_LOINC: ['LOINC_LICENCE', 'TEST_FIXTURE'],
+  // contracts 1.70.0: the Playbook needs both the LOINC licence and the RSNA RadLex licence on record; the dental list is the platform's own curation
+  RAD_LOINC_PLAYBOOK: ['LOINC_RADLEX_LICENCE', 'TEST_FIXTURE'], DENTAL_PROCEDURE_CURATED: ['KIOREX_CURATED', 'TEST_FIXTURE'],
+};
 const LARGE_REMOVAL_RATIO = 0.1;
 const SAMPLE = 25;
 
@@ -62,6 +66,7 @@ export class ReferenceImportService {
     if (!LICENCES[k].includes(licence) || !(REFERENCE_LICENCE_CODES as readonly string[]).includes(licence)) throw badRequest('LICENCE_NOT_ALLOWED', `Licence ${licence || '(none)'} is not allowed for this catalogue`);
     if (licence === 'TEST_FIXTURE' && !allowTestFixture()) throw forbidden('TEST_FIXTURE_REFUSED', 'Test fixtures can only be imported in a test run; they are never catalogue content');
     if (k === 'LAB_LOINC' && licence === 'LOINC_LICENCE' && !version) throw badRequest('SOURCE_VERSION_REQUIRED', 'The LOINC release version (for example the number printed in the download) is required');
+    if (k === 'RAD_LOINC_PLAYBOOK' && licence === 'LOINC_RADLEX_LICENCE' && !version) throw badRequest('SOURCE_VERSION_REQUIRED', 'The LOINC release that carries the Radiology Playbook (for example 2.80) is required');
     const asOfRaw = str(b.sourceAsOf, 10);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(asOfRaw) || Number.isNaN(Date.parse(asOfRaw))) throw badRequest('AS_OF_REQUIRED', 'The as-of date of the source file is required (YYYY-MM-DD)');
     if (new Date(asOfRaw).getTime() > Date.now() + 86_400_000) throw badRequest('AS_OF_FUTURE', 'The as-of date cannot be in the future');

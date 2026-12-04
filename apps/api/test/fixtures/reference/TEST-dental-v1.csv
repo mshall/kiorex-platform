@@ -1,0 +1,4 @@
+Code,Name,Name (Arabic),Category,Tooth Scope,Surfaces Required,Description
+KXD-9001,TEST examination,فحص تجريبي,DIAGNOSTIC,MOUTH,no,TEST synthetic row
+KXD-9002,TEST filling,حشو تجريبي,RESTORATIVE,SURFACE,yes,TEST synthetic row
+KXD-9003,TEST extraction,خلع تجريبي,ORAL SURGERY,TOOTH,,TEST synthetic row

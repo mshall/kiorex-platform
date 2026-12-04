@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { KIORLY_HEADERS, LOINC_REQUIRED_NOTICE, signKiorlyRequest, validateReferenceFeedPage, verifyReferenceFeedPage } from '@kiorex/contracts';
+import { KIORLY_HEADERS, LOINC_REQUIRED_NOTICE, RADLEX_LICENCE_URL, signKiorlyRequest, validateReferenceFeedPage, verifyReferenceFeedPage } from '@kiorex/contracts';
 import { createCtx, productHeaders, TestCtx } from './harness';
 
 /** Reference catalogues (ADR-063). Every row used here is SYNTHETIC and labelled TEST (test/fixtures/reference/README.md); none of it is catalogue content. */
@@ -50,7 +50,7 @@ describe('reference catalogues: import, maker-checker, versions, feed', () => {
 
   it('both catalogues start EMPTY with licence pending, attribution and the LOINC notice verbatim; nothing is seeded', async () => {
     const o = (await c.http().get(BASE).set(await ops()).expect(200)).body;
-    expect(o.catalogues.map((x: any) => [x.kind, x.itemCount, x.snapshotSeq, x.licenceCode])).toEqual([['DRUG_EG', 0, 0, null], ['LAB_LOINC', 0, 0, null]]);
+    expect(o.catalogues.map((x: any) => [x.kind, x.itemCount, x.snapshotSeq, x.licenceCode])).toEqual([['DRUG_EG', 0, 0, null], ['LAB_LOINC', 0, 0, null], ['RAD_LOINC_PLAYBOOK', 0, 0, null], ['DENTAL_PROCEDURE_CURATED', 0, 0, null]]); // 1.70.0 appends imaging and dental
     expect(o.catalogues[1].attributionText).toBe(LOINC_REQUIRED_NOTICE);
     expect(o.catalogues[0].exportAllowed).toBe(false);
     expect((await items('DRUG_EG')).items).toEqual([]);
@@ -241,6 +241,46 @@ describe('reference catalogues: import, maker-checker, versions, feed', () => {
       await c.http().get(lab).set(signed(lab, LAB)).expect(401); await c.http().get(path).set(signed(path, PH2)).expect(200);
       process.env.KIORLY_REFERENCE_FEED_CLIENTS = 'not json'; await c.http().get(path).set(signed(path, PH2)).expect(401); // malformed: fail closed
     } finally { delete process.env.KIORLY_REFERENCE_FEED_CLIENTS; delete process.env.KIORLY_PLANS_ADMIN_CLIENT_KEY; delete process.env.KIORLY_PLANS_ADMIN_CLIENT_SECRET; }
+  });
+
+  it('1.70.0 imaging and dental catalogues: empty, unexportable, licence-scoped imports, curated dental rules, and a feed only Radiology or Dental can read', async () => {
+    const o = (await c.http().get(BASE).set(await ops()).expect(200)).body;
+    const rad = o.catalogues.find((x: any) => x.kind === 'RAD_LOINC_PLAYBOOK'), dent = o.catalogues.find((x: any) => x.kind === 'DENTAL_PROCEDURE_CURATED');
+    expect(rad).toMatchObject({ itemCount: 0, exportAllowed: false }); expect(rad.attributionText.startsWith(LOINC_REQUIRED_NOTICE)).toBe(true); expect(rad.attributionText).toContain(RADLEX_LICENCE_URL);
+    expect(dent).toMatchObject({ itemCount: 0, exportAllowed: false }); expect(dent.attributionText).toMatch(/not CDT and not SNOMED CT/);
+    // licences: the Playbook needs LOINC + RadLex on record and its release; the dental list is the platform's own curation; nothing else is accepted
+    await create(sa1, 'RAD_LOINC_PLAYBOOK', { licenceCode: 'LOINC_LICENCE', sourceVersion: 'TEST 0.0' }, 400);
+    await create(sa1, 'RAD_LOINC_PLAYBOOK', { licenceCode: 'LOINC_RADLEX_LICENCE' }, 400); // no release
+    expect((await create(sa1, 'RAD_LOINC_PLAYBOOK', { licenceCode: 'LOINC_RADLEX_LICENCE', sourceVersion: 'TEST 0.0' })).status).toBe('DRAFT');
+    await create(sa1, 'DENTAL_PROCEDURE_CURATED', { licenceCode: 'SUPPLIER_OWN_DATA' }, 400);
+    expect((await create(sa1, 'DENTAL_PROCEDURE_CURATED', { licenceCode: 'KIOREX_CURATED' })).status).toBe('DRAFT');
+    // a bad dental list never reaches approval: CDT-shaped code, missing Arabic, an unlicensed CDT mapping, unknown category and scope
+    const bad = await create(sa1, 'DENTAL_PROCEDURE_CURATED'); const vb = await upload(sa1, bad.id, 'TEST-dental-bad.csv');
+    expect(vb.status).toBe('DRAFT');
+    const codes = (await c.http().get(`${BASE}/imports/${bad.id}/issues`).set(await sa1()).expect(200)).body.items.map((x: any) => x.code);
+    expect(codes).toEqual(expect.arrayContaining(['BAD_DENTAL_CODE', 'MISSING_NAME_AR', 'UNLICENSED_MAPPING', 'BAD_CATEGORY', 'BAD_TOOTH_SCOPE']));
+    // maker-checker publish of the TEST fixtures (synthetic rows only)
+    await publish('RAD_LOINC_PLAYBOOK', 'TEST-radplaybook-v1.csv', { sourceVersion: 'TEST 0.0' });
+    await publish('DENTAL_PROCEDURE_CURATED', 'TEST-dental-v1.csv');
+    const ri = (await items('RAD_LOINC_PLAYBOOK')).items; expect(ri.map((x: any) => x.code)).toEqual(expect.arrayContaining(['990101-8', '990111-7', '990121-6']));
+    const di = (await items('DENTAL_PROCEDURE_CURATED')).items; expect(di.map((x: any) => x.code).sort()).toEqual(['KXD-9001', 'KXD-9002', 'KXD-9003']);
+    expect(di.find((x: any) => x.code === 'KXD-9003').payload).toMatchObject({ category: 'ORAL_SURGERY', toothScope: 'TOOTH' });
+    await c.http().get(`${BASE}/DENTAL_PROCEDURE_CURATED/export.csv`).set(await sa1()).expect(403); // export stays off until the licence record allows it
+    // feed: only the product that uses the catalogue
+    const RAD = { product: 'kiorly-radiology', keyId: 'rf-radiology-key-1', secret: 'radiology-secret-radiology-secret-0123456789' };
+    const DEN = { product: 'kiorly-dental', keyId: 'rf-dental-key-0001', secret: 'dental-secret-dental-secret-dental-0123456789' };
+    const signed = (path: string, k: { keyId: string; secret: string }) => { const h = { ...signKiorlyRequest({ clientKey: k.keyId, clientSecret: k.secret, method: 'GET', path }).headers }; delete (h as Record<string, string>)[KIORLY_HEADERS.clientSecret]; return h; };
+    const rp = `${FEED}/RAD_LOINC_PLAYBOOK/snapshot`, dp = `${FEED}/DENTAL_PROCEDURE_CURATED/snapshot`, mp = `${FEED}/DRUG_EG/snapshot`;
+    process.env.KIORLY_REFERENCE_FEED_CLIENTS = JSON.stringify([RAD, DEN]);
+    try {
+      const rpage = (await c.http().get(`${rp}?since=0`).set(signed(rp, RAD)).expect(200)).body;
+      expect(validateReferenceFeedPage(rpage)).toEqual([]); expect(verifyReferenceFeedPage(RAD.secret, rpage)).toBe(true); expect(rpage.items).toHaveLength(3);
+      expect(rpage.items.find((x: any) => x.code === '990101-8').payload).toMatchObject({ rpid: 'RPID990001', modality: 'CT' });
+      const dpage = (await c.http().get(`${dp}?since=0`).set(signed(dp, DEN)).expect(200)).body;
+      expect(verifyReferenceFeedPage(DEN.secret, dpage)).toBe(true); expect(dpage.items).toHaveLength(3); expect(dpage.catalogue.licenceCode).toBe('TEST_FIXTURE');
+      await c.http().get(dp).set(signed(dp, RAD)).expect(403); await c.http().get(rp).set(signed(rp, DEN)).expect(403); await c.http().get(mp).set(signed(mp, DEN)).expect(403);
+      const cats = (await c.http().get(`${FEED}/catalogues`).set(signed(`${FEED}/catalogues`, DEN)).expect(200)).body; expect(cats.items.map((x: any) => x.kind)).toEqual(['DENTAL_PROCEDURE_CURATED']);
+    } finally { delete process.env.KIORLY_REFERENCE_FEED_CLIENTS; }
   });
 
   it('feed of an empty catalogue is a signed empty page at snapshot 0 (the product shows "being licensed")', async () => {
