@@ -2,7 +2,7 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 /** Response shapes of partner onboarding (ops console and the partner's own intake). No secrets, no PHI. */
 export class EnrolmentViewDto {
-  @ApiProperty({ example: 'kxe_ab12cd34' }) id!: string; @ApiProperty({ enum: ['CLINIC', 'NURSE', 'PHARMACY', 'LAB'] }) kind!: string; @ApiPropertyOptional({ nullable: true }) orgRef?: string | null; @ApiProperty() label!: string;
+  @ApiProperty({ example: 'kxe_ab12cd34' }) id!: string; @ApiProperty({ enum: ['CLINIC', 'NURSE', 'PHARMACY', 'LAB', 'RADIOLOGY', 'DENTAL'] }) kind!: string; @ApiPropertyOptional({ nullable: true }) orgRef?: string | null; @ApiProperty() label!: string;
   @ApiProperty({ enum: ['ACTIVE', 'USED', 'REVOKED', 'EXPIRED'] }) status!: string; @ApiProperty() expiresAt!: string; @ApiProperty() createdBy!: string;
   @ApiPropertyOptional({ nullable: true }) revokedBy?: string | null; @ApiPropertyOptional({ nullable: true }) revokedAt?: string | null; @ApiPropertyOptional({ nullable: true }) usedAt?: string | null; @ApiPropertyOptional({ nullable: true }) connectionId?: string | null; @ApiProperty() createdAt!: string;
 }

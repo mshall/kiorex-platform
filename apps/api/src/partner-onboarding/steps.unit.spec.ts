@@ -39,4 +39,14 @@ describe('partner onboarding steps', () => {
     const c = ok(); c.items!.duplicates = { status: 'WARN', code: 'SIMILAR_NAME' };
     expect(goLiveBlockers(base({ checks: c, human, status: 'APPROVED' }))).toEqual([]);
   });
+  it('RADIOLOGY and DENTAL kinds are on the shared step model (no second onboarding engine)', () => {
+    const radGate = ok();
+    radGate.items!.flags = { status: 'WARN', code: 'AWAITING_GATE', detail: { gates: [{ flag: 'radiology.partner_api', gateIds: [], satisfied: false }] } };
+    const rad = computeSteps(base({ kind: 'RADIOLOGY', checks: radGate, human }));
+    expect(rad.find((x) => x.key === 'launch_gate')).toMatchObject({ type: 'HUMAN', actor: 'super_admin', state: 'ACTION' });
+    expect(goLiveBlockers(base({ kind: 'RADIOLOGY', status: 'APPROVED', checks: radGate, human }))).toContain('STEP_LAUNCH_GATE');
+    const dental = computeSteps(base({ kind: 'DENTAL', checks: ok(), human, status: 'APPROVED', approvedBy: 'sa' }));
+    expect(goLiveBlockers(base({ kind: 'DENTAL', checks: ok(), human, status: 'APPROVED', approvedBy: 'sa' }))).toEqual([]);
+    expect(dental.find((x) => x.key === 'go_live')?.state).toBe('ACTION');
+  });
 });

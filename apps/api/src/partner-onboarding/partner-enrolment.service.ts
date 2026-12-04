@@ -25,7 +25,7 @@ export class PartnerEnrolmentService {
 
   /** `db` lets a caller create the code inside its own transaction (an approved onboarding draft): the code and the decision then commit together or not at all. */
   async create(actor: string, i: { kind: string; label: string; orgRef?: string; ttlHours?: number }, db: { partnerEnrolment: PrismaService['partnerEnrolment']; auditLog: PrismaService['auditLog'] } = this.prisma) {
-    if (!CONN_KINDS.includes(i.kind as ConnKind)) throw badRequest('INVALID_KIND', 'kind must be CLINIC, NURSE, PHARMACY or LAB');
+    if (!CONN_KINDS.includes(i.kind as ConnKind)) throw badRequest('INVALID_KIND', 'kind must be CLINIC, NURSE, PHARMACY, LAB, RADIOLOGY or DENTAL');
     const label = (i.label ?? '').trim();
     if (label.length < 2 || label.length > 120) throw badRequest('LABEL_REQUIRED', 'Say who this code is for (2 to 120 characters)');
     if (i.orgRef !== undefined && !/^[A-Za-z0-9_.:-]{1,80}$/.test(i.orgRef)) throw badRequest('INVALID_ORG_REF', 'orgRef is not valid');

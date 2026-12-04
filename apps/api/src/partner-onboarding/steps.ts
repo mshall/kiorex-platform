@@ -2,8 +2,8 @@
  * Partner onboarding (ADR-040): pure step model. The ops console renders exactly what this returns, so the same function is unit tested.
  * AUTO steps run themselves (re-runnable, idempotent); HUMAN steps are highlighted as actionable items. Nothing here does I/O.
  */
-export type ConnKind = 'CLINIC' | 'NURSE' | 'PHARMACY' | 'LAB';
-export const CONN_KINDS: ConnKind[] = ['CLINIC', 'NURSE', 'PHARMACY', 'LAB'];
+export type ConnKind = 'CLINIC' | 'NURSE' | 'PHARMACY' | 'LAB' | 'RADIOLOGY' | 'DENTAL';
+export const CONN_KINDS: ConnKind[] = ['CLINIC', 'NURSE', 'PHARMACY', 'LAB', 'RADIOLOGY', 'DENTAL'];
 export type CheckStatus = 'PASSED' | 'FAILED' | 'WARN' | 'SKIPPED';
 export interface CheckResult { status: CheckStatus; code: string; detail?: Record<string, unknown> }
 export interface ChecksDoc { ranAt?: string; items?: Record<string, CheckResult> }
@@ -26,8 +26,11 @@ export const KIND_FLAGS: Record<ConnKind, { key: string; launchLocked: boolean }
   NURSE: [{ key: 'kiorex.marketplace', launchLocked: false }, { key: 'clinic.kiorex_listing', launchLocked: false }],
   PHARMACY: [{ key: 'kiorex.pharmacy_orders', launchLocked: true }, { key: 'pharmacy.kiorex_orders', launchLocked: false }],
   LAB: [{ key: 'kiorex.lab_bookings', launchLocked: true }, { key: 'lab.kiorex_bookings', launchLocked: false }],
+  // Radiology partner API is launch-locked until G-XP-01 / founder gate evidence; Dental marketplace stays behind dental.enabled + marketplace.
+  RADIOLOGY: [{ key: 'radiology.partner_api', launchLocked: true }],
+  DENTAL: [{ key: 'kiorex.marketplace', launchLocked: false }, { key: 'dental.marketplace', launchLocked: false }],
 };
-export const needsHandshakeCreds = (k: ConnKind) => k === 'PHARMACY' || k === 'LAB';
+export const needsHandshakeCreds = (k: ConnKind) => k === 'PHARMACY' || k === 'LAB' || k === 'RADIOLOGY';
 
 export interface StepInput {
   kind: ConnKind; status: string; checks: ChecksDoc; human: HumanDoc; requestedBy?: string | null; approvedBy?: string | null; hasRegistration: boolean;
