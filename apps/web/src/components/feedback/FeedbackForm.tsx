@@ -36,7 +36,7 @@ export function FeedbackForm({ form, invite, pending, onSubmit, error }: { form:
   // live check, debounced; the server decides again on submit
   useEffect(() => {
     const text = comment.trim();
-    if (text.length < 3) { setCheck(null); return; }
+    if (text.length < 3) return; // a short comment shows no note (see `shown` below)
     const h = setTimeout(() => { checkComment(text).then(setCheck).catch(() => setCheck(null)); }, 500);
     return () => clearTimeout(h);
   }, [comment]);
@@ -48,7 +48,8 @@ export function FeedbackForm({ form, invite, pending, onSubmit, error }: { form:
     const d = { ...dims, ...(form.askRecommend && nps !== null && form.config.dimensions.some((x) => x.key === "recommend") ?{ recommend: npsToStars(nps) } : {}) };
     onSubmit({ overall, dimensions: d, tags, ...(comment.trim() ? { comment: comment.trim() } : {}), ...(nps !== null ? { recommendNps: nps } : {}), locale: lang.startsWith("ar") ? "ar" : "en" });
   };
-  const health = check?.categories.includes("HEALTH_DETAIL") && check.categories.length === 1;
+  const shown = comment.trim().length >= 3 ? check : null;
+  const health = shown?.categories.includes("HEALTH_DETAIL") && shown.categories.length === 1;
   const errCode = error instanceof ApiError ? error.code : undefined;
 
   return (
@@ -108,11 +109,11 @@ export function FeedbackForm({ form, invite, pending, onSubmit, error }: { form:
         </div>
         <textarea id="fb-comment" value={comment} onChange={(e) => setComment(e.target.value.slice(0, max))} rows={5} maxLength={max} placeholder={t("fb.form.commentPlaceholder")}
           aria-describedby="fb-comment-hint fb-comment-check" data-testid="fb-comment"
-          className={cn("w-full resize-y rounded-xl border bg-background p-3.5 text-base leading-relaxed outline-none transition-colors focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-ring/40", check?.outcome === "NEEDS_REPHRASE" && "border-warning")} />
+          className={cn("w-full resize-y rounded-xl border bg-background p-3.5 text-base leading-relaxed outline-none transition-colors focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-ring/40", shown?.outcome === "NEEDS_REPHRASE" && "border-warning")} />
         <p id="fb-comment-hint" className="flex items-start gap-1.5 text-xs text-muted-foreground"><Lock className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />{t("fb.form.commentHint")}</p>
         <div id="fb-comment-check" aria-live="polite">
-          {check?.outcome === "NEEDS_REPHRASE" && <StatusBanner tone="warning" icon={<PencilLine />} data-testid="fb-rephrase"><p>{t(health ? "fb.form.rephraseHealth" : "fb.form.rephrase")}</p></StatusBanner>}
-          {check?.outcome === "OK" && check.stripped.length > 0 && <StatusBanner tone="info" icon={<ShieldCheck />} data-testid="fb-stripped"><p>{t("fb.form.strippedNote")}</p></StatusBanner>}
+          {shown?.outcome === "NEEDS_REPHRASE" && <StatusBanner tone="warning" icon={<PencilLine />} data-testid="fb-rephrase"><p>{t(health ? "fb.form.rephraseHealth" : "fb.form.rephrase")}</p></StatusBanner>}
+          {shown?.outcome === "OK" && shown.stripped.length > 0 && <StatusBanner tone="info" icon={<ShieldCheck />} data-testid="fb-stripped"><p>{t("fb.form.strippedNote")}</p></StatusBanner>}
         </div>
       </section>
 

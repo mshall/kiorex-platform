@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { EyeOff, PencilLine, Plus, ShieldCheck, Star } from "lucide-react";
@@ -80,15 +80,19 @@ function Questions() {
   const [type, setType] = useState<ProviderType>("CLINIC_DOCTOR");
   const q = useTypeConfig(type);
   const save = useSaveConfig();
-  const [dims, setDims] = useState<Dim[]>([]);
-  const [tags, setTags] = useState<Tag[]>([]);
-  useEffect(() => { if (q.data) { setDims(q.data.dimensions); setTags(q.data.tags); } }, [q.data]);
+  // edits live on top of the loaded version (no effect copying server data into state); cleared when the type changes or the save lands
+  const [dimEdits, setDimEdits] = useState<Dim[] | null>(null);
+  const [tagEdits, setTagEdits] = useState<Tag[] | null>(null);
+  const dims = dimEdits ?? q.data?.dimensions ?? [];
+  const tags = tagEdits ?? q.data?.tags ?? [];
+  const setDims = (f: (c: Dim[]) => Dim[]) => setDimEdits(f(dims));
+  const setTags = (f: (c: Tag[]) => Tag[]) => setTagEdits(f(tags));
   const upd = <T,>(set: (f: (c: T[]) => T[]) => void, i: number, patch: Partial<T>) => set((c) => c.map((x, j) => (j === i ? { ...x, ...patch } : x)));
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-end gap-3">
         <div className="space-y-1"><Label htmlFor="rv-type">{t("rv.type")}</Label>
-          <select id="rv-type" className="h-10 rounded-md border bg-background px-3" value={type} onChange={(e) => setType(e.target.value as ProviderType)} data-testid="rv-type">{PROVIDER_TYPES.map((p) => <option key={p} value={p}>{p}</option>)}</select></div>
+          <select id="rv-type" className="h-10 rounded-md border bg-background px-3" value={type} onChange={(e) => { setType(e.target.value as ProviderType); setDimEdits(null); setTagEdits(null); }} data-testid="rv-type">{PROVIDER_TYPES.map((p) => <option key={p} value={p}>{p}</option>)}</select></div>
         {q.data && <StatusChip tone="info" dot={false}>{t("rv.version", { v: q.data.version })}</StatusChip>}
       </div>
       {q.isLoading ? <CardSkeleton rows={2} /> : q.error ? <ErrorState error={q.error} /> : (
@@ -120,7 +124,7 @@ function Questions() {
             ))}
             <Button size="sm" variant="outline" onClick={() => setTags((c) => [...c, { key: "", en: "", ar: "", tone: "POSITIVE", active: true }])}><Plus className="h-4 w-4" aria-hidden="true" />{t("rv.addTag")}</Button>
           </section>
-          <Button onClick={() => save.mutate({ type, dimensions: dims, tags }, { onSuccess: () => toast.success(t("rv.saved")), onError: (e) => toast.error(errText(e)) })} disabled={save.isPending} data-testid="rv-save-config">{t("rv.save")}</Button>
+          <Button onClick={() => save.mutate({ type, dimensions: dims, tags }, { onSuccess: () => { setDimEdits(null); setTagEdits(null); toast.success(t("rv.saved")); }, onError: (e) => toast.error(errText(e)) })} disabled={save.isPending} data-testid="rv-save-config">{t("rv.save")}</Button>
         </>
       )}
     </div>
@@ -166,8 +170,9 @@ function SettingsTab() {
   const { t } = useTranslation();
   const q = useFeedbackSettings();
   const save = useSaveSettings();
-  const [v, setV] = useState<Record<string, number | boolean>>({});
-  useEffect(() => { if (q.data) setV(q.data); }, [q.data]);
+  const [edits, setEdits] = useState<Record<string, number | boolean>>({});
+  const v = { ...(q.data ?? {}), ...edits };
+  const setV = (f: (c: Record<string, number | boolean>) => Record<string, number | boolean>) => setEdits(f(v));
   if (q.isLoading) return <CardSkeleton rows={2} />;
   if (q.error) return <ErrorState error={q.error} />;
   return (

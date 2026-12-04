@@ -12,7 +12,7 @@ const kase = { id: "mc_1", kind: "FILTER", reason: "PROFANITY", matches: { categ
 
 describe("ops: patient reviews", () => {
   it("queue: a decision needs a reason; edit-mask sends the edited text", async () => {
-    let body: any;
+    let body: unknown;
     server.use(
       http.get("/api/v1/admin/feedback/moderation", () => HttpResponse.json([kase])),
       http.post("/api/v1/admin/feedback/moderation/:id/decide", async ({ request }) => { body = await request.json(); return HttpResponse.json({ ok: true }); }),

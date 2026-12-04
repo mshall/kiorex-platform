@@ -21,10 +21,11 @@ function Rate({ source }: { source: FormSource }) {
   const q = useReviewForm(source);
   const send = useSubmitFeedback(source);
   const [result, setResult] = useState<SubmitResult | null>(null);
+  const [now] = useState(() => Date.now()); // render stays pure; the server enforces the edit window anyway
   if (q.isLoading) return <CardSkeleton rows={3} />;
   if (q.error) return <StatusBanner tone="warning" icon={<TriangleAlert />} role="alert" data-testid="fb-load-error"><p>{t(`fb.form.err.${errKey(q.error)}`)}</p></StatusBanner>;
   const f = q.data!;
-  if (result) return <FeedbackThanks result={result} editable={new Date(result.review.editableUntil).getTime() > Date.now()} onEdit={() => setResult(null)} />;
+  if (result) return <FeedbackThanks result={result} editable={new Date(result.review.editableUntil).getTime() > now} onEdit={() => setResult(null)} />;
   if (!f.completed) return <StatusBanner tone="info" icon={<TriangleAlert />} data-testid="fb-not-completed"><p>{t("fb.form.notCompleted")}</p></StatusBanner>;
   if (f.review && !f.editable) return <StatusBanner tone="info" icon={<TriangleAlert />} data-testid="fb-closed"><p>{t("fb.form.closed")}</p></StatusBanner>;
   return (

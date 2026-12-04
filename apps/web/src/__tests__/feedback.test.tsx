@@ -27,11 +27,11 @@ describe("review form (contracts 1.64.0)", () => {
   const page = (route = "/review/sv1token", lang: "en" | "ar" = "en") => renderApp(<Routes><Route path="/review/:token" element={<RateServicePage />} /><Route path="/rate/:kind/:id" element={<RateServicePage />} /></Routes>, { lang, route });
 
   it("asks overall first, then the provider type's own questions and tags; sends one review with the 0-10 answer", async () => {
-    let body: any;
+    let body: { overall?: number } | undefined;
     server.use(
       http.get("/api/v1/feedback/invite/:token", () => HttpResponse.json(form())),
       http.post("/api/v1/feedback/check", () => HttpResponse.json({ outcome: "OK", categories: [], stripped: [] })),
-      http.post("/api/v1/feedback/invite/:token", async ({ request }) => { body = await request.json(); return HttpResponse.json({ review: own({ overall: body.overall }), outcome: "PUBLISHED", stripped: [] }); }),
+      http.post("/api/v1/feedback/invite/:token", async ({ request }) => { body = (await request.json()) as { overall: number }; return HttpResponse.json({ review: own({ overall: body.overall }), outcome: "PUBLISHED", stripped: [] }); }),
     );
     page();
     expect(await screen.findByTestId("feedback-provider")).toHaveTextContent("Demo Imaging");
