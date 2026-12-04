@@ -111,6 +111,10 @@ export class KiorlyClient {
   createCarePlanRequest(body: Record<string, unknown> & { clinicId: string; requestRef: string }) {
     return this.request<any>({ method: 'POST', path: '/care-plan-requests', body, clinicId: body.clinicId });
   }
+  /** Visit plans (marketplace, additive): the clinician's free times for a plan, every day of the window, with a suggested selection. */
+  carePlanAvailability(body: { clinicId: string; clinicianId: string; typeId: string; plan: Record<string, unknown> }) {
+    return this.request<{ timezone: string; location: 'HOME' | 'CLINIC'; plan: { kind: string; from: string; to: string; visitsWanted: number; perWeek: number | null; periodDays: number | null }; days: { date: string; slots: { startsAt: string; endsAt: string }[] }[]; suggestion: string[]; shortfall: number }>({ method: 'POST', path: '/care-plan-availability', body, clinicId: body.clinicId });
+  }
   /** Link registry (contracts 1.11.0, marketplace 1.5.0): which organisation owns a link code and whether it is still active. 404 REFERRAL_LINK_NOT_FOUND for an unknown code. */
   referralLink(code: string) {
     return this.request<{ code: string; orgRef: string; clinicRef: string | null; ownerScope: string; channelKind: string; status: 'ACTIVE' | 'PAUSED' | 'REVOKED'; createdAt: string; updatedAt: string; revokedAt: string | null }>({ method: 'GET', path: `/referral-links/${encodeURIComponent(code)}` });

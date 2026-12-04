@@ -49,6 +49,8 @@ export const useReportProblem = (bookingId: string) => useMutation({ mutationFn:
 
 // ───── care plans (KXMHV08, P3 draft: 403 FEATURE_DISABLED until GKN1 + kiorex.home_visits) ─────
 export const useCarePlans = () => useQuery({ queryKey: hk.plans, retry: 0, queryFn: () => unwrap(api.GET("/api/v1/care-plans")) });
+/** Visit plans: the provider's free times for a plan and a suggested selection (from the clinic's calendar). */
+export const usePlanAvailability = () => useMutation({ mutationFn: (body: S["CarePlanAvailabilityBody"]) => unwrap(api.POST("/api/v1/care-plans/availability", { body })) });
 export const useCreateCarePlan = () => { const qc = useQueryClient(); return useMutation({ mutationFn: (body: S["CarePlanBody"]) => unwrap(api.POST("/api/v1/care-plans", { body })), onSuccess: () => qc.invalidateQueries({ queryKey: hk.plans }) }); };
 
 // ───── public family link (no login) ─────

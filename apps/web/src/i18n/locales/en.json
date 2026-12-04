@@ -1169,7 +1169,69 @@
       "REJECTED": "Rejected"
     },
     "pickDistrictTitle": "Choose your district",
-    "pickDistrictHint": "Pick your district above to see providers who visit you at home."
+    "pickDistrictHint": "Pick your district above to see providers who visit you at home.",
+    "vp": {
+      "intro": "Book a nurse or a physiotherapist: one visit, a few weeks, a monthly subscription or a course of sessions. You pick the times from their calendar.",
+      "careType": "Type of care",
+      "care": {
+        "HOME_NURSING": "Nursing",
+        "PHYSIOTHERAPY": "Physiotherapy"
+      },
+      "physio": "Physiotherapist",
+      "noPhysio": "No physiotherapists are available yet.",
+      "where": "Where",
+      "at": {
+        "HOME": "At home",
+        "IN_CLINIC": "At the clinic"
+      },
+      "howMany": "How many visits?",
+      "choice": {
+        "ONE_TIME": "One visit",
+        "W1": "1 week",
+        "W2": "2 weeks",
+        "W3": "3 weeks",
+        "MONTHLY": "Monthly subscription",
+        "SESSIONS": "Number of sessions",
+        "PROPOSE": "Let the provider propose a schedule"
+      },
+      "hint": {
+        "ONE_TIME": "A single visit",
+        "W1": "Visits for one week",
+        "W2": "Visits for two weeks",
+        "W3": "Visits for three weeks",
+        "MONTHLY": "Renews every 4 weeks until you stop it",
+        "SESSIONS": "A course on dates you pick",
+        "PROPOSE": "Describe what you need; the provider plans the visits"
+      },
+      "kind": {
+        "ONE_TIME": "One visit",
+        "WEEKS": "Weekly plan",
+        "MONTHLY": "Monthly subscription",
+        "SESSIONS": "Sessions"
+      },
+      "startFrom": "Start from",
+      "perWeek": "Visits per week",
+      "maxPerWeek": "At most per week",
+      "perWeekN_one": "{{count}} visit a week",
+      "perWeekN_other": "{{count}} visits a week",
+      "sessions": "Number of sessions",
+      "days": "Preferred days (optional)",
+      "time": "Preferred time (optional)",
+      "monthlyNote": "The subscription renews every 4 weeks on the same days and times. You can stop it at any time; visits already booked stay.",
+      "showTimes": "See available times",
+      "pick": "Choose your times",
+      "chosen": "{{n}} of {{total}} chosen",
+      "week": "Week {{n}}",
+      "full": "Fully booked",
+      "dayChosen": "Chosen",
+      "weekRule_one": "At most {{count}} visit in each week.",
+      "weekRule_other": "At most {{count}} visits in each week.",
+      "shortfall_one": "The calendar has room for one visit fewer than you need. Try another start date or other days.",
+      "shortfall_other": "The calendar has room for {{count}} visits fewer than you need. Try another start date or other days.",
+      "request_one": "Request {{count}} visit",
+      "request_other": "Request {{count}} visits"
+    },
+    "planFailed": "The request could not be sent. Try again."
   },
   "flow": {
     "label": "Booking progress",

@@ -196,6 +196,7 @@ test.describe.serial("Rev 2.3 home visits, patient web", () => {
     await expect(page.getByTestId("plan-provider").locator("option")).not.toHaveCount(1); // nurse listing + the physio loaded
     await page.getByTestId("plan-provider").selectOption({ index: 1 });
     await page.getByTestId("plan-address").selectOption({ index: 1 });
+    await page.getByTestId("plan-choice-PROPOSE").click(); // the classic request (the provider proposes the schedule)
     await page.getByTestId("plan-submit").click();
     await expect(page.getByTestId("feature-unavailable")).toBeVisible({ timeout: 20_000 });
     await expect(page.getByTestId("feature-unavailable")).toHaveAttribute("data-awaiting", "true");

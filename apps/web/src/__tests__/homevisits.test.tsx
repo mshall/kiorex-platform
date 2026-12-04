@@ -220,9 +220,36 @@ describe("care plans (KXMHV08, P3 draft)", () => {
     await userEvent.selectOptions(screen.getByTestId("plan-provider"), "n1");
     await screen.findByRole("option", { name: /Home · Nasr City/ });
     await userEvent.selectOptions(screen.getByTestId("plan-address"), "a1");
+    await userEvent.click(screen.getByTestId("plan-choice-PROPOSE")); // the classic request: the provider proposes the schedule
     await userEvent.click(screen.getByTestId("plan-submit"));
     const un = await screen.findByTestId("feature-unavailable");
     expect(un).toHaveAttribute("data-awaiting", "true");
+  });
+  it("visit plan: the patient picks 1 week x 2 visits, sees the provider's free times with the suggestion pre-selected, and the request carries the plan and the picked times", async () => {
+    let sent: Record<string, unknown> | null = null;
+    const day = (n: number) => `2027-01-0${n + 2}`;
+    server.use(
+      http.get("/api/v1/care-plans", () => HttpResponse.json([])),
+      http.get("/api/v1/me/addresses", () => HttpResponse.json([addr()])),
+      http.get("/api/v1/search/providers", () => HttpResponse.json({ items: [{ id: "n1", nameEn: "Nile Nursing", nameAr: "النيل للتمريض", specialty: "nursing", serviceLocations: ["HOME"] }], total: 1, page: 1, pageSize: 20 })),
+      http.post("/api/v1/care-plans/availability", () => HttpResponse.json({ timezone: "Africa/Cairo", typeId: "typ_home", location: "HOME", plan: { kind: "WEEKS", from: day(0), to: "2027-01-09", visitsWanted: 2, perWeek: 2, periodDays: null },
+        days: [0, 1, 2, 3, 4, 5, 6].map((n) => ({ date: day(n), slots: n === 2 ? [] : [{ startsAt: `${day(n)}T08:00:00.000Z`, endsAt: `${day(n)}T08:30:00.000Z` }] })), suggestion: [`${day(0)}T08:00:00.000Z`, `${day(4)}T08:00:00.000Z`], shortfall: 0 })),
+      http.post("/api/v1/care-plans", async ({ request }) => { sent = (await request.json()) as Record<string, unknown>; return HttpResponse.json({ id: "kx_cp_1", status: "REQUESTED", providerId: "n1", district: "nasr-city", visits: [], completedVisits: 0, planKind: "WEEKS", plan: sent.plan, location: "HOME" }, { status: 201 }); }),
+    );
+    renderApp(<CarePlansPage />, { lang: "en" });
+    await screen.findByRole("option", { name: /Nile Nursing/ });
+    await userEvent.selectOptions(screen.getByTestId("plan-provider"), "n1");
+    await userEvent.click(screen.getByTestId("plan-choice-W1"));
+    await userEvent.selectOptions(screen.getByTestId("plan-per-week"), "2");
+    await userEvent.click(screen.getByTestId("plan-times"));
+    const cal = await screen.findByTestId("plan-calendar");
+    expect(cal).toHaveTextContent("2 of 2 chosen"); expect(cal).toHaveTextContent("Fully booked");
+    await screen.findByRole("option", { name: /Home · Nasr City/ });
+    await userEvent.selectOptions(screen.getByTestId("plan-address"), "a1");
+    expect(screen.getByTestId("plan-submit")).toHaveTextContent("Request 2 visits");
+    await userEvent.click(screen.getByTestId("plan-submit"));
+    await waitFor(() => expect(sent).not.toBeNull());
+    expect(sent).toMatchObject({ providerId: "n1", addressId: "a1", location: "HOME", plan: { kind: "WEEKS", weeks: 1, visitsPerWeek: 2 }, selectedStarts: [`${day(0)}T08:00:00.000Z`, `${day(4)}T08:00:00.000Z`] });
   });
   it("lists existing plans", async () => {
     server.use(http.get("/api/v1/care-plans", () => HttpResponse.json([{ id: "p1", status: "CONFIRMED", district: "nasr-city", providerId: "n1", completedVisits: 1, visits: [{ startsAt: "2026-11-22T10:00:00Z", endsAt: "2026-11-22T11:00:00Z", homeState: null, bookingId: null, status: "CONFIRMED" }], createdAt: "2026-11-20T00:00:00Z", confirmedAt: null, endedAt: null, endedReason: null }])));

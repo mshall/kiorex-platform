@@ -456,6 +456,32 @@ describe('Rev 2.3 home visits: KXMHV01-10, KXMPAY07, KXMOP12 (extended fake Kior
       expect(p).toMatchObject({ status: 'ENDED', endedReason: 'CANCELLED_BY_PROVIDER' }); expect(p.visits.map((x: any) => x.status)).toEqual(['COMPLETED', 'CANCELLED']);
       expect((await c.http().get('/api/v1/care-plans').set(auth).expect(200)).body).toHaveLength(1);
     });
+    it('visit plans: availability comes from the nurse\'s calendar; the request carries the plan and the picked times; the plan shows on the patient\'s list', async () => {
+      await unlock('nurse.care_plans');
+      const start = new Date(Date.now() + 10 * 86400_000).toISOString().slice(0, 10);
+      const plan = { kind: 'WEEKS', startDate: start, weeks: 1, visitsPerWeek: 2, timeOfDay: '10:00' };
+      const a = (await c.http().post('/api/v1/care-plans/availability').set(auth).send({ providerId: pid, location: 'HOME', plan }).expect(200)).body;
+      expect(a).toMatchObject({ location: 'HOME', typeId: 'typ_home', shortfall: 0 }); expect(a.days).toHaveLength(7); expect(a.suggestion).toHaveLength(2);
+      expect(c.kiorly.carePlanAvailabilityCalls[0]).toMatchObject({ clinicId: 'cl_1', typeId: 'typ_home', plan });
+      const booked = (await c.http().post('/api/v1/care-plans').set(auth).send({ providerId: pid, addressId, location: 'HOME', plan, selectedStarts: a.suggestion }).expect(201)).body;
+      expect(booked).toMatchObject({ status: 'REQUESTED', planKind: 'WEEKS', location: 'HOME', plan });
+      expect(c.kiorly.carePlanRequests.get(booked.id)!.body).toMatchObject({ typeId: 'typ_home', plan, selectedStarts: a.suggestion, visitAddress: { district: 'maadi' } });
+      expect((await c.http().post('/api/v1/care-plans/availability').set(auth).send({ providerId: pid, plan: { ...plan, weeks: 5 } })).status).toBe(400); // DTO: 1-3 weeks
+      expect((await c.http().post('/api/v1/care-plans').set(auth).send({ providerId: pid, location: 'HOME', plan, selectedStarts: a.suggestion })).body.code).toBe('ADDRESS_REQUIRED');
+    });
+    it('physiotherapy at the clinic: no address, no nursing gate; the clinic\'s plan flag reaches the patient as FEATURE_DISABLED', async () => {
+      const physio = await seedProvider(c, { id: 'lst_physio', profession: 'PHYSIOTHERAPIST', serviceLocations: ['IN_CLINIC', 'HOME'], coverageDistricts: ['maadi'], fee: 300, feeServiceLocation: 'IN_CLINIC', typeId: 'typ_clinic' } as never);
+      const start = new Date(Date.now() + 10 * 86400_000).toISOString().slice(0, 10);
+      const plan = { kind: 'SESSIONS', startDate: start, sessions: 2, visitsPerWeek: 2 };
+      const a = (await c.http().post('/api/v1/care-plans/availability').set(auth).send({ providerId: physio, location: 'IN_CLINIC', plan }).expect(200)).body;
+      expect(a.location).toBe('CLINIC');
+      const booked = (await c.http().post('/api/v1/care-plans').set(auth).send({ providerId: physio, location: 'IN_CLINIC', plan, selectedStarts: a.suggestion }).expect(201)).body;
+      expect(booked).toMatchObject({ planKind: 'SESSIONS', location: 'IN_CLINIC', district: null });
+      expect(c.kiorly.carePlanRequests.get(booked.id)!.body.visitAddress).toBeUndefined();
+      c.kiorly.carePlanMode = '403-plans-off';
+      const off = await c.http().post('/api/v1/care-plans/availability').set(auth).send({ providerId: physio, location: 'IN_CLINIC', plan });
+      expect(off.status).toBe(403); expect(off.body.code).toBe('FEATURE_DISABLED');
+    });
     it('provider that does not offer care plans: 422 from Kiorly surfaces as a rejected request', async () => {
       await unlock('nurse.care_plans'); c.kiorly.carePlanMode = '422-not-offered';
       const r = await c.http().post('/api/v1/care-plans').set(auth).send({ providerId: pid, addressId });

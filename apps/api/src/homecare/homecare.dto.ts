@@ -48,6 +48,20 @@ export class CarePlanDto {
   @ApiProperty(DT) createdAt!: string;
   @ApiProperty({ type: [CarePlanVisitDto], description: 'One booking with a schedule; each visit has its own status (KXMHV08)' }) visits!: CarePlanVisitDto[];
   completedVisits!: number;
+  @ApiProperty({ nullable: true, type: String, enum: ['ONE_TIME', 'WEEKS', 'MONTHLY', 'SESSIONS'], description: 'Visit plans; null for a classic care plan request' }) planKind!: string | null;
+  @ApiProperty({ nullable: true, type: Object, description: 'The plan as chosen (weeks, visits per week, sessions, preferred days and time)' }) plan!: Record<string, unknown> | null;
+  @ApiProperty({ nullable: true, type: String, enum: ['HOME', 'IN_CLINIC'] }) location!: string | null;
+}
+export class CarePlanSlotDto { @ApiProperty(DT) startsAt!: string; @ApiProperty(DT) endsAt!: string }
+export class CarePlanDayDto { @ApiProperty({ type: String, format: 'date' }) date!: string; @ApiProperty({ type: [CarePlanSlotDto] }) slots!: CarePlanSlotDto[] }
+export class CarePlanWindowDto { kind!: string; @ApiProperty({ type: String, format: 'date' }) from!: string; @ApiProperty({ type: String, format: 'date', description: 'exclusive' }) to!: string; visitsWanted!: number; @ApiProperty({ nullable: true, type: Number }) perWeek!: number | null; @ApiProperty({ nullable: true, type: Number }) periodDays!: number | null }
+export class CarePlanAvailabilityDto {
+  timezone!: string; typeId!: string;
+  @ApiProperty({ enum: ['HOME', 'CLINIC'] }) location!: string;
+  @ApiProperty({ type: CarePlanWindowDto }) plan!: CarePlanWindowDto;
+  @ApiProperty({ type: [CarePlanDayDto], description: 'Every day of the plan window with the provider\'s free times (none = fully booked)' }) days!: CarePlanDayDto[];
+  @ApiProperty({ type: [String], description: 'Suggested times (pre-selected in the app)' }) suggestion!: string[];
+  @ApiProperty({ description: 'Visits the calendar has no room for' }) shortfall!: number;
 }
 
 // ── ops: KXMOP12 safety console ──

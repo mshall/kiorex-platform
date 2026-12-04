@@ -33,7 +33,8 @@ export class FakeKiorly {
   exclusiveHolds = false;
   /** Rev 2.3 (contracts 1.5.0): '422-coverage' answers every HOME slot query with 422 OUT_OF_COVERAGE regardless of the provider's coverage list. */
   slotsMode: Mode;
-  carePlanMode: undefined | '422-not-offered';
+  carePlanMode: undefined | '422-not-offered' | '403-plans-off';
+  carePlanAvailabilityCalls: any[] = [];
   carePlanRequests = new Map<string, any>();
   /** KNLAB01 (contracts 1.6.0): lab status pushes received at POST /lab-orders/:orderId/status, in order. `labStatusMode` makes the clinic answer 5xx (retry) or 404 (permanent). */
   labStatusPushes: { orderId: string; body: any }[] = [];
@@ -74,7 +75,7 @@ export class FakeKiorly {
     this.delayMs = 0; this.providers = []; this.slots = []; this.slotsByClinician.clear(); this.bookings.clear(); this.holds.clear(); this.calls = []; this.deposits.clear(); this.payouts.clear(); this.commissionRates = []; this.reviewPushes = []; this.profileViews = []; this.consentPushes = []; this.unknownPatients.clear();
     this.markets = []; this.marketAudit.clear(); this.marketWrites = []; this.marketsMode = undefined;
     this.plansPublic = { market: { code: 'EG', currency: 'EGP' }, plans: [] }; this.planWrites = []; this.publicPlanHits = 0; this.plansAdmin = { markets: [], plans: [] }; this.plansMode = undefined;
-    this.slotsMode = undefined; this.carePlanMode = undefined; this.carePlanRequests.clear(); this.addresses.clear(); this.labStatusPushes = []; this.labStatusMode = undefined; this.labDocEvents = []; this.labEventMode = undefined; this.erxEvents = []; this.referralLinks.clear();
+    this.slotsMode = undefined; this.carePlanMode = undefined; this.carePlanRequests.clear(); this.carePlanAvailabilityCalls = []; this.addresses.clear(); this.labStatusPushes = []; this.labStatusMode = undefined; this.labDocEvents = []; this.labEventMode = undefined; this.erxEvents = []; this.referralLinks.clear();
     this.promotionMode = undefined; this.promotionReservations.clear(); this.promotionReviews = [];
     this.bookingMode = this.holdMode = this.getBookingMode = this.cancelMode = undefined; this.waitlistOfferMode = undefined; this.autoConfirm = true; this.exclusiveHolds = false; this.rejectReviews = []; this.depositRefundable = true; this.bad = 0;
   }
@@ -272,7 +273,16 @@ export class FakeKiorly {
       this.labStatusPushes.push({ orderId: decodeURIComponent(path.split('/')[2]), body });
       return send(200, { applied: true, status: body.status });
     }
+    if (m === 'POST' && path === '/care-plan-availability') {
+      this.carePlanAvailabilityCalls.push(body);
+      if (this.carePlanMode === '403-plans-off') return send(403, { code: 'FEATURE_DISABLED', key: 'clinic.session_plans', message: 'off' });
+      if (body.plan?.kind === 'WEEKS' && ![1, 2, 3].includes(body.plan.weeks)) return send(400, { code: 'PLAN_WEEKS_INVALID', message: 'Choose 1, 2 or 3 weeks' });
+      const day = (n: number) => new Date(Date.parse(`${body.plan.startDate}T00:00:00Z`) + n * 86400_000).toISOString().slice(0, 10);
+      const days = Array.from({ length: 7 }, (_, n) => ({ date: day(n), slots: n === 2 ? [] : [{ startsAt: `${day(n)}T08:00:00.000Z`, endsAt: `${day(n)}T08:30:00.000Z` }] }));
+      return send(200, { timezone: 'Africa/Cairo', location: body.typeId === 'typ_clinic' ? 'CLINIC' : 'HOME', plan: { kind: body.plan.kind, from: day(0), to: day(7), visitsWanted: 2, perWeek: 2, periodDays: null }, days, suggestion: [days[0]!.slots[0]!.startsAt, days[4]!.slots[0]!.startsAt], shortfall: 0 });
+    }
     if (m === 'POST' && path === '/care-plan-requests') {
+      if (this.carePlanMode === '403-plans-off') return send(403, { code: 'FEATURE_DISABLED', key: 'clinic.session_plans', message: 'off' });
       if (this.carePlanMode === '422-not-offered') return send(422, { code: 'CARE_PLANS_NOT_OFFERED', message: 'provider does not offer care plans' });
       const ex = this.carePlanRequests.get(body.requestRef);
       if (ex) return send(200, ex.ack);

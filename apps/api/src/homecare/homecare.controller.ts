@@ -1,6 +1,7 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, Post, Query } from '@nestjs/common';
-import { ApiCreatedResponse, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { IsBoolean, IsIn, IsOptional, IsString, MaxLength } from 'class-validator';
+import { ApiCreatedResponse, ApiOkResponse, ApiOperation, ApiProperty, ApiPropertyOptional, ApiTags } from '@nestjs/swagger';
+import { Type } from 'class-transformer';
+import { ArrayMaxSize, IsArray, IsBoolean, IsIn, IsInt, IsOptional, IsString, Matches, Max, MaxLength, Min, ValidateNested } from 'class-validator';
 import { AuthUser, CurrentUser, OpsOnly, Public } from '../common/auth';
 import { OkDto } from '../common/dto';
 import { conflict } from '../common/errors';
@@ -11,7 +12,7 @@ import { TrustService } from '../trust/trust-public';
 import { CarePlanService } from './care-plan.service';
 import { FamilyShareService } from './family-share.service';
 import { SafetyService } from './safety.service';
-import { CarePlanDto, EscalationLogDto, FamilyShareCreatedDto, FamilyShareDto, ProblemReportDto, PublicVisitStatusDto, SafetyAlertDto, SafetyAlertListDto, SafetyCardDto, SafetySummaryDto, SweepSafetyDto, UnsafeAbortDto } from './homecare.dto';
+import { CarePlanAvailabilityDto, CarePlanDto, EscalationLogDto, FamilyShareCreatedDto, FamilyShareDto, ProblemReportDto, PublicVisitStatusDto, SafetyAlertDto, SafetyAlertListDto, SafetyCardDto, SafetySummaryDto, SweepSafetyDto, UnsafeAbortDto } from './homecare.dto';
 import { cfg } from '../common/config';
 
 class FamilyShareBody {
@@ -25,12 +26,29 @@ class ProblemBody {
   @IsIn(['SAFETY', 'CONDUCT', 'PROVIDER_NO_SHOW', 'BILLING', 'OTHER']) category!: string;
   @IsOptional() @IsString() @MaxLength(1000) body?: string;
 }
+class VisitPlanBody {
+  @ApiProperty({ enum: ['ONE_TIME', 'WEEKS', 'MONTHLY', 'SESSIONS'] }) @IsIn(['ONE_TIME', 'WEEKS', 'MONTHLY', 'SESSIONS']) kind!: string;
+  @ApiProperty({ example: '2027-01-02' }) @Matches(/^\d{4}-\d{2}-\d{2}$/) startDate!: string;
+  @ApiPropertyOptional() @IsOptional() @IsInt() @Min(1) @Max(3) weeks?: number;
+  @ApiPropertyOptional() @IsOptional() @IsInt() @Min(1) @Max(7) visitsPerWeek?: number;
+  @ApiPropertyOptional() @IsOptional() @IsInt() @Min(1) @Max(60) sessions?: number;
+  @ApiPropertyOptional({ type: [Number] }) @IsOptional() @IsArray() @ArrayMaxSize(7) @IsInt({ each: true }) @Min(1, { each: true }) @Max(7, { each: true }) weekdays?: number[];
+  @ApiPropertyOptional({ example: '10:00' }) @IsOptional() @Matches(/^([01]\d|2[0-3]):[0-5]\d$/) timeOfDay?: string;
+}
 class CarePlanBody {
   @IsString() providerId!: string;
-  @IsString() addressId!: string;
+  @ApiPropertyOptional({ description: 'Required for a home visit plan' }) @IsOptional() @IsString() addressId?: string;
   @IsOptional() @IsString() typeId?: string;
   @IsOptional() @IsString() preferredStartDate?: string;
   @IsOptional() @IsString() @MaxLength(1000) notes?: string;
+  @ApiPropertyOptional({ enum: ['HOME', 'IN_CLINIC'], description: 'Visit plans: IN_CLINIC for physiotherapy at the clinic (default HOME)' }) @IsOptional() @IsIn(['HOME', 'IN_CLINIC']) location?: 'HOME' | 'IN_CLINIC';
+  @ApiPropertyOptional({ type: VisitPlanBody }) @IsOptional() @ValidateNested() @Type(() => VisitPlanBody) plan?: VisitPlanBody;
+  @ApiPropertyOptional({ type: [String], description: 'Times picked from POST /care-plans/availability' }) @IsOptional() @IsArray() @ArrayMaxSize(60) @IsString({ each: true }) selectedStarts?: string[];
+}
+class CarePlanAvailabilityBody {
+  @IsString() providerId!: string;
+  @ApiPropertyOptional({ enum: ['HOME', 'IN_CLINIC'] }) @IsOptional() @IsIn(['HOME', 'IN_CLINIC']) location?: 'HOME' | 'IN_CLINIC';
+  @ApiProperty({ type: VisitPlanBody }) @ValidateNested() @Type(() => VisitPlanBody) plan!: VisitPlanBody;
 }
 class NoteBody { @IsOptional() @IsString() @MaxLength(500) note?: string }
 
@@ -85,7 +103,10 @@ export class HomeCareController {
   @ApiCreatedResponse({ type: CarePlanDto })
   @Post('care-plans') @ApiOperation({ summary: 'KXMHV08 (P3 draft) request a care plan; 403 FEATURE_DISABLED until nurse.care_plans (GKN1) and kiorex.home_visits are effective' })
   @ApiContinuityHeader()
-  requestPlan(@CurrentUser() u: AuthUser, @Body() b: CarePlanBody, @ContinuityHeader() cont?: string) { return this.plans.request(u.sub, b, { continuityId: continuityIdFrom(cont) }); }
+  requestPlan(@CurrentUser() u: AuthUser, @Body() b: CarePlanBody, @ContinuityHeader() cont?: string) { return this.plans.request(u.sub, { ...b, plan: b.plan ? { ...b.plan } : undefined }, { continuityId: continuityIdFrom(cont) }); }
+  @ApiOkResponse({ type: CarePlanAvailabilityDto })
+  @Post('care-plans/availability') @HttpCode(200) @ApiOperation({ summary: 'Visit plans: the provider\'s free times for a plan (one visit, 1-3 weeks, monthly subscription, sessions) and a suggested selection' })
+  planAvailability(@CurrentUser() u: AuthUser, @Body() b: CarePlanAvailabilityBody) { return this.plans.availability(u.sub, { providerId: b.providerId, location: b.location, plan: { ...b.plan } }); }
   @ApiOkResponse({ type: CarePlanDto, isArray: true })
   @Get('care-plans') listPlans(@CurrentUser() u: AuthUser) { return this.plans.list(u.sub); }
   @ApiOkResponse({ type: CarePlanDto })

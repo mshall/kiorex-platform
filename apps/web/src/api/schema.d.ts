@@ -5021,7 +5021,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Set a product's callbackUrl, callbackSecretRef, lookupBaseUrl, hubKeyId, hubKeySecretRef, orgIds or allowedIps (partial update; secret values refused; audited without values) */
+        /** Set a product's callbackUrl, replyRouting (it serves {callbackUrl}/replies), callbackSecretRef, lookupBaseUrl, hubKeyId, hubKeySecretRef, orgIds or allowedIps (partial update; secret values refused; audited without values) */
         put: operations["CommsAdminController_setProduct"];
         post?: never;
         delete?: never;
@@ -8541,6 +8541,91 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/dental/links/{id}/invoices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My open invoices at this clinic, with what can still be paid online */
+        get: operations["DentalCareController_invoices"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/dental/links/{id}/invoices/{invoiceId}/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Pay an invoice (whole balance or amountMinor) with a method family; answers with the checkout action. Idempotency-Key required */
+        post: operations["DentalCareController_pay"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/dental/links/{id}/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My online payments at this clinic and their refunds */
+        get: operations["DentalCareController_payments"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/dental/links/{id}/payments/{intentId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One payment: status from the clinic (moved only by its signed Kiorly Pay callback) */
+        get: operations["DentalCareController_payment"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/dental/links/{id}/refunds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My refunds at this clinic */
+        get: operations["DentalCareController_refunds"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/lab/compare": {
         parameters: {
             query?: never;
@@ -9289,6 +9374,23 @@ export interface paths {
         put?: never;
         /** KXMHV08 (P3 draft) request a care plan; 403 FEATURE_DISABLED until nurse.care_plans (GKN1) and kiorex.home_visits are effective */
         post: operations["HomeCareController_requestPlan"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/care-plans/availability": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Visit plans: the provider's free times for a plan (one visit, 1-3 weeks, monthly subscription, sessions) and a suggested selection */
+        post: operations["HomeCareController_planAvailability"];
         delete?: never;
         options?: never;
         head?: never;
@@ -17201,6 +17303,14 @@ export interface components {
         DentalRequestBody: {
             note?: string;
         };
+        DentalInvoicePaymentBody: {
+            /** @enum {string} */
+            method: "card" | "wallet" | "cash_reference" | "bank_transfer" | "qr" | "bnpl";
+            amountMinor?: number;
+            /** @enum {string} */
+            channel?: "web" | "ios" | "android";
+            returnUrl?: string;
+        };
         PartnerDto: {
             id: string;
             /** @enum {string} */
@@ -17384,9 +17494,30 @@ export interface components {
             category: string;
             status: string;
         };
+        VisitPlanBody: {
+            /** @enum {string} */
+            kind: "ONE_TIME" | "WEEKS" | "MONTHLY" | "SESSIONS";
+            /** @example 2027-01-02 */
+            startDate: string;
+            weeks?: number;
+            visitsPerWeek?: number;
+            sessions?: number;
+            weekdays?: number[];
+            /** @example 10:00 */
+            timeOfDay?: string;
+        };
         CarePlanBody: {
+            /** @description Required for a home visit plan */
+            addressId?: string;
+            /**
+             * @description Visit plans: IN_CLINIC for physiotherapy at the clinic (default HOME)
+             * @enum {string}
+             */
+            location?: "HOME" | "IN_CLINIC";
+            plan?: components["schemas"]["VisitPlanBody"];
+            /** @description Times picked from POST /care-plans/availability */
+            selectedStarts?: string[];
             providerId: string;
-            addressId: string;
             typeId?: string;
             preferredStartDate?: string;
             notes?: string;
@@ -17413,9 +17544,63 @@ export interface components {
             createdAt: string;
             /** @description One booking with a schedule; each visit has its own status (KXMHV08) */
             visits: components["schemas"]["CarePlanVisitDto"][];
+            /**
+             * @description Visit plans; null for a classic care plan request
+             * @enum {string|null}
+             */
+            planKind: "ONE_TIME" | "WEEKS" | "MONTHLY" | "SESSIONS" | null;
+            /** @description The plan as chosen (weeks, visits per week, sessions, preferred days and time) */
+            plan: {
+                [key: string]: unknown;
+            } | null;
+            /** @enum {string|null} */
+            location: "HOME" | "IN_CLINIC" | null;
             id: string;
             providerId: string;
             completedVisits: number;
+        };
+        CarePlanAvailabilityBody: {
+            /** @enum {string} */
+            location?: "HOME" | "IN_CLINIC";
+            plan: components["schemas"]["VisitPlanBody"];
+            providerId: string;
+        };
+        CarePlanWindowDto: {
+            /** Format: date */
+            from: string;
+            /**
+             * Format: date
+             * @description exclusive
+             */
+            to: string;
+            perWeek: number | null;
+            periodDays: number | null;
+            kind: string;
+            visitsWanted: number;
+        };
+        CarePlanSlotDto: {
+            /** Format: date-time */
+            startsAt: string;
+            /** Format: date-time */
+            endsAt: string;
+        };
+        CarePlanDayDto: {
+            /** Format: date */
+            date: string;
+            slots: components["schemas"]["CarePlanSlotDto"][];
+        };
+        CarePlanAvailabilityDto: {
+            /** @enum {string} */
+            location: "HOME" | "CLINIC";
+            plan: components["schemas"]["CarePlanWindowDto"];
+            /** @description Every day of the plan window with the provider's free times (none = fully booked) */
+            days: components["schemas"]["CarePlanDayDto"][];
+            /** @description Suggested times (pre-selected in the app) */
+            suggestion: string[];
+            /** @description Visits the calendar has no room for */
+            shortfall: number;
+            timezone: string;
+            typeId: string;
         };
         SafetySloDto: {
             /** Format: date-time */
@@ -30573,6 +30758,129 @@ export interface operations {
             };
         };
     };
+    DentalCareController_invoices: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    DentalCareController_pay: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+            };
+            path: {
+                id: string;
+                invoiceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DentalInvoicePaymentBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    DentalCareController_payments: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    DentalCareController_payment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                intentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    DentalCareController_refunds: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
     DiagnosticsController_compare: {
         parameters: {
             query?: never;
@@ -31677,6 +31985,29 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CarePlanDto"];
+                };
+            };
+        };
+    };
+    HomeCareController_planAvailability: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CarePlanAvailabilityBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CarePlanAvailabilityDto"];
                 };
             };
         };

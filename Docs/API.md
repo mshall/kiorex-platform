@@ -138,6 +138,11 @@
 | GET | `/api/v1/me/dental` | My dental care: plan, visits and recalls from each linked clinic (read live, never stored) |
 | POST | `/api/v1/me/dental/links/{id}/appointment-request` | Ask the clinic for a visit (the clinic books it; nothing is booked by the app) |
 | DELETE | `/api/v1/me/dental/links/{id}` | Unlink a clinic (always allowed) |
+| GET | `/api/v1/me/dental/links/{id}/invoices` | My open invoices at this clinic, with what can still be paid online |
+| POST | `/api/v1/me/dental/links/{id}/invoices/{invoiceId}/payments` | Pay an invoice (whole balance or amountMinor) with a method family; answers with the checkout action. Idempotency-Key required |
+| GET | `/api/v1/me/dental/links/{id}/payments` | My online payments at this clinic and their refunds |
+| GET | `/api/v1/me/dental/links/{id}/payments/{intentId}` | One payment: status from the clinic (moved only by its signed Kiorly Pay callback) |
+| GET | `/api/v1/me/dental/links/{id}/refunds` | My refunds at this clinic |
 
 ## dev
 
@@ -623,6 +628,7 @@
 | POST | `/api/v1/bookings/{id}/report-problem` | KXMHV09 report a problem during/after a home visit: routes to ops with a 1 h SLA (KXMOP05) |
 | POST | `/api/v1/care-plans` | KXMHV08 (P3 draft) request a care plan; 403 FEATURE_DISABLED until nurse.care_plans (GKN1) and kiorex.home_visits are effective |
 | GET | `/api/v1/care-plans` |  |
+| POST | `/api/v1/care-plans/availability` | Visit plans: the provider's free times for a plan (one visit, 1-3 weeks, monthly subscription, sessions) and a suggested selection |
 | GET | `/api/v1/care-plans/{id}` |  |
 
 ## imaging
@@ -874,7 +880,7 @@
 | POST | `/api/v1/admin/comms/senders` | Propose a sender profile (e-mail display name, reply-to, SMS sender id; WhatsApp shared number); PENDING until approved |
 | POST | `/api/v1/admin/comms/senders/{id}/decision` | APPROVE or REJECT a pending sender profile; two-person rule |
 | GET | `/api/v1/admin/comms/products` | Per-product hub settings: callback and lookup URLs, secret REFERENCES (never values; presence flags only), bound organisations, IP allow-list |
-| PUT | `/api/v1/admin/comms/products/{product}` | Set a product's callbackUrl, callbackSecretRef, lookupBaseUrl, hubKeyId, hubKeySecretRef, orgIds or allowedIps (partial update; secret values refused; audited without values) |
+| PUT | `/api/v1/admin/comms/products/{product}` | Set a product's callbackUrl, replyRouting (it serves {callbackUrl}/replies), callbackSecretRef, lookupBaseUrl, hubKeyId, hubKeySecretRef, orgIds or allowedIps (partial update; secret values refused; audited without values) |
 | GET | `/api/v1/admin/comms/communications` | Communications: ids, codes, states and attempts only (no contact points, variables or text) |
 | GET | `/api/v1/admin/comms/costs` | Cost per message (rate card of the channel document): accepted attempts by product, organisation, channel, purpose and provider, with units and cost; cost is absent where no rate applies (never invented) |
 | GET | `/api/v1/admin/comms/audit/verify` | E48: verify the hash chain over the communication audit records; names the first failing segment |

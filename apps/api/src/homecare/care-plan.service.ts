@@ -2,7 +2,7 @@ import { Inject, Injectable, Optional } from '@nestjs/common';
 import { PRODUCT_GROWTH, type ProductGrowthPort } from '../growth/growth-ports-public';
 import { CarePlanBooking } from '../prisma/generated/client';
 import { encryptField } from '../common/crypto';
-import { badRequest, conflict, notFound, unavailable } from '../common/errors';
+import { badRequest, conflict, forbidden, notFound, unavailable } from '../common/errors';
 import { newId } from '../common/ids';
 import { AddressService } from '../address/address-public';
 import { BookingService } from '../booking/booking-public';
@@ -22,28 +22,69 @@ import { PrismaService } from '../prisma/prisma.service';
 export class CarePlanService {
   constructor(private readonly prisma: PrismaService, private readonly kiorly: KiorlyClient, private readonly flags: FlagsService, private readonly catalog: CatalogService, private readonly addresses: AddressService, private readonly patients: PatientService, private readonly booking: BookingService, private readonly engagement: EngagementService, @Optional() @Inject(PRODUCT_GROWTH) private readonly growth?: ProductGrowthPort) {} // GRW-P4-B2/P4-A: product decision (optional: absent = exactly as before)
 
-  async request(sub: string, i: { providerId: string; typeId?: string; addressId: string; preferredStartDate?: string; notes?: string }, via: { continuityId?: string | null } = {}) {
-    await this.flags.assertEnabled('kiorex.home_visits', { market: 'EG' });
-    await this.flags.assertEnabled('nurse.care_plans', { market: 'EG' });
-    const p = await this.catalog.getRow(i.providerId);
+  /** Visit plans: where the visits happen and the service (fee entry) for that location; IN_CLINIC is for physiotherapy at the clinic. */
+  private async target(p: Awaited<ReturnType<CatalogService['getRow']>>, location: 'HOME' | 'IN_CLINIC', typeId?: string) {
     if (p.status !== 'LIVE') throw conflict('LISTING_NOT_LIVE', 'Unverified or paused listings are not bookable');
-    if (!this.catalog.isHomeEnabled(p)) throw conflict('HOME_NOT_OFFERED', 'This provider does not offer home visits');
-    const { row, visit } = await this.addresses.resolveForBooking(sub, i.addressId);
-    if (!this.catalog.coversDistrict(p, row.district)) throw await this.catalog.outOfCoverage(p, row.district);
+    if (location === 'HOME') {
+      await this.flags.assertEnabled('kiorex.home_visits', { market: 'EG' });
+      if (!this.catalog.isHomeEnabled(p)) throw conflict('HOME_NOT_OFFERED', 'This provider does not offer home visits');
+    } else if (!p.serviceLocations.includes('IN_CLINIC') && p.serviceLocations.length) throw conflict('CLINIC_NOT_OFFERED', 'This provider does not see patients at a clinic');
+    // nursing plans are a Kiorex launch gate; physiotherapy plans are gated by the clinic (clinic.session_plans answers 403 FEATURE_DISABLED there)
+    if (p.careType !== 'PHYSIOTHERAPY') await this.flags.assertEnabled('nurse.care_plans', { market: 'EG' });
+    const resolved = typeId ?? this.catalog.typeFor(p, location).typeId;
+    if (!resolved) throw conflict('SERVICE_NOT_OFFERED', 'This provider has no service for that kind of visit');
+    return resolved;
+  }
+
+  private kiorlyFault(e: unknown, p: { id: string }, district?: string | null): never {
+    if (e instanceof KiorlyHttpError && e.body?.code === 'FEATURE_DISABLED') throw forbidden('FEATURE_DISABLED', 'Plans are not available from this provider yet', { key: e.body?.key ?? null });
+    if (e instanceof KiorlyHttpError && typeof e.body?.code === 'string' && /^PLAN_/.test(e.body.code)) throw badRequest(e.body.code, e.body.message ?? 'Invalid plan', e.body?.taken ? { taken: e.body.taken } : undefined);
+    if (e instanceof KiorlyTransientError) throw unavailable('CLINIC_SYSTEM_BUSY', 'Clinic system busy, try again shortly', { retryable: true });
+    if (e instanceof KiorlyHttpError) throw badRequest(e.code ?? 'CARE_PLAN_REJECTED', 'The provider cannot accept this care plan request');
+    void p; void district;
+    throw e;
+  }
+
+  /** Visit plans: the provider's free times for the plan (every day of the window) and a suggested selection, straight from the clinic's calendar. */
+  async availability(sub: string, i: { providerId: string; location?: 'HOME' | 'IN_CLINIC'; plan: Record<string, unknown> }) {
+    void sub;
+    const p = await this.catalog.getRow(i.providerId);
+    const location = i.location ?? 'HOME';
+    const typeId = await this.target(p, location);
+    try {
+      const { data } = await this.kiorly.carePlanAvailability({ clinicId: p.clinicId, clinicianId: p.clinicianId, typeId, plan: i.plan });
+      return { ...data, typeId };
+    } catch (e) { return this.kiorlyFault(e, p); }
+  }
+
+  async request(sub: string, i: { providerId: string; typeId?: string; addressId?: string; preferredStartDate?: string; notes?: string; location?: 'HOME' | 'IN_CLINIC'; plan?: Record<string, unknown>; selectedStarts?: string[] }, via: { continuityId?: string | null } = {}) {
+    const p = await this.catalog.getRow(i.providerId);
+    const location = i.location ?? 'HOME';
+    if (!i.plan) { // classic nurse care-plan request (unchanged)
+      await this.flags.assertEnabled('kiorex.home_visits', { market: 'EG' });
+      await this.flags.assertEnabled('nurse.care_plans', { market: 'EG' });
+      if (p.status !== 'LIVE') throw conflict('LISTING_NOT_LIVE', 'Unverified or paused listings are not bookable');
+      if (!this.catalog.isHomeEnabled(p)) throw conflict('HOME_NOT_OFFERED', 'This provider does not offer home visits');
+    }
+    const typeId = i.plan ? await this.target(p, location, i.typeId) : i.typeId;
+    const home = location === 'HOME';
+    if (home && !i.addressId) throw badRequest('ADDRESS_REQUIRED', 'Choose the visit address');
+    const resolved = home ? await this.addresses.resolveForBooking(sub, i.addressId!) : null;
+    if (resolved && !this.catalog.coversDistrict(p, resolved.row.district)) throw await this.catalog.outOfCoverage(p, resolved.row.district);
     const identity = await this.patients.bookingIdentity(sub);
     const id = newId('kx_cp');
-    const plan = await this.prisma.carePlanBooking.create({ data: { id, sub, providerId: p.id, clinicId: p.clinicId, typeId: i.typeId, visitDistrict: row.district, visitAddressId: row.id, preferredStartDate: i.preferredStartDate ? new Date(i.preferredStartDate) : null, notesEnc: i.notes ? encryptField(i.notes) : null } });
+    const kind = typeof i.plan?.kind === 'string' ? i.plan.kind : null;
+    const plan = await this.prisma.carePlanBooking.create({ data: { id, sub, providerId: p.id, clinicId: p.clinicId, typeId, visitDistrict: resolved?.row.district ?? null, visitAddressId: resolved?.row.id ?? null, preferredStartDate: i.preferredStartDate ? new Date(i.preferredStartDate) : typeof i.plan?.startDate === 'string' ? new Date(i.plan.startDate) : null, notesEnc: i.notes ? encryptField(i.notes) : null, ...(i.plan ? { planKind: kind, planJson: i.plan as object, serviceLocation: location } : {}) } });
     // GRW-P4-B2 / GRW-P4-A: one decision after the care-plan booking exists, never blocking it (the port swallows and counts failures). The Nurse partner call carries the optional `acquisition` block (contracts 1.13.0 `CarePlanRequest.acquisition`; a CROSS_PRODUCT origin travels as MARKETPLACE).
-    await this.growth?.decide({ product: 'NURSE', factKind: 'CARE_PLAN_BOOKING', factId: id, sub, orgRef: p.tenantId ?? null, createdAt: plan.createdAt, continuity: { entryId: via.continuityId ?? null } });
-    const acquisition = await this.growth?.acquisitionBlock({ product: 'NURSE', factKind: 'CARE_PLAN_BOOKING', factId: id, sub, orgRef: p.tenantId ?? null, createdAt: plan.createdAt }); // same value on every retry; null when growth is OFF (the call is exactly as before)
+    const nursing = p.careType !== 'PHYSIOTHERAPY';
+    if (nursing) await this.growth?.decide({ product: 'NURSE', factKind: 'CARE_PLAN_BOOKING', factId: id, sub, orgRef: p.tenantId ?? null, createdAt: plan.createdAt, continuity: { entryId: via.continuityId ?? null } });
+    const acquisition = nursing ? await this.growth?.acquisitionBlock({ product: 'NURSE', factKind: 'CARE_PLAN_BOOKING', factId: id, sub, orgRef: p.tenantId ?? null, createdAt: plan.createdAt }) : null; // same value on every retry; null when growth is OFF (the call is exactly as before)
     try {
-      await this.kiorly.createCarePlanRequest({ requestRef: id, clinicId: p.clinicId, clinicianId: p.clinicianId, typeId: i.typeId, preferredStartDate: i.preferredStartDate, notes: i.notes, visitAddress: visit, patient: { phone: identity.phone, firstNameEn: identity.firstNameEn, lastNameEn: identity.lastNameEn }, ...(acquisition ? { acquisition } : {}) });
+      await this.kiorly.createCarePlanRequest({ requestRef: id, clinicId: p.clinicId, clinicianId: p.clinicianId, typeId, preferredStartDate: i.preferredStartDate, notes: i.notes, ...(resolved ? { visitAddress: resolved.visit } : {}), patient: { phone: identity.phone, firstNameEn: identity.firstNameEn, lastNameEn: identity.lastNameEn }, ...(acquisition ? { acquisition } : {}), ...(i.plan ? { plan: i.plan, selectedStarts: i.selectedStarts ?? [] } : {}) });
     } catch (e) {
       await this.prisma.carePlanBooking.update({ where: { id }, data: { status: 'REJECTED', endedReason: e instanceof KiorlyHttpError ? e.code ?? `KIORLY_${e.status}` : 'CLINIC_SYSTEM_BUSY' } });
-      if (e instanceof KiorlyHttpError && e.body?.code === 'OUT_OF_COVERAGE') throw await this.catalog.outOfCoverage(p, row.district);
-      if (e instanceof KiorlyHttpError) throw badRequest(e.code ?? 'CARE_PLAN_REJECTED', 'The provider cannot accept this care plan request');
-      if (e instanceof KiorlyTransientError) throw unavailable('CLINIC_SYSTEM_BUSY', 'Clinic system busy, try again shortly', { retryable: true });
-      throw e;
+      if (e instanceof KiorlyHttpError && e.body?.code === 'OUT_OF_COVERAGE' && resolved) throw await this.catalog.outOfCoverage(p, resolved.row.district);
+      this.kiorlyFault(e, p);
     }
     return this.view(plan);
   }
@@ -51,7 +92,7 @@ export class CarePlanService {
   async view(plan: CarePlanBooking) {
     const visits = await this.prisma.bookingIntent.findMany({ where: { carePlanId: plan.id }, orderBy: { startsAt: 'asc' } });
     return {
-      id: plan.id, providerId: plan.providerId, status: plan.status, district: plan.visitDistrict, confirmedAt: plan.confirmedAt, endedAt: plan.endedAt, endedReason: plan.endedReason, createdAt: plan.createdAt,
+      id: plan.id, providerId: plan.providerId, status: plan.status, district: plan.visitDistrict, planKind: plan.planKind ?? null, plan: (plan.planJson as Record<string, unknown> | null) ?? null, location: plan.serviceLocation ?? null, confirmedAt: plan.confirmedAt, endedAt: plan.endedAt, endedReason: plan.endedReason, createdAt: plan.createdAt,
       visits: visits.map((v) => ({ bookingId: v.id, startsAt: v.startsAt, endsAt: v.endsAt, status: v.status, homeState: v.homeState })),
       completedVisits: visits.filter((v) => v.status === 'COMPLETED').length,
     };

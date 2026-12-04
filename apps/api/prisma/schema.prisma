@@ -1513,6 +1513,10 @@ model CarePlanBooking {
   preferredStartDate DateTime?
   notesEnc           String?
   kiorlyCarePlanId   String?
+  /// Visit plans (additive): ONE_TIME | WEEKS | MONTHLY | SESSIONS, the plan as chosen, and HOME or IN_CLINIC (physiotherapy at the clinic). Null for a classic nurse care plan request.
+  planKind           String?
+  planJson           Json?
+  serviceLocation    String?
   endedReason        String?
   confirmedAt        DateTime?
   endedAt            DateTime?
