@@ -10,6 +10,7 @@ import { PayService } from './pay.service';
 import { PayWebhookInboxService } from './pay-webhook-inbox.service';
 import { PayPayoutService } from './pay-payouts.service';
 import { PayMetricsService } from './pay-metrics.service';
+import { PayMetricsScrapeController } from './pay-metrics-scrape.controller';
 import { PayControlPlaneService } from './orchestration/pay-control-plane.service';
 import { PayOrchestratorService } from './orchestration/pay-orchestrator.service';
 import { PayProductApiController } from './orchestration/pay-product-api.controller';
@@ -22,5 +23,5 @@ import { RefundDestinationController } from './refund-destination.controller';
 import { RefundDestinationService } from './refund-destination.service';
 
 @Global()
-@Module({ imports: [ProvidersModule], controllers: [DevKiorlyPayController, PayProductApiController, PayControlPlaneController, PayControlCenterController, PayController, DevPayController, RefundDestinationController, PayOpsController, PayFinanceController, PayLinkPublicController], providers: [PayMetricsService, PayPayoutService, PayControlPlaneService, PayOrchestratorService, PayWebhookInboxService, PayUnifiedService, PayConnectionService, PspConfigService, PayReconcileService, PayService, RefundDestinationService], exports: [PayPayoutService, PayControlPlaneService, PayOrchestratorService, PayWebhookInboxService, PayUnifiedService, PayService, PspConfigService, PayReconcileService, RefundDestinationService] })
+@Module({ imports: [ProvidersModule], controllers: [DevKiorlyPayController, PayProductApiController, PayControlPlaneController, PayControlCenterController, PayController, DevPayController, RefundDestinationController, PayOpsController, PayMetricsScrapeController, PayFinanceController, PayLinkPublicController], providers: [PayMetricsService, PayPayoutService, PayControlPlaneService, PayOrchestratorService, PayWebhookInboxService, PayUnifiedService, PayConnectionService, PspConfigService, PayReconcileService, PayService, RefundDestinationService], exports: [PayPayoutService, PayControlPlaneService, PayOrchestratorService, PayWebhookInboxService, PayUnifiedService, PayService, PspConfigService, PayReconcileService, RefundDestinationService] })
 export class PayModule {}
