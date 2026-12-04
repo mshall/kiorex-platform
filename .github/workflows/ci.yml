@@ -227,7 +227,7 @@ jobs:
         run: npm run smoke:site -w apps/web -- --base http://localhost:4350 --paths /ar/eg,/en/eg,/ar/eg/doctors/paediatrics,/ar/eg/locations/cairo
         working-directory: kiorex-platform
       - name: Lighthouse (mobile + desktop, ar + en)
-        run: npm run audit:lighthouse -w apps/web -- --base http://localhost:4350 --runs 3
+        run: npm run audit:lighthouse -w apps/web -- --base http://localhost:4350 --runs 5 # median of 5: the composite score moved 87-100 on unchanged code (1361a1a3 vs ba4cc8b2) while LCP, TBT and CLS stayed in budget; budgets unchanged
         working-directory: kiorex-platform
       - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
         if: always()
