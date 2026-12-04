@@ -4,6 +4,7 @@ import { IsArray, IsIn, IsOptional, IsString, Matches, MaxLength } from 'class-v
 import type { Response } from 'express';
 import { AuthUser, CurrentUser, OpsOnly } from '../common/auth';
 import { ProviderApplicationsService } from './provider-applications.service';
+import { ProviderKycKybService } from './provider-kyc-kyb.service';
 
 const OBJ = { schema: { type: 'object', additionalProperties: true } };
 const ARR = { schema: { type: 'array', items: { type: 'object', additionalProperties: true } } };
@@ -14,6 +15,9 @@ class ProviderApplicationCreateBody {
 class ProviderApplicationEvidenceBody { @IsString() @MaxLength(200) evidenceRef!: string }
 class ProviderApplicationDecisionBody { @IsIn(['VERIFIED', 'REJECTED', 'UNVERIFIED']) decision!: 'VERIFIED' | 'REJECTED' | 'UNVERIFIED'; @IsOptional() @Matches(/^\d{4}-\d{2}-\d{2}$/) expiresOn?: string }
 class ProviderApplicationAttachBody { @IsString() @MaxLength(128) partnerConnectionId!: string }
+class ProviderApplicationKybOwner { @IsString() @MaxLength(128) personRef!: string; @IsOptional() sharePercent?: number }
+class ProviderApplicationKybBody { @IsString() @MaxLength(40) legalForm!: string; @IsOptional() @IsString() @MaxLength(200) commercialRegistrationEvidenceRef?: string; @IsOptional() @IsString() @MaxLength(200) taxCardEvidenceRef?: string; @IsArray() beneficialOwners!: ProviderApplicationKybOwner[] }
+class ProviderApplicationKycBody { @IsString() @MaxLength(128) personRef!: string; @IsString() @MaxLength(100) givenName!: string; @IsString() @MaxLength(100) familyName!: string }
 class ProviderApplicationLapseBody { @IsIn(['EXPIRED', 'REVOKED']) to!: 'EXPIRED' | 'REVOKED' }
 class ProviderApplicationTransitionBody { @IsString() @MaxLength(40) to!: string; @IsOptional() @IsString() @MaxLength(300) reason?: string }
 
@@ -25,7 +29,7 @@ class ProviderApplicationTransitionBody { @IsString() @MaxLength(40) to!: string
 @OpsOnly()
 @Controller('provider-applications')
 export class ProviderApplicationsController {
-  constructor(private readonly svc: ProviderApplicationsService) {}
+  constructor(private readonly svc: ProviderApplicationsService, private readonly kyx: ProviderKycKybService) {}
 
   @Post() @ApiOperation({ summary: 'OP: create (or replay) a provider application; Idempotency-Key header required' }) @ApiOkResponse(OBJ)
   async create(@CurrentUser() u: AuthUser, @Headers('idempotency-key') key: string | undefined, @Body() b: ProviderApplicationCreateBody, @Res({ passthrough: true }) res: Response) {
@@ -46,6 +50,14 @@ export class ProviderApplicationsController {
   lapse(@CurrentUser() u: AuthUser, @Param('id') id: string, @Param('taskKey') taskKey: string, @Body() b: ProviderApplicationLapseBody, @Headers('idempotency-key') key?: string) { return this.svc.lapseCredential(u.sub, id, taskKey, b.to, key); }
   @Post(':id/attach-connection') @HttpCode(200) @ApiOperation({ summary: 'OP: attach an existing partner connection to this application (one way; go-live then follows the activation gates)' }) @ApiOkResponse(OBJ)
   attach(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body() b: ProviderApplicationAttachBody) { return this.svc.attachConnection(u.sub, id, b.partnerConnectionId); }
+  @Get(':id/verification') @ApiOperation({ summary: 'OP: KYC and KYB of the application (recommendations only; a person decides) (OB-10)' }) @ApiOkResponse(OBJ)
+  verification(@Param('id') id: string) { return this.kyx.view(id); }
+  @Post(':id/kyb') @HttpCode(200) @ApiOperation({ summary: 'OP: record KYB: legal form, commercial registration and tax card evidence (document only), beneficial owners (OB-10)' }) @ApiOkResponse(OBJ)
+  kyb(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body() b: ProviderApplicationKybBody) { return this.kyx.recordKyb(u.sub, id, b); }
+  @Post(':id/kyc') @HttpCode(200) @ApiOperation({ summary: 'OP: start a KYC check of one person on the kyc_identity port (wiring KX_WIRE_KYC_IDENTITY; mock adapters only) (OB-10)' }) @ApiOkResponse(OBJ)
+  kyc(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body() b: ProviderApplicationKycBody) { return this.kyx.startKyc(u.sub, id, b); }
+  @Post(':id/kyc/:checkId/refresh') @HttpCode(200) @ApiOperation({ summary: 'OP: read the KYC result; REVIEW or REJECT adds a risk signal, nothing is ever verified by it (OB-10)' }) @ApiOkResponse(OBJ)
+  kycRefresh(@CurrentUser() u: AuthUser, @Param('id') id: string, @Param('checkId') checkId: string) { return this.kyx.refreshKyc(u.sub, id, checkId); }
   @Get(':id/activation-gates') @ApiOperation({ summary: 'OP: the five activation gates with reason codes (server-side decision, OB-11)' }) @ApiOkResponse(OBJ)
   gates(@Param('id') id: string) { return this.svc.activation(id); }
 }

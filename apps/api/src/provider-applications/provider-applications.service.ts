@@ -216,7 +216,7 @@ export class ProviderApplicationsService implements OnModuleInit, OnModuleDestro
       applicationId: r.applicationId, orgRef: r.orgRef, market: r.countryCode, policyPackVersion: r.policyVersion, verticals: r.verticals, organizationType: r.organizationType, operatingMode: r.operatingMode,
       status: r.status, verificationMode: r.verificationMode, revision: r.revision,
       tasks: Object.values(r.tasks).map((t) => ({ taskKey: t.key, kind: t.kind, status: t.status, required: t.mandatory, evidenceRefs: t.evidenceRefs, verificationSource: t.verifiedBy?.kind === 'PERSON' ? 'HUMAN' : r.verificationMode, dependsOn: t.dependsOn, ...(t.expiresOn ? { expiresOn: t.expiresOn } : {}) })),
-      restrictedCapabilities: r.restrictedCapabilities, createdAt: r.createdAt, updatedAt: r.lastActivityAt, expiresAt: r.expiresAt,
+      riskSignals: r.riskSignals, restrictedCapabilities: r.restrictedCapabilities, createdAt: r.createdAt, updatedAt: r.lastActivityAt, expiresAt: r.expiresAt,
     };
   }
 }

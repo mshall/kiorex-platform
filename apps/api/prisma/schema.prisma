@@ -1802,6 +1802,26 @@ model MarketplaceRestriction {
   @@index([orgRef, liftedAt])
 }
 
+/// OB-10 (4 Dec 2026): Kiorex-held KYC and KYB checks of a provider application. Recommendations only (never a verification): a person still verifies the
+/// tasks. No names, national ids or document numbers: KYC keeps the vendor check reference and the recommendation; KYB keeps evidence references and
+/// beneficial owners as person references with their share. Tax card = document evidence only (ADR-011).
+model ProviderVerificationCheck {
+  id             String   @id
+  applicationId  String
+  kind           String // KYC | KYB
+  subjectRef     String
+  status         String // PENDING | COMPLETE | CAPTURED
+  recommendation String?
+  provenance     String?
+  checkRef       String?
+  data           Json     @default("{}")
+  createdBy      String
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([applicationId, kind])
+}
+
 model ProviderApplicationRequest {
   idempotencyKey String   @id
   bodyHash       String

@@ -1,6 +1,7 @@
 import { validateEvent } from '@kiorex/contracts';
 import { createCtx, TestCtx } from './harness';
 import { ProviderApplicationsService } from '../src/provider-applications/provider-applications-public';
+import { ProvidersService } from '../src/providers/providers-public';
 
 /**
  * OB-09 / OB-11 (onboarding backlog, 4 Dec 2026): provider applications on the @kiorex/engines onboarding workflow.
@@ -140,6 +141,31 @@ describe('provider applications (OB-09, OB-11)', () => {
     await c.http().post(`${BASE}/${mig}/attach-connection`).set(ops).send({ partnerConnectionId: 'pc_gate_migrate' }).expect(200);
     expect((await c.http().post(`${BASE}/${mig}/attach-connection`).set(ops).send({ partnerConnectionId: 'pc_gate_migrate' }).expect(409)).body.code).toBe('ALREADY_ATTACHED');
     expect((await c.http().post('/api/v1/admin/onboarding/partners/pc_gate_migrate/go-live').set(ops).expect(409)).body.code).toBe('ACTIVATION_GATES_CLOSED');
+  });
+
+  it('OB-10: KYB records owners and evidence (tax card as a document only); KYC on the mock port is a recommendation that can only add a risk signal; wiring OFF is 403', async () => {
+    const id = (await create('idem-kyx-01', body({ orgRef: 'org_pa_kyx' })).expect(201)).body.applicationId as string;
+    const kyb = (o: Record<string, unknown> = {}) => c.http().post(`${BASE}/${id}/kyb`).set(ops).send({ legalForm: 'LLC', commercialRegistrationEvidenceRef: 'obj://synthetic/cr', taxCardEvidenceRef: 'obj://synthetic/tax', beneficialOwners: [{ personRef: 'sub_owner_a', sharePercent: 60 }, { personRef: 'sub_owner_b', sharePercent: 40 }], ...o });
+    expect((await kyb({ beneficialOwners: [{ personRef: 'sub_owner_a', sharePercent: 70 }, { personRef: 'sub_owner_b', sharePercent: 40 }] }).expect(400)).body.code).toBe('SHARES_OVER_100');
+    expect((await kyb({ commercialRegistrationEvidenceRef: undefined }).expect(400)).body.code).toBe('COMMERCIAL_REGISTRATION_REQUIRED');
+    const v = (await kyb().expect(200)).body;
+    expect(v.kyb).toMatchObject({ legalForm: 'LLC', taxCardIsDocumentOnly: true, status: 'OWNER_KYC_PENDING' }); expect(v.ownersNeedingKyc).toEqual(['sub_owner_a', 'sub_owner_b']);
+    // KYC: wiring OFF is 403, ON with the mock family returns a recommendation; names are never stored
+    expect((await c.http().post(`${BASE}/${id}/kyc`).set(ops).send({ personRef: 'sub_owner_a', givenName: 'Synthetic', familyName: 'Owner' }).expect(403)).body.code).toBe('WIRING_OFF');
+    process.env.KX_WIRE_KYC_IDENTITY = 'true';
+    c.get(ProvidersService).useDeps({ env: { ...process.env, CHANNEL_ENV: 'staging', PROVIDERS_KYC_IDENTITY_ENABLED: '1' } as never, doc: null });
+    try {
+      let s = (await c.http().post(`${BASE}/${id}/kyc`).set(ops).send({ personRef: 'sub_owner_a', givenName: 'Synthetic', familyName: 'Owner' }).expect(200)).body;
+      const check = s.kyc[0]; expect(check).toMatchObject({ personRef: 'sub_owner_a', status: 'PENDING', decisionRequired: true });
+      for (let i = 0; i < 5 && s.kyc[0].status !== 'COMPLETE'; i++) s = (await c.http().post(`${BASE}/${id}/kyc/${check.checkId}/refresh`).set(ops).expect(200)).body;
+      expect(s.kyc[0].status).toBe('COMPLETE'); expect(['CLEAR', 'REVIEW', 'REJECT']).toContain(s.kyc[0].recommendation);
+      const app = (await c.http().get(`${BASE}/${id}`).set(ops).expect(200)).body;
+      if (s.kyc[0].recommendation === 'CLEAR') expect(app.riskSignals).toEqual([]); else expect(app.riskSignals).toEqual([`KYC_${s.kyc[0].recommendation}`]);
+      expect(app.tasks.every((t: any) => t.status !== 'VERIFIED')).toBe(true); // a KYC result never verifies a task
+      const stored = JSON.stringify(await c.prisma.providerVerificationCheck.findMany());
+      expect(stored).not.toMatch(/Synthetic|Owner"/);
+      expect(s.ownersNeedingKyc).toEqual(['sub_owner_b']);
+    } finally { delete process.env.KX_WIRE_KYC_IDENTITY; }
   });
 
   it('only operators reach the API; a patient is refused', async () => {

@@ -1242,6 +1242,10 @@
 | POST | `/api/v1/provider-applications/{id}/tasks/{taskKey}/decision` | OP: a person verifies or rejects a task (the only way a task becomes VERIFIED) |
 | POST | `/api/v1/provider-applications/{id}/tasks/{taskKey}/lapse` | OP: a verified credential expired or was revoked (OB-18): restricts only the capabilities it backs |
 | POST | `/api/v1/provider-applications/{id}/attach-connection` | OP: attach an existing partner connection to this application (one way; go-live then follows the activation gates) |
+| GET | `/api/v1/provider-applications/{id}/verification` | OP: KYC and KYB of the application (recommendations only; a person decides) (OB-10) |
+| POST | `/api/v1/provider-applications/{id}/kyb` | OP: record KYB: legal form, commercial registration and tax card evidence (document only), beneficial owners (OB-10) |
+| POST | `/api/v1/provider-applications/{id}/kyc` | OP: start a KYC check of one person on the kyc_identity port (wiring KX_WIRE_KYC_IDENTITY; mock adapters only) (OB-10) |
+| POST | `/api/v1/provider-applications/{id}/kyc/{checkId}/refresh` | OP: read the KYC result; REVIEW or REJECT adds a risk signal, nothing is ever verified by it (OB-10) |
 | GET | `/api/v1/provider-applications/{id}/activation-gates` | OP: the five activation gates with reason codes (server-side decision, OB-11) |
 
 ## public-site

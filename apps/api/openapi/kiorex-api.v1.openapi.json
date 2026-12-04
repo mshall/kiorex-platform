@@ -13462,6 +13462,162 @@
         ]
       }
     },
+    "/api/v1/provider-applications/{id}/verification": {
+      "get": {
+        "operationId": "ProviderApplicationsController_verification",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "OP: KYC and KYB of the application (recommendations only; a person decides) (OB-10)",
+        "tags": [
+          "provider-applications"
+        ]
+      }
+    },
+    "/api/v1/provider-applications/{id}/kyb": {
+      "post": {
+        "operationId": "ProviderApplicationsController_kyb",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProviderApplicationKybBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "OP: record KYB: legal form, commercial registration and tax card evidence (document only), beneficial owners (OB-10)",
+        "tags": [
+          "provider-applications"
+        ]
+      }
+    },
+    "/api/v1/provider-applications/{id}/kyc": {
+      "post": {
+        "operationId": "ProviderApplicationsController_kyc",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProviderApplicationKycBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "OP: start a KYC check of one person on the kyc_identity port (wiring KX_WIRE_KYC_IDENTITY; mock adapters only) (OB-10)",
+        "tags": [
+          "provider-applications"
+        ]
+      }
+    },
+    "/api/v1/provider-applications/{id}/kyc/{checkId}/refresh": {
+      "post": {
+        "operationId": "ProviderApplicationsController_kycRefresh",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "checkId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "OP: read the KYC result; REVIEW or REJECT adds a risk signal, nothing is ever verified by it (OB-10)",
+        "tags": [
+          "provider-applications"
+        ]
+      }
+    },
     "/api/v1/provider-applications/{id}/activation-gates": {
       "get": {
         "operationId": "ProviderApplicationsController_gates",
@@ -42005,6 +42161,70 @@
         },
         "required": [
           "partnerConnectionId"
+        ]
+      },
+      "ProviderApplicationKybOwner": {
+        "type": "object",
+        "properties": {
+          "personRef": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "sharePercent": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "personRef"
+        ]
+      },
+      "ProviderApplicationKybBody": {
+        "type": "object",
+        "properties": {
+          "legalForm": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "commercialRegistrationEvidenceRef": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "taxCardEvidenceRef": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "beneficialOwners": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProviderApplicationKybOwner"
+            }
+          }
+        },
+        "required": [
+          "legalForm",
+          "beneficialOwners"
+        ]
+      },
+      "ProviderApplicationKycBody": {
+        "type": "object",
+        "properties": {
+          "personRef": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "givenName": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "familyName": {
+            "type": "string",
+            "maxLength": 100
+          }
+        },
+        "required": [
+          "personRef",
+          "givenName",
+          "familyName"
         ]
       },
       "OpsProviderDto": {
