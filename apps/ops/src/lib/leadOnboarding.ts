@@ -1,5 +1,5 @@
 /** Join request -> existing Partner onboarding screen (read-only helper, 28 Nov 2026). Nothing is created from here: the screen opens with the kind and label prefilled. */
-export type EnrolKind = "CLINIC" | "NURSE" | "PHARMACY" | "LAB";
+export type EnrolKind = "CLINIC" | "NURSE" | "PHARMACY" | "LAB" | "RADIOLOGY" | "DENTAL";
 
 /** Which product enrolment kind a join-request provider type corresponds to; null when no product fits (OTHER, or a type the team added). */
 export function enrolKindForLead(providerType: string): EnrolKind | null {
@@ -8,6 +8,8 @@ export function enrolKindForLead(providerType: string): EnrolKind | null {
     case "NURSE": return "NURSE";
     case "LAB": return "LAB";
     case "PHARMACY": return "PHARMACY";
+    case "RADIOLOGY": case "IMAGING_CENTRE": return "RADIOLOGY";
+    case "DENTAL": case "DENTIST": return "DENTAL";
     default: return null;
   }
 }

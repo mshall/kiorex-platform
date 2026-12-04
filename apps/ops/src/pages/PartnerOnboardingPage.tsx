@@ -1,8 +1,12 @@
+import { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
 import { Hand } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { usePartnerConnections } from "@/api/partnerOnboarding";
+import { Button } from "@/components/ui/button";
+import { ApiError } from "@/api/errors";
+import { useEnterprisePolicyAdvice, usePartnerConnections } from "@/api/partnerOnboarding";
 import { CardSkeleton, ErrorState } from "@/components/states";
 import { DataTable } from "@/components/DataTable";
 import { PageHeader, StatusChip, type Tone } from "@/components/kit";
@@ -21,6 +25,7 @@ export default function PartnerOnboardingPage() {
     <div>
       <PageHeader title={t("pob.title")} hint={t("pob.hint")} />
       {leadId ? <FromLead leadId={leadId} /> : <EnrolmentCodesPanel />}
+      <ModeDEnterprisePanel />
       {q.isLoading ? <CardSkeleton rows={3} /> : q.error ? <ErrorState error={q.error} onRetry={() => void q.refetch()} /> : (
         <DataTable caption={t("pob.title")} rows={q.data!} rowKey={(r) => r.id} empty={t("pob.none")} onRowClick={(r) => nav(`/partner-onboarding/${r.id}`)} columns={[
           { key: "o", header: t("pob.partner"), cell: (r) => <div><Link to={`/partner-onboarding/${r.id}`} className="font-bold hover:underline focus-visible:underline" dir="auto" onClick={(e) => e.stopPropagation()}>{i18n.language.startsWith("ar") && r.nameAr ? r.nameAr : r.name}</Link><div className="text-xs text-muted-foreground">{t(`pob.kind.${r.kind}`)} · {r.market}</div></div> },
@@ -31,6 +36,51 @@ export default function PartnerOnboardingPage() {
         ]} />
       )}
     </div>
+  );
+}
+
+/** Mode D: advisory multi-vertical policy merge — never creates a LIVE connection. */
+function ModeDEnterprisePanel() {
+  const { t } = useTranslation();
+  const advice = useEnterprisePolicyAdvice();
+  const [picked, setPicked] = useState<string[]>(["CLINIC", "PHARMACY"]);
+  const [summary, setSummary] = useState<string | null>(null);
+  const toggle = (k: string) => setPicked((prev) => (prev.includes(k) ? prev.filter((x) => x !== k) : [...prev, k]));
+  return (
+    <section className="mb-4 rounded-2xl border bg-card p-4" data-testid="pob-mode-d" aria-labelledby="mode-d-title">
+      <h2 id="mode-d-title" className="text-sm font-semibold">{t("pob.modeD.title")}</h2>
+      <p className="mt-1 text-sm text-muted-foreground">{t("pob.modeD.hint")}</p>
+      <div className="mt-2 flex flex-wrap gap-3 text-sm">
+        {["CLINIC", "NURSE", "PHARMACY", "LAB", "RADIOLOGY", "DENTAL"].map((k) => (
+          <label key={k} className="flex items-center gap-2">
+            <input type="checkbox" checked={picked.includes(k)} onChange={() => toggle(k)} data-testid={`mode-d-${k}`} />
+            {t(`pob.kind.${k}`)}
+          </label>
+        ))}
+      </div>
+      <Button
+        className="mt-3"
+        size="sm"
+        variant="outline"
+        disabled={advice.isPending || picked.length < 2}
+        data-testid="act-mode-d"
+        onClick={() =>
+          advice.mutate(
+            { verticals: picked, organizationType: "MULTI_VERTICAL", operatingMode: "COMBINED" },
+            {
+              onSuccess: (r) => {
+                setSummary(`${r.organizationType}: ${r.credentials.filter((c) => c.required).map((c) => c.registry ? `${c.key}/${c.registry}` : c.key).join(", ")}`);
+                toast.success(t("pob.modeD.done"));
+              },
+              onError: (e) => toast.error(e instanceof ApiError ? t(`pob.err.${e.code}`, { defaultValue: e.message }) : t("pob.err.generic")),
+            },
+          )
+        }
+      >
+        {t("pob.modeD.run")}
+      </Button>
+      {summary && <p className="mt-2 text-xs text-muted-foreground" dir="ltr" data-testid="mode-d-summary">{summary} · {t("pob.policy.manualReview")}</p>}
+    </section>
   );
 }
 

@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuth } from "@/auth/AuthProvider";
 import { ApiError } from "@/api/errors";
-import { usePartnerAction, usePartnerAudit, usePartnerConnection, type PartnerDetail, type PartnerStep } from "@/api/partnerOnboarding";
+import { useDocumentIntelligence, useLicenceAdvice, usePartnerAction, usePartnerAudit, usePartnerConnection, type GovernmentRegistryGate, type PartnerDetail, type PartnerStep } from "@/api/partnerOnboarding";
 import { CardSkeleton, ErrorState } from "@/components/states";
 import { PageHeader, StatusChip } from "@/components/kit";
 import { formatDateTime } from "@/lib/format";
@@ -67,6 +67,106 @@ function StepCard({ step, d, id }: { step: PartnerStep; d: PartnerDetail; id: st
   );
 }
 
+/** EMS/EDA/MOH advisory lookup — never closes verify_licence; live APIs await founder confirmation. */
+function LicenceAdvicePanel({ id, registries }: { id: string; registries: GovernmentRegistryGate[] }) {
+  const { t } = useTranslation();
+  const advice = useLicenceAdvice(id);
+  const defaultReg = registries[0]?.registry ?? "EMS";
+  const [registry, setRegistry] = useState<"EMS" | "EDA" | "MOH">(defaultReg);
+  const [licenceNumber, setLicenceNumber] = useState("");
+  const [last, setLast] = useState<string | null>(null);
+  return (
+    <div className="mt-4 border-t pt-3" data-testid="pob-licence-advice">
+      <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t("pob.policy.licenceAdvice")}</h3>
+      <p className="mt-1 text-sm text-muted-foreground">{t("pob.policy.licenceAdviceHint")}</p>
+      <div className="mt-2 flex flex-wrap gap-2">
+        <select
+          aria-label={t("pob.policy.registry")}
+          className="h-9 rounded-md border bg-background px-2 text-sm"
+          value={registry}
+          onChange={(e) => setRegistry(e.target.value as "EMS" | "EDA" | "MOH")}
+          data-testid="licence-advice-registry"
+        >
+          {(["EMS", "EDA", "MOH"] as const).map((r) => (
+            <option key={r} value={r}>{r}</option>
+          ))}
+        </select>
+        <Input
+          aria-label={t("pob.licenceRef")}
+          placeholder={t("pob.licenceRef")}
+          className="w-48"
+          dir="ltr"
+          value={licenceNumber}
+          onChange={(e) => setLicenceNumber(e.target.value)}
+          data-testid="licence-advice-number"
+        />
+        <Button
+          size="sm"
+          variant="outline"
+          disabled={advice.isPending || licenceNumber.trim().length < 3}
+          data-testid="act-licence-advice"
+          onClick={() =>
+            advice.mutate(
+              { registry, licenceNumber: licenceNumber.trim() },
+              {
+                onSuccess: (r) => {
+                  const reg = r.governmentRegistry?.registry ?? registry;
+                  setLast(`${reg}: ${r.recommendation} (${r.result})`);
+                  toast.success(t("pob.policy.licenceAdviceDone", { rec: r.recommendation }));
+                },
+                onError: (e) => toast.error(e instanceof ApiError ? t(`pob.err.${e.code}`, { defaultValue: e.message }) : t("pob.err.generic")),
+              },
+            )
+          }
+        >
+          {t("pob.policy.licenceAdviceRun")}
+        </Button>
+      </div>
+      {last && <p className="mt-2 text-sm" data-testid="licence-advice-last" dir="ltr">{last} · {t("pob.policy.manualReview")}</p>}
+    </div>
+  );
+}
+
+/** E09 document-intelligence fixture runner — advisory only; never ticks human licence/docs steps. */
+function DocumentIntelPanel({ id, readiness }: { id: string; readiness: Record<string, unknown> }) {
+  const { t } = useTranslation();
+  const di = useDocumentIntelligence(id);
+  const [label, setLabel] = useState("licence.pdf");
+  const last = (readiness?.documentIntelligence ?? null) as { recommendation?: string; quality?: string; classification?: string; decisionRequired?: boolean } | null;
+  return (
+    <div className="mt-4 border-t pt-3" data-testid="pob-doc-intel">
+      <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t("pob.policy.docIntel")}</h3>
+      <p className="mt-1 text-sm text-muted-foreground">{t("pob.policy.docIntelHint")}</p>
+      <div className="mt-2 flex flex-wrap gap-2">
+        <Input aria-label={t("pob.policy.docIntelLabel")} placeholder="licence.pdf or licence#blur" className="w-64" dir="ltr" value={label} onChange={(e) => setLabel(e.target.value)} data-testid="doc-intel-label" />
+        <Button
+          size="sm"
+          variant="outline"
+          disabled={di.isPending || !label.trim()}
+          data-testid="act-doc-intel"
+          onClick={() =>
+            di.mutate(
+              { documentRef: `ops-${id.slice(0, 8)}`, mimeType: label.includes(".pdf") ? "application/pdf" : "image/jpeg", byteLength: 48_000, label: label.trim() },
+              {
+                onSuccess: (r) => toast.success(t("pob.policy.docIntelDone", { rec: r.recommendation, q: r.quality })),
+                onError: (e) => toast.error(e instanceof ApiError ? t(`pob.err.${e.code}`, { defaultValue: e.message }) : t("pob.err.generic")),
+              },
+            )
+          }
+        >
+          {t("pob.policy.docIntelRun")}
+        </Button>
+      </div>
+      {last?.recommendation && (
+        <p className="mt-2 text-sm" data-testid="doc-intel-last" dir="ltr">
+          {last.classification} · {last.quality} · {last.recommendation}
+          {last.decisionRequired ? ` · ${t("pob.policy.manualReview")}` : ""}
+        </p>
+      )}
+    </div>
+  );
+}
+
 /** Partner onboarding wizard: automated checks run themselves, human steps are highlighted, Go live opens only when every gate is green. */
 export default function PartnerOnboardingDetailPage() {
   const { id = "" } = useParams(); const { t, i18n } = useTranslation(); const q = usePartnerConnection(id); const audit = usePartnerAudit(id); const act = usePartnerAction(id);
@@ -87,6 +187,53 @@ export default function PartnerOnboardingDetailPage() {
       {d.humanActions.length > 0 && !locked && <p className="mb-4 flex items-center gap-2 rounded-xl border border-primary/30 bg-primary/5 p-3 text-sm" data-testid="human-banner"><Hand className="h-4 w-4" aria-hidden="true" />{t("pob.humanBanner", { n: d.humanActions.length })}</p>}
       {d.decisionReason && ["CHANGES_REQUESTED", "REJECTED", "PAUSED"].includes(d.status) && <p className="mb-4 rounded-xl border p-3 text-sm" dir="auto">{t("pob.reasonLabel")}: {d.decisionReason}</p>}
       {d.rotationPending && <div className="mb-4 flex flex-wrap items-center gap-2 rounded-xl border border-warning/40 p-3 text-sm" data-testid="rotation"><span>{t("pob.rotationPending")}</span><Button size="sm" disabled={act.isPending} onClick={() => call("apply-rotation", {}, t("pob.saved"))}>{t("pob.applyRotation")}</Button></div>}
+      {d.providerPolicy && (
+        <section className="mb-5 rounded-2xl border bg-card p-4" data-testid="pob-provider-policy" aria-labelledby="pob-policy-title">
+          <h2 id="pob-policy-title" className="text-sm font-semibold">{t("pob.policy.title")}</h2>
+          <p className="mt-1 text-sm text-muted-foreground">{t("pob.policy.hint")}</p>
+          <div className="mt-3 flex flex-wrap gap-2 text-xs">
+            <StatusChip tone={d.providerPolicy.risk.forceManualReview ? "warning" : "success"}>{t("pob.policy.risk", { tier: d.providerPolicy.risk.tier })}</StatusChip>
+            <StatusChip tone={d.providerPolicy.straightThroughEligible ? "success" : "neutral"}>{d.providerPolicy.straightThroughEligible ? t("pob.policy.straightThrough") : t("pob.policy.manualReview")}</StatusChip>
+            <Badge variant="secondary" dir="ltr">{d.providerPolicy.policyVersion}</Badge>
+            <Badge variant="secondary" dir="ltr">{d.providerPolicy.operatingMode}</Badge>
+          </div>
+          <div className="mt-3 grid gap-3 md:grid-cols-2">
+            <div>
+              <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t("pob.policy.documents")}</h3>
+              <ul className="mt-1 space-y-1 text-sm" data-testid="pob-policy-docs">
+                {d.providerPolicy.documents.filter((x) => x.required).map((doc) => (
+                  <li key={doc.key} dir="ltr"><code>{doc.key}</code> <span className="text-muted-foreground">({doc.kind})</span></li>
+                ))}
+              </ul>
+            </div>
+            <div>
+              <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t("pob.policy.credentials")}</h3>
+              <ul className="mt-1 space-y-1 text-sm" data-testid="pob-policy-creds">
+                {d.providerPolicy.credentials.filter((x) => x.required).map((cred) => (
+                  <li key={cred.key} dir="ltr"><code>{cred.key}</code>{cred.registry ? <span className="text-muted-foreground"> · {cred.registry}</span> : null}</li>
+                ))}
+              </ul>
+            </div>
+          </div>
+          {d.governmentRegistries && d.governmentRegistries.length > 0 && (
+            <div className="mt-4 border-t pt-3" data-testid="pob-gov-registries">
+              <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t("pob.policy.govTitle")}</h3>
+              <p className="mt-1 text-sm text-muted-foreground">{t("pob.policy.govHint")}</p>
+              <ul className="mt-2 space-y-1 text-sm">
+                {d.governmentRegistries.map((g) => (
+                  <li key={g.registry} className="flex flex-wrap items-center gap-2" data-testid={`gov-reg-${g.registry}`}>
+                    <code dir="ltr">{g.registry}</code>
+                    <StatusChip tone={g.liveIntegrationAllowed ? "success" : "warning"}>{t(`pob.policy.govStatus.${g.integrationStatus}`)}</StatusChip>
+                    <span className="text-xs text-muted-foreground">{t("pob.policy.manualReview")}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {!locked && <LicenceAdvicePanel id={id} registries={d.governmentRegistries ?? []} />}
+          {!locked && <DocumentIntelPanel id={id} readiness={d.readiness} />}
+        </section>
+      )}
       <Tabs defaultValue="steps">
         <TabsList><TabsTrigger value="steps" data-testid="tab-steps">{t("pob.tab.steps")}</TabsTrigger><TabsTrigger value="audit" data-testid="tab-audit">{t("pob.tab.audit")}</TabsTrigger></TabsList>
         <TabsContent value="steps">

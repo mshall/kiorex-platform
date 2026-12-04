@@ -105,4 +105,48 @@ describe('partner connection intake: enrolment code, issued key, replay, rate li
     const ghost = await c.http().get(`${PATH}/pc_does_not_exist`).set('x-connection-token', r.statusToken).expect(404);
     expect(bad.body).toEqual(ghost.body);
   });
+  it('RADIOLOGY and DENTAL enrolment + intake (Mode B) stamp providerPolicy and never auto-activate', async () => {
+    for (const kind of ['RADIOLOGY', 'DENTAL'] as const) {
+      const e = (await c.http().post('/api/v1/admin/onboarding/enrolments').set(ops).send({ kind, label: `${kind} int` }).expect(201)).body as { id: string; code: string };
+      const orgRef = org();
+      const body = kind === 'RADIOLOGY'
+        ? JSON.stringify({ nonce: newIntakeNonce(), kind, orgRef, name: 'Nile Imaging', market: 'EG', baseUrl: 'http://127.0.0.1:3999', clientKey: 'kr_test', clientSecret: 'sec_' + 'x'.repeat(20), webhookSecret: 'whs_' + 'y'.repeat(20), readiness: { documents: { licence: true }, termsAcceptedAt: '2026-12-04T00:00:00Z' } })
+        : JSON.stringify({ nonce: newIntakeNonce(), kind, orgRef, name: 'Nile Dental', market: 'EG', readiness: { documents: { licence: true }, termsAcceptedAt: '2026-12-04T00:00:00Z' } });
+      const r = await post(body, signed(body, e.code, e.code)).expect(200);
+      expect(r.body).toMatchObject({ created: true }); expect(r.body.intakeKey).toMatch(/^kxi_/);
+      const row = await c.prisma.partnerConnection.findUniqueOrThrow({ where: { id: r.body.id } });
+      expect(row.kind).toBe(kind);
+      const readiness = row.readiness as { providerPolicy?: { forceManualReview?: boolean; riskTier?: string } };
+      expect(readiness.providerPolicy?.forceManualReview).toBe(true);
+      expect(readiness.providerPolicy?.riskTier).toBe('MEDIUM');
+      const view = (await c.http().get(`/api/v1/admin/onboarding/partners/${r.body.id}`).set(ops).expect(200)).body;
+      expect(view.providerPolicy.vertical).toBe(kind);
+      expect(view.providerPolicy.straightThroughEligible).toBe(false);
+      expect(view.status).not.toBe('LIVE');
+      expect(Array.isArray(view.governmentRegistries)).toBe(true);
+      expect(view.governmentRegistries.length).toBeGreaterThan(0);
+      expect(view.governmentRegistries.every((g: { humanVerificationRequired: boolean; liveIntegrationAllowed: boolean }) => g.humanVerificationRequired && g.liveIntegrationAllowed === false)).toBe(true);
+
+      const di = await c.http().post(`/api/v1/admin/onboarding/partners/${r.body.id}/document-intelligence`).set(ops)
+        .send({ documentRef: 'int-doc', mimeType: 'application/pdf', byteLength: 40_000, label: 'licence.pdf' }).expect(200);
+      expect(di.body.decisionRequired).toBe(true);
+      expect(di.body.advisory).toBe(true);
+
+      const lic = await c.http().post(`/api/v1/admin/onboarding/partners/${r.body.id}/licence-advice`).set(ops)
+        .send({ registry: kind === 'RADIOLOGY' ? 'MOH' : 'EMS', licenceNumber: 'EG-INT-001' }).expect(200);
+      expect(lic.body.decisionRequired).toBe(true);
+      expect(lic.body.humanVerificationRequired).toBe(true);
+      expect(lic.body.governmentRegistry.liveIntegrationAllowed).toBe(false);
+    }
+  });
+
+  it('Mode D enterprise-policy merges verticals and never auto-approves', async () => {
+    const r = await c.http().post('/api/v1/admin/onboarding/partners/enterprise-policy').set(ops)
+      .send({ verticals: ['CLINIC', 'PHARMACY', 'LAB'], organizationType: 'MULTI_VERTICAL', operatingMode: 'COMBINED' }).expect(200);
+    expect(r.body.mode).toBe('D');
+    expect(r.body.decisionRequired).toBe(true);
+    expect(r.body.straightThroughEligible).toBe(false);
+    expect(r.body.credentials.some((c: { registry?: string }) => c.registry === 'EDA')).toBe(true);
+  });
+
 });
