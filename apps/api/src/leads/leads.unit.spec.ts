@@ -99,7 +99,7 @@ describe('lead configuration', () => {
     d.requiredFields = ['password']; d.markets[0].dialCode = '20';
     const r = validateLeadConfig(d);
     expect(r.ok).toBe(false);
-    if (!r.ok) expect(r.errors.join('|')).toMatch(/providerTypes\[9\].key[\s\S]*en: 1 to 80[\s\S]*duplicate "CLINIC"[\s\S]*dialCode[\s\S]*password/);
+    if (!r.ok) expect(r.errors.join("|")).toMatch(/providerTypes\[11\].key[\s\S]*en: 1 to 80[\s\S]*duplicate "CLINIC"[\s\S]*dialCode[\s\S]*password/);
     expect(validateLeadConfig(null).ok).toBe(false);
   });
   it('needs at least one active provider type, module and market', () => {

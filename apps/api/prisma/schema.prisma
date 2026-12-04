@@ -4544,7 +4544,7 @@ model PassportShareGrant {
   subjectSub      String
   dependantId     String?
   providerOrgId   String
-  providerProduct String // CLINIC | PHARMACY | LAB | RADIOLOGY
+  providerProduct String // CLINIC | PHARMACY | LAB | RADIOLOGY | DENTAL
   providerName    String? // display name the provider sent (authenticated partner, shown to the patient; never used for access)
   fields          String[] // name | dob | sex | phone | nationalIdLast4 | nationalIdFull
   purpose         String

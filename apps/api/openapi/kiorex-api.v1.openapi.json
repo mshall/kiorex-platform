@@ -41698,7 +41698,8 @@
               "CLINIC",
               "PHARMACY",
               "LAB",
-              "RADIOLOGY"
+              "RADIOLOGY",
+              "DENTAL"
             ]
           },
           "requestedFields": {

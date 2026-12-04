@@ -34,7 +34,7 @@
   "historyTitle": "السجل",
   "historyNone": "لا يوجد نشاط بعد.",
   "unknownProvider": "مقدم خدمة",
-  "product": { "CLINIC": "عيادة", "PHARMACY": "صيدلية", "LAB": "معمل", "RADIOLOGY": "أشعة" },
+  "product": { "CLINIC": "عيادة", "PHARMACY": "صيدلية", "LAB": "معمل", "RADIOLOGY": "أشعة", "DENTAL": "أسنان" },
   "field": { "name": "الاسم", "dob": "تاريخ الميلاد", "sex": "النوع", "phone": "رقم الهاتف", "nationalIdLast4": "آخر 4 أرقام من الرقم القومي", "nationalIdFull": "الرقم القومي كاملًا" },
   "event": { "TOKEN_ISSUED": "تم إنشاء رمز", "TOKEN_REVOKED": "تم إلغاء رمز", "TOKENS_REVOKED_ALL": "تم إلغاء كل الرموز", "REDEEMED": "تمت مشاركة البيانات", "APPROVAL_REQUESTED": "طلب موافقتك", "APPROVED": "وافقت", "DENIED": "رفضت", "GRANT_REVOKED": "تم إيقاف المشاركة", "REDEEM_REFUSED": "تم رفض عملية مسح" },
   "error": "حدث خطأ. حاول مرة أخرى."

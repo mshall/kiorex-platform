@@ -8,7 +8,7 @@ import { growthKey } from '../common/privacy-hash';
  */
 
 export const PASSPORT_PURPOSES = ['IDENTITY_SHARE', 'CHECK_IN'] as const;
-export const PASSPORT_PRODUCTS = ['CLINIC', 'PHARMACY', 'LAB', 'RADIOLOGY'] as const;
+export const PASSPORT_PRODUCTS = ['CLINIC', 'PHARMACY', 'LAB', 'RADIOLOGY', 'DENTAL'] as const;
 export type PassportProduct = (typeof PASSPORT_PRODUCTS)[number];
 /** The only things a grant can ever name. `nationalIdFull` exists so the policy is explicit, but is released only when HEALTH_PASSPORT_ALLOW_FULL_NID=true AND the patient granted it. */
 export const PASSPORT_FIELDS = ['name', 'dob', 'sex', 'phone', 'nationalIdLast4', 'nationalIdFull'] as const;

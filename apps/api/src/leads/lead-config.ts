@@ -51,6 +51,8 @@ export const TYPE_FIELDS: Record<string, { fields: RequirableField[]; answers: R
   PHYSICIAN: { fields: ['tradeName', 'specialties', 'services', 'currentSoftware', 'professionalLicence', 'taxCard'], answers: { practiceSetting: { kind: 'enum', values: ['OWN_CLINIC', 'SHARED_CLINIC', 'MULTIPLE_PLACES'] } } },
   LAB: { fields: ['tradeName', 'branches', 'staffCount', 'services', 'currentSoftware', 'facilityLicence', 'commercialRegister', 'taxCard'], answers: { homeSampling: { kind: 'bool' }, collectionPoints: { kind: 'int', min: 0, max: 500 } } },
   PHARMACY: { fields: ['tradeName', 'branches', 'staffCount', 'services', 'currentSoftware', 'facilityLicence', 'commercialRegister', 'taxCard'], answers: { delivery: { kind: 'bool' }, open24h: { kind: 'bool' } } },
+  RADIOLOGY_CENTRE: { fields: ['tradeName', 'branches', 'staffCount', 'services', 'currentSoftware', 'facilityLicence', 'commercialRegister', 'taxCard'], answers: { modalities: { kind: 'int', min: 1, max: 50 }, hasPacs: { kind: 'bool' } } },
+  DENTAL_PRACTICE: { fields: ['tradeName', 'branches', 'staffCount', 'services', 'currentSoftware', 'facilityLicence', 'professionalLicence', 'commercialRegister', 'taxCard'], answers: { chairs: { kind: 'int', min: 1, max: 200 } } },
   OTHER: { fields: ['tradeName', 'branches', 'staffCount', 'specialties', 'services', 'currentSoftware', 'facilityLicence', 'professionalLicence', 'commercialRegister', 'taxCard'], answers: { otherDescription: { kind: 'text', max: 200 } } },
 };
 export const typeSpec = (type: string) => TYPE_FIELDS[type] ?? TYPE_FIELDS.OTHER!;
@@ -68,7 +70,7 @@ const GOVERNORATES: PickItem[] = [
 export const DEFAULT_LEAD_CONFIG: LeadConfig = {
   providerTypes: [
     p('CLINIC', 'Clinic', 'عيادة'), p('INDEPENDENT_DOCTOR', 'Independent doctor', 'طبيب مستقل'), p('CHAIN', 'Chain of clinics', 'سلسلة عيادات'), p('HOSPITAL', 'Hospital', 'مستشفى'),
-    p('NURSE', 'Nurse', 'ممرض أو ممرضة'), p('PHYSICIAN', 'Physician or allied health professional', 'طبيب أو أخصائي رعاية صحية'), p('LAB', 'Laboratory', 'معمل'), p('PHARMACY', 'Pharmacy', 'صيدلية'), p('OTHER', 'Other', 'أخرى'),
+    p('NURSE', 'Nurse', 'ممرض أو ممرضة'), p('PHYSICIAN', 'Physician or allied health professional', 'طبيب أو أخصائي رعاية صحية'), p('LAB', 'Laboratory', 'معمل'), p('PHARMACY', 'Pharmacy', 'صيدلية'), p('RADIOLOGY_CENTRE', 'Radiology centre', 'مركز أشعة'), p('DENTAL_PRACTICE', 'Dental practice', 'عيادة أسنان'), p('OTHER', 'Other', 'أخرى'),
   ],
   specialties: [
     p('GENERAL_PRACTICE', 'General practice', 'طب عام'), p('INTERNAL_MEDICINE', 'Internal medicine', 'باطنة'), p('PEDIATRICS', 'Paediatrics', 'أطفال'), p('OBGYN', 'Obstetrics and gynaecology', 'نساء وتوليد'),
@@ -79,7 +81,7 @@ export const DEFAULT_LEAD_CONFIG: LeadConfig = {
   ],
   markets: [{ key: 'EG', en: 'Egypt', ar: 'مصر', active: true, dialCode: '+20', governorates: GOVERNORATES }],
   modules: [
-    p('CLINIC', 'Kiorly Clinic', 'كيورلي كلينيك'), p('PHARMACY', 'Kiorly Pharmacy', 'كيورلي فارماسي'), p('LAB', 'Kiorly Lab', 'كيورلي لاب'), p('NURSE', 'Kiorly Nurse', 'كيورلي للتمريض'),
+    p('CLINIC', 'Kiorly Clinic', 'كيورلي كلينيك'), p('PHARMACY', 'Kiorly Pharmacy', 'كيورلي فارماسي'), p('LAB', 'Kiorly Lab', 'كيورلي لاب'), p('NURSE', 'Kiorly Nurse', 'كيورلي للتمريض'), p('RADIOLOGY', 'Kiorly Radiology', 'كيورلي للأشعة'), p('DENTAL', 'Kiorly Dental', 'كيورلي لطب الأسنان'),
     p('STAFF_APP', 'Kiorly staff app', 'تطبيق كيورلي للفريق'), p('ENTERPRISE', 'Hospitals and chains', 'المستشفيات والسلاسل'),
   ],
   goLive: [p('ASAP', 'As soon as possible', 'في أقرب وقت'), p('WITHIN_1_MONTH', 'Within a month', 'خلال شهر'), p('ONE_TO_THREE_MONTHS', 'In one to three months', 'خلال شهر إلى ثلاثة'), p('THREE_TO_SIX_MONTHS', 'In three to six months', 'خلال ثلاثة إلى ستة أشهر'), p('EXPLORING', 'Just exploring', 'أستكشف فقط')],

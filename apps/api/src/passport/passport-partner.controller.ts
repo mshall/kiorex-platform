@@ -19,7 +19,7 @@ const SIGNED = () => applyDecorators(
 );
 class PassportRedeemBody {
   @IsString() @MaxLength(4096) token!: string;
-  @IsIn(['CLINIC', 'PHARMACY', 'LAB', 'RADIOLOGY']) providerProduct!: string;
+  @IsIn(['CLINIC', 'PHARMACY', 'LAB', 'RADIOLOGY', 'DENTAL']) providerProduct!: string;
   @IsOptional() @IsArray() @ArrayMaxSize(8) @IsString({ each: true }) requestedFields?: string[];
   /** Optional: refuse a token issued for another purpose. */
   @IsOptional() @IsIn(['IDENTITY_SHARE', 'CHECK_IN']) purpose?: string;

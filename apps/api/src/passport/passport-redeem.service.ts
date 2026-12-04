@@ -65,7 +65,7 @@ export class PassportRedeemService implements OnModuleInit {
   }
 
   async redeem(a: PassportPartnerAuth, i: RedeemInput): Promise<RedeemResult> {
-    if (!(PASSPORT_PRODUCTS as readonly string[]).includes(i.providerProduct)) throw badRequest('PASSPORT_PRODUCT_INVALID', 'providerProduct must be CLINIC, PHARMACY, LAB or RADIOLOGY');
+    if (!(PASSPORT_PRODUCTS as readonly string[]).includes(i.providerProduct)) throw badRequest('PASSPORT_PRODUCT_INVALID', 'providerProduct must be CLINIC, PHARMACY, LAB, RADIOLOGY or DENTAL');
     if (i.providerProduct !== a.product) throw forbidden('PARTNER_PRODUCT_MISMATCH', 'providerProduct does not match the authenticated partner');
     const providerName = i.providerName?.trim().slice(0, 80) || undefined;
     const now = new Date();

@@ -23,7 +23,7 @@ describe('Kiorly site join requests (leads)', () => {
   it('serves the public form configuration (active picklists only, governorates, per-type fields) without credentials', async () => {
     const r = await c.http().get(`${PUB}/config`).expect(200);
     expect(r.headers['cache-control']).toContain('max-age=60');
-    expect(r.body.providerTypes.map((t: any) => t.key)).toEqual(['CLINIC', 'INDEPENDENT_DOCTOR', 'CHAIN', 'HOSPITAL', 'NURSE', 'PHYSICIAN', 'LAB', 'PHARMACY', 'OTHER']);
+    expect(r.body.providerTypes.map((t: any) => t.key)).toEqual(['CLINIC', 'INDEPENDENT_DOCTOR', 'CHAIN', 'HOSPITAL', 'NURSE', 'PHYSICIAN', 'LAB', 'PHARMACY', 'RADIOLOGY_CENTRE', 'DENTAL_PRACTICE', 'OTHER']);
     expect(r.body.markets).toHaveLength(1); expect(r.body.markets[0]).toMatchObject({ key: 'EG', dialCode: '+20' }); expect(r.body.markets[0].governorates.length).toBe(27);
     expect(r.body.typeFields.CHAIN.minBranches).toBe(2); expect(r.body.typeFields.NURSE.answers.homeVisits).toEqual({ kind: 'bool' });
     expect(JSON.stringify(r.body)).not.toMatch(/phoneEnc|secret|password/i);

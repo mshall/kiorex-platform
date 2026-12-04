@@ -16937,7 +16937,7 @@ export interface components {
         PassportRedeemBody: {
             token: string;
             /** @enum {string} */
-            providerProduct: "CLINIC" | "PHARMACY" | "LAB" | "RADIOLOGY";
+            providerProduct: "CLINIC" | "PHARMACY" | "LAB" | "RADIOLOGY" | "DENTAL";
             requestedFields?: string[];
             /** @enum {string} */
             purpose?: "IDENTITY_SHARE" | "CHECK_IN";

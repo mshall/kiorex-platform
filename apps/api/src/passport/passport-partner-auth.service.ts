@@ -50,7 +50,7 @@ export class PassportPartnerAuthService {
       if (own) secrets.push(own);
       if (mode !== 'per_org') secrets.push(c.kiorlyWebhookSecret);
     } else {
-      for (const kind of ['PHARMACY', 'LAB', 'RADIOLOGY'] as const) {
+      for (const kind of ['PHARMACY', 'LAB', 'RADIOLOGY', 'DENTAL'] as const) {
         const a = await this.partners.webhookAuth(kind, clientKey);
         if (a) { secrets.push(a.secret); product = kind; registrationId = a.registrationId; break; }
       }

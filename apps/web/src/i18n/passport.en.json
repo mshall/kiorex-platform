@@ -34,7 +34,7 @@
   "historyTitle": "History",
   "historyNone": "No activity yet.",
   "unknownProvider": "A provider",
-  "product": { "CLINIC": "Clinic", "PHARMACY": "Pharmacy", "LAB": "Lab", "RADIOLOGY": "Radiology" },
+  "product": { "CLINIC": "Clinic", "PHARMACY": "Pharmacy", "LAB": "Lab", "RADIOLOGY": "Radiology", "DENTAL": "Dental" },
   "field": { "name": "Name", "dob": "Date of birth", "sex": "Sex", "phone": "Phone number", "nationalIdLast4": "Last 4 digits of national ID", "nationalIdFull": "Full national ID" },
   "event": { "TOKEN_ISSUED": "Code created", "TOKEN_REVOKED": "Code cancelled", "TOKENS_REVOKED_ALL": "All codes cancelled", "REDEEMED": "Details shared", "APPROVAL_REQUESTED": "Asked for your approval", "APPROVED": "You approved", "DENIED": "You declined", "GRANT_REVOKED": "Sharing stopped", "REDEEM_REFUSED": "A scan was refused" },
   "error": "Something went wrong. Try again."
