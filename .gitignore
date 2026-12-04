@@ -15,5 +15,6 @@ dist-seed
 dist-public/
 apps/api/src/prisma/generated/
 dist-w8a2/
+dist-w*/
 dist-release/
 .generated/
