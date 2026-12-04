@@ -131,7 +131,7 @@ export default function PartnerLeadsPage() {
       <AlertsPanel />
       <div className="mb-3 flex flex-wrap gap-3">
         <label className="text-xs font-medium">{t("leads.status")}<select className={`${selectCls} ms-2`} value={status} onChange={(e) => setStatus(e.target.value)} data-testid="leads-filter-status"><option value="">{t("leads.all")}</option>{LEAD_STATUSES.map((s) => <option key={s} value={s}>{t(`leads.st.${s}`)}</option>)}</select></label>
-        <label className="text-xs font-medium">{t("leads.product")}<select className={`${selectCls} ms-2`} value={kind} onChange={(e) => setKind(e.target.value)} data-testid="leads-filter-kind"><option value="">{t("leads.all")}</option>{["CLINIC", "NURSE", "PHARMACY", "LAB"].map((k) => <option key={k} value={k}>{t(`pob.kind.${k}`)}</option>)}</select></label>
+        <label className="text-xs font-medium">{t("leads.product")}<select className={`${selectCls} ms-2`} value={kind} onChange={(e) => setKind(e.target.value)} data-testid="leads-filter-kind"><option value="">{t("leads.all")}</option>{["CLINIC", "NURSE", "PHARMACY", "LAB", "RADIOLOGY", "DENTAL"].map((k) => <option key={k} value={k}>{t(`pob.kind.${k}`)}</option>)}</select></label>
       </div>
       {q.isLoading ? <CardSkeleton rows={3} /> : q.error ? <ErrorState error={q.error} onRetry={() => void q.refetch()} /> : (
         <DataTable caption={t("leads.title")} rows={q.data!} rowKey={(r) => r.id} empty={t("leads.none")} columns={[

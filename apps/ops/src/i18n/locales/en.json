@@ -630,7 +630,12 @@
     "erxTrustSummary": "Minimum signature trust level: standard {{standard}}, chronic {{chronic}}; controlled medicines are always blocked",
     "erxStandard": "Standard medicines",
     "erxChronic": "Chronic medicines",
-    "erxLevel": {"L1": "L1 token only", "L2": "L2 managed-key signature (recommended)", "L3": "L3 prescriber signature", "L4": "L4 national signature"}
+    "erxLevel": {
+      "L1": "L1 token only",
+      "L2": "L2 managed-key signature (recommended)",
+      "L3": "L3 prescriber signature",
+      "L4": "L4 national signature"
+    }
   },
   "leads": {
     "alerts": {
@@ -658,13 +663,53 @@
     "title": "Partner leads",
     "hint": "Organisations that pressed Talk to us in a Kiorly product. Contact them within the time they asked for; the status follows their onboarding request automatically.",
     "none": "No leads yet",
-    "org": "Organisation", "contact": "Contact", "phone": "Phone", "email": "E-mail", "when": "Preferred time", "leadNote": "Their note", "consent": "Consent to be contacted",
-    "status": "Status", "assignee": "Assignee", "assign": "Assign", "created": "Received", "product": "Product", "all": "All",
-    "notes": "Internal notes", "addNote": "Add an internal note", "add": "Add", "noteAdded": "Note added", "saved": "Saved", "failed": "Could not save",
-    "openRequest": "Open the onboarding request", "noRequest": "No onboarding request yet",
-    "time": { "MORNING": "Morning", "AFTERNOON": "Afternoon", "EVENING": "Evening", "ANYTIME": "Any time" },
-    "st": { "NEW": "New", "CONTACTED": "Contacted", "STARTED": "Started", "SUBMITTED": "Submitted", "LIVE": "Live", "CLOSED": "Closed" },
-    "funnel": { "title": "Onboarding funnel", "hint": "Distinct organisations, from privacy-safe counters (organisation id and product only) and real onboarding requests.", "window": "Period", "lastDays": "Last {{count}} days", "interested": "Interested", "started": "Started the wizard", "submitted": "Submitted", "live": "Live", "talk": "{{count}} asked to talk to us", "conv": "{{prev}} of the previous step, {{all}} of interested" }
+    "org": "Organisation",
+    "contact": "Contact",
+    "phone": "Phone",
+    "email": "E-mail",
+    "when": "Preferred time",
+    "leadNote": "Their note",
+    "consent": "Consent to be contacted",
+    "status": "Status",
+    "assignee": "Assignee",
+    "assign": "Assign",
+    "created": "Received",
+    "product": "Product",
+    "all": "All",
+    "notes": "Internal notes",
+    "addNote": "Add an internal note",
+    "add": "Add",
+    "noteAdded": "Note added",
+    "saved": "Saved",
+    "failed": "Could not save",
+    "openRequest": "Open the onboarding request",
+    "noRequest": "No onboarding request yet",
+    "time": {
+      "MORNING": "Morning",
+      "AFTERNOON": "Afternoon",
+      "EVENING": "Evening",
+      "ANYTIME": "Any time"
+    },
+    "st": {
+      "NEW": "New",
+      "CONTACTED": "Contacted",
+      "STARTED": "Started",
+      "SUBMITTED": "Submitted",
+      "LIVE": "Live",
+      "CLOSED": "Closed"
+    },
+    "funnel": {
+      "title": "Onboarding funnel",
+      "hint": "Distinct organisations, from privacy-safe counters (organisation id and product only) and real onboarding requests.",
+      "window": "Period",
+      "lastDays": "Last {{count}} days",
+      "interested": "Interested",
+      "started": "Started the wizard",
+      "submitted": "Submitted",
+      "live": "Live",
+      "talk": "{{count}} asked to talk to us",
+      "conv": "{{prev}} of the previous step, {{all}} of interested"
+    }
   },
   "pob": {
     "title": "Partner onboarding",
@@ -679,7 +724,9 @@
       "CLINIC": "Clinic",
       "NURSE": "Nurse",
       "PHARMACY": "Pharmacy",
-      "LAB": "Lab"
+      "LAB": "Lab",
+      "RADIOLOGY": "Radiology",
+      "DENTAL": "Dental"
     },
     "st": {
       "SUBMITTED": "Submitted",
@@ -847,7 +894,11 @@
       "FLAG_OFF_GLOBAL": "The feature is switched off globally",
       "FLAG_OFF_MARKET": "The feature is switched off for this market",
       "FLAG_OFF_ORG": "The feature is switched off for this organisation",
-      "FLAG_DEPENDENCY_OFF": "A flag this feature depends on is off"
+      "FLAG_DEPENDENCY_OFF": "A flag this feature depends on is off",
+      "RADIOLOGY_PASSPORT_HANDSHAKE": "Radiology partner API uses Passport credentials — HMAC catalogue ping skipped",
+      "RADIOLOGY_PASSPORT_SIMULATED": "Radiology Passport handshake simulated (fixture) — a person still decides go-live",
+      "READINESS_COUNTS": "Facility and service counts reported in readiness",
+      "NO_READINESS_COUNTS": "Readiness did not include facility/service counts yet"
     },
     "err": {
       "generic": "Something went wrong",
@@ -883,6 +934,38 @@
         "REVOKED": "Revoked",
         "EXPIRED": "Expired"
       }
+    },
+    "modeD": {
+      "title": "Mode D — enterprise / multi-vertical advice",
+      "hint": "Merges required documents and credentials across verticals. Fixture only — never creates a live connection or approves licences.",
+      "run": "Advise policy",
+      "done": "Mode D policy advice ready — human review still required"
+    },
+    "policy": {
+      "title": "Country policy checklist",
+      "hint": "Shared E09 requirements for this vertical. A person still verifies licences — fixtures never auto-approve.",
+      "risk": "Risk {{tier}}",
+      "documents": "Required documents",
+      "credentials": "Required credentials",
+      "straightThrough": "Straight-through eligible",
+      "manualReview": "Manual review required",
+      "docIntel": "Document intelligence (fixture)",
+      "docIntelHint": "Runs the E09 OCR quality fixture. Advice only — never marks documents or licence steps done.",
+      "docIntelLabel": "Document label",
+      "docIntelRun": "Analyse document",
+      "docIntelDone": "Advice: {{rec}} ({{q}}) — human decision still required",
+      "govTitle": "Government registries",
+      "govHint": "Live EMS / EDA / MOH APIs stay off until founder confirmation. A person must still verify the licence step.",
+      "govStatus": {
+        "AWAITING_HUMAN_CONFIRMATION": "Awaiting human confirmation",
+        "FIXTURE_ADVISORY_ONLY": "Fixture advisory only",
+        "LIVE_ENABLED": "Live enabled"
+      },
+      "licenceAdvice": "Licence registry advice",
+      "licenceAdviceHint": "Optional advisory lookup. Never marks the licence step done — use Verify licence after a person checks.",
+      "licenceAdviceRun": "Ask registry advice",
+      "licenceAdviceDone": "Advice: {{rec}} — human verify still required",
+      "registry": "Registry"
     }
   },
   "ga": {

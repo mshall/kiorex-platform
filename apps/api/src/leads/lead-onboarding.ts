@@ -4,7 +4,7 @@
  */
 import type { LeadStatus } from './lead-config';
 
-export const ONBOARDING_KINDS = ['CLINIC', 'NURSE', 'PHARMACY', 'LAB'] as const;
+export const ONBOARDING_KINDS = ['CLINIC', 'NURSE', 'PHARMACY', 'LAB', 'RADIOLOGY', 'DENTAL'] as const;
 export type OnboardingKind = (typeof ONBOARDING_KINDS)[number];
 export const ONBOARDING_STATUSES = ['DRAFT', 'SUBMITTED', 'APPROVED', 'REJECTED', 'CANCELLED'] as const;
 export type OnboardingStatus = (typeof ONBOARDING_STATUSES)[number];
@@ -16,6 +16,8 @@ export function kindForProviderType(providerType: string): OnboardingKind | null
     case 'NURSE': return 'NURSE';
     case 'LAB': return 'LAB';
     case 'PHARMACY': return 'PHARMACY';
+    case 'RADIOLOGY': case 'IMAGING_CENTRE': return 'RADIOLOGY';
+    case 'DENTAL': case 'DENTIST': return 'DENTAL';
     default: return null;
   }
 }

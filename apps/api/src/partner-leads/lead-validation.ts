@@ -1,6 +1,6 @@
 import { badRequest } from '../common/errors';
 
-export const LEAD_KINDS = ['CLINIC', 'NURSE', 'PHARMACY', 'LAB'] as const;
+export const LEAD_KINDS = ['CLINIC', 'NURSE', 'PHARMACY', 'LAB', 'RADIOLOGY', 'DENTAL'] as const;
 export type LeadKind = (typeof LEAD_KINDS)[number];
 export const LEAD_STATUSES = ['NEW', 'CONTACTED', 'STARTED', 'SUBMITTED', 'LIVE', 'CLOSED'] as const;
 export type LeadStatus = (typeof LEAD_STATUSES)[number];
@@ -31,7 +31,7 @@ function obj(raw: string, allowed: readonly string[]): Record<string, unknown> {
   return b as Record<string, unknown>;
 }
 function head(b: Record<string, unknown>) {
-  if (!LEAD_KINDS.includes(b.kind as LeadKind)) throw badRequest('INVALID_KIND', 'kind must be CLINIC, NURSE, PHARMACY or LAB');
+  if (!LEAD_KINDS.includes(b.kind as LeadKind)) throw badRequest('INVALID_KIND', 'kind must be CLINIC, NURSE, PHARMACY, LAB, RADIOLOGY or DENTAL');
   const nonce = str(b.nonce, 'nonce', 64, 16); if (!NONCE.test(nonce)) throw bad('nonce');
   const orgRef = str(b.orgRef, 'orgRef', 80); if (!ORGREF.test(orgRef)) throw bad('orgRef');
   return { kind: b.kind as LeadKind, nonce, orgRef };

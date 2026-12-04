@@ -45,7 +45,7 @@ export function parseIntakeBody(raw: string): IntakeBody {
     }
     out.baseUrl = baseUrl; out.clientKey = b.clientKey; out.clientSecret = b.clientSecret; out.webhookSecret = b.webhookSecret;
   } else if (b.baseUrl !== undefined || b.clientKey !== undefined || b.clientSecret !== undefined || b.webhookSecret !== undefined) {
-    throw badRequest('INVALID_REQUEST', 'Credentials are only accepted for PHARMACY and LAB');
+    throw badRequest('INVALID_REQUEST', 'Credentials are only accepted for PHARMACY, LAB and RADIOLOGY');
   }
   return out;
 }

@@ -10,7 +10,7 @@ import { StatusChip, type Tone } from "@/components/kit";
 import { formatDateTime } from "@/lib/format";
 
 const TONE: Record<string, Tone> = { ACTIVE: "info", USED: "success", REVOKED: "danger", EXPIRED: "neutral" };
-const KINDS = ["CLINIC", "NURSE", "PHARMACY", "LAB"] as const;
+const KINDS = ["CLINIC", "NURSE", "PHARMACY", "LAB", "RADIOLOGY", "DENTAL"] as const;
 
 /** One-time enrolment codes: a partner product needs one to submit its first connection request (contracts 1.9.0). The code is shown once, here, right after creation. */
 export function EnrolmentCodesPanel({ prefill }: { prefill?: { kind?: (typeof KINDS)[number] | null; label?: string } } = {}) {

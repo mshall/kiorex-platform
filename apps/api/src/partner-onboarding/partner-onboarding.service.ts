@@ -17,6 +17,11 @@ import { MarketService } from '../market/market-public';
 import { ProvidersService } from '../providers/providers-public';
 import { PartnerRegistry } from '../partners/partners-public';
 import { parseIntakeBody, type IntakeBody } from './intake-validation';
+import { adviceForConnection, enterprisePolicyAdvice as buildEnterprisePolicyAdvice } from './provider-policy-advice';
+import { analysePartnerDocument } from './document-intelligence';
+import { guidedBodies } from './guided-onboarding';
+import { governmentRegistryGate, governmentRegistryPanel } from './government-registry-gate';
+import { radiologyPassportHandshake } from './radiology-handshake';
 import { KIND_FLAGS, computeSteps, goLiveBlockers, needsHandshakeCreds, progressPct, type CheckResult, type ChecksDoc, type ConnKind, type HumanDoc, type StepInput } from './steps';
 
 /** Secrets never leave this service: the view below omits `secretsEnc` / `pendingSecretsEnc`, logs carry ids and codes only. */
@@ -68,10 +73,14 @@ export class PartnerOnboardingService implements OnModuleInit, OnModuleDestroy {
   /** What the console and the partner see. No secrets, no PHI. */
   view(r: Awaited<ReturnType<PartnerOnboardingService['row']>>) {
     const input = this.input(r); const steps = computeSteps(input);
+    const policy = adviceForConnection({ kind: r.kind as ConnKind, market: r.market, readiness: (r.readiness ?? {}) as Record<string, unknown> });
     return {
       id: r.id, kind: r.kind, orgRef: r.orgRef, name: r.name, nameAr: r.nameAr, market: r.market, baseUrl: r.baseUrl, clientKey: r.clientKey, status: r.status, decisionReason: r.decisionReason,
       readiness: r.readiness, checksRunAt: r.checksRunAt, requestedBy: r.requestedBy, approvedBy: r.approvedBy, liveAt: r.liveAt, createdAt: r.createdAt, updatedAt: r.updatedAt,
       rotationPending: !!r.pendingSecretsEnc, steps, progress: progressPct(steps), blockers: goLiveBlockers(input), humanActions: steps.filter((s) => s.type === 'HUMAN' && s.state === 'ACTION').map((s) => s.key),
+      providerPolicy: policy,
+      /** EMS/EDA/MOH: live API stays off until founder sets KX_GOV_REGISTRY_LIVE; human verify_licence always required. */
+      governmentRegistries: governmentRegistryPanel(r.kind),
     };
   }
 
@@ -99,7 +108,8 @@ export class PartnerOnboardingService implements OnModuleInit, OnModuleDestroy {
     }
     let secretsEnc: string | undefined; const baseUrl = b.baseUrl;
     if (needsHandshakeCreds(b.kind)) secretsEnc = encryptField(JSON.stringify({ clientSecret: b.clientSecret, webhookSecret: b.webhookSecret }));
-    const readiness = { ...(b.readiness ?? {}), locale: b.locale === 'ar' ? 'ar' : 'en' };
+    const policyAdvice = adviceForConnection({ kind: b.kind, market, readiness: (b.readiness ?? {}) as Record<string, unknown> });
+    const readiness = { ...(b.readiness ?? {}), locale: b.locale === 'ar' ? 'ar' : 'en', providerPolicy: { policyVersion: policyAdvice.policyVersion, riskTier: policyAdvice.risk.tier, forceManualReview: policyAdvice.risk.forceManualReview, credentialKeys: policyAdvice.credentials.map((c) => c.key), documentKeys: policyAdvice.documents.map((d) => d.key) } };
     if (!existing) {
       // a partner may derive its own status token (so it never has to store one); otherwise we mint one and return it once
       const supplied = typeof b.statusToken === 'string' && b.statusToken.length >= 32 && b.statusToken.length <= 128 ? b.statusToken : undefined;
@@ -186,11 +196,14 @@ export class PartnerOnboardingService implements OnModuleInit, OnModuleDestroy {
   // ───────────────────────── automated checks ─────────────────────────
 
   private conn(r: { baseUrl: string | null; clientKey: string | null }, secret: string, kind: ConnKind): PartnerConn {
-    return { baseUrl: `${(r.baseUrl ?? '').replace(/\/+$/, '')}${kind === 'PHARMACY' ? PARTNER_API_PATH.pharmacy : PARTNER_API_PATH.lab}`, clientKey: r.clientKey ?? '', clientSecret: secret, timeoutMs: cfg().partnerTimeoutMs };
+    const path = kind === 'PHARMACY' ? PARTNER_API_PATH.pharmacy : kind === 'LAB' ? PARTNER_API_PATH.lab : '';
+    return { baseUrl: `${(r.baseUrl ?? '').replace(/\/+$/, '')}${path}`, clientKey: r.clientKey ?? '', clientSecret: secret, timeoutMs: cfg().partnerTimeoutMs };
   }
 
   /** Signed read against the partner API: proves the supplied credentials work end to end and returns the catalogue size (a dry run, nothing is imported). */
   private async handshake(kind: ConnKind, c: PartnerConn): Promise<CheckResult & { items?: number }> {
+    // Radiology partner API is Passport client-credentials (not HMAC catalogue); credentials presence is checked separately.
+    if (kind === 'RADIOLOGY') return { status: 'WARN', code: 'RADIOLOGY_PASSPORT_HANDSHAKE', items: 0 };
     try {
       const res = await partnerRequest<{ items?: unknown[] }>(c, { method: 'GET', path: kind === 'PHARMACY' ? '/catalogue' : '/tests' });
       return { status: 'PASSED', code: 'SIGNED_PING_OK', items: Array.isArray(res.data?.items) ? res.data.items.length : 0 };
@@ -218,6 +231,18 @@ export class PartnerOnboardingService implements OnModuleInit, OnModuleDestroy {
     // handshake + catalogue / provider dry run
     if (needsHandshakeCreds(kind)) {
       if (items.credentials.status !== 'PASSED') { items.handshake = { status: 'FAILED', code: 'NO_CREDENTIALS' }; items.sync_dry_run = { status: 'FAILED', code: 'NO_HANDSHAKE' }; }
+      else if (kind === 'RADIOLOGY') {
+        // Passport client-credentials partner API — HMAC catalogue ping does not apply.
+        // KX_RADIOLOGY_HANDSHAKE=simulated: fixture PASSED (never production). Otherwise WARN + readiness counts.
+        const counts = (rd.counts ?? {}) as Record<string, unknown>;
+        const facilities = Number(counts.facilities ?? counts.branches ?? 0);
+        const services = Number(counts.services ?? 0);
+        const hs = radiologyPassportHandshake();
+        items.handshake = { status: hs.status, code: hs.code, detail: hs.detail };
+        items.sync_dry_run = facilities > 0 && services > 0
+          ? { status: 'PASSED', code: 'READINESS_COUNTS', detail: { facilities, services } }
+          : { status: 'WARN', code: 'NO_READINESS_COUNTS', detail: { facilities, services } };
+      }
       else {
         let secret = secrets.clientSecret;
         if (!secret && r.registrationId) { const reg = await this.prisma.partnerRegistration.findUnique({ where: { id: r.registrationId } }); secret = reg ? decryptField(reg.clientSecretEnc) : undefined; }
@@ -304,12 +329,66 @@ export class PartnerOnboardingService implements OnModuleInit, OnModuleDestroy {
    * verify_licence) and never changes the request status.
    */
   async licenceAdvice(actor: string, id: string, i: { registry: 'EMS' | 'EDA' | 'MOH'; licenceNumber: string; fullName?: string }) {
-    if (process.env.KX_WIRE_KYC_LICENCE !== 'true' || !this.providers) throw forbidden('WIRING_OFF', 'Automated licence lookup is not enabled');
+    const gate = governmentRegistryGate(i.registry);
     await this.row(id);
+    // Live government APIs require founder confirmation (KX_GOV_REGISTRY_LIVE). Without KYC wire, return the gate only — never invent a live result.
+    if (process.env.KX_WIRE_KYC_LICENCE !== 'true' || !this.providers) {
+      await this.audit(actor, 'licence_advice_gated', id, { registry: i.registry, integrationStatus: gate.integrationStatus });
+      return {
+        advisory: true,
+        decisionRequired: true as const,
+        humanVerificationRequired: true as const,
+        governmentRegistry: gate,
+        provenance: 'GATE',
+        result: 'NOT_QUERIED',
+        recommendation: 'HUMAN_VERIFY',
+        validUntil: null,
+        note: gate.note,
+      };
+    }
     const port = await this.providers.port<never>('kyc_licence', { tenantId: 'platform', actor }) as unknown as { verifyLicence(x: { idempotencyKey: string; registry: string; licenceNumber: string; fullName?: string }): Promise<{ provenance: string; value: { result: string; recommendation: string; decisionRequired: true; validUntil?: string } }> };
     const r = await port.verifyLicence({ idempotencyKey: `licadv-${id}-${randomUUID()}`, ...i });
-    await this.audit(actor, 'licence_advice', id, { registry: i.registry, result: r.value.result, recommendation: r.value.recommendation, provenance: r.provenance });
-    return { advisory: true, decisionRequired: true, provenance: r.provenance, result: r.value.result, recommendation: r.value.recommendation, validUntil: r.value.validUntil ?? null };
+    await this.audit(actor, 'licence_advice', id, { registry: i.registry, result: r.value.result, recommendation: r.value.recommendation, provenance: r.provenance, live: gate.liveIntegrationAllowed });
+    return {
+      advisory: true,
+      decisionRequired: true as const,
+      humanVerificationRequired: true as const,
+      governmentRegistry: gate,
+      provenance: r.provenance,
+      result: r.value.result,
+      recommendation: r.value.recommendation,
+      validUntil: r.value.validUntil ?? null,
+      note: gate.note,
+    };
+  }
+
+  /**
+   * E09 document intelligence (fixture). Stores the last advice on readiness.documentIntelligence.
+   * Never marks documents/licence HUMAN steps done — decisionRequired is always true.
+   */
+  async analyseDocument(actor: string, id: string, i: { documentRef: string; mimeType: string; byteLength: number; label?: string }) {
+    const r = await this.row(id);
+    if (['LIVE', 'REJECTED'].includes(r.status)) throw conflict('CONNECTION_LOCKED', 'This connection can no longer change', { status: r.status });
+    if (!i.documentRef?.trim() || i.byteLength == null || i.byteLength < 0) throw badRequest('INVALID_DOCUMENT', 'documentRef and byteLength are required');
+    const advice = analysePartnerDocument({
+      documentRef: i.documentRef.trim(),
+      mimeType: (i.mimeType || 'application/octet-stream').trim(),
+      byteLength: Number(i.byteLength),
+      label: i.label,
+    });
+    const readiness = { ...((r.readiness ?? {}) as Record<string, unknown>), documentIntelligence: advice };
+    const u = await this.prisma.partnerConnection.update({ where: { id }, data: { readiness: readiness as any } });
+    await this.audit(actor, 'document_intelligence', id, { recommendation: advice.recommendation, quality: advice.quality, classification: advice.classification });
+    return { ...advice, connectionId: id, view: this.view(u) };
+  }
+
+  /** Mode D seed: multi-vertical / enterprise policy advice without creating a second engine. */
+  async enterprisePolicyAdvice(i: { verticals: ConnKind[]; organizationType: string; operatingMode?: string }) {
+    return buildEnterprisePolicyAdvice({
+      verticals: i.verticals?.length ? i.verticals : ['CLINIC'],
+      organizationType: i.organizationType,
+      operatingMode: i.operatingMode ?? 'COMBINED',
+    });
   }
   async confirmFees(actor: string, id: string, mode: 'STANDARD' | 'ORG_OVERRIDE', note?: string) {
     if (mode !== 'STANDARD' && mode !== 'ORG_OVERRIDE') throw badRequest('INVALID_FEE_MODE', 'mode must be STANDARD or ORG_OVERRIDE');
@@ -418,11 +497,22 @@ export class PartnerOnboardingService implements OnModuleInit, OnModuleDestroy {
 
   // ───────────────────────── outbound: notifications (mock layer) and clinic push ─────────────────────────
 
-  private async notify(r: { id: string; name: string; contactEmail: string | null; readiness: unknown }, event: keyof typeof MSG) {
+  private async notify(r: { id: string; name: string; contactEmail: string | null; readiness: unknown; kind?: string; market?: string }, event: keyof typeof MSG) {
     if (!r.contactEmail) return;
     const locale = (r.readiness as any)?.locale === 'ar' ? 'ar' : 'en';
-    try { await this.hub.send({ channel: 'EMAIL', to: r.contactEmail, templateId: `partner.onboarding.${event.toLowerCase()}`, locale, subject: locale === 'ar' ? 'الربط بكيوريكس' : 'Connect to Kiorex', body: MSG[event][locale], data: { connectionId: r.id } }); }
-    catch { this.log.warn(`notify failed id=${r.id} event=${event}`); }
+    const policy = adviceForConnection({ kind: (r.kind as ConnKind) ?? 'CLINIC', market: r.market, readiness: (r.readiness ?? {}) as Record<string, unknown> });
+    const guideEvent = event === 'LIVE' || event === 'CHANGES_REQUESTED' || event === 'SUBMITTED' ? event : 'SUBMITTED';
+    const guide = guidedBodies(guideEvent, locale, policy);
+    try {
+      await this.hub.send({ channel: 'EMAIL', to: r.contactEmail, templateId: `partner.onboarding.${event.toLowerCase()}`, locale, subject: locale === 'ar' ? 'الربط بكيوريكس' : 'Connect to Kiorex', body: MSG[event][locale], data: { connectionId: r.id } });
+      // Guided follow-up: WhatsApp when readiness.whatsapp is set; else email on SUBMITTED. Hub is MOCK by default.
+      const waTo = typeof (r.readiness as { whatsapp?: string } | null)?.whatsapp === 'string' ? (r.readiness as { whatsapp: string }).whatsapp : null;
+      if (waTo) {
+        await this.hub.send({ channel: 'WHATSAPP', to: waTo, templateId: guide.templateId, locale, body: guide.body, data: { connectionId: r.id, guided: true } });
+      } else if (event === 'SUBMITTED') {
+        await this.hub.send({ channel: 'EMAIL', to: r.contactEmail, templateId: guide.templateId, locale, subject: locale === 'ar' ? 'دليل الربط' : 'Onboarding guide', body: guide.body, data: { connectionId: r.id, guided: true } });
+      }
+    } catch { this.log.warn(`notify failed id=${r.id} event=${event}`); }
   }
   private async pushToClinic(r: { id: string; kind: string; orgRef: string }, decision: string, reason?: string) {
     if (r.kind !== 'CLINIC' && r.kind !== 'NURSE') return;
