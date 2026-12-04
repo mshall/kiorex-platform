@@ -48,10 +48,10 @@ export const FLAG_CATALOGUE: FlagDef[] = [
   g('instapay', 'kiorly-clinic', 'INTEGRATION', GMO, [], 'Method hidden at cashier; cash and other methods remain', { moneyPath: true }),
   g('fawry', 'kiorly-clinic', 'INTEGRATION', GMO, [], 'Method hidden at cashier; cash and other methods remain', { moneyPath: true }),
   g('card_payments', 'kiorly-clinic', 'INTEGRATION', GMO, [], 'Method hidden at cashier; cash and other methods remain', { moneyPath: true }),
-  g('ai_assistant', 'kiorly-clinic', 'AI', GMO, [], 'Widget hidden; chat returns 403'),
-  g('clinic.ai_scribe', 'kiorly-clinic', 'AI', GMO, [], 'Record button hidden; signed notes unaffected'),
+  g('ai_assistant', 'kiorly-clinic', 'AI', GMO, [], 'Widget hidden; chat returns 403', { launchLocked: true, gateHint: 'Founder rule: AI features stay OFF until the founder approves each one (contracts 1.70.1)' }),
+  g('clinic.ai_scribe', 'kiorly-clinic', 'AI', GMO, [], 'Record button hidden; signed notes unaffected', { launchLocked: true, gateHint: 'Founder rule: AI features stay OFF until the founder approves each one (contracts 1.70.1)' }),
   g('clinic.whatsapp_ai_receptionist', 'kiorly-clinic', 'LAUNCH_LOCKED', GMO, ['clinic.whatsapp_inbound'], 'Inbound messages go to human inbox', { launchLocked: true, gateHint: 'Meta approval + consent copy' }),
-  g('clinic.no_show_risk', 'kiorly-clinic', 'AI', GMO, [], 'Risk chip hidden'),
+  g('clinic.no_show_risk', 'kiorly-clinic', 'AI', GMO, [], 'Risk chip hidden', { launchLocked: true, gateHint: 'Founder rule: AI features stay OFF until the founder approves each one (contracts 1.70.1)' }),
   g('clinic.waitlist_autofill', 'kiorly-clinic', 'MODULE', GMO, ['whatsapp_reminders'], 'Waitlist kept; no automatic offers'),
   g('clinic.record_share_patient_app', 'kiorly-clinic', 'MODULE', GMO, ['kiorex.record_vault'], 'No new shares; existing shares stay visible to the patient'),
   g('clinic.eprescription_handoff', 'kiorly-clinic', 'MODULE', GMO, ['pharmacy.module'], 'Rx printed / WhatsApp only'),
@@ -125,8 +125,8 @@ export const FLAG_CATALOGUE: FlagDef[] = [
   // Patient identity programme (contracts 1.21.0; ships ON per ADR-023). Served to the Clinic; Kiorex acts on PatientIdentityMerged and PatientConsentRevoked/Granted (ADR-102) and acknowledges the other Patient* events.
   g('patients.identity_match', 'kiorly-clinic', 'MODULE', GMO, [], 'No match suggestions on new registrations; staff search and manual merge review remain; existing identities and drafts unchanged'),
   g('patients.self_registration', 'kiorly-clinic', 'MODULE', GMO, [], 'QR self-registration links stop accepting new drafts; front-desk registration unaffected; submitted drafts stay reviewable'),
-  g('patients.voice_draft', 'kiorly-clinic', 'AI', GMO, [], 'Voice-to-draft hidden; staff type the registration; saved drafts stay reviewable'),
-  g('patients.id_ocr_draft', 'kiorly-clinic', 'AI', GMO, [], 'ID-card scan prefill hidden; staff type the fields; saved drafts stay reviewable'),
+  g('patients.voice_draft', 'kiorly-clinic', 'AI', GMO, [], 'Voice-to-draft hidden; staff type the registration; saved drafts stay reviewable', { launchLocked: true, gateHint: 'Founder rule: AI features stay OFF until the founder approves each one (contracts 1.70.1)' }),
+  g('patients.id_ocr_draft', 'kiorly-clinic', 'AI', GMO, [], 'ID-card scan prefill hidden; staff type the fields; saved drafts stay reviewable', { launchLocked: true, gateHint: 'Founder rule: AI features stay OFF until the founder approves each one (contracts 1.70.1)' }),
   g('patients.kiosk', 'kiorly-clinic', 'MODULE', GMO, ['patients.self_registration'], 'Kiosk registration mode unavailable; QR and front-desk registration unaffected; submitted drafts stay reviewable'),
   g('patients.whatsapp_onboarding', 'kiorly-clinic', 'INTEGRATION', GMO, ['patients.self_registration', 'whatsapp_reminders'], 'No new WhatsApp onboarding links are sent; QR and front-desk registration unaffected; existing drafts stay reviewable'),
   g('patients.offline_drafts', 'kiorly-clinic', 'MODULE', GMO, [], 'Offline draft capture hidden in the staff app; drafts already queued still sync and stay reviewable'),
@@ -192,7 +192,7 @@ export const FLAG_CATALOGUE: FlagDef[] = [
   // ── Kiorly Pharmacy
   g('pharmacy.module', 'kiorly-pharmacy', 'MODULE', GMO, [], 'No new sign-ups; existing tenants read-only with export'),
   g('pharmacy.kiorex_orders', 'kiorly-pharmacy', 'MODULE', GMO, ['pharmacy.module'], 'Order inbox hidden; stock not exposed'),
-  g('pharmacy.forecasting', 'kiorly-pharmacy', 'AI', GMO, ['pharmacy.module'], 'Min/max reorder only'),
+  g('pharmacy.forecasting', 'kiorly-pharmacy', 'AI', GMO, ['pharmacy.module'], 'Min/max reorder only', { launchLocked: true, gateHint: 'Founder rule: AI features stay OFF until the founder approves each one (contracts 1.70.1)' }),
   g('pharmacy.insurer_claims', 'kiorly-pharmacy', 'MODULE', GMO, ['pharmacy.module'], 'Cash/self-pay only'),
   // ── Kiorly Lab
   g('lab.module', 'kiorly-lab', 'MODULE', GMO, [], 'No new sign-ups; existing tenants read-only with export'),
@@ -269,7 +269,7 @@ export const FLAG_CATALOGUE: FlagDef[] = [
   g('pharmacy.vertical_events', 'kiorly-pharmacy', 'LAUNCH_LOCKED', ['GLOBAL', 'MARKET', 'ORG'], [], 'The product records its vertical facts as today and emits none of the six vertical events to Kiorex', { launchLocked: true, gateIds: ['VE-WC'], gateHint: 'VE-WC: wc-e2e proves the Kiorex consumers plus founder approval' }), // contracts 1.64.0 (pinned with 1.68.0)
   g('clinic.vertical_events', 'kiorly-clinic', 'LAUNCH_LOCKED', ['GLOBAL', 'MARKET', 'ORG'], [], 'The product records its vertical facts as today and emits none of the six vertical events to Kiorex', { launchLocked: true, gateIds: ['VE-WC'], gateHint: 'VE-WC: wc-e2e proves the Kiorex consumers plus founder approval' }), // contracts 1.64.0 (pinned with 1.68.0)
   g('kiorex.patient_feedback', 'kiorex', 'MODULE', ['GLOBAL', 'MARKET'], [], 'No review form or rating dimensions; survey links keep the 0-10 survey page; existing single-star reviews still show'), // contracts 1.67.0
-  g('kiorex.review_ai_moderation', 'kiorex', 'AI', ['GLOBAL', 'MARKET'], ['kiorex.patient_feedback'], 'Only the lexicon filter and human moderation apply'), // contracts 1.67.0, OFF
+  g('kiorex.review_ai_moderation', 'kiorex', 'AI', ['GLOBAL', 'MARKET'], ['kiorex.patient_feedback'], 'Only the lexicon filter and human moderation apply', { launchLocked: true, gateHint: 'Founder rule: AI features stay OFF until the founder approves each one (contracts 1.70.1)' }), // contracts 1.67.0, OFF
   // Patient reliability record (founder 4 Dec 2026: no public patient rating; a private, fact-based record). Launch-locked until counsel has reviewed it.
   g('kiorex.patient_reliability', 'kiorex', 'LAUNCH_LOCKED', GM, ['kiorex.marketplace'], 'No indicator for providers, no patient record page, no new facts from product events; bookings are unaffected', { launchLocked: true, gateIds: ['GREL1'], gateHint: 'GREL1: counsel review (Egypt data protection law 151/2020, medical ethics) before production; legal basis, purpose, retention and the wording confirmed (NEEDS_HUMAN)' }),
   g('kiorex.valued_patient_badge', 'kiorex', 'LAUNCH_LOCKED', GM, ['kiorex.patient_reliability'], 'No valued-patient badge is shown or granted; the patient\'s choice is kept', { launchLocked: true, gateIds: ['GREL1'], gateHint: 'GREL1: counsel review (Egypt data protection law 151/2020, medical ethics) before production (NEEDS_HUMAN)' }),

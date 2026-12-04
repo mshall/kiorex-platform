@@ -47,25 +47,38 @@ function operatingModeFromReadiness(readiness: Record<string, unknown> | null | 
   return 'KIOREX_MARKETPLACE';
 }
 
-function verificationMode(readiness: Record<string, unknown> | null | undefined): providerOnboarding.VerificationMode {
-  const raw = typeof readiness?.verificationMode === 'string' ? readiness.verificationMode : null;
-  if (raw === 'PRODUCTION' || raw === 'SIMULATED' || raw === 'FIXTURE') return raw;
-  // Intake without an explicit production attestation stays fixture — never straight-through.
-  return 'FIXTURE';
-}
+/**
+ * What only KIOREX may say about a provider: how it was verified, the risk signals found, duplicate and OCR scores and the activation facts. These come from
+ * Kiorex's own verification records, never from the partner's readiness (a partner could otherwise declare PRODUCTION and clear the forced manual review;
+ * verification report 4 Dec 2026). Absent records mean FIXTURE verification: manual review, no straight-through, no activation.
+ */
+export type KiorexVerification = {
+  verificationMode?: providerOnboarding.VerificationMode;
+  riskSignals?: string[];
+  duplicateScore?: number;
+  ocrConfidenceMin?: number;
+  agreementsSigned?: boolean;
+  subscriptionReady?: boolean;
+  payReady?: boolean;
+  workspaceProvisioned?: boolean;
+  marketplaceEligible?: boolean;
+};
 
-function riskSignals(readiness: Record<string, unknown> | null | undefined): string[] {
-  const s = readiness?.riskSignals;
-  if (!Array.isArray(s)) return [];
-  return s.filter((x): x is string => typeof x === 'string').slice(0, 20);
-}
+const verificationModeOf = (v: KiorexVerification): providerOnboarding.VerificationMode =>
+  v.verificationMode === 'PRODUCTION' || v.verificationMode === 'SIMULATED' ? v.verificationMode : 'FIXTURE';
+const riskSignalsOf = (v: KiorexVerification): string[] => (Array.isArray(v.riskSignals) ? v.riskSignals.filter((x): x is string => typeof x === 'string').slice(0, 20) : []);
+const num = (x: unknown): number | undefined => (typeof x === 'number' && Number.isFinite(x) ? x : undefined);
 
 /** Build policy/risk/activation advice for ops and partner status views. */
 export function adviceForConnection(input: {
   kind: ConnKind;
   market?: string | null;
+  /** Partner-supplied: describes the organisation only (type, operating mode, verticals). Any verification or activation field in it is ignored. */
   readiness?: Record<string, unknown> | null;
+  /** Kiorex-held verification records (never partner input). */
+  verification?: KiorexVerification | null;
 }): ProviderPolicyAdvice {
+  const v: KiorexVerification = input.verification ?? {};
   const pack = providerOnboarding.EGYPT_POLICY_PACK_V1;
   const vertical = VERTICAL[input.kind];
   const organizationType = orgTypeFromReadiness(input.readiness);
@@ -79,16 +92,16 @@ export function adviceForConnection(input: {
       organizationType,
       operatingMode,
       status: 'SUBMITTED',
-      verificationMode: verificationMode(input.readiness),
+      verificationMode: verificationModeOf(v),
       tasks: {},
-      riskSignals: riskSignals(input.readiness),
-      ocrConfidenceMin: typeof input.readiness?.ocrConfidenceMin === 'number' ? input.readiness.ocrConfidenceMin : undefined,
-      duplicateScore: typeof input.readiness?.duplicateScore === 'number' ? input.readiness.duplicateScore : undefined,
-      agreementsSigned: Boolean(input.readiness?.termsAcceptedAt || input.readiness?.agreementsSigned),
-      subscriptionReady: Boolean(input.readiness?.subscriptionReady),
-      payReady: Boolean(input.readiness?.payReady),
-      workspaceProvisioned: Boolean(input.readiness?.workspaceProvisioned),
-      marketplaceEligible: Boolean(input.readiness?.marketplaceEligible ?? true),
+      riskSignals: riskSignalsOf(v),
+      ocrConfidenceMin: num(v.ocrConfidenceMin),
+      duplicateScore: num(v.duplicateScore),
+      agreementsSigned: v.agreementsSigned === true,
+      subscriptionReady: v.subscriptionReady === true,
+      payReady: v.payReady === true,
+      workspaceProvisioned: v.workspaceProvisioned === true,
+      marketplaceEligible: v.marketplaceEligible ?? true,
       policyVersion: pack.version,
     },
     pack,
@@ -132,7 +145,6 @@ export function enterprisePolicyAdvice(input: {
     readiness: {
       organizationType: input.organizationType,
       operatingMode: input.operatingMode ?? 'COMBINED',
-      verificationMode: 'FIXTURE',
       verticals: kinds,
       mode: 'D',
     },

@@ -70,7 +70,7 @@ describe('flag-OFF contract per Kiorex flag', () => {
     'kiorex.survey_page': () => c.http().get('/api/v1/surveys/sv1notatoken'), // 1.63.0: the shared survey page shows nothing while OFF
     'kiorex.patient_feedback': () => c.http().get(`/api/v1/feedback/services/booking/${doneBooking}`).set(auth), // 1.64.0: the review form
     'kiorex.review_ai_moderation': () => c.http().get('/api/v1/health/live'), // 1.64.0: AI second opinion off = lexicon and humans only (degrades, never 403)
-    'kiorex.wallet_ocr': async () => { await recordGate('kiorex.diagnostic_wallet'); return c.http().post('/api/v1/me/wallet/external-reports/x/ocr').set(auth); },
+    'kiorex.wallet_ocr': async () => { await recordGate('kiorex.diagnostic_wallet'); await recordGate('ai_assistant'); /* parent, launch-locked since contracts 1.70.1 */ return c.http().post('/api/v1/me/wallet/external-reports/x/ocr').set(auth); },
   };
 
   it('every Kiorex flag of the catalogue has a contract action (none forgotten)', () => {

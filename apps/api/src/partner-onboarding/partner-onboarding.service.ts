@@ -331,21 +331,9 @@ export class PartnerOnboardingService implements OnModuleInit, OnModuleDestroy {
   async licenceAdvice(actor: string, id: string, i: { registry: 'EMS' | 'EDA' | 'MOH'; licenceNumber: string; fullName?: string }) {
     const gate = governmentRegistryGate(i.registry);
     await this.row(id);
-    // Live government APIs require founder confirmation (KX_GOV_REGISTRY_LIVE). Without KYC wire, return the gate only — never invent a live result.
-    if (process.env.KX_WIRE_KYC_LICENCE !== 'true' || !this.providers) {
-      await this.audit(actor, 'licence_advice_gated', id, { registry: i.registry, integrationStatus: gate.integrationStatus });
-      return {
-        advisory: true,
-        decisionRequired: true as const,
-        humanVerificationRequired: true as const,
-        governmentRegistry: gate,
-        provenance: 'GATE',
-        result: 'NOT_QUERIED',
-        recommendation: 'HUMAN_VERIFY',
-        validUntil: null,
-        note: gate.note,
-      };
-    }
+    // Live government APIs require founder confirmation (KX_GOV_REGISTRY_LIVE); the gate travels with every answer and a live result is never invented.
+    // ADR-023: wiring OFF is a 403, never a 200 with a stand-in body (restored 4 Dec 2026 after 55914cc8; the gate is still reported when the wiring is ON)
+    if (process.env.KX_WIRE_KYC_LICENCE !== 'true' || !this.providers) throw forbidden('WIRING_OFF', 'Automated licence lookup is not enabled');
     const port = await this.providers.port<never>('kyc_licence', { tenantId: 'platform', actor }) as unknown as { verifyLicence(x: { idempotencyKey: string; registry: string; licenceNumber: string; fullName?: string }): Promise<{ provenance: string; value: { result: string; recommendation: string; decisionRequired: true; validUntil?: string } }> };
     const r = await port.verifyLicence({ idempotencyKey: `licadv-${id}-${randomUUID()}`, ...i });
     await this.audit(actor, 'licence_advice', id, { registry: i.registry, result: r.value.result, recommendation: r.value.recommendation, provenance: r.provenance, live: gate.liveIntegrationAllowed });

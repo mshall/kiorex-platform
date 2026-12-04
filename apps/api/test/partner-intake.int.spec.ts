@@ -132,11 +132,10 @@ describe('partner connection intake: enrolment code, issued key, replay, rate li
       expect(di.body.decisionRequired).toBe(true);
       expect(di.body.advisory).toBe(true);
 
+      // ADR-023: the automated licence lookup is wired OFF by default, so it answers 403 (the ON path is covered by wire-kyc-licence.int.spec.ts)
       const lic = await c.http().post(`/api/v1/admin/onboarding/partners/${r.body.id}/licence-advice`).set(ops)
-        .send({ registry: kind === 'RADIOLOGY' ? 'MOH' : 'EMS', licenceNumber: 'EG-INT-001' }).expect(200);
-      expect(lic.body.decisionRequired).toBe(true);
-      expect(lic.body.humanVerificationRequired).toBe(true);
-      expect(lic.body.governmentRegistry.liveIntegrationAllowed).toBe(false);
+        .send({ registry: kind === 'RADIOLOGY' ? 'MOH' : 'EMS', licenceNumber: 'EG-INT-001' }).expect(403);
+      expect(lic.body.code).toBe('WIRING_OFF');
     }
   });
 

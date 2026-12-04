@@ -46,9 +46,20 @@ export interface TestCtx {
  * (lead-routing: a foreign console user; lead-onboarding: foreign partner connections). Emptied BEFORE the app boots, so whatever the app seeds at start-up
  * is there exactly as on a fresh database.
  */
+
+/**
+ * CI only stalled (survey beforeEach and release-cohort timed out at 30 s on GitHub; the same suites take 3 s locally, 4 Dec 2026): a fire-and-forget
+ * write left over from an earlier test or suite can sit "idle in transaction" holding locks, so the next TRUNCATE or insert waits on it. Before every reset,
+ * end such sessions of THIS test database (never another database) and log what they were doing, so the CI log names the leak.
+ */
+const LEAK_SQL = `SELECT pid, (now() - state_change)::text AS idle_for, left(query, 160) AS query, pg_terminate_backend(pid) AS ended FROM pg_stat_activity
+  WHERE datname = current_database() AND pid <> pg_backend_pid() AND state IN ('idle in transaction', 'idle in transaction (aborted)') AND now() - state_change > interval '1 second'`;
+const reportLeaks = (rows: Array<{ pid: number; idle_for: unknown; query: string }>) => { for (const r of rows) console.warn(`[harness] ended a leaked idle-in-transaction session pid=${r.pid} idle=${JSON.stringify(r.idle_for)} last=${r.query}`); };
+
 async function emptyDatabase() {
   const cl = new Client({ connectionString: testDatabaseUrl().replace(/\?schema=.*$/, '') }); await cl.connect();
   try {
+    reportLeaks((await cl.query(LEAK_SQL)).rows);
     const tables = (await cl.query(`SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename <> '_prisma_migrations'`)).rows.map((r) => `"${r.tablename}"`);
     for (let attempt = 1; ; attempt++) {
       try { if (tables.length) await cl.query(`TRUNCATE ${tables.join(',')} RESTART IDENTITY CASCADE`); break; }
@@ -85,6 +96,7 @@ export async function createCtx(opts: { devMarketGate?: boolean } = {}): Promise
     reset: async () => {
       kiorly.reset();
       app.get(KiorlyClient).resetCircuit();
+      reportLeaks(await prisma.$queryRawUnsafe(LEAK_SQL));
       const tables = await prisma.$queryRaw<{ tablename: string }[]>`SELECT tablename FROM pg_tables WHERE schemaname=current_schema() AND tablename <> '_prisma_migrations'`;
       // A fire-and-forget write of the previous test (an outbox flush, a visitor-consent insert) can still hold a row lock when the next reset starts; TRUNCATE then loses the deadlock race (40P01, seen once in three full runs). The victim is retried: the other transaction commits and the truncate goes through.
       for (let attempt = 1; ; attempt++) {

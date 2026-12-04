@@ -911,7 +911,8 @@
       "ROTATION_HANDSHAKE_FAILED": "The new credentials failed the handshake; the current ones stay active",
       "INVALID_KIND": "Pick a product",
       "LABEL_REQUIRED": "Say who this code is for",
-      "ENROLMENT_USED": "This code was already used"
+      "ENROLMENT_USED": "This code was already used",
+      "WIRING_OFF": "Automated licence lookup is switched off in this environment. Verify the licence by hand."
     },
     "enrol": {
       "title": "Enrolment codes",

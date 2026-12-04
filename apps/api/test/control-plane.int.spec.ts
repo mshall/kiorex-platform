@@ -38,7 +38,7 @@ describe('control plane (KXM-OP-07..11)', () => {
     expect(verifySnapshot('wrong', r.body)).toBe(false);
     const f = r.body.flags.find((x: any) => x.key === 'kiorex.ai_navigation');
     expect(f).toMatchObject({ launchLocked: true, gateSatisfied: false, class: 'LAUNCH_LOCKED' });
-    expect(r.body.flags.some((x: any) => x.key === 'clinic.ai_scribe')).toBe(false);
+    expect(r.body.flags.some((x: any) => x.key === 'clinic.payers_tpa')).toBe(false);
     await snap('kiorex', { 'if-none-match': r.headers.etag }).expect(304);
     // unsigned / wrong secret / wrong product
     await c.http().get(`${SNAP}?product=kiorex`).expect(401);
@@ -54,14 +54,14 @@ describe('control plane (KXM-OP-07..11)', () => {
 
   it('any OFF wins across global/market/org; lower scope cannot re-enable; evaluation matches the contracts evaluator', async () => {
     await set(a1, 'kiorex.family_accounts', { scope: 'MARKET', scopeId: 'eg', value: 'OFF' }).expect(200);
-    await set(a1, 'clinic.ai_scribe', { scope: 'ORG', scopeId: 'org_7', value: 'OFF' }).expect(200);
+    await set(a1, 'clinic.payers_tpa', { scope: 'ORG', scopeId: 'org_7', value: 'OFF' }).expect(200);
     const s = (await snap('kiorly-clinic').expect(200)).body;
-    expect(evaluateFlag(s, 'clinic.ai_scribe', { orgId: 'org_7' }).enabled).toBe(false);
-    expect(evaluateFlag(s, 'clinic.ai_scribe', { orgId: 'org_8' }).enabled).toBe(true);
-    await set(a1, 'clinic.ai_scribe', { scope: 'GLOBAL', value: 'OFF' }).expect(200);
-    await set(a1, 'clinic.ai_scribe', { scope: 'ORG', scopeId: 'org_8', value: 'ON' }).expect(200); // ON never re-enables
-    expect((await c.flags.evaluate('clinic.ai_scribe', { orgId: 'org_8' })).effective).toBe(false);
-    expect(evaluateFlag((await snap('kiorly-clinic')).body, 'clinic.ai_scribe', { orgId: 'org_8' }).enabled).toBe(false);
+    expect(evaluateFlag(s, 'clinic.payers_tpa', { orgId: 'org_7' }).enabled).toBe(false);
+    expect(evaluateFlag(s, 'clinic.payers_tpa', { orgId: 'org_8' }).enabled).toBe(true);
+    await set(a1, 'clinic.payers_tpa', { scope: 'GLOBAL', value: 'OFF' }).expect(200);
+    await set(a1, 'clinic.payers_tpa', { scope: 'ORG', scopeId: 'org_8', value: 'ON' }).expect(200); // ON never re-enables
+    expect((await c.flags.evaluate('clinic.payers_tpa', { orgId: 'org_8' })).effective).toBe(false);
+    expect(evaluateFlag((await snap('kiorly-clinic')).body, 'clinic.payers_tpa', { orgId: 'org_8' }).enabled).toBe(false);
     expect((await c.flags.evaluate('kiorex.family_accounts', { market: 'EG' })).scope).toBe('MARKET');
     expect((await c.flags.evaluate('kiorex.family_accounts', { market: 'SA' })).effective).toBe(true);
     // scope not allowed for the flag
@@ -174,13 +174,13 @@ describe('control plane (KXM-OP-07..11)', () => {
     const port = (srv.address() as any).port;
     try {
       await c.http().put('/api/v1/admin/flags/products/kiorly-clinic').set(a1).send({ webhookUrl: `http://127.0.0.1:${port}/api/v1/feature-flags/kiorex/changed` }).expect(200);
-      await set(a1, 'clinic.ai_scribe', { scope: 'GLOBAL', value: 'OFF' }).expect(200);
+      await set(a1, 'clinic.payers_tpa', { scope: 'GLOBAL', value: 'OFF' }).expect(200);
       await c.get(OutboxService).processBatch();
       expect(received).toHaveLength(1);
       const h = received[0].headers;
       expect(h['content-type']).toBe('application/json'); // not 'application/json, application/json' (Express then skips raw-body capture)
       expect(verifyWebhook({ secret: 'ff_dev_secret_change_me', body: received[0].body, timestamp: h['x-kiorly-timestamp'], signature: h['x-kiorly-signature'] }).ok).toBe(true);
-      expect(JSON.parse(received[0].body)).toMatchObject({ type: 'flag.changed', aggregateType: 'Flag', data: { product: 'kiorly-clinic', keys: ['clinic.ai_scribe'], key: 'clinic.ai_scribe' } });
+      expect(JSON.parse(received[0].body)).toMatchObject({ type: 'flag.changed', aggregateType: 'Flag', data: { product: 'kiorly-clinic', keys: ['clinic.payers_tpa'], key: 'clinic.payers_tpa' } });
       let p = (await c.http().get('/api/v1/admin/flags/propagation').set(a1).expect(200)).body;
       const clinic = p.products.find((x: any) => x.product === 'kiorly-clinic');
       expect(clinic.status).toBe('NEVER_FETCHED');
@@ -190,7 +190,7 @@ describe('control plane (KXM-OP-07..11)', () => {
       const after = p.products.find((x: any) => x.product === 'kiorly-clinic');
       expect(after).toMatchObject({ status: 'IN_SYNC', versionsBehind: 0, snapshotVersion: p.currentVersion });
       expect(after.ageSeconds).toBeLessThan(5);
-      await set(a1, 'clinic.ai_scribe', { scope: 'GLOBAL', value: 'ON' });
+      await set(a1, 'clinic.payers_tpa', { scope: 'GLOBAL', value: 'ON' });
       p = (await c.http().get('/api/v1/admin/flags/propagation').set(a1)).body;
       expect(p.products.find((x: any) => x.product === 'kiorly-clinic').versionsBehind).toBe(1);
     } finally { srv.close(); }
@@ -198,7 +198,7 @@ describe('control plane (KXM-OP-07..11)', () => {
 
   it('failed push is retried by the outbox (kept in lag until delivered)', async () => {
     await c.http().put('/api/v1/admin/flags/products/kiorly-clinic').set(a1).send({ webhookUrl: 'http://127.0.0.1:9/never' }).expect(200);
-    await set(a1, 'clinic.ai_scribe', { scope: 'GLOBAL', value: 'OFF' });
+    await set(a1, 'clinic.payers_tpa', { scope: 'GLOBAL', value: 'OFF' });
     const r = await c.get(OutboxService).processBatch();
     expect(r.failed).toBe(1);
     expect((await c.prisma.outboxEvent.findFirstOrThrow({ where: { type: 'flag.changed' } })).status).toBe('FAILED');
