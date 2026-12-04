@@ -19,6 +19,9 @@ const GATE_NAMES: Record<keyof providerOnboarding.ActivationGates, string> = {
 
 class OpenApplicationExists extends Error {}
 
+/** Who acts: OPS (console), PARTNER (the applicant through the portal, OB-14), SYSTEM (sweeps). Carried into the lifecycle events. */
+export type ActorType = 'OPS' | 'PARTNER' | 'SYSTEM';
+
 export interface CreateApplicationInput { orgRef?: unknown; market?: unknown; verticals?: unknown; organizationType?: unknown; operatingMode?: unknown; partnerConnectionId?: unknown }
 
 /**
@@ -49,7 +52,7 @@ export class ProviderApplicationsService implements OnModuleInit, OnModuleDestro
     return this.prisma.auditLog.create({ data: { actor, action: `provider_application.${action}`, resource: 'ProviderApplication', resourceId: id, metadata: metadata as Prisma.InputJsonValue } }).catch(() => undefined);
   }
 
-  async create(actor: string, idempotencyKey: string | undefined, b: CreateApplicationInput) {
+  async create(actor: string, idempotencyKey: string | undefined, b: CreateApplicationInput, actorType: ActorType = 'OPS') {
     const key = String(idempotencyKey ?? '').trim();
     if (key.length < 8 || key.length > 128) throw badRequest('IDEMPOTENCY_KEY_REQUIRED', 'Send an Idempotency-Key header (8 to 128 characters)');
     const orgRef = typeof b.orgRef === 'string' ? b.orgRef.trim() : '';
@@ -80,7 +83,7 @@ export class ProviderApplicationsService implements OnModuleInit, OnModuleDestro
         await tx.providerApplicationRequest.create({ data: { idempotencyKey: key, bodyHash, applicationId: id, createdBy: actor } });
         // false = the insert hit a unique index: the open-application index (one OPEN application per organisation, market and vertical set); the request row rolls back with it
         if (!(await new PrismaOnboardingStore(tx, { createdBy: actor, partnerConnectionId }).save(record, -1))) throw new OpenApplicationExists();
-        await emitStatus(tx, record, null, key);
+        await emitStatus(tx, record, null, key, actorType, actor);
       });
     } catch (e) {
       if (e instanceof OpenApplicationExists || (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002')) {
@@ -114,7 +117,7 @@ export class ProviderApplicationsService implements OnModuleInit, OnModuleDestro
   }
 
   /** Runs one engine command with compare-and-set; maps engine refusals to 409 with the engine's code; emits the lifecycle events. */
-  async command(actor: string, id: string, command: providerOnboardingWorkflow.Command, idempotencyKey?: string) {
+  async command(actor: string, id: string, command: providerOnboardingWorkflow.Command, idempotencyKey?: string, actorType: ActorType = actor === 'system' ? 'SYSTEM' : 'OPS') {
     const before = await this.record(id);
     const key = idempotencyKey?.trim() || `${actor}:${randomUUID()}`;
     let after: Rec;
@@ -123,9 +126,9 @@ export class ProviderApplicationsService implements OnModuleInit, OnModuleDestro
       if (e instanceof providerOnboardingWorkflow.WorkflowError) throw conflict(e.code, e.message, e.details);
       throw e;
     }
-    if (after.status !== before.status) await emitStatus(this.prisma, after, before.status, key);
+    if (after.status !== before.status) await emitStatus(this.prisma, after, before.status, key, actorType, actor);
     // OB-18: a lapsed credential restricts ONLY the capabilities it backs (per service), never the whole provider, and nothing re-activates by itself
-    const actorRef = { type: actor === 'system' ? 'SYSTEM' : 'OPS', ref: actor };
+    const actorRef = { type: actorType, ref: actor };
     const lapsed = Object.values(after.tasks).filter((t) => ['EXPIRED', 'REVOKED'].includes(t.status) && before.tasks[t.key]?.status === 'VERIFIED');
     for (const t of lapsed) await emitInternalEventSafe(this.prisma, { type: 'ProviderCredentialStatusChanged', aggregateType: 'ProviderCredential', aggregateId: `${id}:${t.key}`, dedupeKey: `${id}:${t.key}:${t.status}:${after.revision}`,
       data: { evidenceId: `${id}:${t.key}`, subjectType: 'LEGAL_ENTITY', subjectRef: after.orgRef, orgRef: after.orgRef, product: 'KIOREX', credentialKind: credentialKindOf(t.key), status: t.status, ...(t.expiresOn ? { validUntil: t.expiresOn } : {}), verificationSource: 'HUMAN', at: new Date().toISOString(), eventVersion: 1, correlationId: id, causationId: key, actor: actorRef } });
@@ -144,10 +147,10 @@ export class ProviderApplicationsService implements OnModuleInit, OnModuleDestro
     return this.view(after);
   }
 
-  submit(actor: string, id: string, key?: string) { return this.command(actor, id, { type: 'TRANSITION', to: 'SUBMITTED' }, key); }
-  attachEvidence(actor: string, id: string, taskKey: string, evidenceRef: string, key?: string) {
+  submit(actor: string, id: string, key?: string, actorType?: ActorType) { return this.command(actor, id, { type: 'TRANSITION', to: 'SUBMITTED' }, key, actorType); }
+  attachEvidence(actor: string, id: string, taskKey: string, evidenceRef: string, key?: string, actorType?: ActorType) {
     if (!evidenceRef?.trim()) throw badRequest('EVIDENCE_REQUIRED', 'evidenceRef is required');
-    return this.command(actor, id, { type: 'TASK', taskKey, to: 'SUBMITTED', evidenceRef: evidenceRef.trim().slice(0, 200) }, key);
+    return this.command(actor, id, { type: 'TASK', taskKey, to: 'SUBMITTED', evidenceRef: evidenceRef.trim().slice(0, 200) }, key, actorType);
   }
   /** A PERSON verifies (or rejects) a task; FIXTURE, OCR or AI can never mark a task VERIFIED for activation. */
   async decideTask(actor: string, id: string, taskKey: string, to: 'VERIFIED' | 'REJECTED' | 'UNVERIFIED', expiresOn?: string, key?: string) {
@@ -231,8 +234,8 @@ function credentialKindOf(key: string): string {
   return 'OTHER';
 }
 
-function emitStatus(client: Parameters<typeof emitInternalEventSafe>[0], r: Rec, from: string | null, causationId: string) {
+function emitStatus(client: Parameters<typeof emitInternalEventSafe>[0], r: Rec, from: string | null, causationId: string, actorType: ActorType, actorRef: string) {
   return emitInternalEventSafe(client, { type: 'ProviderApplicationStatusChanged', aggregateType: 'ProviderApplication', aggregateId: r.applicationId, dedupeKey: `${r.applicationId}:${r.revision}:${r.status}`,
     data: { applicationId: r.applicationId, market: r.countryCode, verticals: r.verticals, ...(from ? { from } : {}), to: r.status, verificationMode: r.verificationMode, policyPackVersion: r.policyVersion, at: new Date().toISOString(),
-      eventVersion: 1, correlationId: r.applicationId, causationId, actor: { type: 'OPS' } } });
+      eventVersion: 1, correlationId: r.applicationId, causationId, actor: { type: actorType, ref: actorRef.slice(0, 128) } } });
 }
