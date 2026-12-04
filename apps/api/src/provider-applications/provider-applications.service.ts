@@ -5,7 +5,7 @@ import { providerOnboarding, providerOnboardingWorkflow } from '@kiorex/engines'
 import { badRequest, conflict, notFound, unprocessable } from '../common/errors';
 import { newId } from '../common/ids';
 import { liftListings, restrictListings } from '../catalog/catalog-public';
-import { emitInternalEventSafe } from '../outbox/outbox-public';
+import { emitInternalEvent, emitInternalEventSafe } from '../outbox/outbox-public';
 import { Prisma } from '../prisma/generated/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { PrismaOnboardingStore, verticalsKey } from './provider-applications.store';
@@ -83,7 +83,8 @@ export class ProviderApplicationsService implements OnModuleInit, OnModuleDestro
         await tx.providerApplicationRequest.create({ data: { idempotencyKey: key, bodyHash, applicationId: id, createdBy: actor } });
         // false = the insert hit a unique index: the open-application index (one OPEN application per organisation, market and vertical set); the request row rolls back with it
         if (!(await new PrismaOnboardingStore(tx, { createdBy: actor, partnerConnectionId }).save(record, -1))) throw new OpenApplicationExists();
-        await emitStatus(tx, record, null, key, actorType, actor);
+        // created in the same transaction as its event: an event that fails its contract rolls the creation back (never a silent change)
+        if (!(await emitStatus(tx, record, null, key, actorType, actor, true))) throw new Error('ProviderApplicationStatusChanged failed its contract; the application was not created');
       });
     } catch (e) {
       if (e instanceof OpenApplicationExists || (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002')) {
@@ -154,6 +155,9 @@ export class ProviderApplicationsService implements OnModuleInit, OnModuleDestro
   }
   /** A PERSON verifies (or rejects) a task; FIXTURE, OCR or AI can never mark a task VERIFIED for activation. */
   async decideTask(actor: string, id: string, taskKey: string, to: 'VERIFIED' | 'REJECTED' | 'UNVERIFIED', expiresOn?: string, key?: string) {
+    // DEF-OB-02: a credential whose expiry date has already passed can never be recorded as current; it stays unmet
+    if (expiresOn && (!/^\d{4}-\d{2}-\d{2}$/.test(expiresOn) || Number.isNaN(Date.parse(expiresOn)))) throw badRequest('INVALID_EXPIRY', 'expiresOn must be a date (YYYY-MM-DD)');
+    if (to === 'VERIFIED' && expiresOn && expiresOn < new Date().toISOString().slice(0, 10)) throw unprocessable('EXPIRY_IN_PAST', 'This credential has already expired; it cannot be verified as current', { expiresOn });
     const k = key?.trim() || `${actor}:${randomUUID()}`;
     // the person's review starts the task's PROCESSING step when it has not started yet (SUBMITTED -> PROCESSING -> decision)
     if ((await this.record(id)).tasks[taskKey]?.status === 'SUBMITTED') await this.command(actor, id, { type: 'TASK', taskKey, to: 'PROCESSING', verifier: { kind: 'PERSON', ref: actor } }, `${k}:review`);
@@ -234,8 +238,11 @@ function credentialKindOf(key: string): string {
   return 'OTHER';
 }
 
-function emitStatus(client: Parameters<typeof emitInternalEventSafe>[0], r: Rec, from: string | null, causationId: string, actorType: ActorType, actorRef: string) {
-  return emitInternalEventSafe(client, { type: 'ProviderApplicationStatusChanged', aggregateType: 'ProviderApplication', aggregateId: r.applicationId, dedupeKey: `${r.applicationId}:${r.revision}:${r.status}`,
-    data: { applicationId: r.applicationId, market: r.countryCode, verticals: r.verticals, ...(from ? { from } : {}), to: r.status, verificationMode: r.verificationMode, policyPackVersion: r.policyVersion, at: new Date().toISOString(),
+/** DEF-OB-01: the composed version of a multi-layer policy can exceed the contract's 60 characters; events carry it as is when it fits, else a stable hash. */
+export const eventPolicyVersion = (v: string) => (v.length <= 60 ? v : `sha256:${createHash('sha256').update(v).digest('hex').slice(0, 32)}`);
+
+function emitStatus(client: Parameters<typeof emitInternalEventSafe>[0], r: Rec, from: string | null, causationId: string, actorType: ActorType, actorRef: string, strict = false) {
+  return (strict ? emitInternalEvent : emitInternalEventSafe)(client, { type: 'ProviderApplicationStatusChanged', aggregateType: 'ProviderApplication', aggregateId: r.applicationId, dedupeKey: `${r.applicationId}:${r.revision}:${r.status}`,
+    data: { applicationId: r.applicationId, market: r.countryCode, verticals: r.verticals, ...(from ? { from } : {}), to: r.status, verificationMode: r.verificationMode, policyPackVersion: eventPolicyVersion(r.policyVersion), at: new Date().toISOString(),
       eventVersion: 1, correlationId: r.applicationId, causationId, actor: { type: actorType, ref: actorRef.slice(0, 128) } } });
 }

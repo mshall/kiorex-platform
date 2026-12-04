@@ -168,6 +168,24 @@ describe('provider applications (OB-09, OB-11)', () => {
     } finally { delete process.env.KX_WIRE_KYC_IDENTITY; }
   });
 
+  it('DEF-OB-01: a multi-vertical application still emits its lifecycle event (the policy version in the event fits the contract)', async () => {
+    const r = await create('idem-mv-01', body({ orgRef: 'org_pa_mv', verticals: ['CLINIC', 'LAB', 'PHARMACY'], organizationType: 'MULTI_VERTICAL' })).expect(201);
+    const rows = await c.prisma.outboxEvent.findMany({ where: { type: 'ProviderApplicationStatusChanged', aggregateId: r.body.applicationId } });
+    expect(rows).toHaveLength(1);
+    const v = (rows[0]!.payload as any).policyPackVersion as string;
+    expect(v.length).toBeLessThanOrEqual(60);
+    expect(r.body.policyPackVersion.length).toBeGreaterThan(60); // the full composed version stays on the application itself
+  });
+
+  it('DEF-OB-02: verifying a credential whose expiry date has already passed is refused and the task stays unmet', async () => {
+    const id = (await create('idem-past-01', body({ orgRef: 'org_pa_past' })).expect(201)).body.applicationId as string;
+    await c.http().post(`${BASE}/${id}/tasks/pharmacy_licence/evidence`).set(ops).send({ evidenceRef: 'obj://synthetic/old' }).expect(200);
+    expect((await c.http().post(`${BASE}/${id}/tasks/pharmacy_licence/decision`).set(ops).send({ decision: 'VERIFIED', expiresOn: '2020-01-01' }).expect(422)).body.code).toBe('EXPIRY_IN_PAST');
+    const app = (await c.http().get(`${BASE}/${id}`).set(ops).expect(200)).body;
+    expect(app.tasks.find((t: any) => t.taskKey === 'pharmacy_licence').status).not.toBe('VERIFIED');
+    expect((await c.http().get(`${BASE}/${id}/activation-gates`).set(ops).expect(200)).body.unmetMandatory).toContain('pharmacy_licence');
+  });
+
   it('only operators reach the API; a patient is refused', async () => {
     const patient = await c.as('amira');
     await c.http().post(BASE).set(patient).set('Idempotency-Key', 'idem-pat-01').send(body()).expect(403);
