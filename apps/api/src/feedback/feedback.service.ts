@@ -314,17 +314,23 @@ export class FeedbackService implements OnModuleInit {
   async pushRating(event: Record<string, any>) {
     const body = { eventId: createHash('sha256').update(`${event.ratingId}|${event.updatedAt}|${event.count}|${event.average}`).digest('hex').slice(0, 40), ...event };
     if (process.env.VERTICALS_MODE !== 'real') { this.delivered.push({ orgRef: event.orgRef ?? null, body }); return; }
-    const t = await this.targetOf(event.providerType as ProviderType, event.orgRef ?? null);
+    const t = await this.targetOf(event.providerType as ProviderType, event.orgRef ?? null, event.providerRef);
     if (!t) return; // no product to tell (a Kiorex-only listing, or an organisation without a registration): nothing to retry
     const url = `${t.base}/ratings`; const raw = JSON.stringify(body);
     const sig = signKiorlyRequest({ clientKey: t.clientKey, clientSecret: t.clientSecret, method: 'POST', path: new URL(url).pathname, body: raw });
     const res = await outboundFetch(url, { method: 'POST', headers: { ...sig.headers, 'content-type': 'application/json', 'x-kiorly-org-ref': t.orgRef, 'idempotency-key': body.eventId }, body: raw, signal: AbortSignal.timeout(8000) });
     if (res.status >= 500 || res.status === 429) throw new Error(`rating push HTTP ${res.status}`); // retried by the outbox; 4xx (feature off, unknown org) is final
   }
-  private async targetOf(type: ProviderType, orgRef: string | null): Promise<{ base: string; clientKey: string; clientSecret: string; orgRef: string } | null> {
+  private async targetOf(type: ProviderType, orgRef: string | null, providerRef?: string): Promise<{ base: string; clientKey: string; clientSecret: string; orgRef: string } | null> {
     if (!orgRef) return null;
     if (['PHARMACY', 'LAB', 'RADIOLOGY', 'DENTAL'].includes(type)) {
-      const reg = await this.prisma.partnerRegistration.findUnique({ where: { id: orgRef } });
+      // the registration: by id (Kiorex orders carry it), else by the client key of this provider's product-link reviews (sv1:<clientKey>:<orgRef>:<surveyRef>)
+      let reg = await this.prisma.partnerRegistration.findUnique({ where: { id: orgRef } });
+      if (!reg && providerRef) {
+        const r = await this.prisma.review.findFirst({ where: { providerId: providerRef, orgRef, bookingId: { startsWith: 'sv1:' } }, select: { bookingId: true }, orderBy: { createdAt: 'desc' } });
+        const key = r?.bookingId.split(':')[1];
+        if (key) reg = await this.prisma.partnerRegistration.findFirst({ where: { clientKey: key } });
+      }
       if (reg?.active) return { base: `${reg.baseUrl.replace(/\/+$/, '')}${VERTICAL_API_PATH}`, clientKey: reg.clientKey, clientSecret: decryptField(reg.clientSecretEnc), orgRef };
     }
     const k = cfg();
@@ -506,15 +512,16 @@ export class FeedbackService implements OnModuleInit {
   // ───────────────────────── providers (signed product API) ─────────────────────────
 
   /** The calling organisation's providers: its partner registration (Pharmacy, Lab, Radiology, Dental) or its Clinic listings (tenantId). */
-  private async orgScope(a: { product: string; orgRef: string }): Promise<Prisma.ReviewWhereInput> {
+  private async orgScope(a: { product: string; orgRef: string; clientKey?: string }): Promise<Prisma.ReviewWhereInput> {
     if (a.product === 'CLINIC') {
       const ids = (await this.prisma.provider.findMany({ where: { tenantId: a.orgRef }, select: { id: true } })).map((p) => p.id);
       return { OR: [{ orgRef: a.orgRef }, { providerId: { in: ids } }] };
     }
-    return { orgRef: a.orgRef };
+    // a partner signs sv1 links with its own organisation id as orgRef; the signed call authenticates the registration: match both (the link's client key is in the review key)
+    return { OR: [{ orgRef: a.orgRef }, ...(a.clientKey ? [{ bookingId: { startsWith: `sv1:${a.clientKey}:` } }] : [])] };
   }
 
-  async providerReviews(a: { product: string; orgRef: string }, q: { page?: number; unreplied?: boolean }) {
+  async providerReviews(a: { product: string; orgRef: string; clientKey?: string }, q: { page?: number; unreplied?: boolean }) {
     const scope = await this.orgScope(a);
     const page = Math.max(1, Number(q.page) || 1);
     const where: Prisma.ReviewWhereInput = { AND: [scope, { status: { in: ['VISIBLE', 'PENDING_MODERATION'] } }, ...(q.unreplied ? [{ clinicReply: null }] : [])] };
@@ -526,7 +533,7 @@ export class FeedbackService implements OnModuleInit {
   }
 
   /** One public reply per review (editable). Personal data is stripped; offensive wording is refused (422) so the provider rephrases. */
-  async reply(a: { product: string; orgRef: string }, reviewId: string, text: string) {
+  async reply(a: { product: string; orgRef: string; clientKey?: string }, reviewId: string, text: string) {
     await this.assertOn();
     const scope = await this.orgScope(a);
     const r = await this.prisma.review.findFirst({ where: { AND: [scope, { id: reviewId }] } });

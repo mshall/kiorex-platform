@@ -175,6 +175,15 @@ describe('patient feedback engine (contracts 1.64.0)', () => {
     await c.http().get('/api/v1/vertical/reviews').expect(401);
   });
 
+  it('a partner signing links with its own organisation id (not the registration id) still sees and answers its reviews', async () => {
+    const t = signSurveyToken(RAD.secret, { product: 'RADIOLOGY', clientKey: RAD.key, orgRef: 'rad_tenant_42', orgName: 'Demo Imaging', surveyRef: 'ex_tenant', expiresAt: new Date(Date.now() + 86_400_000) });
+    const r = (await c.http().post(`/api/v1/feedback/invite/${t}`).send({ overall: 4, comment: 'Clear and calm' }).expect(200)).body.review;
+    const mine = (await signed('GET', '/api/v1/vertical/reviews').expect(200)).body.items;
+    expect(mine.map((x: any) => x.id)).toContain(r.id);
+    expect((await signed('GET', '/api/v1/vertical/reviews', undefined, PH).expect(200)).body.items.map((x: any) => x.id)).not.toContain(r.id);
+    await signed('PUT', `/api/v1/vertical/reviews/${r.id}/reply`, { text: 'Thank you!' }).expect(200);
+  });
+
   it('pharmacy orders: only a dispensed order of this patient; report abuse sends a review back to moderation at the threshold', async () => {
     const order = (id: string, status: string) => c.prisma.pharmacyOrder.create({ data: { id, sub: 'sub_amira', pharmacyId: 'ph_demo_1', registrationId: PH.id, status, items: [], subtotalMinor: 1000, totalMinor: 1000, deliveryMethod: 'PICKUP' } });
     await order('kx_ph_open', 'READY'); await order('kx_ph_done', 'DISPENSED');
