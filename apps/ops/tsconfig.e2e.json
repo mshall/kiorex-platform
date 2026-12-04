@@ -2,5 +2,5 @@
   "extends": "./tsconfig.json",
   "compilerOptions": { "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.e2e.tsbuildinfo" },
   "include": ["e2e", "playwright*.config.ts"],
-  "exclude": []
+  "exclude": ["e2e/pay-control-real/seed.cts", "e2e/onboarding.spec.ts"]
 }

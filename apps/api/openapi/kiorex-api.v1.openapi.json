@@ -16166,6 +16166,15 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "surface",
+            "required": true,
+            "in": "path",
+            "description": "ROBOTS or REDIRECTS (the version id decides; kept in the path for the console)",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -16198,6 +16207,15 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "surface",
+            "required": true,
+            "in": "path",
+            "description": "ROBOTS or REDIRECTS (the version id decides; kept in the path for the console)",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -16227,6 +16245,15 @@
             "name": "id",
             "required": true,
             "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "surface",
+            "required": true,
+            "in": "path",
+            "description": "ROBOTS or REDIRECTS (the version id decides; kept in the path for the console)",
             "schema": {
               "type": "string"
             }
@@ -21099,7 +21126,16 @@
     "/api/v1/me/wallet/external-reports/{id}/ocr": {
       "post": {
         "operationId": "DiagnosticsController_ocr",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "",

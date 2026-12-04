@@ -193,6 +193,15 @@ describe('Neutral gateway webhook signature (generic SMS / e-mail / WhatsApp gat
   });
 });
 
+describe('SMTP TLS server name (Node 26: an IP servername throws ERR_INVALID_ARG_VALUE)', () => {
+  it('names a host by SNI, never an IP address', async () => {
+    const { sniFor } = await import('../common/providers/vendors/smtp');
+    expect(sniFor('smtp.example.org')).toEqual({ servername: 'smtp.example.org' });
+    expect(sniFor('127.0.0.1')).toEqual({});
+    expect(sniFor('::1')).toEqual({});
+  });
+});
+
 describe('SMTP adapter against a local SMTP server', () => {
   const env = (o: Record<string, string>) => ({ EMAIL_MODE: 'real', EMAIL_PROVIDER: 'smtp', EMAIL_SENDER_ID: 'Kiorex Care <care@example.org>', SMTP_HOST: '127.0.0.1', SMTP_SECURE: 'none', SMTP_USER: 'relay-user', SMTP_PASSWORD: 'relay-pass', EMAIL_TIMEOUT_MS: '3000', ...o });
   const tls = selfSignedLocalhost();

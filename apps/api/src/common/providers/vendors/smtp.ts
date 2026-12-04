@@ -1,4 +1,4 @@
-import { connect as netConnect, type Socket } from 'node:net';
+import { connect as netConnect, isIP, type Socket } from 'node:net';
 import { connect as tlsConnect, type TLSSocket } from 'node:tls';
 import { createHash, randomBytes } from 'node:crypto';
 
@@ -60,7 +60,7 @@ class Conn {
   upgrade(host: string, rejectUnauthorized: boolean): Promise<void> {
     return new Promise((res, rej) => {
       this.sock.removeAllListeners('data'); this.sock.removeAllListeners('close'); this.sock.removeAllListeners('error');
-      const t = tlsConnect({ socket: this.sock as Socket, servername: host, rejectUnauthorized }, () => res());
+      const t = tlsConnect({ socket: this.sock as Socket, ...sniFor(host), rejectUnauthorized }, () => res());
       t.once('error', () => rej(new SmtpError(0, 'TLS', true)));
       this.sock = t; this.buf = ''; this.pending = []; this.attach(t);
     });
@@ -68,13 +68,16 @@ class Conn {
   close() { try { this.sock.destroy(); } catch { /* already closed */ } }
 }
 
+/** TLS SNI names a host, never an IP (RFC 6066); Node 26 throws ERR_INVALID_ARG_VALUE for an IP servername, so an SMTP host given by address connects without SNI. */
+export const sniFor = (host: string): { servername?: string } => (isIP(host) ? {} : { servername: host });
+
 const ok = (r: { code: number }, want: number[], stage: string, rcpt = false) => { if (!want.includes(r.code)) throw new SmtpError(r.code, stage, r.code >= 400 && r.code < 500, rcpt && (r.code === 550 || r.code === 551 || r.code === 553 || r.code === 501)); };
 
 export async function smtpSend(c: SmtpConfig, m: SmtpMessage, now = new Date()): Promise<{ providerRef: string; accepted: string }> {
   const mime = buildMime(m, now); // builds first: a header-injection attempt never opens a connection
   const rejectUnauthorized = c.rejectUnauthorized !== false;
   const sock: Socket | TLSSocket = await new Promise((res, rej) => {
-    const s = c.secure === 'tls' ? tlsConnect({ host: c.host, port: c.port, servername: c.host, rejectUnauthorized }) : netConnect({ host: c.host, port: c.port });
+    const s = c.secure === 'tls' ? tlsConnect({ host: c.host, port: c.port, ...sniFor(c.host), rejectUnauthorized }) : netConnect({ host: c.host, port: c.port });
     s.once(c.secure === 'tls' ? 'secureConnect' : 'connect', () => res(s)); s.once('error', () => rej(new SmtpError(0, 'CONNECT', true))); s.setTimeout(c.timeoutMs, () => { s.destroy(); rej(new SmtpError(0, 'CONNECT_TIMEOUT', true)); });
   });
   const k = new Conn(sock, c.timeoutMs);

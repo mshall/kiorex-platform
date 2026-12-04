@@ -46,7 +46,7 @@ jobs:
         run: npm run test:integration -w apps/api
         working-directory: kiorex-platform
       - name: contract tests (consumer expectations + flag snapshot + webhook signature)
-        run: NODE_OPTIONS=--experimental-vm-modules npx jest --selectProjects integration --runInBand --testPathPattern "control-plane|webhooks|booking"
+        run: NODE_OPTIONS=--experimental-vm-modules npx jest --selectProjects integration --runInBand --testPathPatterns "control-plane|webhooks|booking"
         working-directory: kiorex-platform/apps/api
       - name: flag-OFF contract tests (every Kiorex flag)
         run: npm run test:flag-off -w apps/api
@@ -93,10 +93,10 @@ jobs:
       - run: npm ci
         working-directory: kiorex-platform
       - name: security + edge unit specs (HTTP hardening, xlsx, money edges, policy edges, NUL / error mapping)
-        run: NODE_OPTIONS=--experimental-vm-modules npx jest --selectProjects unit --testPathPattern "security|edge|errors|reject-nul|market-time"
+        run: NODE_OPTIONS=--experimental-vm-modules npx jest --selectProjects unit --testPathPatterns "security|edge|errors|reject-nul|market-time"
         working-directory: kiorex-platform/apps/api
       - name: security + edge integration specs (pay webhooks, ops input shapes, import edges, growth edges)
-        run: NODE_OPTIONS=--experimental-vm-modules npx jest --selectProjects integration --runInBand --testPathPattern "edge|input-shapes|security|growth-analytics|growth-schema"
+        run: NODE_OPTIONS=--experimental-vm-modules npx jest --selectProjects integration --runInBand --testPathPatterns "edge|input-shapes|security|growth-analytics|growth-schema"
         working-directory: kiorex-platform/apps/api
 
   # ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -149,6 +149,9 @@ jobs:
         working-directory: kiorex-platform
       - run: npx playwright install --with-deps chromium
         working-directory: kiorex-platform/apps/web
+      - name: Prisma client (in-tree, gitignored; the widget suite starts the real API)
+        run: npm run prisma:generate -w apps/api
+        working-directory: kiorex-platform
       - name: deep-link fallback pages (iOS, Android, desktop)
         run: npx playwright test -c playwright.deeplinks.config.ts
         working-directory: kiorex-platform/apps/web
@@ -205,7 +208,7 @@ jobs:
         run: |
           npm run db:deploy -w apps/api
           npm run db:seed -w apps/api
-          DEMO_SEED_ALLOWED=true npm run db:seed:demo -w apps/api
+          DEMO_SEED_ALLOWED=true KIOREX_ENV=test npm run db:seed:demo:deployed -w apps/api # standalone demo catalogue (providers, slugs); the full demo seed needs a Kiorly Clinic sync
         working-directory: kiorex-platform
       - name: start the site
         run: |

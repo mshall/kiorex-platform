@@ -29617,6 +29617,8 @@ export interface operations {
             header?: never;
             path: {
                 id: string;
+                /** @description ROBOTS or REDIRECTS (the version id decides; kept in the path for the console) */
+                surface: string;
             };
             cookie?: never;
         };
@@ -29640,6 +29642,8 @@ export interface operations {
             header?: never;
             path: {
                 id: string;
+                /** @description ROBOTS or REDIRECTS (the version id decides; kept in the path for the console) */
+                surface: string;
             };
             cookie?: never;
         };
@@ -29663,6 +29667,8 @@ export interface operations {
             header?: never;
             path: {
                 id: string;
+                /** @description ROBOTS or REDIRECTS (the version id decides; kept in the path for the console) */
+                surface: string;
             };
             cookie?: never;
         };
@@ -32924,7 +32930,9 @@ export interface operations {
         parameters: {
             query?: never;
             header?: never;
-            path?: never;
+            path: {
+                id: string;
+            };
             cookie?: never;
         };
         requestBody?: never;

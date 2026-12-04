@@ -20,7 +20,7 @@ const links = [
 ];
 const records = [{ facilityId: "rad-nile-1", name: "Nile Imaging", effectiveVerification: "NOT_VERIFIED", licenceNo: null, licenceValidUntil: null, radiationLicenceValidUntil: null, licenceSource: null, licenceEvidenceBy: null },
   { facilityId: "rad-moved", name: "Moved Centre", effectiveVerification: "VERIFIED", licenceNo: "SYN-9", licenceValidUntil: "2030-01-01T00:00:00Z", radiationLicenceValidUntil: null, licenceSource: "OPS_ENTRY", licenceEvidenceBy: "ops_9" }];
-function api(puts: { url: string; body: any }[] = [], candidates: () => Response = () => HttpResponse.json(cands), evidence: () => Response = () => HttpResponse.json(records[0])) {
+function api(puts: { url: string; body: unknown }[] = [], candidates: () => Response = () => HttpResponse.json(cands), evidence: () => Response = () => HttpResponse.json(records[0])) {
   server.use(
     http.get("/api/v1/admin/imaging/facilities", () => HttpResponse.json(records)),
     http.put("/api/v1/admin/imaging/facility-review/:id/licence-evidence", async ({ request }) => { puts.push({ url: new URL(request.url).pathname, body: await request.json() }); return evidence(); }),
@@ -34,7 +34,7 @@ const mount = (lang: "en" | "ar" = "en") => renderOps(<Routes><Route path="/imag
 
 describe("imaging facility to Radiology registration links (G-XP-01 2c-A)", () => {
   it("lists links and the centre's facilities; linked, unlinked and linked-elsewhere are distinct; a link sends the facility's organisation", async () => {
-    const puts: { url: string; body: any }[] = []; api(puts); mount();
+    const puts: { url: string; body: unknown }[] = []; api(puts); mount();
     await waitFor(() => expect(screen.getAllByTestId("img-link-row")).toHaveLength(2));
     expect(screen.getByTestId("img-link-flag").textContent).toMatch(/KX_IMAGING_HTTP_ENABLED/);
     expect(screen.getByRole("option", { name: /Old Radiology \(inactive\)/ })).toBeDisabled();
@@ -49,7 +49,7 @@ describe("imaging facility to Radiology registration links (G-XP-01 2c-A)", () =
   });
 
   it("a re-link asks for a reason of at least 3 characters and sends relink with the note", async () => {
-    const puts: { url: string; body: any }[] = []; api(puts); mount();
+    const puts: { url: string; body: unknown }[] = []; api(puts); mount();
     await waitFor(() => expect(screen.getAllByTestId("img-link-row")).toHaveLength(2));
     await userEvent.selectOptions(screen.getByTestId("img-link-registration"), "reg_rad_1");
     await waitFor(() => expect(screen.getAllByTestId("img-link-cand")).toHaveLength(3));
@@ -58,7 +58,7 @@ describe("imaging facility to Radiology registration links (G-XP-01 2c-A)", () =
     await userEvent.type(screen.getByTestId("img-link-note"), "ab"); expect(confirm).toBeDisabled();
     await userEvent.type(screen.getByTestId("img-link-note"), "c centre migrated"); await userEvent.click(confirm);
     await waitFor(() => expect(puts).toHaveLength(1));
-    expect(puts[0]!.body).toEqual({ registrationId: "reg_rad_1", radiologyOrgId: "org_nile", relink: true, note: "abc centre migrated" });
+    expect(puts[0]!.body as Record<string, unknown>).toEqual({ registrationId: "reg_rad_1", radiologyOrgId: "org_nile", relink: true, note: "abc centre migrated" });
   });
 
   it("an unreachable centre shows an error instead of an empty list", async () => {
@@ -80,7 +80,7 @@ describe("imaging facility to Radiology registration links (G-XP-01 2c-A)", () =
   });
 
   it("licence evidence: the column shows what is on record and where it came from; the dialog needs number, date and document location and sends only filled fields; a pending decision is explained", async () => {
-    const puts: { url: string; body: any }[] = []; api(puts); mount();
+    const puts: { url: string; body: unknown }[] = []; api(puts); mount();
     await waitFor(() => expect(screen.getAllByTestId("img-link-row")).toHaveLength(2));
     const lic = screen.getAllByTestId("img-link-licence");
     expect(lic[0].textContent).toMatch(/No licence on record/); expect(lic[1].textContent).toMatch(/SYN-9.*entered by ops/);

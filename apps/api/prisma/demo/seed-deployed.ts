@@ -21,6 +21,7 @@ import { PharmacyClient } from '../../src/pharmacy/pharmacy.client';
 import { LabClient } from '../../src/lab/lab.client';
 import { mapProviderDto } from '../../src/catalog/provider-mapper';
 import { markDemoRows } from '../../src/common/demo-data';
+import { SlugBootstrapService } from '../../src/growth/seo/seo-public';
 import { assertDemoSeedAllowed } from '../../src/common/demo-seed-guard';
 import { capture, pspFee, refundRequest, refundSettle, release, payout, type Posting } from '../../src/pay/ledger';
 import {
@@ -251,6 +252,9 @@ async function main() {
       pharmacy: { pharmacies: async () => (await pharmacyClient.pharmacies()).data, catalogue: async (q) => (await pharmacyClient.catalogue(q)).data },
       lab: { tests: async (q) => (await labClient.tests(q)).data },
     });
+    // public profile URLs: the seed writes providers directly (no Clinic sync), so give them their stable slugs the same way the slug job does (idempotent)
+    const slugs = await app.get(SlugBootstrapService, { strict: false }).runOnce();
+    console.log(`demo-deployed: slugs ${JSON.stringify(slugs.created)}`);
   } finally { await app.close(); }
 }
 if (typeof require !== 'undefined' && typeof module !== 'undefined' && require.main === module) main().then(() => process.exit(0)).catch((e) => { console.error(e instanceof Error ? e.message : e); process.exit(1); });

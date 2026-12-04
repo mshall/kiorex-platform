@@ -1,5 +1,5 @@
 import { Body, Controller, Delete, Get, Headers, HttpCode, Param, Post, Query, Req, Res, StreamableFile, UseGuards } from '@nestjs/common';
-import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { ApiOkResponse, ApiOperation, ApiTags, ApiParam } from '@nestjs/swagger';
 import { AuthUser, CurrentUser, OpsOnly, Public } from '../common/auth';
 import { badRequest, forbidden, unavailable } from '../common/errors';
 import { ProductKeyGuard, RequiresFlag } from '../control-plane/control-plane-public';
@@ -45,7 +45,7 @@ export class DiagnosticsController {
     const r = await this.records.upload(u.sub, { fileName: String(b?.fileName ?? ''), mimeType: String(b?.mimeType ?? ''), contentBase64: String(b?.contentBase64 ?? ''), title: typeof b?.title === 'string' ? b.title : undefined });
     return { ...r, verifyStatus: 'UNVERIFIED', ocr: { enabled: false, notProof: true } };
   }
-  @Post('me/wallet/external-reports/:id/ocr') @HttpCode(200) @RequiresFlag('kiorex.wallet_ocr') @ApiOperation({ summary: 'OCR of an uploaded report (AI gateway, flag OFF). Output is a convenience, explicitly NOT proof' }) @ApiOkResponse(OBJ)
+  @Post('me/wallet/external-reports/:id/ocr') @ApiParam({ name: 'id', type: String }) @HttpCode(200) @RequiresFlag('kiorex.wallet_ocr') @ApiOperation({ summary: 'OCR of an uploaded report (AI gateway, flag OFF). Output is a convenience, explicitly NOT proof' }) @ApiOkResponse(OBJ)
   ocr() { throw unavailable('OCR_NOT_CONFIGURED', 'OCR is not configured in this environment. OCR text would be shown as unverified and never as proof.', { notProof: true }); }
 
   // ── caregivers ──

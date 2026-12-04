@@ -80,8 +80,7 @@ export class BundleRenderer extends SiteRenderer {
     const value: ClientAssets = {
       css, script: entry ? url(entry.file) : null,
       modulePreloads: (entry?.imports ?? []).map((i) => manifest[i]?.file).filter((f): f is string => !!f).map(url),
-      // preload only the faces the first paint needs: the Arabic regular face and Latin variable face
-      fontPreloads: fonts.filter((f) => /plex-arabic-400|jost-latin(?!-ext)/.test(f)),
+      fontPreloads: firstPaintFonts(fonts),
     };
     this.assetsCache = { key, value };
     return value;
@@ -91,4 +90,10 @@ export class BundleRenderer extends SiteRenderer {
     const f = siteCfg().spaShell;
     return existsSync(f) ? readFileSync(f, 'utf8') : null;
   }
+}
+
+/** The faces the first paint needs: the Arabic and the Latin regular (body) faces. Without the Latin one an English page paints in a fallback and re-wraps when
+ *  Plus Jakarta Sans arrives (the clinic page's fact chips moved the doctor list by one row: CLS 0.22 on mobile). The Latin face was Jost before the brand change. */
+export function firstPaintFonts(files: string[]): string[] {
+  return files.filter((f) => /plex-arabic-400[-.]|plus-jakarta-sans-400[-.]/.test(f));
 }

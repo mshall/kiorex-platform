@@ -10,10 +10,11 @@ import { Client } from 'pg';
 
 const API = 4393, IDP = 4394, SITES = 4392;
 const DB = `kiorex_widget_e2e_${process.pid}`;
-const ADMIN = 'postgresql://postgres:postgres@127.0.0.1:5433/postgres';
-const DBURL = `postgresql://postgres:postgres@127.0.0.1:5433/${DB}?schema=public`;
+const PG = process.env.KX_WIDGET_PG ?? 'postgresql://postgres:postgres@127.0.0.1:5433'; // CI service on 5433; a private Postgres locally
+const ADMIN = `${PG}/postgres`;
+const DBURL = `${PG}/${DB}?schema=public`;
 Object.assign(process.env, {
-  NODE_ENV: 'development', SITE_ENVIRONMENT: 'development', JOBS_ENABLED: 'false', PSP_MODE: 'sandbox-fake', KIORLY_TIMEOUT_MS: '2000', DATABASE_URL: DBURL, PORT: String(API),
+  NODE_ENV: 'development', SITE_ENVIRONMENT: 'development', JOBS_ENABLED: 'false', PSP_MODE: 'sandbox-fake', KIORLY_TIMEOUT_MS: '2000', DATABASE_URL: DBURL, TEST_DATABASE_URL: DBURL /* the API test harness (createCtx) empties THIS database, not a per-run jest one */, PORT: String(API),
   OIDC_ISSUER: `http://localhost:${IDP}`, OIDC_AUDIENCE: 'kiorex-api', WEB_BASE_URL: 'http://localhost:5180', STORAGE_LOCAL_DIR: '.data/e2e-widget-vault',
   WIDGET_DEV_ORIGINS: `http://localhost:${SITES}`, WIDGET_RATE_SLOTS_PER_MIN: '500', WIDGET_RATE_BOOKING_PER_MIN: '100', WIDGET_RATE_CONFIRM_PER_MIN: '200', WIDGET_RATE_CONFIG_PER_MIN: '500', WIDGET_RATE_SESSION_PER_MIN: '500',
 });

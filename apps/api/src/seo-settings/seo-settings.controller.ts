@@ -1,5 +1,5 @@
 import { Body, Controller, Get, HttpCode, Param, Post, Req, Res } from '@nestjs/common';
-import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { ApiOkResponse, ApiOperation, ApiTags, ApiParam } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
 import { CurrentUser, Public, Roles, type AuthUser } from '../common/auth';
 import { SEO_ROLES } from './seo-access';
@@ -49,12 +49,12 @@ export class SeoSettingsAdminController {
   @Post(':surface/:section/rollback') @HttpCode(201) @ApiOkResponse(OBJ) @ApiOperation({ summary: 'New version with the payload of an older one ({ version, reason }); maker-checker sections wait for approval again' })
   rollback(@CurrentUser() u: AuthUser, @Param('surface') surface: string, @Param('section') section: string, @Body() b: { version?: unknown; reason?: unknown }) { return this.svc.rollback(u, surface, section, b); }
 
-  @Post(':surface/versions/:id/approve') @HttpCode(200) @ApiOkResponse(OBJ) @ApiOperation({ summary: 'A different person with write rights approves a pending ROBOTS or REDIRECTS version' })
+  @Post(':surface/versions/:id/approve') @ApiParam({ name: 'surface', type: String, description: 'ROBOTS or REDIRECTS (the version id decides; kept in the path for the console)' }) @HttpCode(200) @ApiOkResponse(OBJ) @ApiOperation({ summary: 'A different person with write rights approves a pending ROBOTS or REDIRECTS version' })
   approve(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body() b?: { note?: unknown }) { return this.svc.approve(u, id, b?.note); }
 
-  @Post(':surface/versions/:id/reject') @HttpCode(200) @ApiOkResponse(OBJ) @ApiOperation({ summary: 'A different person rejects a pending version (kept in the history)' })
+  @Post(':surface/versions/:id/reject') @ApiParam({ name: 'surface', type: String, description: 'ROBOTS or REDIRECTS (the version id decides; kept in the path for the console)' }) @HttpCode(200) @ApiOkResponse(OBJ) @ApiOperation({ summary: 'A different person rejects a pending version (kept in the history)' })
   reject(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body() b?: { note?: unknown }) { return this.svc.reject(u, id, b?.note); }
 
-  @Post(':surface/versions/:id/withdraw') @HttpCode(200) @ApiOkResponse(OBJ) @ApiOperation({ summary: 'The maker withdraws a pending version' })
+  @Post(':surface/versions/:id/withdraw') @ApiParam({ name: 'surface', type: String, description: 'ROBOTS or REDIRECTS (the version id decides; kept in the path for the console)' }) @HttpCode(200) @ApiOkResponse(OBJ) @ApiOperation({ summary: 'The maker withdraws a pending version' })
   withdraw(@CurrentUser() u: AuthUser, @Param('id') id: string) { return this.svc.withdraw(u, id); }
 }

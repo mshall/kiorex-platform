@@ -46,7 +46,7 @@ export class ProviderFieldNotAllowedError extends Error {
 /** Checks one adapter input against the port allow-list. Returns a fresh object with only the allowed fields; throws on any other field or a non-conforming value (fail closed). */
 export function providerBoundInput<T extends object>(op: ProviderOperation, input: T): T {
   const allowed = PROVIDER_PORT_FIELDS[op]; const out: Record<string, unknown> = {};
-  for (const [k, v] of Object.entries(input as Record<string, unknown>)) {
+  for (const [k, v] of Object.entries((input ?? {}) as Record<string, unknown>)) { // no input carries no field (the adapter then answers for itself, e.g. NEEDS_HUMAN when unconfigured)
     if (v === undefined) continue;
     const check = Object.hasOwn(allowed, k) ? allowed[k] : undefined; // own keys only: 'constructor' or 'toString' is never a field
     if (!check) throw new ProviderFieldNotAllowedError(op, k, 'NOT_ALLOWED');

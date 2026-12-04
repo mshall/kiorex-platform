@@ -28,7 +28,7 @@ export default function CommsPage() {
   const list = useCommunications(product, state);
   const templates = useCommTemplates(); const senders = useCommSenders();
   const decideT = useDecideTemplate(); const decideS = useDecideSender();
-  const [from, setFrom] = useState(isoDay(new Date(Date.now() - 30 * 86400_000))); const [to, setTo] = useState(isoDay(new Date(Date.now() + 86400_000)));
+  const [from, setFrom] = useState(() => isoDay(new Date(Date.now() - 30 * 86400_000))); const [to, setTo] = useState(() => isoDay(new Date(Date.now() + 86400_000))); // lazy initial state: the clock is read once, not on every render
   const costs = useCommCosts(from, to, product); const audit = useCommAuditVerify(); const seal = useCommAuditSeal();
   const fail = (e: unknown) => toast.error(e instanceof ApiError && e.code === "TWO_PERSON_RULE" ? t("comms.twoPerson") : e instanceof Error ? e.message : String(e));
   const decide = (kind: "t" | "s", id: string, decision: "APPROVE" | "REJECT") => {
