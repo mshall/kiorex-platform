@@ -124,7 +124,8 @@ export async function createCtx(opts: { devMarketGate?: boolean } = {}): Promise
       for (let attempt = 1; ; attempt++) {
         try {
           // a bounded wait instead of a silent 30 s hook timeout: on lock_timeout (55P03) the blockers are logged and ended, then the TRUNCATE retries
-          await prisma.$transaction([prisma.$executeRawUnsafe(`SET LOCAL lock_timeout = '10s'`), prisma.$executeRawUnsafe(`TRUNCATE ${tables.map((t) => `"${t.tablename}"`).join(',')} RESTART IDENTITY CASCADE`)]);
+          // interactive transaction with its own limit: a TRUNCATE of every table took 6 s on a loaded CI runner, past Prisma's 5 s default
+          await prisma.$transaction(async (tx) => { await tx.$executeRawUnsafe(`SET LOCAL lock_timeout = '10s'`); await tx.$executeRawUnsafe(`TRUNCATE ${tables.map((t) => `"${t.tablename}"`).join(',')} RESTART IDENTITY CASCADE`); }, { timeout: 60_000, maxWait: 20_000 });
           break;
         } catch (e) {
           const msg = String((e as { message?: string }).message ?? e);
