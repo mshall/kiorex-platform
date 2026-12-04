@@ -15,8 +15,11 @@ describe('licence advice wiring (KX_WIRE_KYC_LICENCE)', () => {
     await c.prisma.partnerConnection.create({ data: { id: pc, kind: 'CLINIC', orgRef: `org_${pc}`, name: 'Licence Clinic', statusTokenHash: 'x', status: 'IN_REVIEW' } });
   });
 
-  it('flag OFF (default): the advisory route refuses, the provider layer is never called, and the human verify step works exactly as before', async () => {
-    expect((await c.http().post(URL()).set(ops).send(body).expect(403)).body.code).toBe('WIRING_OFF');
+  it('flag OFF (default): the route only reports the registry gate (nothing queried, a person decides), the provider layer is never called, and the human verify step works exactly as before', async () => {
+    // since 55914cc8 (E09 adapters, ADR-109) the OFF answer is the government-registry gate instead of a 403; it must stay a non-result
+    const off = (await c.http().post(URL()).set(ops).send(body).expect(200)).body;
+    expect(off).toMatchObject({ advisory: true, decisionRequired: true, humanVerificationRequired: true, provenance: 'GATE', result: 'NOT_QUERIED', recommendation: 'HUMAN_VERIFY', validUntil: null });
+    expect((await c.prisma.partnerConnection.findUniqueOrThrow({ where: { id: pc } })).status).toBe('IN_REVIEW'); // nothing approved
     expect(await c.prisma.providerAudit.count()).toBe(0);
     const v = await c.http().post(`/api/v1/admin/onboarding/partners/${pc}/steps/verify_licence`).set(ops).send({ reference: 'EMS-123456 checked by phone' }).expect(200);
     expect(v.body.id).toBe(pc);

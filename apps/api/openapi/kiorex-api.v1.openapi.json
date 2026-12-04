@@ -12272,7 +12272,16 @@
         },
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "description": "Advisory policy from @kiorex/engines providerOnboarding (decisionRequired; never activates anything)"
+                }
+              }
+            }
           }
         },
         "summary": "OP: Mode D multi-vertical / enterprise policy advice (E09; fixture verification)",
@@ -12525,7 +12534,16 @@
         },
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "description": "DocumentAnalyseResult: fixture analysis with advisory: true, decisionRequired and nextActions"
+                }
+              }
+            }
           }
         },
         "summary": "OP: E09 document-intelligence fixture (advisory only; never verifies a credential)",
