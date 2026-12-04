@@ -13059,7 +13059,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/CreateBody"
+                "$ref": "#/components/schemas/ProviderApplicationCreateBody"
               }
             }
           }
@@ -13222,7 +13222,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/TransitionBody"
+                "$ref": "#/components/schemas/ProviderApplicationTransitionBody"
               }
             }
           }
@@ -13280,7 +13280,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/EvidenceBody"
+                "$ref": "#/components/schemas/ProviderApplicationEvidenceBody"
               }
             }
           }
@@ -13338,7 +13338,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/DecisionBody"
+                "$ref": "#/components/schemas/ProviderApplicationDecisionBody"
               }
             }
           }
@@ -13396,7 +13396,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/LapseBody"
+                "$ref": "#/components/schemas/ProviderApplicationLapseBody"
               }
             }
           }
@@ -39507,39 +39507,58 @@
       "CreateBody": {
         "type": "object",
         "properties": {
-          "orgRef": {
-            "type": "string",
-            "maxLength": 128
+          "providerId": {
+            "type": "string"
           },
-          "market": {
-            "type": "string",
-            "maxLength": 2
+          "typeId": {
+            "type": "string"
           },
-          "verticals": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
+          "startsAt": {
+            "type": "string"
           },
-          "organizationType": {
-            "type": "string",
-            "maxLength": 40
+          "endsAt": {
+            "type": "string"
           },
-          "operatingMode": {
-            "type": "string",
-            "maxLength": 40
+          "dependantId": {
+            "type": "string"
           },
-          "partnerConnectionId": {
+          "channel": {
             "type": "string",
-            "maxLength": 128
+            "enum": [
+              "MARKETPLACE",
+              "CLINIC_LINK"
+            ]
+          },
+          "bookingPageSlug": {
+            "type": "string"
+          },
+          "serviceLocation": {
+            "type": "string",
+            "enum": [
+              "IN_CLINIC",
+              "HOME"
+            ]
+          },
+          "addressId": {
+            "type": "string"
+          },
+          "lt": {
+            "type": "string",
+            "maxLength": 600
+          },
+          "urgency": {
+            "type": "string",
+            "enum": [
+              "ROUTINE",
+              "URGENT",
+              "EMERGENCY"
+            ]
           }
         },
         "required": [
-          "orgRef",
-          "market",
-          "verticals",
-          "organizationType",
-          "operatingMode"
+          "providerId",
+          "typeId",
+          "startsAt"
         ]
       },
       "BookingDepositDto": {
@@ -41833,7 +41852,45 @@
           "decision"
         ]
       },
-      "TransitionBody": {
+      "ProviderApplicationCreateBody": {
+        "type": "object",
+        "properties": {
+          "orgRef": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "market": {
+            "type": "string",
+            "maxLength": 2
+          },
+          "verticals": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "organizationType": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "operatingMode": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "partnerConnectionId": {
+            "type": "string",
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "orgRef",
+          "market",
+          "verticals",
+          "organizationType",
+          "operatingMode"
+        ]
+      },
+      "ProviderApplicationTransitionBody": {
         "type": "object",
         "properties": {
           "to": {
@@ -41849,7 +41906,7 @@
           "to"
         ]
       },
-      "EvidenceBody": {
+      "ProviderApplicationEvidenceBody": {
         "type": "object",
         "properties": {
           "evidenceRef": {
@@ -41861,27 +41918,27 @@
           "evidenceRef"
         ]
       },
-      "DecisionBody": {
+      "ProviderApplicationDecisionBody": {
         "type": "object",
         "properties": {
           "decision": {
             "type": "string",
             "enum": [
-              "QUALIFY_OVERRIDE",
-              "REJECT",
-              "RELEASE_HOLD"
+              "VERIFIED",
+              "REJECTED",
+              "UNVERIFIED"
             ]
           },
-          "note": {
+          "expiresOn": {
             "type": "string",
-            "maxLength": 300
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
           }
         },
         "required": [
           "decision"
         ]
       },
-      "LapseBody": {
+      "ProviderApplicationLapseBody": {
         "type": "object",
         "properties": {
           "to": {
@@ -48683,6 +48740,26 @@
         },
         "required": [
           "code"
+        ]
+      },
+      "DecisionBody": {
+        "type": "object",
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "QUALIFY_OVERRIDE",
+              "REJECT",
+              "RELEASE_HOLD"
+            ]
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 300
+          }
+        },
+        "required": [
+          "decision"
         ]
       },
       "QuoteBody": {
