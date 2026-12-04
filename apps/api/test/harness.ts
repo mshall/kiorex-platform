@@ -60,6 +60,11 @@ async function emptyDatabase() {
   const cl = new Client({ connectionString: testDatabaseUrl().replace(/\?schema=.*$/, '') }); await cl.connect();
   try {
     reportLeaks((await cl.query(LEAK_SQL)).rows);
+    // CI root cause of the 30 s stalls (growth-slugs, release-cohort, survey; Postgres logged "skipping analyze ... lock not available"): autovacuum works on the
+    // tables the previous suite wrote, and a TRUNCATE of every table waits on it table by table. The test database is emptied before every test, so
+    // statistics are worthless here: switch autovacuum off for its tables (this test database only, never a real one).
+    await cl.query(`DO $$ DECLARE t text; BEGIN FOR t IN SELECT c.relname FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = 'public' AND c.relkind = 'r'
+      AND NOT coalesce(c.reloptions @> ARRAY['autovacuum_enabled=false'], false) LOOP EXECUTE format('ALTER TABLE public.%I SET (autovacuum_enabled = false, toast.autovacuum_enabled = false)', t); END LOOP; END $$`);
     const tables = (await cl.query(`SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename <> '_prisma_migrations'`)).rows.map((r) => `"${r.tablename}"`);
     for (let attempt = 1; ; attempt++) {
       try { if (tables.length) await cl.query(`TRUNCATE ${tables.join(',')} RESTART IDENTITY CASCADE`); break; }
