@@ -3,6 +3,7 @@ e2e/screenshots/
 test-results/
 playwright-report/
 e2e/verticals/.state/
+e2e/care/.state/
 e2e/verticals/.api-dist/
 e2e/dx/.state/
 e2e/dx/.api-dist/

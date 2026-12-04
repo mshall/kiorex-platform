@@ -42,6 +42,10 @@ const LabBookingPage = lazy(() => import("@/pages/LabBookingsPage"));
 const ImagingPage = lazy(() => import("@/pages/ImagingPage")); // imaging and dental on the web, as in the app (3 Dec 2026)
 const ImagingBookPage = lazy(() => import("@/pages/ImagingBookPage"));
 const DentalCarePage = lazy(() => import("@/pages/DentalCarePage"));
+const CareHubPage = lazy(() => import("@/pages/CareHubPage")); // wave 2 wc-patient: Dental, Imaging, Home nursing, Physio (book, forms, plans, exercises, family)
+const CareBookPage = lazy(() => import("@/pages/CareBookPage"));
+const CareFormPage = lazy(() => import("@/pages/CareFormPage"));
+const CareFamilyPage = lazy(() => import("@/pages/CareFamilyPage"));
 const PaymentPage = lazy(() => import("@/pages/PaymentPage")); // Kiorly Pay patient side (WS5, KX_PAY_ORCHESTRATION)
 const AccountPaymentsPage = lazy(() => import("@/pages/AccountPaymentsPage"));
 const LabComparePage = lazy(() => import("@/pages/diagnostics/LabComparePage"));
@@ -118,6 +122,10 @@ export function AppRoutes() {
           <Route path="imaging" element={guard(<ImagingPage />)} />
           <Route path="imaging/book/:referralId" element={guard(<ImagingBookPage />)} />
           <Route path="dental" element={guard(<DentalCarePage />)} />
+          <Route path="care" element={guard(<CareHubPage />)} />
+          <Route path="care/book/:product" element={guard(<CareBookPage />)} />
+          <Route path="care/forms/:providerId/:templateRef" element={guard(<CareFormPage />)} />
+          <Route path="care/family" element={guard(<CareFamilyPage />)} />
           <Route path="payments/:id" element={guard(<PaymentPage />)} />
           <Route path="account/payments" element={guard(<AccountPaymentsPage />)} />
           <Route path="telemedicine" element={guard(<TelemedicinePage />)} />

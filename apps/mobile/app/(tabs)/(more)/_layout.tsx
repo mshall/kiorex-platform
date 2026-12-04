@@ -60,6 +60,10 @@ export default function MoreLayout() {
       <Stack.Screen name="imaging/index" options={{ title: t("imaging.title") }} />
       <Stack.Screen name="imaging/book/[referralId]" options={{ title: t("imaging.pickCentre") }} />
       <Stack.Screen name="dental/index" options={{ title: t("dentalCare.title") }} />
+      <Stack.Screen name="care/index" options={{ title: t("care.title") }} />
+      <Stack.Screen name="care/book/[product]" options={{ title: t("care.book.title") }} />
+      <Stack.Screen name="care/forms/[providerId]/[templateRef]" options={{ title: t("care.forms.title") }} />
+      <Stack.Screen name="care/family" options={{ title: t("care.family.title") }} />
       <Stack.Screen name="imaging/results" options={{ title: t("imaging.results.title") }} />
       <Stack.Screen name="imaging/report/[facilityId]/[reportId]" options={{ title: t("imaging.results.title") }} />
       <Stack.Screen name="dental/payment/[linkId]/[intentId]" options={{ title: t("dentalPay.title") }} />
