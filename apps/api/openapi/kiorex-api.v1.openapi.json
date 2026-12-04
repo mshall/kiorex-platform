@@ -19072,6 +19072,708 @@
         ]
       }
     },
+    "/api/v1/me/care/providers": {
+      "get": {
+        "operationId": "VerticalsController_providers",
+        "parameters": [
+          {
+            "name": "product",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "DENTAL",
+                "RADIOLOGY",
+                "NURSE",
+                "PHYSIO"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Organisations of a vertical product that take online bookings (S01)",
+        "tags": [
+          "care"
+        ]
+      }
+    },
+    "/api/v1/me/care/providers/{providerId}/services": {
+      "get": {
+        "operationId": "VerticalsController_services",
+        "parameters": [
+          {
+            "name": "providerId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Services this organisation lets patients book online",
+        "tags": [
+          "care"
+        ]
+      }
+    },
+    "/api/v1/me/care/providers/{providerId}/slots": {
+      "get": {
+        "operationId": "VerticalsController_slots",
+        "parameters": [
+          {
+            "name": "providerId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "serviceRef",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Free times for a service, grouped by the organisation's local day",
+        "tags": [
+          "care"
+        ]
+      }
+    },
+    "/api/v1/me/care/holds": {
+      "post": {
+        "operationId": "VerticalsController_hold",
+        "parameters": [
+          {
+            "name": "idempotency-key",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CareHoldBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Hold a time at the organisation (it expires unless confirmed); Idempotency-Key makes a retry hold once",
+        "tags": [
+          "care"
+        ]
+      }
+    },
+    "/api/v1/me/care/bookings/{id}/confirm": {
+      "post": {
+        "operationId": "VerticalsController_confirm",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Confirm a held time into a booking (a deposit, when the organisation asks for one, is recorded, never charged here)",
+        "tags": [
+          "care"
+        ]
+      }
+    },
+    "/api/v1/me/care/bookings/{id}": {
+      "delete": {
+        "operationId": "VerticalsController_release",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Release a held time or cancel the booking",
+        "tags": [
+          "care"
+        ]
+      }
+    },
+    "/api/v1/me/care/bookings": {
+      "get": {
+        "operationId": "VerticalsController_bookings",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "My held and confirmed vertical bookings",
+        "tags": [
+          "care"
+        ]
+      }
+    },
+    "/api/v1/me/care/forms": {
+      "get": {
+        "operationId": "VerticalsController_forms",
+        "parameters": [
+          {
+            "name": "dependantId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 40,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Forms and questionnaires my providers ask me to fill (with my past scores for outcome questionnaires)",
+        "tags": [
+          "care"
+        ]
+      }
+    },
+    "/api/v1/me/care/providers/{providerId}/forms/{templateRef}": {
+      "get": {
+        "operationId": "VerticalsController_form",
+        "parameters": [
+          {
+            "name": "providerId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "templateRef",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "The published form",
+        "tags": [
+          "care"
+        ]
+      }
+    },
+    "/api/v1/me/care/providers/{providerId}/forms/{templateRef}/submissions": {
+      "post": {
+        "operationId": "VerticalsController_submit",
+        "parameters": [
+          {
+            "name": "providerId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "templateRef",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CareFormBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Submit a completed form (answers go to the organisation; Kiorex keeps their digest only)",
+        "tags": [
+          "care"
+        ]
+      }
+    },
+    "/api/v1/me/care/plans": {
+      "get": {
+        "operationId": "VerticalsController_plans",
+        "parameters": [
+          {
+            "name": "dependantId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 40,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "My treatment and care plans with estimates and sessions left (S16)",
+        "tags": [
+          "care"
+        ]
+      }
+    },
+    "/api/v1/me/care/providers/{providerId}/plans/{planRef}/acceptance": {
+      "post": {
+        "operationId": "VerticalsController_accept",
+        "parameters": [
+          {
+            "name": "providerId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "planRef",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CarePlanAcceptBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Accept a plan and its estimate as shown (version and estimate digest must still match)",
+        "tags": [
+          "care"
+        ]
+      }
+    },
+    "/api/v1/me/care/programmes": {
+      "get": {
+        "operationId": "VerticalsController_programmes",
+        "parameters": [
+          {
+            "name": "dependantId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 40,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "My home exercise programmes: today's exercises and adherence (T03)",
+        "tags": [
+          "care"
+        ]
+      }
+    },
+    "/api/v1/me/care/providers/{providerId}/programmes/{programmeRef}/ticks": {
+      "post": {
+        "operationId": "VerticalsController_tick",
+        "parameters": [
+          {
+            "name": "providerId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "programmeRef",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "idempotency-key",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CareTickBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Tick off exercise rounds for today or yesterday; Idempotency-Key makes a retry count once",
+        "tags": [
+          "care"
+        ]
+      }
+    },
+    "/api/v1/me/care/family": {
+      "get": {
+        "operationId": "VerticalsController_grants",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Family access I gave and was given (N04)",
+        "tags": [
+          "care"
+        ]
+      },
+      "post": {
+        "operationId": "VerticalsController_invite",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CareFamilyInviteBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Let a family member with a Kiorex account follow my care (view only, up to 365 days)",
+        "tags": [
+          "care"
+        ]
+      }
+    },
+    "/api/v1/me/care/family/{id}/accept": {
+      "post": {
+        "operationId": "VerticalsController_acceptGrant",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Accept an invitation to follow a family member's care",
+        "tags": [
+          "care"
+        ]
+      }
+    },
+    "/api/v1/me/care/family/{id}": {
+      "delete": {
+        "operationId": "VerticalsController_endGrant",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "End family access (the owner revokes or the member leaves)",
+        "tags": [
+          "care"
+        ]
+      }
+    },
+    "/api/v1/me/care/family/{id}/view": {
+      "get": {
+        "operationId": "VerticalsController_familyView",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Follow a family member's home care: schedule, care plan, visit summaries, invoices",
+        "tags": [
+          "care"
+        ]
+      }
+    },
     "/api/v1/lab/compare": {
       "get": {
         "operationId": "DiagnosticsController_compare",
@@ -43057,6 +43759,128 @@
         },
         "required": [
           "method"
+        ]
+      },
+      "CareHoldBody": {
+        "type": "object",
+        "properties": {
+          "providerId": {
+            "type": "string",
+            "maxLength": 400
+          },
+          "serviceRef": {
+            "type": "string"
+          },
+          "startsAt": {
+            "type": "string"
+          },
+          "endsAt": {
+            "type": "string"
+          },
+          "clinicianRef": {
+            "type": "string"
+          },
+          "dependantId": {
+            "type": "string",
+            "maxLength": 40
+          }
+        },
+        "required": [
+          "providerId",
+          "serviceRef",
+          "startsAt",
+          "endsAt"
+        ]
+      },
+      "CareFormBody": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 100000
+          },
+          "answers": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "signedName": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "dependantId": {
+            "type": "string",
+            "maxLength": 40
+          }
+        },
+        "required": [
+          "version",
+          "answers"
+        ]
+      },
+      "CarePlanAcceptBody": {
+        "type": "object",
+        "properties": {
+          "planVersion": {
+            "type": "number",
+            "minimum": 1
+          },
+          "estimateSha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "dependantId": {
+            "type": "string",
+            "maxLength": 40
+          }
+        },
+        "required": [
+          "planVersion",
+          "estimateSha256"
+        ]
+      },
+      "CareTickBody": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "exerciseRef": {
+            "type": "string"
+          },
+          "done": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 10
+          },
+          "dependantId": {
+            "type": "string",
+            "maxLength": 40
+          }
+        },
+        "required": [
+          "date",
+          "exerciseRef",
+          "done"
+        ]
+      },
+      "CareFamilyInviteBody": {
+        "type": "object",
+        "properties": {
+          "phone": {
+            "type": "string",
+            "maxLength": 20
+          },
+          "days": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 365
+          }
+        },
+        "required": [
+          "phone",
+          "days"
         ]
       },
       "PartnerDto": {

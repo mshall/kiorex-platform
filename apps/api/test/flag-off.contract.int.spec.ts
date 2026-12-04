@@ -61,6 +61,8 @@ describe('flag-OFF contract per Kiorex flag', () => {
     'kiorex.lab_compare': async () => { await recordGate('kiorex.lab_bookings'); return c.http().get('/api/v1/lab/compare?tests=CBC').set(auth); },
     'kiorex.lab_orders': async () => { await recordGate('kiorex.lab_bookings'); await recordGate('kiorex.telemedicine'); return c.http().post('/api/v1/me/lab-orders/claim-code').set(auth); },
     'kiorex.lab_order_intake': async () => { for (const k of ['kiorex.lab_bookings', 'kiorex.telemedicine', 'kiorex.lab_orders']) await recordGate(k); return c.http().post('/api/v1/lab-orders/intake').send({}); },
+    // wc-patient (contracts 1.56.0 S16): no plan or estimate is accepted in the app while OFF (plans are accepted in person)
+    'kiorex.patient_plan_acceptance': () => c.http().post('/api/v1/me/care/providers/vp1.x/plans/p1/acceptance').set(auth).send({ planVersion: 1, estimateSha256: 'a'.repeat(64) }),
     'kiorex.wallet_ocr': async () => { await recordGate('kiorex.diagnostic_wallet'); return c.http().post('/api/v1/me/wallet/external-reports/x/ocr').set(auth); },
   };
 

@@ -76,6 +76,30 @@
 |---|---|---|
 | GET | `/api/v1/bootstrap` | Market-aware app and web bootstrap: live markets, regional API endpoint and capabilities. Public, cacheable for 60 seconds. The market comes from the account or link context (?cc=), never from the caller location. |
 
+## care
+
+| Method | Path | Summary |
+|---|---|---|
+| GET | `/api/v1/me/care/providers` | Organisations of a vertical product that take online bookings (S01) |
+| GET | `/api/v1/me/care/providers/{providerId}/services` | Services this organisation lets patients book online |
+| GET | `/api/v1/me/care/providers/{providerId}/slots` | Free times for a service, grouped by the organisation's local day |
+| POST | `/api/v1/me/care/holds` | Hold a time at the organisation (it expires unless confirmed); Idempotency-Key makes a retry hold once |
+| POST | `/api/v1/me/care/bookings/{id}/confirm` | Confirm a held time into a booking (a deposit, when the organisation asks for one, is recorded, never charged here) |
+| DELETE | `/api/v1/me/care/bookings/{id}` | Release a held time or cancel the booking |
+| GET | `/api/v1/me/care/bookings` | My held and confirmed vertical bookings |
+| GET | `/api/v1/me/care/forms` | Forms and questionnaires my providers ask me to fill (with my past scores for outcome questionnaires) |
+| GET | `/api/v1/me/care/providers/{providerId}/forms/{templateRef}` | The published form |
+| POST | `/api/v1/me/care/providers/{providerId}/forms/{templateRef}/submissions` | Submit a completed form (answers go to the organisation; Kiorex keeps their digest only) |
+| GET | `/api/v1/me/care/plans` | My treatment and care plans with estimates and sessions left (S16) |
+| POST | `/api/v1/me/care/providers/{providerId}/plans/{planRef}/acceptance` | Accept a plan and its estimate as shown (version and estimate digest must still match) |
+| GET | `/api/v1/me/care/programmes` | My home exercise programmes: today's exercises and adherence (T03) |
+| POST | `/api/v1/me/care/providers/{providerId}/programmes/{programmeRef}/ticks` | Tick off exercise rounds for today or yesterday; Idempotency-Key makes a retry count once |
+| GET | `/api/v1/me/care/family` | Family access I gave and was given (N04) |
+| POST | `/api/v1/me/care/family` | Let a family member with a Kiorex account follow my care (view only, up to 365 days) |
+| POST | `/api/v1/me/care/family/{id}/accept` | Accept an invitation to follow a family member's care |
+| DELETE | `/api/v1/me/care/family/{id}` | End family access (the owner revokes or the member leaves) |
+| GET | `/api/v1/me/care/family/{id}/view` | Follow a family member's home care: schedule, care plan, visit summaries, invoices |
+
 ## catalog
 
 | Method | Path | Summary |

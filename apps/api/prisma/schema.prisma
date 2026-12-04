@@ -4985,3 +4985,88 @@ model LabResultHold {
   @@unique([registrationId, reportId, reportVersion])
   @@index([status])
 }
+
+// ───────────────────────── Vertical world-class programme wave 2 (wc-patient, contracts 1.56.0): the patient side of Dental, Radiology, Nurse and Physio ─────────────────────────
+
+/// S01 online self-booking: the slot a patient held and confirmed at a vertical product (held there, not here). Ids, times and the provider's own references only; no clinical data.
+model VerticalBooking {
+  id                   String   @id // kx_vb_<id>
+  sub                  String
+  dependantId          String?
+  product              String // DENTAL | RADIOLOGY | NURSE | PHYSIO
+  registrationId       String? // Dental and Radiology: the partner registration; null for Kiorly Clinic (Nurse, Physio)
+  orgRef               String
+  providerName         String
+  serviceRef           String
+  serviceName          String
+  startsAt             DateTime
+  endsAt               DateTime
+  holdRef              String   @unique
+  holdId               String
+  status               String // HELD | CONFIRMED | EXPIRED | RELEASED
+  expiresAt            DateTime
+  bookingRef           String?
+  /// Recorded from the provider's answer; never charged by this flow.
+  depositRequiredMinor Int?
+  currency             String?
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  @@index([sub, status])
+  @@index([product, orgRef])
+}
+
+/// S03 / T02: receipt of a form the patient submitted at a provider. The answers are never stored here: the digest, and for outcome questionnaires the score the provider computed.
+model VerticalFormReceipt {
+  id             String   @id // kx_vf_<id>
+  sub            String
+  dependantId    String?
+  product        String
+  registrationId String?
+  orgRef         String
+  templateRef    String
+  version        Int
+  submissionId   String
+  answersSha256  String
+  score          Int?
+  scoreMax       Int?
+  submittedAt    DateTime @default(now())
+
+  @@unique([product, orgRef, submissionId])
+  @@index([sub, product, orgRef])
+}
+
+/// S16: the patient accepted a plan and its estimate in the app (the provider holds the plan; this is Kiorex's receipt of what was shown and accepted).
+model VerticalPlanAcceptance {
+  id             String   @id // kx_vp_<id>
+  sub            String
+  dependantId    String?
+  product        String
+  registrationId String?
+  orgRef         String
+  planRef        String
+  planVersion    Int
+  estimateSha256 String
+  acceptedAt     DateTime @default(now())
+
+  @@unique([product, orgRef, planRef, planVersion, sub])
+  @@index([sub])
+}
+
+/// N04: an adult patient lets a family member follow their care (schedule, care plan, visit summaries, invoices; with VIEW_AND_PAY also pay). Explicit, expiring (max 365 days),
+/// revocable by the owner at any time, and accepted by the member. Minors use Dependant.guardianSub instead.
+model CareFamilyGrant {
+  id                String    @id // kx_cf_<id>
+  ownerSub          String
+  memberSub         String
+  memberPhoneMasked String
+  scope             String // VIEW | VIEW_AND_PAY
+  status            String    @default("PENDING") // PENDING | ACTIVE | REVOKED
+  expiresAt         DateTime
+  acceptedAt        DateTime?
+  revokedAt         DateTime?
+  createdAt         DateTime  @default(now())
+
+  @@index([ownerSub, status])
+  @@index([memberSub, status])
+}
