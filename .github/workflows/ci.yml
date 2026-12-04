@@ -123,7 +123,7 @@ jobs:
           npm run check:public-budget -w apps/web
           npm run build -w apps/widget
         working-directory: kiorex-platform
-      - name: unit tests (web, ops, widget; after the build: the widget SDK test reads dist/sdk/manifest.json)
+      - name: unit tests (web, ops, widget; after the build, since the widget SDK test reads dist/sdk/manifest.json)
         run: npm test -w apps/web -w apps/ops -w apps/widget
         working-directory: kiorex-platform
       - name: production bundles contain no dev-only feature and no localhost (web, ops, widget, public client + server)
