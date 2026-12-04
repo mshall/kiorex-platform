@@ -136,7 +136,7 @@ describe('provider applications (OB-09, OB-11)', () => {
     // one-way migration: attach the legacy connection to an application; from then on go-live follows the gates, and it cannot be detached or re-attached
     await conn('pc_gate_migrate');
     const mig = (await create('idem-golive-02', body({ orgRef: 'org_pc_gate_migrate', verticals: ['CLINIC'] })).expect(201)).body.applicationId;
-    expect((await c.http().post(`${BASE}/${mig}/attach-connection`).set(ops).send({ partnerConnectionId: 'pc_gate_linked' }).expect(409)).body.code).toBe('CONNECTION_ALREADY_ATTACHED');
+    expect((await c.http().post(`${BASE}/${mig}/attach-connection`).set(ops).send({ partnerConnectionId: 'pc_gate_linked' }).expect(409)).body.code).toBe('ORGANISATION_MISMATCH'); // another organisation's connection (it is also attached already)
     expect((await c.http().post(`${BASE}/${mig}/attach-connection`).set(ops).send({ partnerConnectionId: 'pc_gate_legacy' }).expect(409)).body.code).toBe('ORGANISATION_MISMATCH');
     await c.http().post(`${BASE}/${mig}/attach-connection`).set(ops).send({ partnerConnectionId: 'pc_gate_migrate' }).expect(200);
     expect((await c.http().post(`${BASE}/${mig}/attach-connection`).set(ops).send({ partnerConnectionId: 'pc_gate_migrate' }).expect(409)).body.code).toBe('ALREADY_ATTACHED');
@@ -184,6 +184,17 @@ describe('provider applications (OB-09, OB-11)', () => {
     const app = (await c.http().get(`${BASE}/${id}`).set(ops).expect(200)).body;
     expect(app.tasks.find((t: any) => t.taskKey === 'pharmacy_licence').status).not.toBe('VERIFIED');
     expect((await c.http().get(`${BASE}/${id}/activation-gates`).set(ops).expect(200)).body.unmetMandatory).toContain('pharmacy_licence');
+  });
+
+  it('DEF-OB-04: an application can only link a connection of the same organisation whose kind is among its verticals, and only one not already linked', async () => {
+    const mk = (id: string, orgRef: string, kind: string) => c.prisma.partnerConnection.create({ data: { id, kind, orgRef, name: 'Synthetic', statusTokenHash: 'x', status: 'LIVE' } });
+    await mk('pc_foreign_rad', 'org_other_rad', 'RADIOLOGY'); await mk('pc_own_lab', 'org_pa_link', 'LAB'); await mk('pc_own_clinic', 'org_pa_link', 'CLINIC');
+    expect((await create('idem-link-01', body({ orgRef: 'org_pa_link', verticals: ['CLINIC'], partnerConnectionId: 'pc_foreign_rad' })).expect(409)).body.code).toBe('ORGANISATION_MISMATCH');
+    expect((await create('idem-link-02', body({ orgRef: 'org_pa_link', verticals: ['CLINIC'], partnerConnectionId: 'pc_own_lab' })).expect(409)).body.code).toBe('CONNECTION_KIND_MISMATCH');
+    expect((await create('idem-link-03', body({ orgRef: 'org_pa_link', verticals: ['CLINIC'], partnerConnectionId: 'pc_missing' })).expect(404)).body.code).toBe('PARTNER_CONNECTION_NOT_FOUND');
+    await create('idem-link-04', body({ orgRef: 'org_pa_link', verticals: ['CLINIC'], partnerConnectionId: 'pc_own_clinic' })).expect(201);
+    expect((await create('idem-link-05', body({ orgRef: 'org_pa_link', verticals: ['CLINIC', 'LAB'], partnerConnectionId: 'pc_own_clinic' })).expect(409)).body.code).toBe('CONNECTION_ALREADY_ATTACHED');
+    expect(await c.prisma.providerApplication.count({ where: { partnerConnectionId: { in: ['pc_foreign_rad', 'pc_own_lab'] } } })).toBe(0);
   });
 
   it('only operators reach the API; a patient is refused', async () => {

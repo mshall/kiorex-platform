@@ -68,6 +68,7 @@ export class ProviderApplicationsService implements OnModuleInit, OnModuleDestro
     const prior = await this.prisma.providerApplicationRequest.findUnique({ where: { idempotencyKey: key } });
     if (prior) return this.replay(prior, bodyHash);
 
+    if (partnerConnectionId) await this.assertLinkable(partnerConnectionId, orgRef, verticals);
     let pack: ReturnType<typeof providerOnboarding.resolvePolicy>;
     try { pack = providerOnboarding.resolvePolicy({ country: market, verticals: verticals as Vertical[], organizationType: organizationType as never, operatingMode: operatingMode as never, orgRef }); }
     catch (e) {
@@ -180,6 +181,19 @@ export class ProviderApplicationsService implements OnModuleInit, OnModuleDestro
   }
 
   /**
+   * DEF-OB-04: a partner connection may back an application only when it exists, belongs to the same organisation, its kind is among the application's
+   * verticals and no other application already holds it (a foreign or stray application could otherwise close that partner's go-live).
+   */
+  private async assertLinkable(partnerConnectionId: string, orgRef: string, verticals: readonly string[]) {
+    const conn = await this.prisma.partnerConnection.findUnique({ where: { id: partnerConnectionId }, select: { orgRef: true, kind: true } });
+    if (!conn) throw notFound('PARTNER_CONNECTION_NOT_FOUND', 'Connection request not found');
+    if (conn.orgRef !== orgRef) throw conflict('ORGANISATION_MISMATCH', 'The connection belongs to another organisation');
+    if (!verticals.includes(conn.kind)) throw conflict('CONNECTION_KIND_MISMATCH', 'The connection is for a service this application does not cover', { kind: conn.kind, verticals });
+    const other = await this.prisma.providerApplication.findFirst({ where: { partnerConnectionId }, select: { id: true } });
+    if (other) throw conflict('CONNECTION_ALREADY_ATTACHED', 'This connection is already attached to another application', { applicationId: other.id });
+  }
+
+  /**
    * OB-11 migration path (one way): attach an existing partner connection to an application so a legacy connection moves to gated go-live. Allowed once:
    * the application has no connection yet, the connection has no application, both belong to the same organisation, and nothing can detach it later.
    */
@@ -187,11 +201,7 @@ export class ProviderApplicationsService implements OnModuleInit, OnModuleDestro
     const app = await this.prisma.providerApplication.findUnique({ where: { id } });
     if (!app) throw notFound('APPLICATION_NOT_FOUND', 'Provider application not found');
     if (app.partnerConnectionId) throw conflict(app.partnerConnectionId === partnerConnectionId ? 'ALREADY_ATTACHED' : 'APPLICATION_ALREADY_ATTACHED', 'This application is already attached to a connection', { partnerConnectionId: app.partnerConnectionId });
-    const other = await this.prisma.providerApplication.findFirst({ where: { partnerConnectionId }, select: { id: true } });
-    if (other) throw conflict('CONNECTION_ALREADY_ATTACHED', 'This connection is already attached to another application', { applicationId: other.id });
-    const conn = await this.prisma.partnerConnection.findUnique({ where: { id: partnerConnectionId }, select: { orgRef: true } });
-    if (!conn) throw notFound('PARTNER_CONNECTION_NOT_FOUND', 'Connection request not found');
-    if (conn.orgRef !== app.orgRef) throw conflict('ORGANISATION_MISMATCH', 'The connection belongs to another organisation');
+    await this.assertLinkable(partnerConnectionId, app.orgRef, (app.record as unknown as Rec).verticals);
     const r = await this.prisma.providerApplication.updateMany({ where: { id, partnerConnectionId: null }, data: { partnerConnectionId } });
     if (!r.count) throw conflict('APPLICATION_ALREADY_ATTACHED', 'This application was attached meanwhile');
     await this.audit(actor, 'connection_attached', id, { partnerConnectionId });
