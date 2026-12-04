@@ -4,6 +4,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { providerOnboarding, providerOnboardingWorkflow } from '@kiorex/engines';
 import { badRequest, conflict, notFound, unprocessable } from '../common/errors';
 import { newId } from '../common/ids';
+import { liftListings, restrictListings } from '../catalog/catalog-public';
 import { emitInternalEventSafe } from '../outbox/outbox-public';
 import { Prisma } from '../prisma/generated/client';
 import { PrismaService } from '../prisma/prisma.service';
@@ -130,6 +131,15 @@ export class ProviderApplicationsService implements OnModuleInit, OnModuleDestro
       data: { evidenceId: `${id}:${t.key}`, subjectType: 'LEGAL_ENTITY', subjectRef: after.orgRef, orgRef: after.orgRef, product: 'KIOREX', credentialKind: credentialKindOf(t.key), status: t.status, ...(t.expiresOn ? { validUntil: t.expiresOn } : {}), verificationSource: 'HUMAN', at: new Date().toISOString(), eventVersion: 1, correlationId: id, causationId: key, actor: actorRef } });
     for (const cap of after.restrictedCapabilities.filter((c) => !before.restrictedCapabilities.includes(c))) await emitInternalEventSafe(this.prisma, { type: 'ProviderActivationChanged', aggregateType: 'ProviderActivation', aggregateId: id, dedupeKey: `${id}:restrict:${cap}:${after.revision}`,
       data: { applicationId: id, scope: { level: 'SERVICE', ref: cap }, gate: cap.startsWith('marketplace.') ? 'MARKETPLACE_PARTICIPATION' : 'REGULATED_CLINICAL', state: 'RESTRICTED', reasonCodes: [lapsed.some((t) => t.status === 'REVOKED') ? 'CREDENTIAL_REVOKED' : 'CREDENTIAL_EXPIRED'], at: new Date().toISOString(), eventVersion: 1, correlationId: id, causationId: key, actor: actorRef } });
+    // OB-18 listing: the catalogue hides the organisation's listings while `marketplace.listing` is restricted, and shows them again only when the engine
+    // lifts the restriction because a PERSON verified the credential again (never by itself)
+    const listing = 'marketplace.listing';
+    if (after.restrictedCapabilities.includes(listing) && !before.restrictedCapabilities.includes(listing)) await restrictListings(this.prisma, { orgRef: after.orgRef, reasonCode: lapsed.some((t) => t.status === 'REVOKED') ? 'CREDENTIAL_REVOKED' : 'CREDENTIAL_EXPIRED', applicationId: id });
+    if (before.restrictedCapabilities.includes(listing) && !after.restrictedCapabilities.includes(listing)) {
+      await liftListings(this.prisma, { orgRef: after.orgRef, by: actor });
+      await emitInternalEventSafe(this.prisma, { type: 'ProviderActivationChanged', aggregateType: 'ProviderActivation', aggregateId: id, dedupeKey: `${id}:lift:${listing}:${after.revision}`,
+        data: { applicationId: id, scope: { level: 'SERVICE', ref: listing }, gate: 'MARKETPLACE_PARTICIPATION', state: 'ACTIVE', reasonCodes: ['CREDENTIAL_REVERIFIED'], at: new Date().toISOString(), eventVersion: 1, correlationId: id, causationId: key, actor: actorRef } });
+    }
     if (after.revision !== before.revision) await this.audit(actor, `command.${command.type.toLowerCase()}`, id, { from: before.status, to: after.status, ...(command.type === 'TASK' ? { taskKey: command.taskKey, taskTo: command.to } : {}) });
     return this.view(after);
   }
@@ -160,6 +170,25 @@ export class ProviderApplicationsService implements OnModuleInit, OnModuleDestro
       }
     }
     return { lapsed: n };
+  }
+
+  /**
+   * OB-11 migration path (one way): attach an existing partner connection to an application so a legacy connection moves to gated go-live. Allowed once:
+   * the application has no connection yet, the connection has no application, both belong to the same organisation, and nothing can detach it later.
+   */
+  async attachConnection(actor: string, id: string, partnerConnectionId: string) {
+    const app = await this.prisma.providerApplication.findUnique({ where: { id } });
+    if (!app) throw notFound('APPLICATION_NOT_FOUND', 'Provider application not found');
+    if (app.partnerConnectionId) throw conflict(app.partnerConnectionId === partnerConnectionId ? 'ALREADY_ATTACHED' : 'APPLICATION_ALREADY_ATTACHED', 'This application is already attached to a connection', { partnerConnectionId: app.partnerConnectionId });
+    const other = await this.prisma.providerApplication.findFirst({ where: { partnerConnectionId }, select: { id: true } });
+    if (other) throw conflict('CONNECTION_ALREADY_ATTACHED', 'This connection is already attached to another application', { applicationId: other.id });
+    const conn = await this.prisma.partnerConnection.findUnique({ where: { id: partnerConnectionId }, select: { orgRef: true } });
+    if (!conn) throw notFound('PARTNER_CONNECTION_NOT_FOUND', 'Connection request not found');
+    if (conn.orgRef !== app.orgRef) throw conflict('ORGANISATION_MISMATCH', 'The connection belongs to another organisation');
+    const r = await this.prisma.providerApplication.updateMany({ where: { id, partnerConnectionId: null }, data: { partnerConnectionId } });
+    if (!r.count) throw conflict('APPLICATION_ALREADY_ATTACHED', 'This application was attached meanwhile');
+    await this.audit(actor, 'connection_attached', id, { partnerConnectionId });
+    return { applicationId: id, partnerConnectionId, attached: true };
   }
 
   /** OB-11: the activation decision of the newest application linked to a partner connection, or null when the connection has none (legacy path). */

@@ -1786,6 +1786,22 @@ model ProviderApplication {
 }
 
 /// OB-09: one row per Idempotency-Key of a create request; the same key with the same body replays the first answer, with another body it is refused.
+/// OB-18 (4 Dec 2026): a marketplace restriction of one organisation's capability (today `marketplace.listing`) because a credential lapsed. While it is
+/// active (liftedAt null) the organisation's listings are RESTRICTED and the Kiorly catalogue sync cannot put them back to LIVE. Lifting is an explicit
+/// operator action after the credential is verified again; nothing re-activates by itself.
+model MarketplaceRestriction {
+  id            String    @id
+  orgRef        String
+  capability    String
+  reasonCode    String
+  applicationId String?
+  createdAt     DateTime  @default(now())
+  liftedAt      DateTime?
+  liftedBy      String?
+
+  @@index([orgRef, liftedAt])
+}
+
 model ProviderApplicationRequest {
   idempotencyKey String   @id
   bodyHash       String

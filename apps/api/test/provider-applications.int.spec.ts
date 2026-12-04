@@ -81,6 +81,8 @@ describe('provider applications (OB-09, OB-11)', () => {
 
   it('OB-18: an expired credential restricts only the capability it backs (marketplace listing), never the whole provider; nothing re-activates by itself', async () => {
     process.env.KIOREX_ENV = 'prod'; // PRODUCTION: a person verifies real documents
+    const listingRow = (id: string, tenantId: string) => ({ id, tenantId, clinicId: `cl_${id}`, clinicianId: `dr_${id}`, status: 'LIVE', sourceVersion: '2026-12-01T00:00:00.000Z', raw: {} });
+    await c.prisma.provider.createMany({ data: [listingRow('lst_exp_1', 'org_pa_exp'), listingRow('lst_other_1', 'org_other')] as never });
     const id = (await create('idem-exp-01', body({ orgRef: 'org_pa_exp' })).expect(201)).body.applicationId as string;
     for (const k of [...DOCS, ...CREDS]) {
       await c.http().post(`${BASE}/${id}/tasks/${k}/evidence`).set(ops).send({ evidenceRef: `obj://synthetic/${k}` }).expect(200);
@@ -102,9 +104,20 @@ describe('provider applications (OB-09, OB-11)', () => {
     expect((act[0]!.payload as any)).toMatchObject({ gate: 'MARKETPLACE_PARTICIPATION', state: 'RESTRICTED', reasonCodes: ['CREDENTIAL_EXPIRED'], correlationId: id });
     const cred = await c.prisma.outboxEvent.findMany({ where: { type: 'ProviderCredentialStatusChanged' } });
     expect(cred.map((e) => (e.payload as any).status)).toEqual(['EXPIRED']);
+    // the catalogue hides only this organisation's listings, and the Kiorly sync cannot put them back
+    expect((await c.prisma.provider.findUniqueOrThrow({ where: { id: 'lst_exp_1' } })).status).toBe('RESTRICTED');
+    expect((await c.prisma.provider.findUniqueOrThrow({ where: { id: 'lst_other_1' } })).status).toBe('LIVE');
+    expect(await c.prisma.marketplaceRestriction.count({ where: { orgRef: 'org_pa_exp', liftedAt: null } })).toBe(1);
     // a second sweep changes nothing, and nothing re-activates by itself
     expect((await c.get(ProviderApplicationsService).sweepExpiredCredentials(new Date('2028-02-01T00:00:00Z'))).lapsed).toBe(0);
     expect((await c.http().get(`${BASE}/${id}`).set(ops).expect(200)).body.status).toBe('RESTRICTED');
+    expect((await c.prisma.provider.findUniqueOrThrow({ where: { id: 'lst_exp_1' } })).status).toBe('RESTRICTED');
+    // a PERSON verifies the renewed licence: the engine lifts the restriction and only then do the listings come back
+    await c.http().post(`${BASE}/${id}/tasks/moh_facility/evidence`).set(ops).send({ evidenceRef: 'obj://synthetic/moh_facility_renewed' }).expect(200);
+    await c.http().post(`${BASE}/${id}/tasks/moh_facility/decision`).set(ops).send({ decision: 'VERIFIED', expiresOn: '2031-01-01' }).expect(200);
+    expect((await c.http().get(`${BASE}/${id}`).set(ops).expect(200)).body.restrictedCapabilities).toEqual([]);
+    expect((await c.prisma.provider.findUniqueOrThrow({ where: { id: 'lst_exp_1' } })).status).toBe('LIVE');
+    expect(await c.prisma.marketplaceRestriction.count({ where: { orgRef: 'org_pa_exp', liftedAt: null } })).toBe(0);
   });
 
   it('OB-11: a partner connection backed by a provider application goes live only when the engine opens MARKETPLACE_PARTICIPATION; without an application the existing path stands', async () => {
@@ -119,6 +132,14 @@ describe('provider applications (OB-09, OB-11)', () => {
     expect((await c.prisma.partnerConnection.findUniqueOrThrow({ where: { id: 'pc_gate_linked' } })).status).toBe('APPROVED');
     const legacy = await c.http().post('/api/v1/admin/onboarding/partners/pc_gate_legacy/go-live').set(ops);
     expect(legacy.body.code).not.toBe('ACTIVATION_GATES_CLOSED');
+    // one-way migration: attach the legacy connection to an application; from then on go-live follows the gates, and it cannot be detached or re-attached
+    await conn('pc_gate_migrate');
+    const mig = (await create('idem-golive-02', body({ orgRef: 'org_pc_gate_migrate', verticals: ['CLINIC'] })).expect(201)).body.applicationId;
+    expect((await c.http().post(`${BASE}/${mig}/attach-connection`).set(ops).send({ partnerConnectionId: 'pc_gate_linked' }).expect(409)).body.code).toBe('CONNECTION_ALREADY_ATTACHED');
+    expect((await c.http().post(`${BASE}/${mig}/attach-connection`).set(ops).send({ partnerConnectionId: 'pc_gate_legacy' }).expect(409)).body.code).toBe('ORGANISATION_MISMATCH');
+    await c.http().post(`${BASE}/${mig}/attach-connection`).set(ops).send({ partnerConnectionId: 'pc_gate_migrate' }).expect(200);
+    expect((await c.http().post(`${BASE}/${mig}/attach-connection`).set(ops).send({ partnerConnectionId: 'pc_gate_migrate' }).expect(409)).body.code).toBe('ALREADY_ATTACHED');
+    expect((await c.http().post('/api/v1/admin/onboarding/partners/pc_gate_migrate/go-live').set(ops).expect(409)).body.code).toBe('ACTIVATION_GATES_CLOSED');
   });
 
   it('only operators reach the API; a patient is refused', async () => {

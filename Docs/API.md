@@ -1241,6 +1241,7 @@
 | POST | `/api/v1/provider-applications/{id}/tasks/{taskKey}/evidence` | OP: attach evidence to a task; it then waits for a person |
 | POST | `/api/v1/provider-applications/{id}/tasks/{taskKey}/decision` | OP: a person verifies or rejects a task (the only way a task becomes VERIFIED) |
 | POST | `/api/v1/provider-applications/{id}/tasks/{taskKey}/lapse` | OP: a verified credential expired or was revoked (OB-18): restricts only the capabilities it backs |
+| POST | `/api/v1/provider-applications/{id}/attach-connection` | OP: attach an existing partner connection to this application (one way; go-live then follows the activation gates) |
 | GET | `/api/v1/provider-applications/{id}/activation-gates` | OP: the five activation gates with reason codes (server-side decision, OB-11) |
 
 ## public-site

@@ -13,6 +13,7 @@ class ProviderApplicationCreateBody {
 }
 class ProviderApplicationEvidenceBody { @IsString() @MaxLength(200) evidenceRef!: string }
 class ProviderApplicationDecisionBody { @IsIn(['VERIFIED', 'REJECTED', 'UNVERIFIED']) decision!: 'VERIFIED' | 'REJECTED' | 'UNVERIFIED'; @IsOptional() @Matches(/^\d{4}-\d{2}-\d{2}$/) expiresOn?: string }
+class ProviderApplicationAttachBody { @IsString() @MaxLength(128) partnerConnectionId!: string }
 class ProviderApplicationLapseBody { @IsIn(['EXPIRED', 'REVOKED']) to!: 'EXPIRED' | 'REVOKED' }
 class ProviderApplicationTransitionBody { @IsString() @MaxLength(40) to!: string; @IsOptional() @IsString() @MaxLength(300) reason?: string }
 
@@ -43,6 +44,8 @@ export class ProviderApplicationsController {
   decide(@CurrentUser() u: AuthUser, @Param('id') id: string, @Param('taskKey') taskKey: string, @Body() b: ProviderApplicationDecisionBody, @Headers('idempotency-key') key?: string) { return this.svc.decideTask(u.sub, id, taskKey, b.decision, b.expiresOn, key); }
   @Post(':id/tasks/:taskKey/lapse') @HttpCode(200) @ApiOperation({ summary: 'OP: a verified credential expired or was revoked (OB-18): restricts only the capabilities it backs' }) @ApiOkResponse(OBJ)
   lapse(@CurrentUser() u: AuthUser, @Param('id') id: string, @Param('taskKey') taskKey: string, @Body() b: ProviderApplicationLapseBody, @Headers('idempotency-key') key?: string) { return this.svc.lapseCredential(u.sub, id, taskKey, b.to, key); }
+  @Post(':id/attach-connection') @HttpCode(200) @ApiOperation({ summary: 'OP: attach an existing partner connection to this application (one way; go-live then follows the activation gates)' }) @ApiOkResponse(OBJ)
+  attach(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body() b: ProviderApplicationAttachBody) { return this.svc.attachConnection(u.sub, id, b.partnerConnectionId); }
   @Get(':id/activation-gates') @ApiOperation({ summary: 'OP: the five activation gates with reason codes (server-side decision, OB-11)' }) @ApiOkResponse(OBJ)
   gates(@Param('id') id: string) { return this.svc.activation(id); }
 }

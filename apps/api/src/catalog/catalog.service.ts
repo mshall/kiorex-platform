@@ -6,6 +6,7 @@ import { FlagsService } from '../control-plane/control-plane-public';
 import { KiorlyClient, KiorlyHttpError, KiorlyTransientError } from '../kiorly/kiorly-public';
 import { MarketService } from '../market/market-public';
 import { depositFromPolicy, PolicyService, majorToMinor } from '../policy/policy-public';
+import { isListingRestricted } from './listing-restrictions';
 import { PrismaService } from '../prisma/prisma.service';
 import { detectEmergency, EMERGENCY_GUIDANCE, isSpecialtyCode, mapSymptomToSpecialties, normalizeText, SPECIALTY_CODES, SPECIALTY_LABELS } from '../safety/safety-public';
 import { DENTAL_CATEGORY, DENTAL_LABELS, DENTAL_MARKETPLACE_FLAG, DENTAL_SPECIALTY, isDentalCategory } from './dental-category';
@@ -85,6 +86,8 @@ export class CatalogService implements OnModuleInit, OnModuleDestroy {
         }
         if (existing && existing.sourceVersion > row.sourceVersion && existing.specialty === row.specialty) { skipped++; continue; }
         const { id, raw, ...rest } = row;
+        // OB-18: a credential-led restriction keeps the listing RESTRICTED whatever Kiorly says, until an operator lifts it
+        if ((rest as { status?: string }).status === 'LIVE' && (await isListingRestricted(this.prisma, (rest as { tenantId?: string | null }).tenantId))) (rest as { status?: string }).status = 'RESTRICTED';
         await this.prisma.provider.upsert({ where: { id }, create: { id, raw, ...rest } as any, update: { raw, ...rest, syncedAt: new Date() } as any });
         this.invalidateSlots(row.clinicianId);
         upserted++;

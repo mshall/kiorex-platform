@@ -13420,6 +13420,48 @@
         ]
       }
     },
+    "/api/v1/provider-applications/{id}/attach-connection": {
+      "post": {
+        "operationId": "ProviderApplicationsController_attach",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProviderApplicationAttachBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "OP: attach an existing partner connection to this application (one way; go-live then follows the activation gates)",
+        "tags": [
+          "provider-applications"
+        ]
+      }
+    },
     "/api/v1/provider-applications/{id}/activation-gates": {
       "get": {
         "operationId": "ProviderApplicationsController_gates",
@@ -41951,6 +41993,18 @@
         },
         "required": [
           "to"
+        ]
+      },
+      "ProviderApplicationAttachBody": {
+        "type": "object",
+        "properties": {
+          "partnerConnectionId": {
+            "type": "string",
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "partnerConnectionId"
         ]
       },
       "OpsProviderDto": {
