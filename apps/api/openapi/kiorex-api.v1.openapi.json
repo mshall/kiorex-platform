@@ -12552,6 +12552,76 @@
         ]
       }
     },
+    "/api/v1/admin/onboarding/partners/{id}/whatsapp-opt-in": {
+      "post": {
+        "operationId": "PartnerOnboardingController_optIn",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WhatsappOptInBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerConnectionDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "OP: record the partner's WhatsApp opt-in with its evidence (OB-12); guided WhatsApp goes only to this number",
+        "tags": [
+          "ops-onboarding"
+        ]
+      },
+      "delete": {
+        "operationId": "PartnerOnboardingController_optOut",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerConnectionDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "OP: withdraw the recorded WhatsApp opt-in (OB-12)",
+        "tags": [
+          "ops-onboarding"
+        ]
+      }
+    },
     "/api/v1/admin/onboarding/partners/{id}/steps/fees": {
       "post": {
         "operationId": "PartnerOnboardingController_fees",
@@ -41315,6 +41385,19 @@
           "mimeType",
           "byteLength"
         ]
+      },
+      "WhatsappOptInBody": {
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "string",
+            "maxLength": 20
+          },
+          "evidenceRef": {
+            "type": "string",
+            "maxLength": 200
+          }
+        }
       },
       "FeesBody": {
         "type": "object",

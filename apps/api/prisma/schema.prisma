@@ -1779,6 +1779,8 @@ model PartnerConnection {
   statusTokenHash   String
   status            String    @default("SUBMITTED") // SUBMITTED | IN_REVIEW | CHANGES_REQUESTED | AWAITING_APPROVAL | APPROVED | LIVE | PAUSED | REJECTED
   readiness         Json      @default("{}")
+  /// OB-13 (4 Dec 2026): Kiorex-only verification record (document advice, recorded WhatsApp opt-in, later KYC/KYB results). Partner intake never writes it.
+  verification      Json      @default("{}")
   checks            Json      @default("{}")
   human             Json      @default("{}")
   registrationId    String?

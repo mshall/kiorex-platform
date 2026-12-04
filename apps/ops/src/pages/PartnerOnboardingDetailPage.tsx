@@ -128,11 +128,11 @@ function LicenceAdvicePanel({ id, registries }: { id: string; registries: Govern
 }
 
 /** E09 document-intelligence fixture runner — advisory only; never ticks human licence/docs steps. */
-function DocumentIntelPanel({ id, readiness }: { id: string; readiness: Record<string, unknown> }) {
+function DocumentIntelPanel({ id, verification }: { id: string; verification: PartnerDetail["verification"] }) {
   const { t } = useTranslation();
   const di = useDocumentIntelligence(id);
   const [label, setLabel] = useState("licence.pdf");
-  const last = (readiness?.documentIntelligence ?? null) as { recommendation?: string; quality?: string; classification?: string; decisionRequired?: boolean } | null;
+  const last = verification?.documentIntelligence ?? null; // OB-13: only the Kiorex-held record, never the partner's readiness snapshot
   return (
     <div className="mt-4 border-t pt-3" data-testid="pob-doc-intel">
       <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t("pob.policy.docIntel")}</h3>
@@ -231,7 +231,7 @@ export default function PartnerOnboardingDetailPage() {
             </div>
           )}
           {!locked && <LicenceAdvicePanel id={id} registries={d.governmentRegistries ?? []} />}
-          {!locked && <DocumentIntelPanel id={id} readiness={d.readiness} />}
+          {!locked && <DocumentIntelPanel id={id} verification={d.verification} />}
         </section>
       )}
       <Tabs defaultValue="steps">

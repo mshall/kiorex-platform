@@ -76,6 +76,12 @@ export class FlagsService implements OnModuleInit, OnModuleDestroy {
       const f: SnapshotFlag = { key: d.key, class: d.class, scopes: d.scopes, dependsOn: d.dependsOn, launchLocked: d.launchLocked, gateSatisfied: !d.launchLocked || FlagsService.gatesSatisfied(d.gateIds, gatesByFlag.get(d.key)), values: { markets: {}, orgs: {} } };
       map.set(d.key, f);
     }
+    // Fail closed for a key the code catalogue knows but the database does not have yet (a deploy that has not re-seeded): it evaluates with its CODE
+    // definition, so a new launch-locked flag stays OFF until its gate is recorded, instead of UNKNOWN_FLAG = ON (onboarding verification, 4 Dec 2026).
+    for (const d of FLAG_CATALOGUE) {
+      if (map.has(d.key) || d.key.includes('<')) continue;
+      map.set(d.key, { key: d.key, class: d.class, scopes: d.scopes, dependsOn: d.dependsOn, launchLocked: !!d.launchLocked, gateSatisfied: !d.launchLocked || FlagsService.gatesSatisfied(d.gateIds, gatesByFlag.get(d.key)), values: { markets: {}, orgs: {} } } as SnapshotFlag);
+    }
     let earliest = new Map<string, Date>();
     for (const v of values) {
       if (!this.isActive(v, now)) continue;

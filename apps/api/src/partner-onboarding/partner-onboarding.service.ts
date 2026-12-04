@@ -44,6 +44,17 @@ const MSG: Record<string, { en: string; ar: string }> = {
   PAUSED: { en: 'Your Kiorex listing is paused. Open Connect to Kiorex in your settings for details.', ar: 'تم إيقاف ظهورك على كيوريكس مؤقتا. افتح الربط بكيوريكس في الإعدادات للتفاصيل.' },
 };
 
+/** Keys of `readiness` that only Kiorex may set (N-2 / OB-13). A partner snapshot that carries them has them dropped at intake. */
+export const RESERVED_READINESS_KEYS = ['documentIntelligence', 'verification', 'providerPolicy', 'whatsappOptIn', 'kycResult', 'kybResult', 'riskSignals', 'verificationMode', 'duplicateScore', 'ocrConfidenceMin'] as const;
+export function stripReservedReadiness(r: unknown): Record<string, unknown> {
+  const out = { ...((r && typeof r === 'object' && !Array.isArray(r) ? r : {}) as Record<string, unknown>) };
+  for (const k of RESERVED_READINESS_KEYS) delete out[k];
+  return out;
+}
+type KiorexRecord = { documentIntelligence?: Record<string, unknown>; whatsappOptIn?: { number: string; evidenceRef: string; recordedBy: string; recordedAt: string }; policyInputs?: Record<string, unknown> };
+const kiorexRecord = (r: { verification?: unknown }): KiorexRecord => ((r.verification && typeof r.verification === 'object' ? r.verification : {}) as KiorexRecord);
+const maskNumber = (n: string) => (n.length > 6 ? `${n.slice(0, 4)}…${n.slice(-3)}` : '…');
+
 @Injectable()
 export class PartnerOnboardingService implements OnModuleInit, OnModuleDestroy {
   private sweepTimer?: NodeJS.Timeout;
@@ -73,8 +84,10 @@ export class PartnerOnboardingService implements OnModuleInit, OnModuleDestroy {
   /** What the console and the partner see. No secrets, no PHI. */
   view(r: Awaited<ReturnType<PartnerOnboardingService['row']>>) {
     const input = this.input(r); const steps = computeSteps(input);
-    const policy = adviceForConnection({ kind: r.kind as ConnKind, market: r.market, readiness: (r.readiness ?? {}) as Record<string, unknown> });
+    const ver = kiorexRecord(r);
+    const policy = adviceForConnection({ kind: r.kind as ConnKind, market: r.market, readiness: (r.readiness ?? {}) as Record<string, unknown>, verification: ver.policyInputs ?? null });
     return {
+      verification: { documentIntelligence: ver.documentIntelligence ?? null, whatsappOptIn: ver.whatsappOptIn ? { masked: maskNumber(ver.whatsappOptIn.number), recordedAt: ver.whatsappOptIn.recordedAt, recordedBy: ver.whatsappOptIn.recordedBy, evidenceRef: ver.whatsappOptIn.evidenceRef } : null },
       id: r.id, kind: r.kind, orgRef: r.orgRef, name: r.name, nameAr: r.nameAr, market: r.market, baseUrl: r.baseUrl, clientKey: r.clientKey, status: r.status, decisionReason: r.decisionReason,
       readiness: r.readiness, checksRunAt: r.checksRunAt, requestedBy: r.requestedBy, approvedBy: r.approvedBy, liveAt: r.liveAt, createdAt: r.createdAt, updatedAt: r.updatedAt,
       rotationPending: !!r.pendingSecretsEnc, steps, progress: progressPct(steps), blockers: goLiveBlockers(input), humanActions: steps.filter((s) => s.type === 'HUMAN' && s.state === 'ACTION').map((s) => s.key),
@@ -108,8 +121,9 @@ export class PartnerOnboardingService implements OnModuleInit, OnModuleDestroy {
     }
     let secretsEnc: string | undefined; const baseUrl = b.baseUrl;
     if (needsHandshakeCreds(b.kind)) secretsEnc = encryptField(JSON.stringify({ clientSecret: b.clientSecret, webhookSecret: b.webhookSecret }));
-    const policyAdvice = adviceForConnection({ kind: b.kind, market, readiness: (b.readiness ?? {}) as Record<string, unknown> });
-    const readiness = { ...(b.readiness ?? {}), locale: b.locale === 'ar' ? 'ar' : 'en', providerPolicy: { policyVersion: policyAdvice.policyVersion, riskTier: policyAdvice.risk.tier, forceManualReview: policyAdvice.risk.forceManualReview, credentialKeys: policyAdvice.credentials.map((c) => c.key), documentKeys: policyAdvice.documents.map((d) => d.key) } };
+    const partnerReadiness = stripReservedReadiness(b.readiness);
+    const policyAdvice = adviceForConnection({ kind: b.kind, market, readiness: partnerReadiness });
+    const readiness = { ...partnerReadiness, locale: b.locale === 'ar' ? 'ar' : 'en', providerPolicy: { policyVersion: policyAdvice.policyVersion, riskTier: policyAdvice.risk.tier, forceManualReview: policyAdvice.risk.forceManualReview, credentialKeys: policyAdvice.credentials.map((c) => c.key), documentKeys: policyAdvice.documents.map((d) => d.key) } };
     if (!existing) {
       // a partner may derive its own status token (so it never has to store one); otherwise we mint one and return it once
       const supplied = typeof b.statusToken === 'string' && b.statusToken.length >= 32 && b.statusToken.length <= 128 ? b.statusToken : undefined;
@@ -355,7 +369,11 @@ export class PartnerOnboardingService implements OnModuleInit, OnModuleDestroy {
    * Never marks documents/licence HUMAN steps done — decisionRequired is always true.
    */
   async analyseDocument(actor: string, id: string, i: { documentRef: string; mimeType: string; byteLength: number; label?: string }) {
-    const r = await this.row(id);
+    // N-1: the only reader today is the engine FIXTURE (it never opens the file). OFF by flag, and refused unless fixture mode is configured on purpose.
+    const r0 = await this.row(id);
+    await this.flags.assertEnabled('kiorex.onboarding_document_intelligence', { market: r0.market });
+    if (process.env.KX_DOC_INTEL_MODE !== 'fixture') throw conflict('DOC_INTEL_NOT_CONFIGURED', 'No document-reading provider is configured; review the document by hand');
+    const r = r0;
     if (['LIVE', 'REJECTED'].includes(r.status)) throw conflict('CONNECTION_LOCKED', 'This connection can no longer change', { status: r.status });
     if (!i.documentRef?.trim() || i.byteLength == null || i.byteLength < 0) throw badRequest('INVALID_DOCUMENT', 'documentRef and byteLength are required');
     const advice = analysePartnerDocument({
@@ -364,10 +382,11 @@ export class PartnerOnboardingService implements OnModuleInit, OnModuleDestroy {
       byteLength: Number(i.byteLength),
       label: i.label,
     });
-    const readiness = { ...((r.readiness ?? {}) as Record<string, unknown>), documentIntelligence: advice };
-    const u = await this.prisma.partnerConnection.update({ where: { id }, data: { readiness: readiness as any } });
+    const stored = { ...advice, provenance: 'FIXTURE' as const };
+    // OB-13: Kiorex-only record; the partner-writable readiness snapshot is never touched
+    const u = await this.prisma.partnerConnection.update({ where: { id }, data: { verification: { ...kiorexRecord(r), documentIntelligence: stored } as any } });
     await this.audit(actor, 'document_intelligence', id, { recommendation: advice.recommendation, quality: advice.quality, classification: advice.classification });
-    return { ...advice, connectionId: id, view: this.view(u) };
+    return { ...stored, connectionId: id, view: this.view(u) };
   }
 
   /** Mode D seed: multi-vertical / enterprise policy advice without creating a second engine. */
@@ -485,7 +504,33 @@ export class PartnerOnboardingService implements OnModuleInit, OnModuleDestroy {
 
   // ───────────────────────── outbound: notifications (mock layer) and clinic push ─────────────────────────
 
-  private async notify(r: { id: string; name: string; contactEmail: string | null; readiness: unknown; kind?: string; market?: string }, event: keyof typeof MSG) {
+  private async guidedWhatsappTarget(r: { verification?: unknown; market?: string }, templateId: string, locale: string): Promise<string | null> {
+    const opt = kiorexRecord(r).whatsappOptIn;
+    if (!opt?.number) return null;
+    if (!(await this.flags.isEnabled('kiorex.onboarding_whatsapp', { market: r.market ?? 'EG' }))) return null;
+    const tpl = await this.prisma.whatsappTemplate.findFirst({ where: { key: templateId, language: locale, status: 'APPROVED' } });
+    return tpl ? opt.number : null;
+  }
+
+  /** OB-12: ops records the partner's WhatsApp opt-in with its evidence (signed form, recorded call); the partner cannot set it. Audited. */
+  async recordWhatsappOptIn(actor: string, id: string, b: { number?: unknown; evidenceRef?: unknown }) {
+    const number = typeof b.number === 'string' ? b.number.replace(/[\s-]/g, '') : '';
+    const evidenceRef = typeof b.evidenceRef === 'string' ? b.evidenceRef.trim().slice(0, 200) : '';
+    if (!/^\+[1-9]\d{7,14}$/.test(number)) throw badRequest('INVALID_NUMBER', 'Give the number in international form (+20...)');
+    if (evidenceRef.length < 5) throw badRequest('EVIDENCE_REQUIRED', 'Record where the opt-in is kept (form, call or message reference)');
+    const r = await this.row(id);
+    const u = await this.prisma.partnerConnection.update({ where: { id }, data: { verification: { ...kiorexRecord(r), whatsappOptIn: { number, evidenceRef, recordedBy: actor, recordedAt: new Date().toISOString() } } as any } });
+    await this.audit(actor, 'whatsapp_opt_in_recorded', id, { masked: maskNumber(number), evidenceRef });
+    return this.view(u);
+  }
+  async withdrawWhatsappOptIn(actor: string, id: string) {
+    const r = await this.row(id); const v = { ...kiorexRecord(r) }; delete v.whatsappOptIn;
+    const u = await this.prisma.partnerConnection.update({ where: { id }, data: { verification: v as any } });
+    await this.audit(actor, 'whatsapp_opt_in_withdrawn', id, {});
+    return this.view(u);
+  }
+
+  private async notify(r: { id: string; name: string; contactEmail: string | null; readiness: unknown; verification?: unknown; kind?: string; market?: string }, event: keyof typeof MSG) {
     if (!r.contactEmail) return;
     const locale = (r.readiness as any)?.locale === 'ar' ? 'ar' : 'en';
     const policy = adviceForConnection({ kind: (r.kind as ConnKind) ?? 'CLINIC', market: r.market, readiness: (r.readiness ?? {}) as Record<string, unknown> });
@@ -493,8 +538,9 @@ export class PartnerOnboardingService implements OnModuleInit, OnModuleDestroy {
     const guide = guidedBodies(guideEvent, locale, policy);
     try {
       await this.hub.send({ channel: 'EMAIL', to: r.contactEmail, templateId: `partner.onboarding.${event.toLowerCase()}`, locale, subject: locale === 'ar' ? 'الربط بكيوريكس' : 'Connect to Kiorex', body: MSG[event][locale], data: { connectionId: r.id } });
-      // Guided follow-up: WhatsApp when readiness.whatsapp is set; else email on SUBMITTED. Hub is MOCK by default.
-      const waTo = typeof (r.readiness as { whatsapp?: string } | null)?.whatsapp === 'string' ? (r.readiness as { whatsapp: string }).whatsapp : null;
+      // Guided follow-up (OB-12 / N-3): WhatsApp ONLY with the flag ON, an opt-in recorded by Kiorex (never a number the partner merely supplies) and an
+      // APPROVED template for this update in this language; otherwise e-mail on SUBMITTED. Through the MessagingHub only.
+      const waTo = await this.guidedWhatsappTarget(r, guide.templateId, locale);
       if (waTo) {
         await this.hub.send({ channel: 'WHATSAPP', to: waTo, templateId: guide.templateId, locale, body: guide.body, data: { connectionId: r.id, guided: true } });
       } else if (event === 'SUBMITTED') {

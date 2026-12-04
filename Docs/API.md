@@ -1075,6 +1075,8 @@
 | POST | `/api/v1/admin/onboarding/partners/{id}/steps/verify_licence` | OP: record the licence verification reference |
 | POST | `/api/v1/admin/onboarding/partners/{id}/licence-advice` | OP: advisory licence lookup through the provider layer (flag KX_WIRE_KYC_LICENCE); a person still verifies the licence |
 | POST | `/api/v1/admin/onboarding/partners/{id}/document-intelligence` | OP: E09 document-intelligence fixture (advisory only; never verifies a credential) |
+| POST | `/api/v1/admin/onboarding/partners/{id}/whatsapp-opt-in` | OP: record the partner's WhatsApp opt-in with its evidence (OB-12); guided WhatsApp goes only to this number |
+| DELETE | `/api/v1/admin/onboarding/partners/{id}/whatsapp-opt-in` | OP: withdraw the recorded WhatsApp opt-in (OB-12) |
 | POST | `/api/v1/admin/onboarding/partners/{id}/steps/fees` | OP: confirm the fee mode (standard or org override) |
 | POST | `/api/v1/admin/onboarding/partners/{id}/request-changes` | OP: send the request back to the partner with a reason |
 | POST | `/api/v1/admin/onboarding/partners/{id}/reject` | OP: reject the request with a reason |
