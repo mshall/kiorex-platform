@@ -92,6 +92,9 @@ jobs:
       - run: PGPASSWORD=postgres psql -h 127.0.0.1 -p 5433 -U postgres -c 'CREATE DATABASE kiorex_platform_test'
       - run: npm ci
         working-directory: kiorex-platform
+      - name: Prisma client (in-tree, gitignored; the pay and money specs import it)
+        run: npm run prisma:generate -w apps/api
+        working-directory: kiorex-platform
       - name: security + edge unit specs (HTTP hardening, xlsx, money edges, policy edges, NUL / error mapping)
         run: NODE_OPTIONS=--experimental-vm-modules npx jest --selectProjects unit --testPathPatterns "security|edge|errors|reject-nul|market-time"
         working-directory: kiorex-platform/apps/api
@@ -114,14 +117,14 @@ jobs:
       - name: lint + typecheck (web, ops, widget)
         run: npm run lint -w apps/web -w apps/ops -w apps/widget && npm run typecheck -w apps/web -w apps/ops -w apps/widget
         working-directory: kiorex-platform
-      - name: unit tests (web, ops, widget)
-        run: npm test -w apps/web -w apps/ops -w apps/widget
-        working-directory: kiorex-platform
       - name: build the patient web, the public SSR site and the widget; size budgets
         run: |
           npm run build:site -w apps/web
           npm run check:public-budget -w apps/web
           npm run build -w apps/widget
+        working-directory: kiorex-platform
+      - name: unit tests (web, ops, widget; after the build: the widget SDK test reads dist/sdk/manifest.json)
+        run: npm test -w apps/web -w apps/ops -w apps/widget
         working-directory: kiorex-platform
       - name: production bundles contain no dev-only feature and no localhost (web, ops, widget, public client + server)
         run: npm run check:bundles
@@ -212,7 +215,9 @@ jobs:
         working-directory: kiorex-platform
       - name: start the site
         run: |
+          keep=$(export -p | grep -E ' (DATABASE_URL|NODE_ENV|PORT|SITE_ENVIRONMENT|JOBS_ENABLED|PSP_MODE|MESSAGING_MODE|AI_PROVIDER)=') # the job env wins over .env.example (PORT=4000 there)
           set -a; . kiorex-platform/apps/api/.env.example; set +a
+          eval "$keep"
           (cd kiorex-platform/apps/api && nohup node dist/main.js > ../../../site.log 2>&1 &)
           for i in $(seq 1 60); do curl -fs localhost:4350/ar/eg > /dev/null && exit 0; sleep 1; done; cat site.log; exit 1
       - name: SEO audit (sitemap crawl, head tags, canonical / hreflang, JSON-LD, links)
