@@ -267,8 +267,8 @@ describe('reference catalogues: import, maker-checker, versions, feed', () => {
     expect(di.find((x: any) => x.code === 'KXD-9003').payload).toMatchObject({ category: 'ORAL_SURGERY', toothScope: 'TOOTH' });
     await c.http().get(`${BASE}/DENTAL_PROCEDURE_CURATED/export.csv`).set(await sa1()).expect(403); // export stays off until the licence record allows it
     // feed: only the product that uses the catalogue
-    const RAD = { product: 'kiorly-radiology', keyId: 'rf-radiology-key-1', secret: 'radiology-secret-radiology-secret-0123456789' };
-    const DEN = { product: 'kiorly-dental', keyId: 'rf-dental-key-0001', secret: 'dental-secret-dental-secret-dental-0123456789' };
+    const RAD = { product: 'kiorly-radiology', keyId: 'rf-radiology-key-1', secret: 'radiology-secret-radiology-secret-0123456789' }; // gitleaks:allow (synthetic test credential)
+    const DEN = { product: 'kiorly-dental', keyId: 'rf-dental-key-0001', secret: 'dental-secret-dental-secret-dental-0123456789' }; // gitleaks:allow (synthetic test credential)
     const signed = (path: string, k: { keyId: string; secret: string }) => { const h = { ...signKiorlyRequest({ clientKey: k.keyId, clientSecret: k.secret, method: 'GET', path }).headers }; delete (h as Record<string, string>)[KIORLY_HEADERS.clientSecret]; return h; };
     const rp = `${FEED}/RAD_LOINC_PLAYBOOK/snapshot`, dp = `${FEED}/DENTAL_PROCEDURE_CURATED/snapshot`, mp = `${FEED}/DRUG_EG/snapshot`;
     process.env.KIORLY_REFERENCE_FEED_CLIENTS = JSON.stringify([RAD, DEN]);
