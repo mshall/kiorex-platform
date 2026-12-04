@@ -10144,7 +10144,7 @@
           {
             "name": "X-Kiorly-Org-Ref",
             "in": "header",
-            "description": "Clinic: the organisation (required)",
+            "description": "Clinic: the organisation (required). Radiology, Dental, Pharmacy, Lab: the centre the signed links name (scopes to that centre); omitted = every centre of the registration",
             "required": false,
             "schema": {
               "type": "string"
@@ -10220,7 +10220,7 @@
           {
             "name": "X-Kiorly-Org-Ref",
             "in": "header",
-            "description": "Clinic: the organisation (required)",
+            "description": "Clinic: the organisation (required). Radiology, Dental, Pharmacy, Lab: the centre the signed links name (scopes to that centre); omitted = every centre of the registration",
             "required": false,
             "schema": {
               "type": "string"

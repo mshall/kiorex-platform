@@ -512,16 +512,22 @@ export class FeedbackService implements OnModuleInit {
   // ───────────────────────── providers (signed product API) ─────────────────────────
 
   /** The calling organisation's providers: its partner registration (Pharmacy, Lab, Radiology, Dental) or its Clinic listings (tenantId). */
-  private async orgScope(a: { product: string; orgRef: string; clientKey?: string }): Promise<Prisma.ReviewWhereInput> {
+  /**
+   * Which reviews a signed provider call may read and answer. Clinic: its listings and organisation. A partner registration: reviews from Kiorex orders bound to the
+   * registration, and reviews from sv1 links it signed (the review key is sv1:<clientKey>:<orgRef>:<surveyRef>). A multi-centre product names the centre in
+   * X-Kiorly-Org-Ref (tenantOrgRef): then only that centre's links count, so one centre's staff never see another centre's reviews.
+   */
+  private async orgScope(a: { product: string; orgRef: string; clientKey?: string; tenantOrgRef?: string }): Promise<Prisma.ReviewWhereInput> {
     if (a.product === 'CLINIC') {
       const ids = (await this.prisma.provider.findMany({ where: { tenantId: a.orgRef }, select: { id: true } })).map((p) => p.id);
       return { OR: [{ orgRef: a.orgRef }, { providerId: { in: ids } }] };
     }
-    // a partner signs sv1 links with its own organisation id as orgRef; the signed call authenticates the registration: match both (the link's client key is in the review key)
-    return { OR: [{ orgRef: a.orgRef }, ...(a.clientKey ? [{ bookingId: { startsWith: `sv1:${a.clientKey}:` } }] : [])] };
+    if (!a.clientKey) return { orgRef: a.orgRef };
+    if (a.tenantOrgRef) return { bookingId: { startsWith: `sv1:${a.clientKey}:${a.tenantOrgRef}:` } };
+    return { OR: [{ orgRef: a.orgRef }, { bookingId: { startsWith: `sv1:${a.clientKey}:` } }] };
   }
 
-  async providerReviews(a: { product: string; orgRef: string; clientKey?: string }, q: { page?: number; unreplied?: boolean }) {
+  async providerReviews(a: { product: string; orgRef: string; clientKey?: string; tenantOrgRef?: string }, q: { page?: number; unreplied?: boolean }) {
     const scope = await this.orgScope(a);
     const page = Math.max(1, Number(q.page) || 1);
     const where: Prisma.ReviewWhereInput = { AND: [scope, { status: { in: ['VISIBLE', 'PENDING_MODERATION'] } }, ...(q.unreplied ? [{ clinicReply: null }] : [])] };
@@ -533,7 +539,7 @@ export class FeedbackService implements OnModuleInit {
   }
 
   /** One public reply per review (editable). Personal data is stripped; offensive wording is refused (422) so the provider rephrases. */
-  async reply(a: { product: string; orgRef: string; clientKey?: string }, reviewId: string, text: string) {
+  async reply(a: { product: string; orgRef: string; clientKey?: string; tenantOrgRef?: string }, reviewId: string, text: string) {
     await this.assertOn();
     const scope = await this.orgScope(a);
     const r = await this.prisma.review.findFirst({ where: { AND: [scope, { id: reviewId }] } });

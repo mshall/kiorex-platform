@@ -17,11 +17,11 @@ describe('patient feedback engine (contracts 1.64.0)', () => {
   const RAD = { id: 'pr_rad_fb', key: 'kp_rad_fb', secret: 'whs_rad_fb_0123456789abcd' };
   const PH = { id: 'pr_ph_fb', key: 'kp_ph_fb', secret: 'whs_ph_fb_0123456789abcd' };
   const radToken = (o: Partial<Parameters<typeof signSurveyToken>[1]> = {}) => signSurveyToken(RAD.secret, { product: 'RADIOLOGY', clientKey: RAD.key, orgRef: RAD.id, orgName: 'Demo Imaging, Nasr City', surveyRef: 'ex_0001', providerRef: 'fac_demo_1', expiresAt: new Date(Date.now() + 86_400_000), locale: 'en', ...o });
-  const signed = (method: 'GET' | 'PUT', path: string, body?: object, k = RAD) => {
+  const signed = (method: 'GET' | 'PUT', path: string, body?: object, k = RAD, centre?: string) => {
     const raw = body ? JSON.stringify(body) : '';
     const sig = signKiorlyRequest({ clientKey: k.key, clientSecret: k.secret, method, path: path.split('?')[0], body: raw });
     const req = method === 'GET' ? c.http().get(path) : c.http().put(path);
-    return req.set({ ...sig.headers, 'content-type': 'application/json' }).send(raw || undefined);
+    return req.set({ ...sig.headers, 'content-type': 'application/json', ...(centre ? { 'X-Kiorly-Org-Ref': centre } : {}) }).send(raw || undefined);
   };
 
   beforeAll(async () => { c = await createCtx(); fb = c.get(FeedbackService); sv = c.get(SurveyService); });
@@ -182,6 +182,13 @@ describe('patient feedback engine (contracts 1.64.0)', () => {
     expect(mine.map((x: any) => x.id)).toContain(r.id);
     expect((await signed('GET', '/api/v1/vertical/reviews', undefined, PH).expect(200)).body.items.map((x: any) => x.id)).not.toContain(r.id);
     await signed('PUT', `/api/v1/vertical/reviews/${r.id}/reply`, { text: 'Thank you!' }).expect(200);
+    // multi-centre: one registration, two centres; each centre's staff (X-Kiorly-Org-Ref) see and answer only their own centre's reviews
+    const t2 = signSurveyToken(RAD.secret, { product: 'RADIOLOGY', clientKey: RAD.key, orgRef: 'rad_tenant_77', orgName: 'Other Centre', surveyRef: 'ex_other', expiresAt: new Date(Date.now() + 86_400_000) });
+    const other = (await c.http().post(`/api/v1/feedback/invite/${t2}`).send({ overall: 2 }).expect(200)).body.review;
+    expect((await signed('GET', '/api/v1/vertical/reviews', undefined, RAD, 'rad_tenant_42').expect(200)).body.items.map((x: any) => x.id)).toEqual([r.id]);
+    expect((await signed('GET', '/api/v1/vertical/reviews', undefined, RAD, 'rad_tenant_77').expect(200)).body.items.map((x: any) => x.id)).toEqual([other.id]);
+    await signed('PUT', `/api/v1/vertical/reviews/${other.id}/reply`, { text: 'Not yours' }, RAD, 'rad_tenant_42').expect(404);
+    await signed('PUT', `/api/v1/vertical/reviews/${other.id}/reply`, { text: 'Sorry about the wait' }, RAD, 'rad_tenant_77').expect(200);
   });
 
   it('pharmacy orders: only a dispensed order of this patient; report abuse sends a review back to moderation at the threshold', async () => {

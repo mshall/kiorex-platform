@@ -11,7 +11,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import type { PassportProduct } from './passport-core';
 
 export type PassportPartnerReq = { ip?: string; originalUrl: string; method: string; rawBody?: Buffer; headers: Record<string, string | string[] | undefined> };
-export type PassportPartnerAuth = { orgRef: string; product: PassportProduct; clientKey: string };
+export type PassportPartnerAuth = { orgRef: string; product: PassportProduct; clientKey: string; /** opts.tenantOrgRef only: the centre named in X-Kiorly-Org-Ref (multi-centre products) */ tenantOrgRef?: string };
 
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v)?.trim();
 const ORG_RE = /^[A-Za-z0-9_-]{3,64}$/;
@@ -35,7 +35,11 @@ export class PassportPartnerAuthService {
     if (!r.ok) throw new ApiError(429, 'PARTNER_RATE_LIMITED', 'Too many requests, try again later', { retryAfterSec: r.retryAfterSec });
   }
 
-  async authenticate(req: PassportPartnerReq): Promise<PassportPartnerAuth> {
+  /**
+   * opts.tenantOrgRef (patient feedback engine): a multi-centre product (one Radiology or Dental registration for many centres) names the centre in X-Kiorly-Org-Ref;
+   * it is returned as tenantOrgRef instead of being refused as a mismatch. Every other caller keeps the strict rule (header must equal the registration).
+   */
+  async authenticate(req: PassportPartnerReq, opts: { tenantOrgRef?: boolean } = {}): Promise<PassportPartnerAuth> {
     await this.take(`ip:${ipHashOf(req.ip)}`, lim('HEALTH_PASSPORT_REDEEM_RATE_IP_PER_MIN', 120)); // before any crypto or database lookup
     const unauth = () => new ApiError(401, 'PARTNER_UNAUTHORIZED', 'Request could not be authenticated');
     if (!req.headers['x-kiorly-signature']) throw new ApiError(401, 'UNAUTHENTICATED', 'A signed partner request is required');
@@ -67,9 +71,9 @@ export class PassportPartnerAuthService {
     } else {
       if (!registrationId) throw new ApiError(403, 'PARTNER_ORG_UNKNOWN', 'This client is not a registered partner organisation'); // env-default dev credentials carry no organisation
       orgRef = registrationId;
-      if (claimedHeader && claimedHeader !== orgRef) throw new ApiError(403, 'PARTNER_ORG_MISMATCH', 'A partner can only act for its own organisation');
+      if (claimedHeader && claimedHeader !== orgRef && !(opts.tenantOrgRef && ORG_RE.test(claimedHeader))) throw new ApiError(403, 'PARTNER_ORG_MISMATCH', 'A partner can only act for its own organisation');
     }
     await this.take(`org:${product}:${orgRef}`, lim('HEALTH_PASSPORT_REDEEM_RATE_PER_MIN', 60));
-    return { orgRef, product, clientKey };
+    return { orgRef, product, clientKey, ...(opts.tenantOrgRef && product !== 'CLINIC' && claimedHeader && claimedHeader !== orgRef ? { tenantOrgRef: claimedHeader } : {}) };
   }
 }

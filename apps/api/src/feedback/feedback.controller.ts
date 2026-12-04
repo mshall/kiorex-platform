@@ -109,7 +109,7 @@ export class FeedbackAdminController {
 
 const SIGNED = () => applyDecorators(
   ApiHeader({ name: 'X-Kiorly-Client-Key', required: true }), ApiHeader({ name: 'X-Kiorly-Timestamp', required: true }), ApiHeader({ name: 'X-Kiorly-Nonce', required: true }),
-  ApiHeader({ name: 'X-Kiorly-Signature', required: true }), ApiHeader({ name: 'X-Kiorly-Org-Ref', required: false, description: 'Clinic: the organisation (required)' }),
+  ApiHeader({ name: 'X-Kiorly-Signature', required: true }), ApiHeader({ name: 'X-Kiorly-Org-Ref', required: false, description: 'Clinic: the organisation (required). Radiology, Dental, Pharmacy, Lab: the centre the signed links name (scopes to that centre); omitted = every centre of the registration' }),
   ApiUnauthorizedResponse({ description: 'Unsigned, unknown key, wrong secret, stale or replayed signature' }),
 );
 
@@ -119,8 +119,8 @@ const SIGNED = () => applyDecorators(
 export class FeedbackProviderController {
   constructor(private readonly svc: FeedbackService, private readonly auth: PassportPartnerAuthService) {}
   @Public() @SIGNED() @Get() @ApiOperation({ summary: 'The calling organisation\'s reviews (newest first, 20 per page; unreplied=true filters)' }) @ApiOkResponse(OBJ)
-  async list(@Req() req: PassportPartnerReq, @Query('page') page?: string, @Query('unreplied') unreplied?: string) { const a = await this.auth.authenticate(req); return this.svc.providerReviews(a, { page: Number(page) || 1, unreplied: unreplied === 'true' }); }
+  async list(@Req() req: PassportPartnerReq, @Query('page') page?: string, @Query('unreplied') unreplied?: string) { const a = await this.auth.authenticate(req, { tenantOrgRef: true }); return this.svc.providerReviews(a, { page: Number(page) || 1, unreplied: unreplied === 'true' }); }
   @Public() @SIGNED() @Put(':id/reply') @ApiOperation({ summary: 'Public reply to one review (one per review, editable; 422 REPLY_NEEDS_REPHRASE)' }) @ApiOkResponse(OBJ)
-  async reply(@Req() req: PassportPartnerReq, @Param('id') id: string, @Body() b: FeedbackReplyBody) { const a = await this.auth.authenticate(req); return this.svc.reply(a, id, b.text); }
+  async reply(@Req() req: PassportPartnerReq, @Param('id') id: string, @Body() b: FeedbackReplyBody) { const a = await this.auth.authenticate(req, { tenantOrgRef: true }); return this.svc.reply(a, id, b.text); }
 }
 
