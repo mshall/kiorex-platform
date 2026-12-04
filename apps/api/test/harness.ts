@@ -56,6 +56,23 @@ const LEAK_SQL = `SELECT pid, (now() - state_change)::text AS idle_for, left(que
   WHERE datname = current_database() AND pid <> pg_backend_pid() AND state IN ('idle in transaction', 'idle in transaction (aborted)') AND now() - state_change > interval '1 second'`;
 const reportLeaks = (rows: Array<{ pid: number; idle_for: unknown; query: string }>) => { for (const r of rows) console.warn(`[harness] ended a leaked idle-in-transaction session pid=${r.pid} idle=${JSON.stringify(r.idle_for)} last=${r.query}`); };
 
+/**
+ * After a TRUNCATE hit lock_timeout: logs every other session of the TEST database that holds a lock on one of its tables (who, state, wait event, how long
+ * in a transaction, query) and ends it. Any granted lock, even a read, blocks TRUNCATE; the holders are leftovers of earlier tests or suites.
+ */
+async function endBlockers() {
+  const cl = new Client({ connectionString: testDatabaseUrl().replace(/\?schema=.*$/, '') }); await cl.connect();
+  try {
+    const rows = (await cl.query(`SELECT a.pid, a.state, a.wait_event_type, a.wait_event, (now() - a.xact_start)::text AS in_xact, left(a.query, 200) AS query,
+        left(string_agg(DISTINCT c.relname, ',' ORDER BY c.relname), 300) AS tables
+      FROM pg_locks l JOIN pg_stat_activity a ON a.pid = l.pid LEFT JOIN pg_class c ON c.oid = l.relation LEFT JOIN pg_namespace n ON n.oid = c.relnamespace
+      WHERE a.datname = current_database() AND a.pid <> pg_backend_pid() AND l.granted AND l.locktype = 'relation' AND n.nspname = 'public'
+      GROUP BY a.pid, a.state, a.wait_event_type, a.wait_event, a.xact_start, a.query`)).rows as Array<{ pid: number } & Record<string, unknown>>;
+    for (const r of rows) { console.warn(`[harness] reset blocked by: ${JSON.stringify(r)}`); await cl.query('SELECT pg_terminate_backend($1)', [r.pid]); }
+    if (!rows.length) console.warn('[harness] reset hit lock_timeout but no session holds a table lock any more (retrying)');
+  } finally { await cl.end(); }
+}
+
 async function emptyDatabase() {
   const cl = new Client({ connectionString: testDatabaseUrl().replace(/\?schema=.*$/, '') }); await cl.connect();
   try {
@@ -105,8 +122,16 @@ export async function createCtx(opts: { devMarketGate?: boolean } = {}): Promise
       const tables = await prisma.$queryRaw<{ tablename: string }[]>`SELECT tablename FROM pg_tables WHERE schemaname=current_schema() AND tablename <> '_prisma_migrations'`;
       // A fire-and-forget write of the previous test (an outbox flush, a visitor-consent insert) can still hold a row lock when the next reset starts; TRUNCATE then loses the deadlock race (40P01, seen once in three full runs). The victim is retried: the other transaction commits and the truncate goes through.
       for (let attempt = 1; ; attempt++) {
-        try { await prisma.$executeRawUnsafe(`TRUNCATE ${tables.map((t) => `"${t.tablename}"`).join(',')} RESTART IDENTITY CASCADE`); break; }
-        catch (e) { if (attempt >= 6 || !/40P01|deadlock detected|40001/.test(String((e as { message?: string }).message ?? e))) throw e; await new Promise((r) => setTimeout(r, 150 * attempt)); }
+        try {
+          // a bounded wait instead of a silent 30 s hook timeout: on lock_timeout (55P03) the blockers are logged and ended, then the TRUNCATE retries
+          await prisma.$transaction([prisma.$executeRawUnsafe(`SET LOCAL lock_timeout = '10s'`), prisma.$executeRawUnsafe(`TRUNCATE ${tables.map((t) => `"${t.tablename}"`).join(',')} RESTART IDENTITY CASCADE`)]);
+          break;
+        } catch (e) {
+          const msg = String((e as { message?: string }).message ?? e);
+          if (attempt < 6 && /55P03|lock timeout|canceling statement due to lock timeout/i.test(msg)) { await endBlockers(); continue; }
+          if (attempt >= 6 || !/40P01|deadlock detected|40001/.test(msg)) throw e;
+          await new Promise((r) => setTimeout(r, 150 * attempt));
+        }
       }
       await flags.seed();
       // TEST FIXTURE — DEV label, not a real gate: Egypt must be live for the booking/search suites (see prisma/seed.ts)
