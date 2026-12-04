@@ -57,6 +57,15 @@ export class WebhooksController {
     return this.svc.receive(raw.toString('utf8'), { signature: sig, timestamp: ts, eventIdHeader: hdrId, clientKey }, 'radiology');
   }
 
+  @Public() @Post('dental') @HttpCode(200)
+  @ApiOperation({ summary: 'Kiorly Dental outbox webhook (the six vertical events only, contracts 1.59.0): per-registration secret selected by X-Kiorly-Client-Key (PartnerRegistration kind DENTAL, no env default), same signature scheme' })
+  @ApiOkResponse({ type: WebhookAckDto })
+  async dental(@Req() req: any, @Headers('x-kiorly-signature') sig?: string, @Headers('x-kiorly-timestamp') ts?: string, @Headers('x-kiorly-event-id') hdrId?: string, @Headers('x-kiorly-client-key') clientKey?: string) {
+    const raw: Buffer | undefined = req.rawBody;
+    if (!raw) throw new ApiError(400, 'RAW_BODY_REQUIRED', 'raw body unavailable');
+    return this.svc.receive(raw.toString('utf8'), { signature: sig, timestamp: ts, eventIdHeader: hdrId, clientKey }, 'dental');
+  }
+
   @Roles('ops_admin', 'super_admin') @Get('inbox') @ApiOkResponse({ type: InboundInboxItemDto, isArray: true })
   @ApiOperation({ summary: 'G-P1-05 inbound dead letters (KX_INBOUND_DLQ_ENABLED): event id, type, sender scope, attempts, last error; never the envelope' })
   inbox(@Query('scope') scope?: string, @Query('state') state?: string) { return this.svc.inbox({ scope, state }); }

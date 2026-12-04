@@ -10,6 +10,6 @@ import { PassportService } from './passport.service';
 @Module({
   controllers: [PassportController, PassportPartnerController],
   providers: [{ provide: PASSPORT_KEYS, useFactory: passportKeysFactory }, PassportKeysGuard, PassportService, PassportPartnerAuthService, PassportRedeemService],
-  exports: [PassportService],
+  exports: [PassportService, PassportPartnerAuthService],
 })
 export class PassportModule {}

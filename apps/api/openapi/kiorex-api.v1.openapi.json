@@ -9656,6 +9656,61 @@
         ]
       }
     },
+    "/api/v1/webhooks/dental": {
+      "post": {
+        "operationId": "WebhooksController_dental",
+        "parameters": [
+          {
+            "name": "x-kiorly-signature",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-kiorly-timestamp",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-kiorly-event-id",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-kiorly-client-key",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebhookAckDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Kiorly Dental outbox webhook (the six vertical events only, contracts 1.59.0): per-registration secret selected by X-Kiorly-Client-Key (PartnerRegistration kind DENTAL, no env default), same signature scheme",
+        "tags": [
+          "webhooks"
+        ]
+      }
+    },
     "/api/v1/webhooks/inbox": {
       "get": {
         "operationId": "WebhooksController_inbox",
@@ -19771,6 +19826,88 @@
         "summary": "Follow a family member's home care: schedule, care plan, visit summaries, invoices",
         "tags": [
           "care"
+        ]
+      }
+    },
+    "/api/v1/vertical/grants/verify": {
+      "post": {
+        "operationId": "VerticalGrantsController_verify",
+        "parameters": [
+          {
+            "name": "X-Kiorly-Client-Key",
+            "in": "header",
+            "description": "Product client key (Kiorly Clinic key, or the registered Dental or Radiology key)",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Kiorly-Timestamp",
+            "in": "header",
+            "description": "Unix milliseconds",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Kiorly-Nonce",
+            "in": "header",
+            "description": "One-time value; a replay is 401",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Kiorly-Signature",
+            "in": "header",
+            "description": "Kiorly request HMAC over method, path and body hash",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Kiorly-Org-Ref",
+            "in": "header",
+            "description": "Clinic: the organisation (required). Dental and Radiology: optional, must equal the registration",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GrantVerifyBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unsigned, unknown key, wrong secret, stale or replayed signature"
+          }
+        },
+        "summary": "Is this family grant active for this patient at the calling organisation? ACTIVE | PENDING | EXPIRED | REVOKED | UNKNOWN with the allowed scopes (kiorex.vertical_grant_verify)",
+        "tags": [
+          "partner"
         ]
       }
     },
@@ -43881,6 +44018,28 @@
         "required": [
           "phone",
           "days"
+        ]
+      },
+      "GrantVerifyBody": {
+        "type": "object",
+        "properties": {
+          "grantRef": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "orgRef": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "patientRef": {
+            "type": "string",
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "grantRef",
+          "orgRef",
+          "patientRef"
         ]
       },
       "PartnerDto": {

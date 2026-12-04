@@ -1080,6 +1080,7 @@
 | GET | `/api/v1/partner/commissions/settlement-statement/export` | CSV of the same statement (audited) |
 | POST | `/api/v1/partner/passport/redeem` | Redeem a scanned kxhp1 token: 200 with ONLY the granted demographics, or 202 PENDING_PATIENT_APPROVAL when this provider has no grant yet |
 | GET | `/api/v1/partner/passport/approvals/{id}` | Poll a pending request: 202 while waiting; 200 GRANTED with the data once (after approval), DENIED, EXPIRED or REVOKED |
+| POST | `/api/v1/vertical/grants/verify` | Is this family grant active for this patient at the calling organisation? ACTIVE | PENDING | EXPIRED | REVOKED | UNKNOWN with the allowed scopes (kiorex.vertical_grant_verify) |
 
 ## partner-connections
 
@@ -1252,6 +1253,7 @@
 | POST | `/api/v1/webhooks/pharmacy` | Kiorly Pharmacy outbox webhook (OrderReady / OrderOutForDelivery / DispenseCompleted / OrderRejected): same signature scheme, KIORLY_PHARMACY_WEBHOOK_SECRET |
 | POST | `/api/v1/webhooks/lab` | Kiorly Lab outbox webhook (LabResultReleased): same signature scheme, KIORLY_LAB_WEBHOOK_SECRET |
 | POST | `/api/v1/webhooks/radiology` | Kiorly Radiology outbox webhook (RadiologyReportReleased, RadiologyCriticalFindingEscalated only): per-registration secret selected by X-Kiorly-Client-Key (PartnerRegistration kind RADIOLOGY, no env default), same signature scheme |
+| POST | `/api/v1/webhooks/dental` | Kiorly Dental outbox webhook (the six vertical events only, contracts 1.59.0): per-registration secret selected by X-Kiorly-Client-Key (PartnerRegistration kind DENTAL, no env default), same signature scheme |
 | GET | `/api/v1/webhooks/inbox` | G-P1-05 inbound dead letters (KX_INBOUND_DLQ_ENABLED): event id, type, sender scope, attempts, last error; never the envelope |
 | POST | `/api/v1/webhooks/inbox/replay` | G-P1-05 controlled replay: names the sender scope and up to 50 event ids; only DEAD rows of that scope are re-applied; audited with the reason |
 

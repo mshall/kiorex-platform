@@ -28,13 +28,16 @@ import { WidgetRegistrationService } from '../widget/widget-public';
 import { VerificationUpdateService } from '../partner-onboarding/partner-onboarding-public';
 import { CROSS_PRODUCT_EVENTS, GROWTH_REVENUE, LINK_REGISTRY, type CrossProductEventPort, type GrowthRevenuePort, type LinkRegistryPort } from '../growth/growth-ports-public';
 import { SEO_TRIGGER, type SeoTriggerPort } from '../growth/seo-automation/seo-automation-public';
+import { VERTICAL_EVENT_TYPES, VerticalEventsService } from '../verticals/verticals-public';
 import { B2bReferralService, PromotionProjectionService, PromotionReviewService, SponsoredDiscountService } from '../growth/growth-public';
 
 const BOOKING_EVENTS = new Set(['APPOINTMENT_CONFIRMED', 'RESCHEDULED', 'APPOINTMENT_RESCHEDULED', 'CANCELLED_BY_CLINIC', 'CANCELLED_BY_PATIENT', 'CHECKED_IN', 'CHECK_IN_REVERTED', 'COMPLETED', 'NO_SHOW', 'MARKETPLACE_BOOKING_CONFIRM_TIMEOUT', 'HOME_VISIT_ASSIGNED', 'HOME_VISIT_EN_ROUTE', 'HOME_VISIT_ABORTED_UNSAFE']);
 
 /** Kiorly → Kiorex webhooks: HMAC-verified, de-duplicated on eventId, drive the KX-03 §05 transitions. */
 /** The only event types the signed `radiology` webhook source may send (R-P0-10). */
-export const RADIOLOGY_SOURCE_EVENTS: ReadonlySet<string> = new Set(['RadiologyReportReleased', 'RadiologyCriticalFindingEscalated', 'CommunicationRequested']);
+export const RADIOLOGY_SOURCE_EVENTS: ReadonlySet<string> = new Set(['RadiologyReportReleased', 'RadiologyCriticalFindingEscalated', 'CommunicationRequested', ...VERTICAL_EVENT_TYPES]); // wave 2 (contracts 1.59.0): the six vertical events too
+/** Kiorly Dental (wave 2, contracts 1.59.0): a signed Dental source may send only the vertical events. */
+export const DENTAL_SOURCE_EVENTS: ReadonlySet<string> = new Set([...VERTICAL_EVENT_TYPES]);
 
 @Injectable()
 export class WebhooksService implements OnModuleInit {
@@ -42,7 +45,7 @@ export class WebhooksService implements OnModuleInit {
   /** G-P1-05: the shared E46 inbox runner over Postgres (InboundEventInbox). Used only while KX_INBOUND_DLQ_ENABLED is on. */
   private runner!: inboxRunner.InboxRunner<undefined>;
   static readonly CONSUMER = 'kiorex.webhooks';
-  constructor(private readonly prisma: PrismaService, private readonly commissionClaims: CommissionClaimsService, private readonly booking: BookingService, private readonly catalog: CatalogService, private readonly engagement: EngagementService, private readonly trust: TrustService, private readonly records: RecordsService, private readonly rxRelay: RxRelayService, private readonly waitlist: WaitlistService, private readonly pharmacy: PharmacyService, private readonly lab: LabService, private readonly imaging: ImagingService, private readonly wallet: WalletService, private readonly partners: PartnerRegistry, private readonly safety: SafetyService, private readonly carePlans: CarePlanService, private readonly nurseLab: NurseLabRelayService, private readonly publicSite: PublicSiteCache, private readonly widgets: WidgetRegistrationService, @Inject(GROWTH_REVENUE) private readonly revenue: GrowthRevenuePort, @Inject(LINK_REGISTRY) private readonly linkRegistry: LinkRegistryPort, private readonly verificationUpdates: VerificationUpdateService, private readonly promotionProjection: PromotionProjectionService, private readonly promotionReviews: PromotionReviewService, private readonly sponsoredDiscounts: SponsoredDiscountService, private readonly corporateLeads: B2bReferralService, private readonly identityLinks: IdentityLinkEventsService, private readonly labIdentity: LabIdentityService, private readonly comms: CommsService, @Optional() @Inject(CROSS_PRODUCT_EVENTS) private readonly crossProduct?: CrossProductEventPort, @Optional() @Inject(SEO_TRIGGER) private readonly seoTrigger?: SeoTriggerPort) {}
+  constructor(private readonly prisma: PrismaService, private readonly commissionClaims: CommissionClaimsService, private readonly booking: BookingService, private readonly catalog: CatalogService, private readonly engagement: EngagementService, private readonly trust: TrustService, private readonly records: RecordsService, private readonly rxRelay: RxRelayService, private readonly waitlist: WaitlistService, private readonly pharmacy: PharmacyService, private readonly lab: LabService, private readonly imaging: ImagingService, private readonly wallet: WalletService, private readonly partners: PartnerRegistry, private readonly safety: SafetyService, private readonly carePlans: CarePlanService, private readonly nurseLab: NurseLabRelayService, private readonly publicSite: PublicSiteCache, private readonly widgets: WidgetRegistrationService, @Inject(GROWTH_REVENUE) private readonly revenue: GrowthRevenuePort, @Inject(LINK_REGISTRY) private readonly linkRegistry: LinkRegistryPort, private readonly verificationUpdates: VerificationUpdateService, private readonly promotionProjection: PromotionProjectionService, private readonly promotionReviews: PromotionReviewService, private readonly sponsoredDiscounts: SponsoredDiscountService, private readonly corporateLeads: B2bReferralService, private readonly identityLinks: IdentityLinkEventsService, private readonly labIdentity: LabIdentityService, private readonly comms: CommsService, @Optional() @Inject(CROSS_PRODUCT_EVENTS) private readonly crossProduct?: CrossProductEventPort, @Optional() @Inject(SEO_TRIGGER) private readonly seoTrigger?: SeoTriggerPort, @Optional() private readonly verticalEvents?: VerticalEventsService) {}
 
   onModuleInit() {
     this.runner = new inboxRunner.InboxRunner(new WebhookInboxStore(this.prisma));
@@ -64,7 +67,7 @@ export class WebhooksService implements OnModuleInit {
 
   /** G-P1-05: the route under the shared inbox runner. Transient failure: the receipt is dropped and the sender retries (attempts counted); after
    *  KX_INBOUND_MAX_ATTEMPTS, or a permanent (4xx) rejection, the event is dead-lettered and answered 200 DEAD_LETTERED so the sender stops. */
-  private async receiveViaInbox(env: any, eventId: string, ctx: { registrationId: string | null; source: 'kiorly' | 'pharmacy' | 'lab' | 'radiology'; identityValid: boolean }) {
+  private async receiveViaInbox(env: any, eventId: string, ctx: { registrationId: string | null; source: 'kiorly' | 'pharmacy' | 'lab' | 'radiology' | 'dental'; identityValid: boolean }) {
     const scope = WebhooksService.scopeOf(ctx.source, ctx.registrationId);
     const r = await this.runner.run({ orgId: scope, consumer: WebhooksService.CONSUMER, eventId, eventType: env.type, payload: { env, ctx } }, () => this.route(env, ctx), {
       retry: { maxAttempts: Math.max(1, cfg().inboundMaxAttempts), baseMs: 0, capMs: 0, random: () => 0 }, // the sender's own retry cadence paces attempts; the runner counts them
@@ -99,9 +102,9 @@ export class WebhooksService implements OnModuleInit {
   }
 
   /** `source` selects the shared secret: kiorly (Clinic) | pharmacy | lab | radiology (registered RADIOLOGY client key, report events only). Same signature scheme (`sha256=HMAC(ts.rawBody)`) and eventId de-duplication for all. */
-  async receive(raw: string, h: { signature?: string; timestamp?: string; eventIdHeader?: string; clientKey?: string }, source: 'kiorly' | 'pharmacy' | 'lab' | 'radiology' = 'kiorly') {
+  async receive(raw: string, h: { signature?: string; timestamp?: string; eventIdHeader?: string; clientKey?: string }, source: 'kiorly' | 'pharmacy' | 'lab' | 'radiology' | 'dental' = 'kiorly') {
     // Partners sign with a PER-PARTNER secret selected by X-Kiorly-Client-Key (PartnerRegistry); Kiorly Clinic keeps the single global secret.
-    const auth = source === 'kiorly' ? { secret: cfg().kiorlyWebhookSecret, registrationId: null as string | null } : await this.partners.webhookAuth(source === 'pharmacy' ? 'PHARMACY' : source === 'radiology' ? 'RADIOLOGY' : 'LAB', h.clientKey);
+    const auth = source === 'kiorly' ? { secret: cfg().kiorlyWebhookSecret, registrationId: null as string | null } : await this.partners.webhookAuth(source === 'pharmacy' ? 'PHARMACY' : source === 'radiology' ? 'RADIOLOGY' : source === 'dental' ? 'DENTAL' : 'LAB', h.clientKey);
     const secret = auth?.secret; const registrationId = auth?.registrationId ?? null; // the registration whose secret verified this event: it may only touch its own orders / bookings
     if (!secret || !verifyWebhook(secret, h.signature, raw, h.timestamp)) throw new ApiError(401, 'INVALID_SIGNATURE', 'Webhook signature rejected');
     let env: any;
@@ -114,6 +117,7 @@ export class WebhooksService implements OnModuleInit {
     if (env.data !== undefined && env.data !== null && (typeof env.data !== 'object' || Array.isArray(env.data))) throw new ApiError(400, 'INVALID_ENVELOPE', 'data must be an object');
     if (env.aggregateId !== undefined && env.aggregateId !== null && (typeof env.aggregateId !== 'string' || env.aggregateId.length > 200)) throw new ApiError(400, 'INVALID_ENVELOPE', 'aggregateId must be a string');
     if (source === 'radiology' && !RADIOLOGY_SOURCE_EVENTS.has(env.type)) throw new ApiError(403, 'EVENT_NOT_PERMITTED', 'This source may only send radiology report events'); // a signed radiology product can never speak for the Clinic, Lab or Pharmacy
+    if (source === 'dental' && !DENTAL_SOURCE_EVENTS.has(env.type)) throw new ApiError(403, 'EVENT_NOT_PERMITTED', 'This source may only send the vertical events');
     let receiptPayload: unknown = null; let identityValid = false;
     if (isPatientIdentityEvent(env.type)) { // contracts 1.21.0 patient identity events: validated against the contract (also in production), kept minimal, no business behaviour
       const p = patientIdentityReceiptPayload(env);
@@ -144,6 +148,7 @@ export class WebhooksService implements OnModuleInit {
     const type = env.type;
     if (BOOKING_EVENTS.has(type)) return this.booking.applyEvent({ type, aggregateId: env.aggregateId, data });
     if (type.toLowerCase().startsWith('telehealth.')) return this.booking.applyTelehealthEvent({ type, aggregateId: env.aggregateId, data }); // Clinic-owned P2P visit; unknown subtypes are ignored inside
+    if (VERTICAL_EVENT_TYPES.has(type)) return this.verticalEvents ? this.verticalEvents.apply(type, data, { source: ctx.source ?? 'kiorly', registrationId: ctx.registrationId }) : 'IGNORED'; // wave 2 (contracts 1.59.0): receipts only, recorded either way
     switch (type) {
       case 'SLOTS_CHANGED': // aggregateId = clinicianId
         this.catalog.invalidateSlots(data.clinicianId ?? env.aggregateId);

@@ -4245,6 +4245,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/webhooks/dental": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Kiorly Dental outbox webhook (the six vertical events only, contracts 1.59.0): per-registration secret selected by X-Kiorly-Client-Key (PartnerRegistration kind DENTAL, no env default), same signature scheme */
+        post: operations["WebhooksController_dental"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/webhooks/inbox": {
         parameters: {
             query?: never;
@@ -8927,6 +8944,23 @@ export interface paths {
         get: operations["VerticalsController_familyView"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vertical/grants/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Is this family grant active for this patient at the calling organisation? ACTIVE | PENDING | EXPIRED | REVOKED | UNKNOWN with the allowed scopes (kiorex.vertical_grant_verify) */
+        post: operations["VerticalGrantsController_verify"];
         delete?: never;
         options?: never;
         head?: never;
@@ -17649,6 +17683,11 @@ export interface components {
             phone: string;
             days: number;
         };
+        GrantVerifyBody: {
+            grantRef: string;
+            orgRef: string;
+            patientRef: string;
+        };
         PartnerDto: {
             id: string;
             /** @enum {string} */
@@ -24829,6 +24868,30 @@ export interface operations {
             };
         };
     };
+    WebhooksController_dental: {
+        parameters: {
+            query?: never;
+            header: {
+                "x-kiorly-signature": string;
+                "x-kiorly-timestamp": string;
+                "x-kiorly-event-id": string;
+                "x-kiorly-client-key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WebhookAckDto"];
+                };
+            };
+        };
+    };
     WebhooksController_inbox: {
         parameters: {
             query?: {
@@ -31677,6 +31740,49 @@ export interface operations {
                         [key: string]: unknown;
                     };
                 };
+            };
+        };
+    };
+    VerticalGrantsController_verify: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Product client key (Kiorly Clinic key, or the registered Dental or Radiology key) */
+                "X-Kiorly-Client-Key": string;
+                /** @description Unix milliseconds */
+                "X-Kiorly-Timestamp": string;
+                /** @description One-time value; a replay is 401 */
+                "X-Kiorly-Nonce": string;
+                /** @description Kiorly request HMAC over method, path and body hash */
+                "X-Kiorly-Signature": string;
+                /** @description Clinic: the organisation (required). Dental and Radiology: optional, must equal the registration */
+                "X-Kiorly-Org-Ref"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GrantVerifyBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Unsigned, unknown key, wrong secret, stale or replayed signature */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

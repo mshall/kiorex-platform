@@ -204,19 +204,9 @@ export const FLAG_CATALOGUE: FlagDef[] = [
   g('lab.kiorly_pay', 'kiorly-lab', 'LAUNCH_LOCKED', GMO, ['lab.module'], 'No new Lab payment goes through Kiorly Pay; mock mode works as today and real mode refuses new pay links and renewal charges (KIORLY_PAY_DISABLED); payments already made stay serviceable', { launchLocked: true, moneyPath: true, gateHint: 'Founder enables per organisation once kiorex-platform serves the product API (KX_PAY_ORCHESTRATION), the control plane has an ACTIVE merchant for the lab, its product key and callback secret are set as secret references, and a sandbox run is on file (NEEDS_HUMAN)' }),
   g('lab.home_collection', 'kiorly-lab', 'MODULE', GMO, ['lab.module'], 'Walk-in collection only'),
   g('lab.kiorex_bookings', 'kiorly-lab', 'MODULE', GMO, ['lab.module'], 'Not bookable from Kiorex'),
-  // ── contracts 1.54.0 to 1.56.0 (visit plans, growth integrations, vertical world-class programme wave 0): same key, product, class, scopes, dependencies, gate and whenOff as kiorex-contracts flags/catalogue.json.
+  // ── contracts 1.54.0 to 1.56.0 (visit plans, vertical world-class programme wave 0; the growth.integrations.<kind> keys are generated above): same key, product, class, scopes, dependencies, gate and whenOff as kiorex-contracts flags/catalogue.json.
   // org-scoped keys (orgScope editions/packs) are evaluated by the products from their contract code defaults; Kiorex serves the values only.
   g('clinic.session_plans', 'kiorly-clinic', 'LAUNCH_LOCKED', ['GLOBAL', 'MARKET', 'ORG'], [], 'Single bookings only; active plans complete and do not renew', { launchLocked: true, gateIds: ['GKN1'], gateHint: 'GKN1' }),
-  g('growth.integrations.googleads', 'kiorex', 'INTEGRATION', ['GLOBAL', 'MARKET'], [], 'The googleads read-only integration stops pulling; stored aggregates stay and the page shows \'not connected\''),
-  g('growth.integrations.searchconsole', 'kiorex', 'INTEGRATION', ['GLOBAL', 'MARKET'], [], 'The searchconsole read-only integration stops pulling; stored aggregates stay and the page shows \'not connected\''),
-  g('growth.integrations.ga4', 'kiorex', 'INTEGRATION', ['GLOBAL', 'MARKET'], [], 'The ga4 read-only integration stops pulling; stored aggregates stay and the page shows \'not connected\''),
-  g('growth.integrations.playconsole', 'kiorex', 'INTEGRATION', ['GLOBAL', 'MARKET'], [], 'The playconsole read-only integration stops pulling; stored aggregates stay and the page shows \'not connected\''),
-  g('growth.integrations.appstoreconnect', 'kiorex', 'INTEGRATION', ['GLOBAL', 'MARKET'], [], 'The appstoreconnect read-only integration stops pulling; stored aggregates stay and the page shows \'not connected\''),
-  g('growth.integrations.metaads', 'kiorex', 'INTEGRATION', ['GLOBAL', 'MARKET'], [], 'The metaads read-only integration stops pulling; stored aggregates stay and the page shows \'not connected\''),
-  g('growth.integrations.tiktok', 'kiorex', 'INTEGRATION', ['GLOBAL', 'MARKET'], [], 'The tiktok read-only integration stops pulling; stored aggregates stay and the page shows \'not connected\''),
-  g('growth.integrations.whatsappcloud', 'kiorex', 'INTEGRATION', ['GLOBAL', 'MARKET'], [], 'The whatsappcloud read-only integration stops pulling; stored aggregates stay and the page shows \'not connected\''),
-  g('growth.integrations.fcmapns', 'kiorex', 'INTEGRATION', ['GLOBAL', 'MARKET'], [], 'The fcmapns read-only integration stops pulling; stored aggregates stay and the page shows \'not connected\''),
-  g('growth.integrations.crux', 'kiorex', 'INTEGRATION', ['GLOBAL', 'MARKET'], [], 'The crux read-only integration stops pulling; stored aggregates stay and the page shows \'not connected\''),
   g('dental.online_booking', 'kiorly-dental', 'MODULE', ['GLOBAL', 'MARKET', 'ORG'], [], 'Bookings by staff only; booked visits are honoured'),
   g('radiology.online_booking', 'kiorly-radiology', 'MODULE', ['GLOBAL', 'MARKET', 'ORG'], [], 'Bookings by staff only; booked visits are honoured'),
   g('nurse.online_booking', 'kiorly-nurse', 'MODULE', ['GLOBAL', 'MARKET', 'ORG'], [], 'Bookings by staff only; booked visits are honoured', { edition: 'NURSE' }),
@@ -269,6 +259,9 @@ export const FLAG_CATALOGUE: FlagDef[] = [
   g('nurse.telehealth', 'kiorly-nurse', 'MODULE', ['GLOBAL', 'MARKET', 'ORG'], [], 'In-person visits only', { edition: 'NURSE' }),
   g('clinic.physio_telehealth', 'kiorly-clinic', 'MODULE', ['GLOBAL', 'MARKET', 'ORG'], [], 'In-person visits only'),
   g('kiorex.patient_plan_acceptance', 'kiorex', 'MODULE', ['GLOBAL', 'MARKET', 'ORG'], [], 'Plans are accepted in person'),
+  // contracts 1.58.0 / 1.59.0 (wave 2, wc-patient): products verify a Kiorex family grant; Kiorex consumes the six vertical events
+  g('kiorex.vertical_grant_verify', 'kiorex', 'MODULE', ['GLOBAL', 'MARKET'], [], 'Products cannot verify family grants: the family view stays closed (409 GRANT_NOT_ACTIVE) and nothing else changes'),
+  g('kiorex.vertical_events', 'kiorex', 'MODULE', ['GLOBAL', 'MARKET'], [], 'The six vertical events are acknowledged and recorded only (no dead letter, no read-model change); products may keep emitting'),
   g('dental.data_requests', 'kiorly-dental', 'MODULE', ['GLOBAL', 'MARKET', 'ORG'], [], 'Requests are handled by staff offline'),
   g('radiology.data_requests', 'kiorly-radiology', 'MODULE', ['GLOBAL', 'MARKET', 'ORG'], [], 'Requests are handled by staff offline'),
   g('pharmacy.data_requests', 'kiorly-pharmacy', 'MODULE', ['GLOBAL', 'MARKET', 'ORG'], [], 'Requests are handled by staff offline'),

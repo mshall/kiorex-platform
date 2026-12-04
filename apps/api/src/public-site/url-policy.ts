@@ -188,7 +188,7 @@ export function negotiateLocale(opts: { cookie?: string | null; acceptLanguage?:
 /** Every authenticated or transactional SPA route prefix. robots.txt disallows these; the SPA also sends noindex. Kept in step with apps/web App.tsx by a test. */
 export const PRIVATE_PATH_PREFIXES = [
   '/api/', '/auth/', '/account', '/appointments', '/checkout/', '/care-plans', '/lab/', '/notifications', '/pharmacy', '/records', '/search',
-  '/signin', '/join', '/welcome', '/telemedicine', '/visit-status/', '/waitlist', '/services', '/rx/', '/dev/', '/referral', '/corporate', '/loyalty', '/invite/', '/wallet', '/passport', '/imaging', '/dental', '/payments/',
+  '/signin', '/join', '/welcome', '/telemedicine', '/visit-status/', '/waitlist', '/services', '/rx/', '/dev/', '/referral', '/corporate', '/loyalty', '/invite/', '/wallet', '/passport', '/imaging', '/dental', '/care/', '/payments/', // '/care/' also covers '/care' exactly (wave 2 My care), never '/careers'
   '/*/invite/', // the country-prefixed invite landing (/eg/invite/<code>): a referral code is never crawled. `*` is one path segment (robots wildcard, honoured by Google and Bing)
 ] as const;
 
