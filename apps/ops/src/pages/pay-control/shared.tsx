@@ -38,12 +38,12 @@ export function Panel({ id, title, hint, q, pendingApi, actions, children, class
 
 export function Empty({ text }: { text?: string }) { const { t } = useTranslation(); return <p className="text-sm text-muted-foreground">{text ?? t("pcc.nothing")}</p>; }
 
-/** Compact responsive table: scrolls inside its own region on a phone, never the page. */
+/** Compact responsive table: scrolls inside its own region on a phone, never the page (`relative`: visually hidden labels in cells stay inside the region in RTL). */
 export function Table({ caption, head, rows, testid }: { caption: string; head: ReactNode[]; rows: ReactNode[][]; testid?: string }) {
   const { t } = useTranslation();
   if (!rows.length) return <Empty />;
   return (
-    <div className="max-w-full overflow-x-auto rounded-lg border" role="region" aria-label={caption} tabIndex={0}>
+    <div className="relative max-w-full overflow-x-auto rounded-lg border" role="region" aria-label={caption} tabIndex={0}>
       <table className="w-full min-w-[560px] text-sm" data-testid={testid}>
         <caption className="sr-only">{caption}</caption>
         <thead><tr className="bg-muted">{head.map((h, i) => <th key={i} scope="col" className="px-3 py-2 text-start text-xs font-semibold text-muted-foreground">{h || <span className="sr-only">{t("pcc.actionsCol")}</span>}</th>)}</tr></thead>

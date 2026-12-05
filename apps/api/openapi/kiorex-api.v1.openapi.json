@@ -17275,6 +17275,1061 @@
         ]
       }
     },
+    "/api/v1/admin/provider-ops/catalogue": {
+      "get": {
+        "operationId": "ProviderOpsController_catalogue",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "OP: queues, skills, actions (with the ones that need a checker) and provider message templates",
+        "tags": [
+          "provider-ops"
+        ]
+      }
+    },
+    "/api/v1/admin/provider-ops/summary": {
+      "get": {
+        "operationId": "ProviderOpsController_summary",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "OP: open, breached, escalated, unassigned and awaiting-approval counts per queue",
+        "tags": [
+          "provider-ops"
+        ]
+      }
+    },
+    "/api/v1/admin/provider-ops/cases": {
+      "get": {
+        "operationId": "ProviderOpsController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": true
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "OP: cases (priority, then SLA due); ?queue ?status (OPEN_ALL default, ALL) ?assignee (sub or none) ?priority ?breached=true ?applicationId ?q",
+        "tags": [
+          "provider-ops"
+        ]
+      },
+      "post": {
+        "operationId": "ProviderOpsController_raise",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProviderOpsRaiseBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "OP: raise a signal case (provider outage, migration failure, appeal)",
+        "tags": [
+          "provider-ops"
+        ]
+      }
+    },
+    "/api/v1/admin/provider-ops/cases/{id}": {
+      "get": {
+        "operationId": "ProviderOpsController_get",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "OP: one case with history, the application, its activation reasons and the allowed actions",
+        "tags": [
+          "provider-ops"
+        ]
+      }
+    },
+    "/api/v1/admin/provider-ops/agents": {
+      "get": {
+        "operationId": "ProviderOpsController_agents",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": true
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "OP: routing profiles with open-case load",
+        "tags": [
+          "provider-ops"
+        ]
+      }
+    },
+    "/api/v1/admin/provider-ops/sync": {
+      "post": {
+        "operationId": "ProviderOpsController_sync",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProviderOpsSyncBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "OP: run the exception detector for one application or all open ones",
+        "tags": [
+          "provider-ops"
+        ]
+      }
+    },
+    "/api/v1/admin/provider-ops/sweep": {
+      "post": {
+        "operationId": "ProviderOpsController_sweep",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "OP: run the SLA timers now (escalation, breach, provider no-answer)",
+        "tags": [
+          "provider-ops"
+        ]
+      }
+    },
+    "/api/v1/admin/provider-ops/cases/{id}/assign": {
+      "post": {
+        "operationId": "ProviderOpsController_assign",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProviderOpsAssignBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "OP: assign to an agent with the skill, or leave assignee empty for auto-routing",
+        "tags": [
+          "provider-ops"
+        ]
+      }
+    },
+    "/api/v1/admin/provider-ops/cases/{id}/claim": {
+      "post": {
+        "operationId": "ProviderOpsController_claim",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "OP: take the case",
+        "tags": [
+          "provider-ops"
+        ]
+      }
+    },
+    "/api/v1/admin/provider-ops/cases/{id}/notes": {
+      "post": {
+        "operationId": "ProviderOpsController_note",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProviderOpsNoteBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "OP: internal note (never sent to the provider)",
+        "tags": [
+          "provider-ops"
+        ]
+      }
+    },
+    "/api/v1/admin/provider-ops/cases/{id}/messages": {
+      "post": {
+        "operationId": "ProviderOpsController_message",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProviderOpsMessageBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "OP: send a templated message to the provider contact through the MessagingHub",
+        "tags": [
+          "provider-ops"
+        ]
+      }
+    },
+    "/api/v1/admin/provider-ops/cases/{id}/resolve": {
+      "post": {
+        "operationId": "ProviderOpsController_resolve",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProviderOpsResolveBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "OP: resolve with an action; a checker action is proposed and waits for a second person",
+        "tags": [
+          "provider-ops"
+        ]
+      }
+    },
+    "/api/v1/admin/provider-ops/cases/{id}/approve": {
+      "post": {
+        "operationId": "ProviderOpsController_approve",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "OP: approve the proposed resolution (not its proposer)",
+        "tags": [
+          "provider-ops"
+        ]
+      }
+    },
+    "/api/v1/admin/provider-ops/cases/{id}/reject-proposal": {
+      "post": {
+        "operationId": "ProviderOpsController_rejectProposal",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProviderOpsReasonBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "OP: send the proposed resolution back with a reason",
+        "tags": [
+          "provider-ops"
+        ]
+      }
+    },
+    "/api/v1/admin/provider-ops/agents/{sub}": {
+      "put": {
+        "operationId": "ProviderOpsController_agent",
+        "parameters": [
+          {
+            "name": "sub",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProviderOpsAgentBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "SA: set an ops agent's skills, capacity and availability",
+        "tags": [
+          "provider-ops"
+        ]
+      }
+    },
+    "/api/v1/admin/provisioning/templates": {
+      "get": {
+        "operationId": "ProviderProvisioningController_templates",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": true
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "OP: versioned provisioning templates per vertical (with hash)",
+        "tags": [
+          "provider-provisioning"
+        ]
+      }
+    },
+    "/api/v1/admin/provisioning/metrics": {
+      "get": {
+        "operationId": "ProviderProvisioningController_metrics",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "OP: runs by status and the most failing steps",
+        "tags": [
+          "provider-provisioning"
+        ]
+      }
+    },
+    "/api/v1/admin/provisioning/runs": {
+      "get": {
+        "operationId": "ProviderProvisioningController_runs",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": true
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "OP: provisioning runs with their steps; ?applicationId ?status ?enterpriseId",
+        "tags": [
+          "provider-provisioning"
+        ]
+      }
+    },
+    "/api/v1/admin/provisioning/runs/{id}": {
+      "get": {
+        "operationId": "ProviderProvisioningController_run",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "OP: one run with its steps",
+        "tags": [
+          "provider-provisioning"
+        ]
+      }
+    },
+    "/api/v1/admin/provisioning/applications/{id}/start": {
+      "post": {
+        "operationId": "ProviderProvisioningController_start",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProvisioningStartBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "OP: provision an application in PROVISIONING (idempotent); `simulate` arms a mock fault outside production",
+        "tags": [
+          "provider-provisioning"
+        ]
+      }
+    },
+    "/api/v1/admin/provisioning/applications/{id}/retry": {
+      "post": {
+        "operationId": "ProviderProvisioningController_retry",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "OP: finish pending compensations, resume a stopped run, or start a new attempt",
+        "tags": [
+          "provider-provisioning"
+        ]
+      }
+    },
+    "/api/v1/admin/enterprise-onboarding": {
+      "get": {
+        "operationId": "EnterpriseOnboardingController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": true
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "OP: enterprise onboardings (newest first)",
+        "tags": [
+          "provider-provisioning"
+        ]
+      },
+      "post": {
+        "operationId": "EnterpriseOnboardingController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EnterpriseCreateBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "OP: start an enterprise onboarding under a parent application",
+        "tags": [
+          "provider-provisioning"
+        ]
+      }
+    },
+    "/api/v1/admin/enterprise-onboarding/{id}": {
+      "get": {
+        "operationId": "EnterpriseOnboardingController_get",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "OP: one enterprise onboarding with its units",
+        "tags": [
+          "provider-provisioning"
+        ]
+      }
+    },
+    "/api/v1/admin/enterprise-onboarding/{id}/report": {
+      "get": {
+        "operationId": "EnterpriseOnboardingController_report",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "OP: dry-run plan (units, reused evidence and why not) and the hash to approve",
+        "tags": [
+          "provider-provisioning"
+        ]
+      }
+    },
+    "/api/v1/admin/enterprise-onboarding/{id}/roster": {
+      "post": {
+        "operationId": "EnterpriseOnboardingController_roster",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "name",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "OP: upload the roster (CSV or XLSX) through the import quarantine; JSON {name, contentBase64} or octet-stream with ?name=",
+        "tags": [
+          "provider-provisioning"
+        ]
+      }
+    },
+    "/api/v1/admin/enterprise-onboarding/{id}/request": {
+      "post": {
+        "operationId": "EnterpriseOnboardingController_request",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "OP: ask for approval of the plan (two-person rule step 1)",
+        "tags": [
+          "provider-provisioning"
+        ]
+      }
+    },
+    "/api/v1/admin/enterprise-onboarding/{id}/approve": {
+      "post": {
+        "operationId": "EnterpriseOnboardingController_approve",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EnterpriseApproveBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "SA: approve the exact report hash (not the creator or requester)",
+        "tags": [
+          "provider-provisioning"
+        ]
+      }
+    },
+    "/api/v1/admin/enterprise-onboarding/{id}/reject": {
+      "post": {
+        "operationId": "EnterpriseOnboardingController_reject",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EnterpriseReasonBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "SA: send the plan back with a reason",
+        "tags": [
+          "provider-provisioning"
+        ]
+      }
+    },
+    "/api/v1/admin/enterprise-onboarding/{id}/execute": {
+      "post": {
+        "operationId": "EnterpriseOnboardingController_execute",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "SA: create and submit the unit applications (again: only failed or pending units)",
+        "tags": [
+          "provider-provisioning"
+        ]
+      }
+    },
+    "/api/v1/admin/enterprise-onboarding/{id}/provision": {
+      "post": {
+        "operationId": "EnterpriseOnboardingController_provision",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "SA: provision every unit whose application reached PROVISIONING",
+        "tags": [
+          "provider-provisioning"
+        ]
+      }
+    },
     "/api/v1/partners/v1/leads": {
       "post": {
         "operationId": "PartnerLeadsPublicController_lead",
@@ -46336,6 +47391,224 @@
           "resource",
           "metadata",
           "createdAt"
+        ]
+      },
+      "ProviderOpsSyncBody": {
+        "type": "object",
+        "properties": {
+          "applicationId": {
+            "type": "string",
+            "maxLength": 128
+          }
+        }
+      },
+      "ProviderOpsRaiseBody": {
+        "type": "object",
+        "properties": {
+          "queue": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "applicationId": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "orgRef": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "market": {
+            "type": "string",
+            "maxLength": 2
+          },
+          "subjectKey": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "reasonCodes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "evidenceRefs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "queue",
+          "reasonCodes"
+        ]
+      },
+      "ProviderOpsAssignBody": {
+        "type": "object",
+        "properties": {
+          "assignee": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 128
+          }
+        }
+      },
+      "ProviderOpsNoteBody": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "maxLength": 1000
+          }
+        },
+        "required": [
+          "text"
+        ]
+      },
+      "ProviderOpsMessageBody": {
+        "type": "object",
+        "properties": {
+          "template": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "locale": {
+            "type": "string",
+            "enum": [
+              "en",
+              "ar"
+            ]
+          }
+        },
+        "required": [
+          "template"
+        ]
+      },
+      "ProviderOpsResolveBody": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "params": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        },
+        "required": [
+          "action"
+        ]
+      },
+      "ProviderOpsReasonBody": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "reason"
+        ]
+      },
+      "ProviderOpsAgentBody": {
+        "type": "object",
+        "properties": {
+          "skills": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "maxOpen": {
+            "type": "number"
+          },
+          "active": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "skills"
+        ]
+      },
+      "ProvisioningSimulateBody": {
+        "type": "object",
+        "properties": {
+          "step": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "RETRYABLE",
+              "FATAL",
+              "COMPENSATION"
+            ]
+          },
+          "times": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 5
+          },
+          "vertical": {
+            "type": "string",
+            "maxLength": 20
+          }
+        },
+        "required": [
+          "step",
+          "mode",
+          "times"
+        ]
+      },
+      "ProvisioningStartBody": {
+        "type": "object",
+        "properties": {
+          "simulate": {
+            "$ref": "#/components/schemas/ProvisioningSimulateBody"
+          }
+        }
+      },
+      "EnterpriseCreateBody": {
+        "type": "object",
+        "properties": {
+          "parentApplicationId": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 160
+          }
+        },
+        "required": [
+          "parentApplicationId"
+        ]
+      },
+      "EnterpriseApproveBody": {
+        "type": "object",
+        "properties": {
+          "reportHash": {
+            "type": "string",
+            "maxLength": 80
+          }
+        },
+        "required": [
+          "reportHash"
+        ]
+      },
+      "EnterpriseReasonBody": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 300
+          }
+        },
+        "required": [
+          "reason"
         ]
       },
       "AlertConfigBody": {

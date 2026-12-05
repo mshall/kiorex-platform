@@ -14,5 +14,6 @@ import { OnboardingImportService } from './onboarding-import.service';
     { provide: MALWARE_SCANNER, useClass: MockMalwareScanner },
     { provide: IMPORT_TARGET, inject: [KiorlyClient, MockImportTarget], useFactory: (k: KiorlyClient, m: MockImportTarget) => (process.env.IMPORT_TARGET_MODE === 'kiorly' ? new KiorlyImportTarget(k) : m) },
   ],
+  exports: [MALWARE_SCANNER],
 })
 export class OnboardingImportModule {}

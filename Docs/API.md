@@ -1288,6 +1288,48 @@
 | POST | `/api/v1/partners/v1/provider-applications/{id}/tasks/{taskKey}/evidence` | PARTNER (signed): attach evidence to a task; a Kiorex person verifies it |
 | GET | `/api/v1/partners/v1/provider-applications/{id}/activation-gates` | PARTNER (signed): the activation decision (risk, unmet requirements, gates with reason codes) |
 
+## provider-ops
+
+| Method | Path | Summary |
+|---|---|---|
+| GET | `/api/v1/admin/provider-ops/catalogue` | OP: queues, skills, actions (with the ones that need a checker) and provider message templates |
+| GET | `/api/v1/admin/provider-ops/summary` | OP: open, breached, escalated, unassigned and awaiting-approval counts per queue |
+| GET | `/api/v1/admin/provider-ops/cases` | OP: cases (priority, then SLA due); ?queue ?status (OPEN_ALL default, ALL) ?assignee (sub or none) ?priority ?breached=true ?applicationId ?q |
+| POST | `/api/v1/admin/provider-ops/cases` | OP: raise a signal case (provider outage, migration failure, appeal) |
+| GET | `/api/v1/admin/provider-ops/cases/{id}` | OP: one case with history, the application, its activation reasons and the allowed actions |
+| GET | `/api/v1/admin/provider-ops/agents` | OP: routing profiles with open-case load |
+| POST | `/api/v1/admin/provider-ops/sync` | OP: run the exception detector for one application or all open ones |
+| POST | `/api/v1/admin/provider-ops/sweep` | OP: run the SLA timers now (escalation, breach, provider no-answer) |
+| POST | `/api/v1/admin/provider-ops/cases/{id}/assign` | OP: assign to an agent with the skill, or leave assignee empty for auto-routing |
+| POST | `/api/v1/admin/provider-ops/cases/{id}/claim` | OP: take the case |
+| POST | `/api/v1/admin/provider-ops/cases/{id}/notes` | OP: internal note (never sent to the provider) |
+| POST | `/api/v1/admin/provider-ops/cases/{id}/messages` | OP: send a templated message to the provider contact through the MessagingHub |
+| POST | `/api/v1/admin/provider-ops/cases/{id}/resolve` | OP: resolve with an action; a checker action is proposed and waits for a second person |
+| POST | `/api/v1/admin/provider-ops/cases/{id}/approve` | OP: approve the proposed resolution (not its proposer) |
+| POST | `/api/v1/admin/provider-ops/cases/{id}/reject-proposal` | OP: send the proposed resolution back with a reason |
+| PUT | `/api/v1/admin/provider-ops/agents/{sub}` | SA: set an ops agent's skills, capacity and availability |
+
+## provider-provisioning
+
+| Method | Path | Summary |
+|---|---|---|
+| GET | `/api/v1/admin/provisioning/templates` | OP: versioned provisioning templates per vertical (with hash) |
+| GET | `/api/v1/admin/provisioning/metrics` | OP: runs by status and the most failing steps |
+| GET | `/api/v1/admin/provisioning/runs` | OP: provisioning runs with their steps; ?applicationId ?status ?enterpriseId |
+| GET | `/api/v1/admin/provisioning/runs/{id}` | OP: one run with its steps |
+| POST | `/api/v1/admin/provisioning/applications/{id}/start` | OP: provision an application in PROVISIONING (idempotent); `simulate` arms a mock fault outside production |
+| POST | `/api/v1/admin/provisioning/applications/{id}/retry` | OP: finish pending compensations, resume a stopped run, or start a new attempt |
+| GET | `/api/v1/admin/enterprise-onboarding` | OP: enterprise onboardings (newest first) |
+| POST | `/api/v1/admin/enterprise-onboarding` | OP: start an enterprise onboarding under a parent application |
+| GET | `/api/v1/admin/enterprise-onboarding/{id}` | OP: one enterprise onboarding with its units |
+| GET | `/api/v1/admin/enterprise-onboarding/{id}/report` | OP: dry-run plan (units, reused evidence and why not) and the hash to approve |
+| POST | `/api/v1/admin/enterprise-onboarding/{id}/roster` | OP: upload the roster (CSV or XLSX) through the import quarantine; JSON {name, contentBase64} or octet-stream with ?name= |
+| POST | `/api/v1/admin/enterprise-onboarding/{id}/request` | OP: ask for approval of the plan (two-person rule step 1) |
+| POST | `/api/v1/admin/enterprise-onboarding/{id}/approve` | SA: approve the exact report hash (not the creator or requester) |
+| POST | `/api/v1/admin/enterprise-onboarding/{id}/reject` | SA: send the plan back with a reason |
+| POST | `/api/v1/admin/enterprise-onboarding/{id}/execute` | SA: create and submit the unit applications (again: only failed or pending units) |
+| POST | `/api/v1/admin/enterprise-onboarding/{id}/provision` | SA: provision every unit whose application reached PROVISIONING |
+
 ## public-site
 
 | Method | Path | Summary |

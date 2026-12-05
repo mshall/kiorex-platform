@@ -76,6 +76,9 @@ describe('flag-OFF contract per Kiorex flag', () => {
       await c.prisma.partnerConnection.upsert({ where: { id: 'pc_flagoff_doc' }, create: { id: 'pc_flagoff_doc', kind: 'CLINIC', orgRef: 'org_flagoff_doc', name: 'Flag-off clinic', statusTokenHash: 'x', status: 'IN_REVIEW' }, update: {} });
       return c.http().post('/api/v1/admin/onboarding/partners/pc_flagoff_doc/document-intelligence').set(admin).send({ documentRef: 'd', mimeType: 'application/pdf', byteLength: 1 });
     },
+    'kiorex.provider_ops_center': () => c.http().post('/api/v1/admin/provider-ops/sweep').set(admin).send({}), // OB-15: changes 403 while OFF, reads stay
+    'kiorex.provider_provisioning': () => c.http().post('/api/v1/admin/provisioning/applications/pap_flagoff/start').set(admin).send({}), // OB-21 (ON: 404 unknown application)
+    'kiorex.enterprise_onboarding': async () => { await recordGate('kiorex.provider_provisioning'); /* parent flag */ return c.http().post('/api/v1/admin/enterprise-onboarding').set(admin).send({ parentApplicationId: 'pap_flagoff' }); }, // OB-21 Mode D
     'kiorex.onboarding_whatsapp': () => c.http().get('/api/v1/health/live'), // N-3: OFF = onboarding updates by e-mail only (degrades, never 403)
     'kiorex.review_ai_moderation': () => c.http().get('/api/v1/health/live'), // 1.64.0: AI second opinion off = lexicon and humans only (degrades, never 403)
     'kiorex.provider_applicant_portal': () => c.http().post('/api/v1/applicant/drafts').set(auth).send({}), // OB-14: no new applications while OFF

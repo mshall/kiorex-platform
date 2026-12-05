@@ -37,6 +37,12 @@ const PccMerchants = lazy(() => import("@/pages/pay-control/MerchantsPage"));
 const PccRouting = lazy(() => import("@/pages/pay-control/RoutingPage"));
 const PccOperations = lazy(() => import("@/pages/pay-control/FinancialOpsPage"));
 const PccGovernance = lazy(() => import("@/pages/pay-control/GovernancePage"));
+const ProviderOpsLayout = lazy(() => import("@/pages/provider-ops/ProviderOpsLayout"));
+const PopsInbox = lazy(() => import("@/pages/provider-ops/InboxPage"));
+const PopsCase = lazy(() => import("@/pages/provider-ops/CasePage"));
+const PopsProvisioning = lazy(() => import("@/pages/provider-ops/ProvisioningPage"));
+const PopsEnterpriseList = lazy(() => import("@/pages/provider-ops/EnterprisePage").then((m) => ({ default: m.EnterpriseListPage })));
+const PopsEnterprise = lazy(() => import("@/pages/provider-ops/EnterprisePage").then((m) => ({ default: m.EnterpriseDetailPage })));
 const ReconciliationPage = lazy(() => import("@/pages/ReconciliationPage")); // PAY-READY
 const CommissionsPage = lazy(() => import("@/pages/CommissionsPage")); // COM-1
 const CommissionPolicyPage = lazy(() => import("@/pages/CommissionPolicyPage")); // COM-3
@@ -164,6 +170,10 @@ export function AppRoutes() {
           <Route path="pay-control" element={<PayControlLayout />}>
             <Route index element={<PccExecutive />} /><Route path="providers" element={<PccProviders />} /><Route path="countries" element={<PccCountries />} /><Route path="merchants" element={<PccMerchants />} />
             <Route path="routing" element={<PccRouting />} /><Route path="operations" element={<PccOperations />} /><Route path="governance" element={<PccGovernance />} />
+          </Route>
+          <Route path="provider-ops" element={<ProviderOpsLayout />}>
+            <Route index element={<PopsInbox />} /><Route path="cases/:id" element={<PopsCase />} /><Route path="provisioning" element={<PopsProvisioning />} />
+            <Route path="enterprise" element={<PopsEnterpriseList />} /><Route path="enterprise/:id" element={<PopsEnterprise />} />
           </Route>
           <Route path="home-gate" element={<HomeGatePage />} />
           <Route path="flags" element={<FlagsPage />} />

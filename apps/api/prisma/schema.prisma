@@ -5532,3 +5532,150 @@ model ProviderSuccessPreference {
   updatedBy     String
   updatedAt     DateTime  @updatedAt
 }
+
+// ───────────────────────── OB-15 Provider Operations Center + OB-21 provisioning ─────────────────────────
+/// OB-15 (4 Dec 2026): one exception case of the Provider Operations Center. Opened by the detector over a provider application (or raised by a
+/// product, verification registry or migration signal), routed by skill to an ops person, timed by an SLA per queue and priority, resolved by an
+/// action that runs through the engine workflow (maker-checker where the action changes a regulated or risk decision). `dedupeKey` + the partial
+/// unique index keep ONE open case per application, queue and subject. Ids, codes and evidence references only: never document contents or PHI.
+model ProviderOpsCase {
+  id              String    @id // poc_<id>
+  dedupeKey       String
+  applicationId   String?
+  orgRef          String
+  market          String    @default("EG")
+  queue           String // MISSING_DOCUMENTS | LOW_CONFIDENCE_EXTRACTION | ... (provider-ops/queues.ts)
+  subjectKey      String    @default("") // task key or signal subject the case is about
+  reasonCodes     String[]
+  requiredAction  String
+  evidenceRefs    String[]
+  riskTier        String    @default("LOW")
+  priority        String // P1 | P2 | P3 | P4
+  skill           String
+  status          String    @default("OPEN") // OPEN | IN_PROGRESS | WAITING_PROVIDER | AWAITING_APPROVAL | RESOLVED | CANCELLED
+  assignee        String?
+  slaDueAt        DateTime
+  slaBreachedAt   DateTime?
+  slaPausedAt     DateTime? // the SLA clock stops while the case waits for the provider
+  escalationLevel Int       @default(0)
+  source          String    @default("DETECTOR") // DETECTOR | SIGNAL | PROVISIONING | ENTERPRISE
+  proposal        Json? // pending maker-checker resolution {action, params, by, at}
+  resolution      Json? // {action, params, by, approvedBy?, at, resumed?}
+  revision        Int       @default(0)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  resolvedAt      DateTime?
+
+  @@index([queue, status])
+  @@index([status, slaDueAt])
+  @@index([assignee, status])
+  @@index([applicationId])
+}
+
+/// OB-15: append-only history of a case (created, assigned, note, provider message, escalation, proposal, approval, resolution, workflow resume).
+model ProviderOpsCaseEvent {
+  id        String   @id @default(cuid())
+  caseId    String
+  kind      String
+  actor     String
+  data      Json     @default("{}")
+  createdAt DateTime @default(now())
+
+  @@index([caseId, createdAt])
+}
+
+/// OB-15: an ops person's routing profile (skills, queues, capacity). Auto-assignment picks the least-loaded active agent with the case's skill.
+model ProviderOpsAgent {
+  sub       String   @id
+  skills    String[]
+  maxOpen   Int      @default(25)
+  active    Boolean  @default(true)
+  updatedBy String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+/// OB-21 (4 Dec 2026): one provisioning run of an approved application for one vertical, from a versioned template (key, version, sha256).
+/// Idempotent per idempotencyKey; steps resume where they stopped; a non-retryable failure compensates every done step in reverse order, so no
+/// tenant is left orphaned. Products stay behind ports (mock adapters in every environment today).
+model ProvisioningRun {
+  id              String    @id // prv_<id>
+  idempotencyKey  String    @unique
+  applicationId   String
+  orgRef          String
+  vertical        String
+  templateKey     String
+  templateVersion Int
+  templateHash    String
+  status          String    @default("PENDING") // PENDING | RUNNING | FAILED_RETRYABLE | COMPENSATING | COMPENSATED | SUCCEEDED
+  attempt         Int       @default(1)
+  errorCode       String?
+  enterpriseId    String?
+  createdBy       String
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  finishedAt      DateTime?
+
+  @@index([applicationId])
+  @@index([status, updatedAt])
+}
+
+/// OB-21: one step of a provisioning run (ordered). `externalRef` is the product's id for what the step created (what compensation undoes).
+model ProvisioningStep {
+  id          String    @id @default(cuid())
+  runId       String
+  key         String
+  ord         Int
+  status      String    @default("PENDING") // PENDING | DONE | FAILED | COMPENSATED | SKIPPED
+  externalRef String?
+  attempts    Int       @default(0)
+  lastError   String?
+  startedAt   DateTime?
+  finishedAt  DateTime?
+
+  @@unique([runId, key])
+  @@index([runId, ord])
+}
+
+/// OB-21 Mode D: an enterprise onboarding (parent organisation with branches, professionals and member organisations) from a roster file that went
+/// through the onboarding-import quarantine, scanner and parsers. Two-person rule: requester and approver differ and the approver signs the dry-run
+/// report hash. Units are created and recovered one by one (a partial failure retries only the failed units).
+model EnterpriseOnboarding {
+  id                  String    @id // ent_<id>
+  parentOrgRef        String
+  parentApplicationId String
+  market              String
+  label               String?
+  status              String    @default("DRAFT") // DRAFT | AWAITING_APPROVAL | APPROVED | RUNNING | PARTIAL | COMPLETED | REJECTED
+  rosterSha256        String?
+  reportHash          String?
+  createdBy           String
+  requestedBy         String?
+  approvedBy          String?
+  approvedAt          DateTime?
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  @@index([parentOrgRef])
+}
+
+/// OB-21 Mode D: one branch, professional or member organisation of an enterprise onboarding. `inherited` lists the parent's evidence reused under
+/// the reuse policy (provider-provisioning/evidence-reuse.ts); `overrides` are the branch-level values from the roster.
+model EnterpriseUnit {
+  id            String   @id @default(cuid())
+  enterpriseId  String
+  unitRef       String
+  kind          String // BRANCH | PROFESSIONAL | ORGANISATION
+  verticals     String[]
+  overrides     Json     @default("{}")
+  inherited     Json     @default("[]")
+  applicationId String?
+  status        String   @default("PENDING") // PENDING | APPLICATION_CREATED | SUBMITTED | FAILED
+  errorCode     String?
+  attempts      Int      @default(0)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@unique([enterpriseId, unitRef])
+  @@index([enterpriseId, status])
+}
