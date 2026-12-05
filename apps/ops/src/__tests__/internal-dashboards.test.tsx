@@ -38,7 +38,8 @@ describe("department dashboards", () => {
     server.use(http.get("*/api/v1/admin/internal/dashboards/:key", ({ params, request }) => { asked = `${params.key}?${new URL(request.url).searchParams.get("brand")}`; return HttpResponse.json(DASH(String(params.key), "kiorex")); }));
     mount(["marketing"], "/home", <RoleHomePage />);
     expect(await screen.findByTestId("dashboard-marketing")).toBeInTheDocument();
-    expect(asked).toBe("marketing?kiorex");
+    // The shell mounts with data-testid before the query resolves — wait for the fetch, not only the shell.
+    await waitFor(() => expect(asked).toBe("marketing?kiorex"));
     expect(await screen.findByTestId("not-built-seoSettings")).toBeInTheDocument();
     expect(screen.getByTestId("fig-consentedAnalytics-consentRate30d")).toHaveTextContent("64%");
     expect(screen.getByTestId("dash-audited")).toBeInTheDocument();
