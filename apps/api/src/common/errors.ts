@@ -53,6 +53,11 @@ export class AllExceptionsFilter implements ExceptionFilter {
     }
     const fault = clientFaultOf(ex);
     if (fault) { this.log.warn(`client fault mapped to ${fault.status}: ${(ex as Error).message?.split('\n').pop()?.slice(0, 160)}`); return res.status(fault.status).json({ code: fault.code, message: fault.message }); }
+    // express body-parser: entity.too.large (and Nest PayloadTooLargeError) — answer 413, never 500
+    const tooLarge = ex as { type?: string; status?: number; statusCode?: number; message?: string } | null;
+    if (tooLarge && (tooLarge.type === 'entity.too.large' || tooLarge.status === 413 || tooLarge.statusCode === 413 || /payload too large/i.test(tooLarge.message ?? ''))) {
+      return res.status(413).json({ code: 'PAYLOAD_TOO_LARGE', message: 'Request body is too large' });
+    }
     this.log.error(ex instanceof Error ? ex.stack : String(ex));
     return res.status(500).json({ code: 'INTERNAL_ERROR', message: 'Unexpected error' });
   }
