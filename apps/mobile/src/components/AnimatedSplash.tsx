@@ -24,7 +24,7 @@ export function AnimatedSplash({ onDone }: { onDone: () => void }) {
   if (gone) return null;
   const chev = Math.min(1, p * 2.2);
   return (
-    <Animated.View pointerEvents="auto" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={[StyleSheet.absoluteFill, { opacity: fade, backgroundColor: scheme === "dark" ? "#0F1024" : "#3730A3", alignItems: "center", justifyContent: "center", zIndex: 1000 }]} testID="splash">
+    <Animated.View pointerEvents="auto" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={[StyleSheet.absoluteFill, { opacity: fade, backgroundColor: scheme === "dark" ? "#111113" : "#3730A3", alignItems: "center", justifyContent: "center", zIndex: 1000 }]} testID="splash">
       {/* the full KIOREX lockup on the flat Indigo ground (Ground bars, Ocean-lift right bars, coral pulse, outlined-free live wordmark) settles in */}
       <View style={{ opacity: chev, transform: [{ scale: 0.94 + 0.06 * chev }] }} testID="splash-wordmark"><Lockup height={80} light /></View>
     </Animated.View>

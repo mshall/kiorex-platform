@@ -55,7 +55,7 @@ export function TeleRoomPage() {
   return (
     <div className="mx-auto max-w-3xl space-y-5" data-testid="tele-room">
       {mock && <MockNotice kind="video" proven />}
-      <div className="relative flex aspect-4/5 items-center justify-center overflow-hidden rounded-3xl bg-[#0C0D1F] text-white shadow-float sm:aspect-video" data-testid="tele-stage">
+      <div className="relative flex aspect-4/5 items-center justify-center overflow-hidden rounded-3xl bg-[#111113] text-white shadow-float sm:aspect-video" data-testid="tele-stage">
         {mock || !video.url ? (
           <>
             <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_30%_20%,hsl(var(--primary)/0.55),transparent_60%),radial-gradient(ellipse_at_80%_90%,hsl(var(--ocean)/0.45),transparent_55%)]" aria-hidden="true" />

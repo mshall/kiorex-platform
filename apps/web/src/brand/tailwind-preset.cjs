@@ -51,10 +51,10 @@ module.exports = {
       "400": "#9AA2BF",
       "500": "#6F7899",
       "600": "#535B7B",
-      "700": "#3F4663",
-      "800": "#2A2F4A",
-      "900": "#1A1D36",
-      "950": "#0F1024"
+      "700": "#3F3F46",
+      "800": "#27272B",
+      "900": "#18181B",
+      "950": "#111113"
     },
     "kx-rose": {
       "50": "#FDEFF2",
@@ -89,6 +89,12 @@ module.exports = {
     "kx-accent-soft": "var(--kx-accent-soft)",
     "kx-link": "var(--kx-link)",
     "kx-focus": "var(--kx-focus)",
+    "kx-product-clinic": "var(--kx-product-clinic)",
+    "kx-product-clinic-text": "var(--kx-product-clinic-text)",
+    "kx-product-lab": "var(--kx-product-lab)",
+    "kx-product-lab-text": "var(--kx-product-lab-text)",
+    "kx-product-pharmacy": "var(--kx-product-pharmacy)",
+    "kx-product-pharmacy-text": "var(--kx-product-pharmacy-text)",
     "kx-success": "var(--kx-success)",
     "kx-success-soft": "var(--kx-success-soft)",
     "kx-warning": "var(--kx-warning)",
