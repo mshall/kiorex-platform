@@ -43,7 +43,7 @@ export const SPECIALTY_LABELS: Record<string, { en: string; ar: string }> = {
   plastic_surgery: { en: "Plastic & Cosmetic Surgery", ar: "جراحة التجميل" },
   pulmonology: { en: "Pulmonology & Chest", ar: "الصدر والجهاز التنفسي" },
   rheumatology: { en: "Rheumatology", ar: "الروماتيزم" },
-  sports_medicine: { en: "Sports Medicine", ar: "طب الرياضة" },
+  sports_medicine: { en: "Sports medicine", ar: "طب الرياضة" },
   vascular_surgery: { en: "Vascular Surgery", ar: "جراحة الأوعية الدموية" },
   other: { en: "Other", ar: "أخرى" },
 };
