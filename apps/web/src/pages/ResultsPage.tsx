@@ -93,7 +93,11 @@ export default function ResultsPage() {
             </section>
           )}
           {needsDistrict ? <EmptyState title={t("hv.pickDistrictTitle")} hint={t("hv.pickDistrictHint")} /> : isLoading ? <CardSkeleton /> : error ? <ErrorState error={error} onRetry={() => void refetch()} /> : data && data.items.length === 0 ? (
-            <EmptyState title={params.serviceLocation === "HOME" && params.district ? t("hv.outOfCoverageTitle") : t("results.emptyTitle")} hint={params.serviceLocation === "HOME" && params.district ? t("hv.outOfCoverageBody") : t("results.emptyHint")} action={<Button variant="outline" onClick={() => apply({ sort: params.sort })}>{t("filters.reset")}</Button>} />
+            <EmptyState
+              title={data.noMarketLive ? t("results.emptyNoMarketTitle") : params.serviceLocation === "HOME" && params.district ? t("hv.outOfCoverageTitle") : t("results.emptyTitle")}
+              hint={data.noMarketLive ? t("results.emptyNoMarketHint") : params.serviceLocation === "HOME" && params.district ? t("hv.outOfCoverageBody") : t("results.emptyHint")}
+              action={data.noMarketLive ? undefined : <Button variant="outline" onClick={() => apply({ sort: params.sort })}>{t("filters.reset")}</Button>}
+            />
           ) : (
             <div className={isFetching ? "space-y-4 opacity-70 transition-opacity" : "space-y-4"} data-testid="results-list" aria-busy={isFetching}>
               {data?.items.map((d) => <DoctorCard key={d.id} doctor={d} specialties={specialties.data} onPickSlot={(doc, slot) => booking.start(doc.id, slot)} />)}

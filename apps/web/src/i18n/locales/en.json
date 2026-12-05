@@ -99,7 +99,9 @@
     "specialty": "Specialty",
     "anySpecialty": "All specialties",
     "anyArea": "Anywhere in Cairo",
-    "anyDate": "Any date"
+    "anyDate": "Any date",
+    "moreSpecialties": "+{{count}} more",
+    "lessSpecialties": "Show less"
   },
   "home": {
     "greeting": "Hello, {{name}}",
@@ -158,6 +160,8 @@
     "noSlots": "No free slots right now",
     "emptyTitle": "No doctors match your search",
     "emptyHint": "Try a different specialty or remove some filters.",
+    "emptyNoMarketTitle": "Browsing only for now",
+    "emptyNoMarketHint": "Verified doctors will appear here when a market launches. You can still explore specialties and services.",
     "pagination": "Pagination",
     "prev": "Previous",
     "next": "Next",
