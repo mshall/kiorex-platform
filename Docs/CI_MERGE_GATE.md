@@ -1,7 +1,6 @@
 # CI merge gate for kiorex-platform (OB-20 / D-2)
 
-Status (4 Dec 2026): `main` is **not protected** (`gh api repos/mshall/kiorex-platform/branches/main/protection` answers 404). PR #1 and PR #2 were merged
-without checks. Turning protection on is a repository setting, so the founder sets it; this file is the rule until then and the exact command to apply it.
+Status (5 Dec 2026): `main` **is protected** (7 required status checks, `enforce_admins`, no force-push / no deletions). Applied via the command below. Direct pushes without green checks are refused.
 
 ## Rule
 

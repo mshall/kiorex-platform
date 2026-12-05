@@ -11,7 +11,14 @@ describe('Kiorex Pay payouts (KX_PAY_PAYOUT_LIFECYCLE) and dispute intake', () =
   const bal = async (account: string) => { const r = (await c.prisma.ledgerEntry.aggregate({ where: { account }, _sum: { debitMinor: true, creditMinor: true } }))._sum; return (r.creditMinor ?? 0) - (r.debitMinor ?? 0); };
   const released = async (id: string, n: number) => {
     await c.prisma.paymentIntent.create({ data: { id, clinicId: 'cl_9', amountMinor: n, currency: 'EGP', psp: 'paymob', pspRef: `r_${id}`, status: 'CAPTURED', capturedAt: new Date(), releasedAt: new Date(), releaseKind: 'COMPLETED' } });
-    await c.prisma.$transaction(async (tx) => { await postLedgerTx(tx, { key: `capture:${id}`, kind: 'CAPTURE', postings: capture('cl_9', n), paymentId: id }); await postLedgerTx(tx, { key: `release:${id}`, kind: 'RELEASE', postings: release('cl_9', n), paymentId: id }); });
+    // Under full-suite lock contention the default 5s interactive timeout expires mid-commit (CI flake).
+    await c.prisma.$transaction(
+      async (tx) => {
+        await postLedgerTx(tx, { key: `capture:${id}`, kind: 'CAPTURE', postings: capture('cl_9', n), paymentId: id });
+        await postLedgerTx(tx, { key: `release:${id}`, kind: 'RELEASE', postings: release('cl_9', n), paymentId: id });
+      },
+      { timeout: 30_000, maxWait: 30_000 },
+    );
   };
   beforeAll(async () => { process.env.KX_PAY_PAYOUT_LIFECYCLE = 'true'; c = await createCtx(); });
   afterAll(async () => { delete process.env.KX_PAY_PAYOUT_LIFECYCLE; await c.close(); });
