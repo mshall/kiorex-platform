@@ -49,6 +49,28 @@
 |---|---|---|
 | POST | `/api/v1/analytics/events` | KX-03 §07 client analytics (PHI-free whitelist, anonymous, all-or-nothing batch) |
 
+## applicant
+
+| Method | Path | Summary |
+|---|---|---|
+| GET | `/api/v1/applicant/me` | The applicant: account verification and the open application (setup, questions from the policy pack, documents, progress, status) |
+| POST | `/api/v1/applicant/drafts` | Start (or return) the one open application |
+| GET | `/api/v1/applicant/drafts/{id}` | One application (owner, or an assistant with a live grant) |
+| PUT | `/api/v1/applicant/drafts/{id}` | Autosave setup and answers (compare-and-set on version: 409 VERSION_CONFLICT returns the current state) |
+| POST | `/api/v1/applicant/drafts/{id}/application` | Create the provider application from the setup (verified account; idempotent) |
+| POST | `/api/v1/applicant/drafts/{id}/documents` | Upload a document for one task (PDF/JPEG/PNG/HEIC up to 5 MB, type sniffed, malware-scanned; only clean files are stored) |
+| GET | `/api/v1/applicant/drafts/{id}/documents/{docId}` | Read back one of your uploads |
+| POST | `/api/v1/applicant/drafts/{id}/submit` | Submit with the declaration (applicant only; 422 APPLICATION_INCOMPLETE lists what is missing) |
+| POST | `/api/v1/applicant/drafts/{id}/resubmit` | Send corrections back after Kiorex asked for changes |
+| POST | `/api/v1/applicant/drafts/{id}/withdraw` | Withdraw (applicant only, confirm: true) |
+| POST | `/api/v1/applicant/drafts/{id}/assist-codes` | Assisted onboarding: a one-time code (30 min) the applicant reads to Kiorex support |
+| DELETE | `/api/v1/applicant/drafts/{id}/assists/{assistId}` | Stop a support person helping |
+| POST | `/api/v1/applicant/assist/redeem` | Kiorex support: redeem an applicant's code (then help as yourself for 24 h) |
+| POST | `/api/v1/applicant/drafts/{id}/consultant` | OB-35: the next steps. With kiorex.onboarding_ai_consultant OFF (default) a deterministic checklist; ON, a non-clinical consultant that only reads and proposes |
+| POST | `/api/v1/applicant/drafts/{id}/consultant/proposals/{pid}/apply` | OB-35: the applicant confirms a suggested answer (applied through autosave) |
+| POST | `/api/v1/applicant/drafts/{id}/consultant/proposals/{pid}/discard` | OB-35: the applicant discards a suggestion |
+| GET | `/api/v1/applicant/assist` | Kiorex support: applications you are helping now |
+
 ## auth
 
 | Method | Path | Summary |
@@ -1124,12 +1146,12 @@
 | GET | `/api/v1/partner/commissions/settlement-statement/export` | CSV of the same statement (audited) |
 | GET | `/api/v1/vertical/reviews` | The calling organisation's reviews (newest first, 20 per page; unreplied=true filters) |
 | PUT | `/api/v1/vertical/reviews/{id}/reply` | Public reply to one review (one per review, editable; 422 REPLY_NEEDS_REPHRASE) |
+| POST | `/api/v1/partner/passport/redeem` | Redeem a scanned kxhp1 token: 200 with ONLY the granted demographics, or 202 PENDING_PATIENT_APPROVAL when this provider has no grant yet |
+| GET | `/api/v1/partner/passport/approvals/{id}` | Poll a pending request: 202 while waiting; 200 GRANTED with the data once (after approval), DENIED, EXPIRED or REVOKED |
 | POST | `/api/v1/vertical/reliability/indicator` | The simple reliability indicator for the patient of one active booking at the calling organisation (RELIABLE | NEW | NOTE with factual text). Audited. Never public. |
 | POST | `/api/v1/vertical/reliability/excuse` | Mark a no-show or late cancellation at your organisation as excused (patient illness, provider fault) |
 | POST | `/api/v1/vertical/reliability/badge` | Recognise a patient who attended at your organisation as a valued patient (positive only; shown only with the patient's consent) |
 | POST | `/api/v1/vertical/reliability/conduct-reports` | Privately report harassment or abuse to Kiorex Trust & Safety; never shown on any profile |
-| POST | `/api/v1/partner/passport/redeem` | Redeem a scanned kxhp1 token: 200 with ONLY the granted demographics, or 202 PENDING_PATIENT_APPROVAL when this provider has no grant yet |
-| GET | `/api/v1/partner/passport/approvals/{id}` | Poll a pending request: 202 while waiting; 200 GRANTED with the data once (after approval), DENIED, EXPIRED or REVOKED |
 | POST | `/api/v1/vertical/grants/verify` | Is this family grant active for this patient at the calling organisation? ACTIVE | PENDING | EXPIRED | REVOKED | UNKNOWN with the allowed scopes (kiorex.vertical_grant_verify) |
 
 ## partner-connections

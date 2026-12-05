@@ -27,6 +27,8 @@ import careAr from "@/i18n/care.ar.json";
 import careEn from "@/i18n/care.en.json";
 import fbAr from "@/i18n/feedback.ar.json";
 import fbEn from "@/i18n/feedback.en.json";
+import applyAr from "@/i18n/apply.ar.json";
+import applyEn from "@/i18n/apply.en.json";
 import relAr from "@/i18n/reliability.ar.json";
 import relEn from "@/i18n/reliability.en.json";
 
@@ -36,7 +38,7 @@ const src = path.resolve(__dirname, "..");
 const files = (d: string): string[] => readdirSync(d).flatMap((f) => { const p = path.join(d, f); return statSync(p).isDirectory() ? (f === "__tests__" || f === "mocks" || f === "test" ? [] : files(p)) : /\.(tsx?)$/.test(f) ? [p] : []; });
 
 describe("i18n", () => {
-  const A = new Set(flat({ ...ar, referral: referralAr, sponsored: sponsoredAr, continuity: continuityAr, care: careAr, corporate: corporateAr, loyalty: loyaltyAr, dx: dxAr, rxc: rxcAr, passport: passportAr, lp: lpAr, fb: fbAr, rel: relAr, entry: obAr.entry, welcome: obAr.welcome, home: { ...ar.home, ...obAr.home } }).map(base)); const E = new Set(flat({ ...en, referral: referralEn, sponsored: sponsoredEn, continuity: continuityEn, care: careEn, corporate: corporateEn, loyalty: loyaltyEn, dx: dxEn, rxc: rxcEn, passport: passportEn, lp: lpEn, fb: fbEn, rel: relEn, entry: obEn.entry, welcome: obEn.welcome, home: { ...en.home, ...obEn.home } }).map(base)); // GRW-P2-B3: namespace referral.* lives in its own files
+  const A = new Set(flat({ ...ar, referral: referralAr, sponsored: sponsoredAr, continuity: continuityAr, care: careAr, corporate: corporateAr, loyalty: loyaltyAr, dx: dxAr, rxc: rxcAr, passport: passportAr, lp: lpAr, fb: fbAr, apply: applyAr, rel: relAr, entry: obAr.entry, welcome: obAr.welcome, home: { ...ar.home, ...obAr.home } }).map(base)); const E = new Set(flat({ ...en, referral: referralEn, sponsored: sponsoredEn, continuity: continuityEn, care: careEn, corporate: corporateEn, loyalty: loyaltyEn, dx: dxEn, rxc: rxcEn, passport: passportEn, lp: lpEn, fb: fbEn, apply: applyEn, rel: relEn, entry: obEn.entry, welcome: obEn.welcome, home: { ...en.home, ...obEn.home } }).map(base)); // GRW-P2-B3: namespace referral.* lives in its own files
   it("ar and en have the same keys (plural suffixes aside)", () => {
     expect([...E].filter((k) => !A.has(k))).toEqual([]); expect([...A].filter((k) => !E.has(k))).toEqual([]);
   });

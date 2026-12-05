@@ -75,6 +75,8 @@ describe('flag-OFF contract per Kiorex flag', () => {
     },
     'kiorex.onboarding_whatsapp': () => c.http().get('/api/v1/health/live'), // N-3: OFF = onboarding updates by e-mail only (degrades, never 403)
     'kiorex.review_ai_moderation': () => c.http().get('/api/v1/health/live'), // 1.64.0: AI second opinion off = lexicon and humans only (degrades, never 403)
+    'kiorex.provider_applicant_portal': () => c.http().post('/api/v1/applicant/drafts').set(auth).send({}), // OB-14: no new applications while OFF
+    'kiorex.onboarding_ai_consultant': () => c.http().get('/api/v1/health/live'), // OB-35: OFF = the deterministic checklist (degrades, never 403)
     'kiorex.wallet_ocr': async () => { await recordGate('kiorex.diagnostic_wallet'); await recordGate('ai_assistant'); /* parent, launch-locked since contracts 1.70.1 */ return c.http().post('/api/v1/me/wallet/external-reports/x/ocr').set(auth); },
   };
 
@@ -91,7 +93,7 @@ describe('flag-OFF contract per Kiorex flag', () => {
     expect(KIOREX_OWN_FLAGS.length).toBe(FLAG_CATALOGUE.filter((f) => f.product === 'kiorex' || f.key === 'dental.marketplace' || f.key === 'dental.patient_app').length);
   });
 
-  const guarded = Object.keys(actions).filter((k) => k !== 'kiorex.ai_navigation' && k !== 'kiorex.comms_ingress' && k !== 'kiorex.comms_web_push' && k !== 'kiorex.lab_identity_events' && k !== 'kiorex.vertical_grant_verify' && k !== 'kiorex.vertical_events' && k !== 'kiorex.review_ai_moderation' && k !== 'kiorex.onboarding_whatsapp'); // AI degrades to rules instead of 403 (see ai test)
+  const guarded = Object.keys(actions).filter((k) => k !== 'kiorex.ai_navigation' && k !== 'kiorex.comms_ingress' && k !== 'kiorex.comms_web_push' && k !== 'kiorex.lab_identity_events' && k !== 'kiorex.vertical_grant_verify' && k !== 'kiorex.vertical_events' && k !== 'kiorex.review_ai_moderation' && k !== 'kiorex.onboarding_whatsapp' && k !== 'kiorex.onboarding_ai_consultant'); // AI degrades to rules instead of 403 (see ai test)
 
   it.each(guarded)('%s OFF (global) → 403 FEATURE_DISABLED {key, scope}; reversible', async (key) => {
     const meta = FLAG_CATALOGUE.find((f) => f.key === key)!;

@@ -10259,6 +10259,1833 @@
         ]
       }
     },
+    "/api/v1/applicant/me": {
+      "get": {
+        "operationId": "ApplicantPortalController_me",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "The applicant: account verification and the open application (setup, questions from the policy pack, documents, progress, status)",
+        "tags": [
+          "applicant"
+        ]
+      }
+    },
+    "/api/v1/applicant/drafts": {
+      "post": {
+        "operationId": "ApplicantPortalController_start",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApplicantStartBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Start (or return) the one open application",
+        "tags": [
+          "applicant"
+        ]
+      }
+    },
+    "/api/v1/applicant/drafts/{id}": {
+      "get": {
+        "operationId": "ApplicantPortalController_get",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Kiorex-Assist",
+            "required": false,
+            "in": "header",
+            "description": "Kiorex support helping an applicant (an accepted assist grant id); the person acts as themselves, audited with onBehalfOf",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "One application (owner, or an assistant with a live grant)",
+        "tags": [
+          "applicant"
+        ]
+      },
+      "put": {
+        "operationId": "ApplicantPortalController_save",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Kiorex-Assist",
+            "required": false,
+            "in": "header",
+            "description": "Kiorex support helping an applicant (an accepted assist grant id); the person acts as themselves, audited with onBehalfOf",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApplicantSaveBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Autosave setup and answers (compare-and-set on version: 409 VERSION_CONFLICT returns the current state)",
+        "tags": [
+          "applicant"
+        ]
+      }
+    },
+    "/api/v1/applicant/drafts/{id}/application": {
+      "post": {
+        "operationId": "ApplicantPortalController_create",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Create the provider application from the setup (verified account; idempotent)",
+        "tags": [
+          "applicant"
+        ]
+      }
+    },
+    "/api/v1/applicant/drafts/{id}/documents": {
+      "post": {
+        "operationId": "ApplicantPortalController_upload",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Kiorex-Assist",
+            "required": false,
+            "in": "header",
+            "description": "Kiorex support helping an applicant (an accepted assist grant id); the person acts as themselves, audited with onBehalfOf",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApplicantUploadBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Upload a document for one task (PDF/JPEG/PNG/HEIC up to 5 MB, type sniffed, malware-scanned; only clean files are stored)",
+        "tags": [
+          "applicant"
+        ]
+      }
+    },
+    "/api/v1/applicant/drafts/{id}/documents/{docId}": {
+      "get": {
+        "operationId": "ApplicantPortalController_file",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "docId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Kiorex-Assist",
+            "required": false,
+            "in": "header",
+            "description": "Kiorex support helping an applicant (an accepted assist grant id); the person acts as themselves, audited with onBehalfOf",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The file",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Read back one of your uploads",
+        "tags": [
+          "applicant"
+        ]
+      }
+    },
+    "/api/v1/applicant/drafts/{id}/submit": {
+      "post": {
+        "operationId": "ApplicantPortalController_submit",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApplicantDeclarationBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Submit with the declaration (applicant only; 422 APPLICATION_INCOMPLETE lists what is missing)",
+        "tags": [
+          "applicant"
+        ]
+      }
+    },
+    "/api/v1/applicant/drafts/{id}/resubmit": {
+      "post": {
+        "operationId": "ApplicantPortalController_resubmit",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Send corrections back after Kiorex asked for changes",
+        "tags": [
+          "applicant"
+        ]
+      }
+    },
+    "/api/v1/applicant/drafts/{id}/withdraw": {
+      "post": {
+        "operationId": "ApplicantPortalController_withdraw",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApplicantConfirmBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Withdraw (applicant only, confirm: true)",
+        "tags": [
+          "applicant"
+        ]
+      }
+    },
+    "/api/v1/applicant/drafts/{id}/assist-codes": {
+      "post": {
+        "operationId": "ApplicantPortalController_code",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Assisted onboarding: a one-time code (30 min) the applicant reads to Kiorex support",
+        "tags": [
+          "applicant"
+        ]
+      }
+    },
+    "/api/v1/applicant/drafts/{id}/assists/{assistId}": {
+      "delete": {
+        "operationId": "ApplicantPortalController_revoke",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "assistId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Stop a support person helping",
+        "tags": [
+          "applicant"
+        ]
+      }
+    },
+    "/api/v1/applicant/assist/redeem": {
+      "post": {
+        "operationId": "ApplicantPortalController_redeem",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApplicantAssistRedeemBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Kiorex support: redeem an applicant's code (then help as yourself for 24 h)",
+        "tags": [
+          "applicant"
+        ]
+      }
+    },
+    "/api/v1/applicant/drafts/{id}/consultant": {
+      "post": {
+        "operationId": "ApplicantPortalController_ask",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Kiorex-Assist",
+            "required": false,
+            "in": "header",
+            "description": "Kiorex support helping an applicant (an accepted assist grant id); the person acts as themselves, audited with onBehalfOf",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApplicantConsultantBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "OB-35: the next steps. With kiorex.onboarding_ai_consultant OFF (default) a deterministic checklist; ON, a non-clinical consultant that only reads and proposes",
+        "tags": [
+          "applicant"
+        ]
+      }
+    },
+    "/api/v1/applicant/drafts/{id}/consultant/proposals/{pid}/apply": {
+      "post": {
+        "operationId": "ApplicantPortalController_applyProposal",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "pid",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "OB-35: the applicant confirms a suggested answer (applied through autosave)",
+        "tags": [
+          "applicant"
+        ]
+      }
+    },
+    "/api/v1/applicant/drafts/{id}/consultant/proposals/{pid}/discard": {
+      "post": {
+        "operationId": "ApplicantPortalController_discardProposal",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "pid",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "OB-35: the applicant discards a suggestion",
+        "tags": [
+          "applicant"
+        ]
+      }
+    },
+    "/api/v1/applicant/assist": {
+      "get": {
+        "operationId": "ApplicantPortalController_assists",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": true
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "Kiorex support: applications you are helping now",
+        "tags": [
+          "applicant"
+        ]
+      }
+    },
+    "/api/v1/provider-applications": {
+      "post": {
+        "operationId": "ProviderApplicationsController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProviderApplicationCreateBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "OP: create (or replay) a provider application; Idempotency-Key header required",
+        "tags": [
+          "provider-applications"
+        ]
+      },
+      "get": {
+        "operationId": "ProviderApplicationsController_list",
+        "parameters": [
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "orgRef",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": true
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "OP: provider applications (newest first), optional ?status= and ?orgRef=",
+        "tags": [
+          "provider-applications"
+        ]
+      }
+    },
+    "/api/v1/provider-applications/{id}": {
+      "get": {
+        "operationId": "ProviderApplicationsController_get",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "OP: one provider application",
+        "tags": [
+          "provider-applications"
+        ]
+      }
+    },
+    "/api/v1/provider-applications/{id}/submit": {
+      "post": {
+        "operationId": "ProviderApplicationsController_submit",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "idempotency-key",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "OP: submit the application (engine transition)",
+        "tags": [
+          "provider-applications"
+        ]
+      }
+    },
+    "/api/v1/provider-applications/{id}/transitions": {
+      "post": {
+        "operationId": "ProviderApplicationsController_transition",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "idempotency-key",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProviderApplicationTransitionBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "OP: move the application to another status; the engine refuses an illegal transition (409)",
+        "tags": [
+          "provider-applications"
+        ]
+      }
+    },
+    "/api/v1/provider-applications/{id}/tasks/{taskKey}/evidence": {
+      "post": {
+        "operationId": "ProviderApplicationsController_evidence",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "taskKey",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "idempotency-key",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProviderApplicationEvidenceBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "OP: attach evidence to a task; it then waits for a person",
+        "tags": [
+          "provider-applications"
+        ]
+      }
+    },
+    "/api/v1/provider-applications/{id}/tasks/{taskKey}/decision": {
+      "post": {
+        "operationId": "ProviderApplicationsController_decide",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "taskKey",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "idempotency-key",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProviderApplicationDecisionBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "OP: a person verifies or rejects a task (the only way a task becomes VERIFIED)",
+        "tags": [
+          "provider-applications"
+        ]
+      }
+    },
+    "/api/v1/provider-applications/{id}/tasks/{taskKey}/lapse": {
+      "post": {
+        "operationId": "ProviderApplicationsController_lapse",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "taskKey",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "idempotency-key",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProviderApplicationLapseBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "OP: a verified credential expired or was revoked (OB-18): restricts only the capabilities it backs",
+        "tags": [
+          "provider-applications"
+        ]
+      }
+    },
+    "/api/v1/provider-applications/{id}/attach-connection": {
+      "post": {
+        "operationId": "ProviderApplicationsController_attach",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProviderApplicationAttachBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "OP: attach an existing partner connection to this application (one way; go-live then follows the activation gates)",
+        "tags": [
+          "provider-applications"
+        ]
+      }
+    },
+    "/api/v1/provider-applications/{id}/verification": {
+      "get": {
+        "operationId": "ProviderApplicationsController_verification",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "OP: KYC and KYB of the application (recommendations only; a person decides) (OB-10)",
+        "tags": [
+          "provider-applications"
+        ]
+      }
+    },
+    "/api/v1/provider-applications/{id}/kyb": {
+      "post": {
+        "operationId": "ProviderApplicationsController_kyb",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProviderApplicationKybBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "OP: record KYB: legal form, commercial registration and tax card evidence (document only), beneficial owners (OB-10)",
+        "tags": [
+          "provider-applications"
+        ]
+      }
+    },
+    "/api/v1/provider-applications/{id}/kyc": {
+      "post": {
+        "operationId": "ProviderApplicationsController_kyc",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProviderApplicationKycBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "OP: start a KYC check of one person on the kyc_identity port (wiring KX_WIRE_KYC_IDENTITY; mock adapters only) (OB-10)",
+        "tags": [
+          "provider-applications"
+        ]
+      }
+    },
+    "/api/v1/provider-applications/{id}/kyc/{checkId}/refresh": {
+      "post": {
+        "operationId": "ProviderApplicationsController_kycRefresh",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "checkId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "OP: read the KYC result; REVIEW or REJECT adds a risk signal, nothing is ever verified by it (OB-10)",
+        "tags": [
+          "provider-applications"
+        ]
+      }
+    },
+    "/api/v1/provider-applications/{id}/activation-gates": {
+      "get": {
+        "operationId": "ProviderApplicationsController_gates",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "OP: the five activation gates with reason codes (server-side decision, OB-11)",
+        "tags": [
+          "provider-applications"
+        ]
+      }
+    },
+    "/api/v1/partners/v1/provider-applications": {
+      "post": {
+        "operationId": "ProviderApplicationsPartnerController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PartnerProviderApplicationCreateBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "PARTNER (signed): create or replay the authenticated organisation's application; Idempotency-Key required",
+        "tags": [
+          "provider-applications-partner"
+        ]
+      }
+    },
+    "/api/v1/partners/v1/provider-applications/{id}": {
+      "get": {
+        "operationId": "ProviderApplicationsPartnerController_get",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "PARTNER (signed): one application of the authenticated organisation",
+        "tags": [
+          "provider-applications-partner"
+        ]
+      }
+    },
+    "/api/v1/partners/v1/provider-applications/{id}/submit": {
+      "post": {
+        "operationId": "ProviderApplicationsPartnerController_submit",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "idempotency-key",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "PARTNER (signed): submit the application",
+        "tags": [
+          "provider-applications-partner"
+        ]
+      }
+    },
+    "/api/v1/partners/v1/provider-applications/{id}/tasks/{taskKey}/evidence": {
+      "post": {
+        "operationId": "ProviderApplicationsPartnerController_evidence",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "taskKey",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "idempotency-key",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PartnerProviderApplicationEvidenceBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "PARTNER (signed): attach evidence to a task; a Kiorex person verifies it",
+        "tags": [
+          "provider-applications-partner"
+        ]
+      }
+    },
+    "/api/v1/partners/v1/provider-applications/{id}/activation-gates": {
+      "get": {
+        "operationId": "ProviderApplicationsPartnerController_gates",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "PARTNER (signed): the activation decision (risk, unmet requirements, gates with reason codes)",
+        "tags": [
+          "provider-applications-partner"
+        ]
+      }
+    },
+    "/api/v1/me/passport/tokens": {
+      "post": {
+        "operationId": "PassportController_issue",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PassportIssueBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Issue a kxhp1 token (120 s, single use) for yourself or, as guardian, a dependant",
+        "tags": [
+          "passport"
+        ]
+      }
+    },
+    "/api/v1/me/passport/tokens/revoke-all": {
+      "post": {
+        "operationId": "PassportController_revokeAll",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Lost device: revoke every outstanding token and deny pending approvals",
+        "tags": [
+          "passport"
+        ]
+      }
+    },
+    "/api/v1/me/passport/tokens/{jti}/revoke": {
+      "post": {
+        "operationId": "PassportController_revoke",
+        "parameters": [
+          {
+            "name": "jti",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Revoke one outstanding token",
+        "tags": [
+          "passport"
+        ]
+      }
+    },
+    "/api/v1/me/passport/shares": {
+      "get": {
+        "operationId": "PassportController_shares",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Sharing history: grants (who may read which fields) and events (ids and codes only)",
+        "tags": [
+          "passport"
+        ]
+      }
+    },
+    "/api/v1/me/passport/shares/{id}/revoke": {
+      "post": {
+        "operationId": "PassportController_revokeShare",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Revoke a grant: the provider's next scan asks for approval again",
+        "tags": [
+          "passport"
+        ]
+      }
+    },
+    "/api/v1/me/passport/pending-approvals": {
+      "get": {
+        "operationId": "PassportController_pending",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Providers waiting for your decision after scanning an IDENTITY_SHARE QR",
+        "tags": [
+          "passport"
+        ]
+      }
+    },
+    "/api/v1/me/passport/approvals/{id}": {
+      "post": {
+        "operationId": "PassportController_decide",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PassportDecideBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Approve (optionally a subset of the fields) or deny a pending request",
+        "tags": [
+          "passport"
+        ]
+      }
+    },
+    "/api/v1/partner/passport/redeem": {
+      "post": {
+        "operationId": "PassportPartnerController_redeem",
+        "parameters": [
+          {
+            "name": "X-Kiorly-Client-Key",
+            "in": "header",
+            "description": "Partner client key (Clinic: the Clinic key; Pharmacy and Lab: the registered client key)",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Kiorly-Timestamp",
+            "in": "header",
+            "description": "Unix milliseconds, within 5 minutes of the server clock",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Kiorly-Nonce",
+            "in": "header",
+            "description": "One-time value; a replay is 401",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Kiorly-Signature",
+            "in": "header",
+            "description": "Kiorly request HMAC over method, path and body hash (same scheme as the settlement statement route)",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Kiorly-Org-Ref",
+            "in": "header",
+            "description": "Clinic: the tenant id (required). Pharmacy and Lab: optional, must equal the registration",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PassportRedeemBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unsigned, unknown key, wrong secret, stale or replayed signature"
+          },
+          "429": {
+            "description": "PARTNER_RATE_LIMITED or PASSPORT_RATE_LIMITED, with Retry-After"
+          }
+        },
+        "summary": "Redeem a scanned kxhp1 token: 200 with ONLY the granted demographics, or 202 PENDING_PATIENT_APPROVAL when this provider has no grant yet",
+        "tags": [
+          "partner"
+        ]
+      }
+    },
+    "/api/v1/partner/passport/approvals/{id}": {
+      "get": {
+        "operationId": "PassportPartnerController_poll",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Kiorly-Client-Key",
+            "in": "header",
+            "description": "Partner client key (Clinic: the Clinic key; Pharmacy and Lab: the registered client key)",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Kiorly-Timestamp",
+            "in": "header",
+            "description": "Unix milliseconds, within 5 minutes of the server clock",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Kiorly-Nonce",
+            "in": "header",
+            "description": "One-time value; a replay is 401",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Kiorly-Signature",
+            "in": "header",
+            "description": "Kiorly request HMAC over method, path and body hash (same scheme as the settlement statement route)",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Kiorly-Org-Ref",
+            "in": "header",
+            "description": "Clinic: the tenant id (required). Pharmacy and Lab: optional, must equal the registration",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unsigned, unknown key, wrong secret, stale or replayed signature"
+          },
+          "429": {
+            "description": "PARTNER_RATE_LIMITED or PASSPORT_RATE_LIMITED, with Retry-After"
+          }
+        },
+        "summary": "Poll a pending request: 202 while waiting; 200 GRANTED with the data once (after approval), DENIED, EXPIRED or REVOKED",
+        "tags": [
+          "partner"
+        ]
+      }
+    },
     "/api/v1/me/reliability": {
       "get": {
         "operationId": "ReliabilityPatientController_mine",
@@ -13047,1177 +14874,6 @@
         "summary": "OP: approve, reject or ask for more information; the decision is delivered to the Clinic (ProviderVerificationDecided)",
         "tags": [
           "ops-onboarding"
-        ]
-      }
-    },
-    "/api/v1/provider-applications": {
-      "post": {
-        "operationId": "ProviderApplicationsController_create",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ProviderApplicationCreateBody"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": true
-                }
-              }
-            }
-          }
-        },
-        "summary": "OP: create (or replay) a provider application; Idempotency-Key header required",
-        "tags": [
-          "provider-applications"
-        ]
-      },
-      "get": {
-        "operationId": "ProviderApplicationsController_list",
-        "parameters": [
-          {
-            "name": "status",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "orgRef",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "type": "object",
-                    "additionalProperties": true
-                  }
-                }
-              }
-            }
-          }
-        },
-        "summary": "OP: provider applications (newest first), optional ?status= and ?orgRef=",
-        "tags": [
-          "provider-applications"
-        ]
-      }
-    },
-    "/api/v1/provider-applications/{id}": {
-      "get": {
-        "operationId": "ProviderApplicationsController_get",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": true
-                }
-              }
-            }
-          }
-        },
-        "summary": "OP: one provider application",
-        "tags": [
-          "provider-applications"
-        ]
-      }
-    },
-    "/api/v1/provider-applications/{id}/submit": {
-      "post": {
-        "operationId": "ProviderApplicationsController_submit",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "idempotency-key",
-            "required": true,
-            "in": "header",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": true
-                }
-              }
-            }
-          }
-        },
-        "summary": "OP: submit the application (engine transition)",
-        "tags": [
-          "provider-applications"
-        ]
-      }
-    },
-    "/api/v1/provider-applications/{id}/transitions": {
-      "post": {
-        "operationId": "ProviderApplicationsController_transition",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "idempotency-key",
-            "required": true,
-            "in": "header",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ProviderApplicationTransitionBody"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": true
-                }
-              }
-            }
-          }
-        },
-        "summary": "OP: move the application to another status; the engine refuses an illegal transition (409)",
-        "tags": [
-          "provider-applications"
-        ]
-      }
-    },
-    "/api/v1/provider-applications/{id}/tasks/{taskKey}/evidence": {
-      "post": {
-        "operationId": "ProviderApplicationsController_evidence",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "taskKey",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "idempotency-key",
-            "required": true,
-            "in": "header",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ProviderApplicationEvidenceBody"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": true
-                }
-              }
-            }
-          }
-        },
-        "summary": "OP: attach evidence to a task; it then waits for a person",
-        "tags": [
-          "provider-applications"
-        ]
-      }
-    },
-    "/api/v1/provider-applications/{id}/tasks/{taskKey}/decision": {
-      "post": {
-        "operationId": "ProviderApplicationsController_decide",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "taskKey",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "idempotency-key",
-            "required": true,
-            "in": "header",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ProviderApplicationDecisionBody"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": true
-                }
-              }
-            }
-          }
-        },
-        "summary": "OP: a person verifies or rejects a task (the only way a task becomes VERIFIED)",
-        "tags": [
-          "provider-applications"
-        ]
-      }
-    },
-    "/api/v1/provider-applications/{id}/tasks/{taskKey}/lapse": {
-      "post": {
-        "operationId": "ProviderApplicationsController_lapse",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "taskKey",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "idempotency-key",
-            "required": true,
-            "in": "header",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ProviderApplicationLapseBody"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": true
-                }
-              }
-            }
-          }
-        },
-        "summary": "OP: a verified credential expired or was revoked (OB-18): restricts only the capabilities it backs",
-        "tags": [
-          "provider-applications"
-        ]
-      }
-    },
-    "/api/v1/provider-applications/{id}/attach-connection": {
-      "post": {
-        "operationId": "ProviderApplicationsController_attach",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ProviderApplicationAttachBody"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": true
-                }
-              }
-            }
-          }
-        },
-        "summary": "OP: attach an existing partner connection to this application (one way; go-live then follows the activation gates)",
-        "tags": [
-          "provider-applications"
-        ]
-      }
-    },
-    "/api/v1/provider-applications/{id}/verification": {
-      "get": {
-        "operationId": "ProviderApplicationsController_verification",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": true
-                }
-              }
-            }
-          }
-        },
-        "summary": "OP: KYC and KYB of the application (recommendations only; a person decides) (OB-10)",
-        "tags": [
-          "provider-applications"
-        ]
-      }
-    },
-    "/api/v1/provider-applications/{id}/kyb": {
-      "post": {
-        "operationId": "ProviderApplicationsController_kyb",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ProviderApplicationKybBody"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": true
-                }
-              }
-            }
-          }
-        },
-        "summary": "OP: record KYB: legal form, commercial registration and tax card evidence (document only), beneficial owners (OB-10)",
-        "tags": [
-          "provider-applications"
-        ]
-      }
-    },
-    "/api/v1/provider-applications/{id}/kyc": {
-      "post": {
-        "operationId": "ProviderApplicationsController_kyc",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ProviderApplicationKycBody"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": true
-                }
-              }
-            }
-          }
-        },
-        "summary": "OP: start a KYC check of one person on the kyc_identity port (wiring KX_WIRE_KYC_IDENTITY; mock adapters only) (OB-10)",
-        "tags": [
-          "provider-applications"
-        ]
-      }
-    },
-    "/api/v1/provider-applications/{id}/kyc/{checkId}/refresh": {
-      "post": {
-        "operationId": "ProviderApplicationsController_kycRefresh",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "checkId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": true
-                }
-              }
-            }
-          }
-        },
-        "summary": "OP: read the KYC result; REVIEW or REJECT adds a risk signal, nothing is ever verified by it (OB-10)",
-        "tags": [
-          "provider-applications"
-        ]
-      }
-    },
-    "/api/v1/provider-applications/{id}/activation-gates": {
-      "get": {
-        "operationId": "ProviderApplicationsController_gates",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": true
-                }
-              }
-            }
-          }
-        },
-        "summary": "OP: the five activation gates with reason codes (server-side decision, OB-11)",
-        "tags": [
-          "provider-applications"
-        ]
-      }
-    },
-    "/api/v1/partners/v1/provider-applications": {
-      "post": {
-        "operationId": "ProviderApplicationsPartnerController_create",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PartnerProviderApplicationCreateBody"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": true
-                }
-              }
-            }
-          }
-        },
-        "summary": "PARTNER (signed): create or replay the authenticated organisation's application; Idempotency-Key required",
-        "tags": [
-          "provider-applications-partner"
-        ]
-      }
-    },
-    "/api/v1/partners/v1/provider-applications/{id}": {
-      "get": {
-        "operationId": "ProviderApplicationsPartnerController_get",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": true
-                }
-              }
-            }
-          }
-        },
-        "summary": "PARTNER (signed): one application of the authenticated organisation",
-        "tags": [
-          "provider-applications-partner"
-        ]
-      }
-    },
-    "/api/v1/partners/v1/provider-applications/{id}/submit": {
-      "post": {
-        "operationId": "ProviderApplicationsPartnerController_submit",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "idempotency-key",
-            "required": true,
-            "in": "header",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": true
-                }
-              }
-            }
-          }
-        },
-        "summary": "PARTNER (signed): submit the application",
-        "tags": [
-          "provider-applications-partner"
-        ]
-      }
-    },
-    "/api/v1/partners/v1/provider-applications/{id}/tasks/{taskKey}/evidence": {
-      "post": {
-        "operationId": "ProviderApplicationsPartnerController_evidence",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "taskKey",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "idempotency-key",
-            "required": true,
-            "in": "header",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PartnerProviderApplicationEvidenceBody"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": true
-                }
-              }
-            }
-          }
-        },
-        "summary": "PARTNER (signed): attach evidence to a task; a Kiorex person verifies it",
-        "tags": [
-          "provider-applications-partner"
-        ]
-      }
-    },
-    "/api/v1/partners/v1/provider-applications/{id}/activation-gates": {
-      "get": {
-        "operationId": "ProviderApplicationsPartnerController_gates",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": true
-                }
-              }
-            }
-          }
-        },
-        "summary": "PARTNER (signed): the activation decision (risk, unmet requirements, gates with reason codes)",
-        "tags": [
-          "provider-applications-partner"
-        ]
-      }
-    },
-    "/api/v1/me/passport/tokens": {
-      "post": {
-        "operationId": "PassportController_issue",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PassportIssueBody"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": true
-                }
-              }
-            }
-          }
-        },
-        "summary": "Issue a kxhp1 token (120 s, single use) for yourself or, as guardian, a dependant",
-        "tags": [
-          "passport"
-        ]
-      }
-    },
-    "/api/v1/me/passport/tokens/revoke-all": {
-      "post": {
-        "operationId": "PassportController_revokeAll",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": true
-                }
-              }
-            }
-          }
-        },
-        "summary": "Lost device: revoke every outstanding token and deny pending approvals",
-        "tags": [
-          "passport"
-        ]
-      }
-    },
-    "/api/v1/me/passport/tokens/{jti}/revoke": {
-      "post": {
-        "operationId": "PassportController_revoke",
-        "parameters": [
-          {
-            "name": "jti",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": true
-                }
-              }
-            }
-          }
-        },
-        "summary": "Revoke one outstanding token",
-        "tags": [
-          "passport"
-        ]
-      }
-    },
-    "/api/v1/me/passport/shares": {
-      "get": {
-        "operationId": "PassportController_shares",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": true
-                }
-              }
-            }
-          }
-        },
-        "summary": "Sharing history: grants (who may read which fields) and events (ids and codes only)",
-        "tags": [
-          "passport"
-        ]
-      }
-    },
-    "/api/v1/me/passport/shares/{id}/revoke": {
-      "post": {
-        "operationId": "PassportController_revokeShare",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": true
-                }
-              }
-            }
-          }
-        },
-        "summary": "Revoke a grant: the provider's next scan asks for approval again",
-        "tags": [
-          "passport"
-        ]
-      }
-    },
-    "/api/v1/me/passport/pending-approvals": {
-      "get": {
-        "operationId": "PassportController_pending",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": true
-                }
-              }
-            }
-          }
-        },
-        "summary": "Providers waiting for your decision after scanning an IDENTITY_SHARE QR",
-        "tags": [
-          "passport"
-        ]
-      }
-    },
-    "/api/v1/me/passport/approvals/{id}": {
-      "post": {
-        "operationId": "PassportController_decide",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PassportDecideBody"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": true
-                }
-              }
-            }
-          }
-        },
-        "summary": "Approve (optionally a subset of the fields) or deny a pending request",
-        "tags": [
-          "passport"
-        ]
-      }
-    },
-    "/api/v1/partner/passport/redeem": {
-      "post": {
-        "operationId": "PassportPartnerController_redeem",
-        "parameters": [
-          {
-            "name": "X-Kiorly-Client-Key",
-            "in": "header",
-            "description": "Partner client key (Clinic: the Clinic key; Pharmacy and Lab: the registered client key)",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "X-Kiorly-Timestamp",
-            "in": "header",
-            "description": "Unix milliseconds, within 5 minutes of the server clock",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "X-Kiorly-Nonce",
-            "in": "header",
-            "description": "One-time value; a replay is 401",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "X-Kiorly-Signature",
-            "in": "header",
-            "description": "Kiorly request HMAC over method, path and body hash (same scheme as the settlement statement route)",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "X-Kiorly-Org-Ref",
-            "in": "header",
-            "description": "Clinic: the tenant id (required). Pharmacy and Lab: optional, must equal the registration",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PassportRedeemBody"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": true
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unsigned, unknown key, wrong secret, stale or replayed signature"
-          },
-          "429": {
-            "description": "PARTNER_RATE_LIMITED or PASSPORT_RATE_LIMITED, with Retry-After"
-          }
-        },
-        "summary": "Redeem a scanned kxhp1 token: 200 with ONLY the granted demographics, or 202 PENDING_PATIENT_APPROVAL when this provider has no grant yet",
-        "tags": [
-          "partner"
-        ]
-      }
-    },
-    "/api/v1/partner/passport/approvals/{id}": {
-      "get": {
-        "operationId": "PassportPartnerController_poll",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "X-Kiorly-Client-Key",
-            "in": "header",
-            "description": "Partner client key (Clinic: the Clinic key; Pharmacy and Lab: the registered client key)",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "X-Kiorly-Timestamp",
-            "in": "header",
-            "description": "Unix milliseconds, within 5 minutes of the server clock",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "X-Kiorly-Nonce",
-            "in": "header",
-            "description": "One-time value; a replay is 401",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "X-Kiorly-Signature",
-            "in": "header",
-            "description": "Kiorly request HMAC over method, path and body hash (same scheme as the settlement statement route)",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "X-Kiorly-Org-Ref",
-            "in": "header",
-            "description": "Clinic: the tenant id (required). Pharmacy and Lab: optional, must equal the registration",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": true
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unsigned, unknown key, wrong secret, stale or replayed signature"
-          },
-          "429": {
-            "description": "PARTNER_RATE_LIMITED or PASSPORT_RATE_LIMITED, with Retry-After"
-          }
-        },
-        "summary": "Poll a pending request: 202 while waiting; 200 GRANTED with the data once (after approval), DENIED, EXPIRED or REVOKED",
-        "tags": [
-          "partner"
         ]
       }
     },
@@ -41080,6 +41736,460 @@
           "text"
         ]
       },
+      "ApplicantStartBody": {
+        "type": "object",
+        "properties": {
+          "locale": {
+            "type": "string",
+            "enum": [
+              "ar",
+              "en"
+            ]
+          }
+        }
+      },
+      "ApplicantSetupBody": {
+        "type": "object",
+        "properties": {
+          "market": {
+            "type": "string",
+            "maxLength": 2
+          },
+          "providerType": {
+            "type": "string",
+            "enum": [
+              "PROFESSIONAL",
+              "ORGANISATION"
+            ]
+          },
+          "organizationType": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "verticals": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "A",
+              "B",
+              "C",
+              "D"
+            ]
+          }
+        }
+      },
+      "ApplicantSaveBody": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number"
+          },
+          "setup": {
+            "$ref": "#/components/schemas/ApplicantSetupBody"
+          },
+          "answers": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "locale": {
+            "type": "string",
+            "enum": [
+              "ar",
+              "en"
+            ]
+          }
+        },
+        "required": [
+          "version"
+        ]
+      },
+      "ApplicantUploadBody": {
+        "type": "object",
+        "properties": {
+          "taskKey": {
+            "type": "string",
+            "maxLength": 60
+          },
+          "fileName": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "mimeType": {
+            "type": "string",
+            "maxLength": 60
+          },
+          "contentBase64": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "taskKey",
+          "fileName",
+          "mimeType",
+          "contentBase64"
+        ]
+      },
+      "ApplicantDeclarationBody": {
+        "type": "object",
+        "properties": {
+          "declaration": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ApplicantConfirmBody": {
+        "type": "object",
+        "properties": {
+          "confirm": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ApplicantAssistRedeemBody": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 12
+          }
+        },
+        "required": [
+          "code"
+        ]
+      },
+      "ApplicantConsultantBody": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string",
+            "maxLength": 500
+          }
+        }
+      },
+      "ProviderApplicationCreateBody": {
+        "type": "object",
+        "properties": {
+          "orgRef": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "market": {
+            "type": "string",
+            "maxLength": 2
+          },
+          "verticals": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "organizationType": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "operatingMode": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "partnerConnectionId": {
+            "type": "string",
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "orgRef",
+          "market",
+          "verticals",
+          "organizationType",
+          "operatingMode"
+        ]
+      },
+      "ProviderApplicationTransitionBody": {
+        "type": "object",
+        "properties": {
+          "to": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 300
+          }
+        },
+        "required": [
+          "to"
+        ]
+      },
+      "ProviderApplicationEvidenceBody": {
+        "type": "object",
+        "properties": {
+          "evidenceRef": {
+            "type": "string",
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "evidenceRef"
+        ]
+      },
+      "ProviderApplicationDecisionBody": {
+        "type": "object",
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "VERIFIED",
+              "REJECTED",
+              "UNVERIFIED"
+            ]
+          },
+          "expiresOn": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          }
+        },
+        "required": [
+          "decision"
+        ]
+      },
+      "ProviderApplicationLapseBody": {
+        "type": "object",
+        "properties": {
+          "to": {
+            "type": "string",
+            "enum": [
+              "EXPIRED",
+              "REVOKED"
+            ]
+          }
+        },
+        "required": [
+          "to"
+        ]
+      },
+      "ProviderApplicationAttachBody": {
+        "type": "object",
+        "properties": {
+          "partnerConnectionId": {
+            "type": "string",
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "partnerConnectionId"
+        ]
+      },
+      "ProviderApplicationKybOwner": {
+        "type": "object",
+        "properties": {
+          "personRef": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "sharePercent": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "personRef"
+        ]
+      },
+      "ProviderApplicationKybBody": {
+        "type": "object",
+        "properties": {
+          "legalForm": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "commercialRegistrationEvidenceRef": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "taxCardEvidenceRef": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "beneficialOwners": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProviderApplicationKybOwner"
+            }
+          }
+        },
+        "required": [
+          "legalForm",
+          "beneficialOwners"
+        ]
+      },
+      "ProviderApplicationKycBody": {
+        "type": "object",
+        "properties": {
+          "personRef": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "givenName": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "familyName": {
+            "type": "string",
+            "maxLength": 100
+          }
+        },
+        "required": [
+          "personRef",
+          "givenName",
+          "familyName"
+        ]
+      },
+      "PartnerProviderApplicationCreateBody": {
+        "type": "object",
+        "properties": {
+          "market": {
+            "type": "string",
+            "maxLength": 2
+          },
+          "verticals": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "organizationType": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "operatingMode": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "parentApplicationId": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 128
+          },
+          "partnerConnectionId": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "market",
+          "verticals",
+          "organizationType",
+          "operatingMode"
+        ]
+      },
+      "PartnerProviderApplicationEvidenceBody": {
+        "type": "object",
+        "properties": {
+          "evidenceRef": {
+            "type": "string",
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "evidenceRef"
+        ]
+      },
+      "PassportIssueBody": {
+        "type": "object",
+        "properties": {
+          "dependantId": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "purpose": {
+            "type": "string",
+            "enum": [
+              "IDENTITY_SHARE",
+              "CHECK_IN"
+            ]
+          },
+          "providerScope": {
+            "type": "string",
+            "pattern": "^(ANY_ON_SCAN|[A-Za-z0-9_-]{3,64})$"
+          }
+        },
+        "required": [
+          "purpose"
+        ]
+      },
+      "PassportDecideBody": {
+        "type": "object",
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "approve",
+              "deny"
+            ]
+          },
+          "fields": {
+            "maxItems": 8,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "expiresInDays": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 3650
+          }
+        },
+        "required": [
+          "decision"
+        ]
+      },
+      "PassportRedeemBody": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "maxLength": 4096
+          },
+          "providerProduct": {
+            "type": "string",
+            "enum": [
+              "CLINIC",
+              "PHARMACY",
+              "LAB",
+              "RADIOLOGY",
+              "DENTAL"
+            ]
+          },
+          "requestedFields": {
+            "maxItems": 8,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "purpose": {
+            "type": "string",
+            "enum": [
+              "IDENTITY_SHARE",
+              "CHECK_IN"
+            ]
+          },
+          "providerName": {
+            "type": "string",
+            "maxLength": 80
+          }
+        },
+        "required": [
+          "token",
+          "providerProduct"
+        ]
+      },
       "ReliabilityDisputeBody": {
         "type": "object",
         "properties": {
@@ -42243,325 +43353,6 @@
         },
         "required": [
           "decision"
-        ]
-      },
-      "ProviderApplicationCreateBody": {
-        "type": "object",
-        "properties": {
-          "orgRef": {
-            "type": "string",
-            "maxLength": 128
-          },
-          "market": {
-            "type": "string",
-            "maxLength": 2
-          },
-          "verticals": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "organizationType": {
-            "type": "string",
-            "maxLength": 40
-          },
-          "operatingMode": {
-            "type": "string",
-            "maxLength": 40
-          },
-          "partnerConnectionId": {
-            "type": "string",
-            "maxLength": 128
-          }
-        },
-        "required": [
-          "orgRef",
-          "market",
-          "verticals",
-          "organizationType",
-          "operatingMode"
-        ]
-      },
-      "ProviderApplicationTransitionBody": {
-        "type": "object",
-        "properties": {
-          "to": {
-            "type": "string",
-            "maxLength": 40
-          },
-          "reason": {
-            "type": "string",
-            "maxLength": 300
-          }
-        },
-        "required": [
-          "to"
-        ]
-      },
-      "ProviderApplicationEvidenceBody": {
-        "type": "object",
-        "properties": {
-          "evidenceRef": {
-            "type": "string",
-            "maxLength": 200
-          }
-        },
-        "required": [
-          "evidenceRef"
-        ]
-      },
-      "ProviderApplicationDecisionBody": {
-        "type": "object",
-        "properties": {
-          "decision": {
-            "type": "string",
-            "enum": [
-              "VERIFIED",
-              "REJECTED",
-              "UNVERIFIED"
-            ]
-          },
-          "expiresOn": {
-            "type": "string",
-            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
-          }
-        },
-        "required": [
-          "decision"
-        ]
-      },
-      "ProviderApplicationLapseBody": {
-        "type": "object",
-        "properties": {
-          "to": {
-            "type": "string",
-            "enum": [
-              "EXPIRED",
-              "REVOKED"
-            ]
-          }
-        },
-        "required": [
-          "to"
-        ]
-      },
-      "ProviderApplicationAttachBody": {
-        "type": "object",
-        "properties": {
-          "partnerConnectionId": {
-            "type": "string",
-            "maxLength": 128
-          }
-        },
-        "required": [
-          "partnerConnectionId"
-        ]
-      },
-      "ProviderApplicationKybOwner": {
-        "type": "object",
-        "properties": {
-          "personRef": {
-            "type": "string",
-            "maxLength": 128
-          },
-          "sharePercent": {
-            "type": "number"
-          }
-        },
-        "required": [
-          "personRef"
-        ]
-      },
-      "ProviderApplicationKybBody": {
-        "type": "object",
-        "properties": {
-          "legalForm": {
-            "type": "string",
-            "maxLength": 40
-          },
-          "commercialRegistrationEvidenceRef": {
-            "type": "string",
-            "maxLength": 200
-          },
-          "taxCardEvidenceRef": {
-            "type": "string",
-            "maxLength": 200
-          },
-          "beneficialOwners": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ProviderApplicationKybOwner"
-            }
-          }
-        },
-        "required": [
-          "legalForm",
-          "beneficialOwners"
-        ]
-      },
-      "ProviderApplicationKycBody": {
-        "type": "object",
-        "properties": {
-          "personRef": {
-            "type": "string",
-            "maxLength": 128
-          },
-          "givenName": {
-            "type": "string",
-            "maxLength": 100
-          },
-          "familyName": {
-            "type": "string",
-            "maxLength": 100
-          }
-        },
-        "required": [
-          "personRef",
-          "givenName",
-          "familyName"
-        ]
-      },
-      "PartnerProviderApplicationCreateBody": {
-        "type": "object",
-        "properties": {
-          "market": {
-            "type": "string",
-            "maxLength": 2
-          },
-          "verticals": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "organizationType": {
-            "type": "string",
-            "maxLength": 40
-          },
-          "operatingMode": {
-            "type": "string",
-            "maxLength": 40
-          },
-          "parentApplicationId": {
-            "type": "string",
-            "nullable": true,
-            "maxLength": 128
-          },
-          "partnerConnectionId": {
-            "type": "string",
-            "nullable": true,
-            "maxLength": 128
-          }
-        },
-        "required": [
-          "market",
-          "verticals",
-          "organizationType",
-          "operatingMode"
-        ]
-      },
-      "PartnerProviderApplicationEvidenceBody": {
-        "type": "object",
-        "properties": {
-          "evidenceRef": {
-            "type": "string",
-            "maxLength": 200
-          }
-        },
-        "required": [
-          "evidenceRef"
-        ]
-      },
-      "PassportIssueBody": {
-        "type": "object",
-        "properties": {
-          "dependantId": {
-            "type": "string",
-            "maxLength": 64
-          },
-          "purpose": {
-            "type": "string",
-            "enum": [
-              "IDENTITY_SHARE",
-              "CHECK_IN"
-            ]
-          },
-          "providerScope": {
-            "type": "string",
-            "pattern": "^(ANY_ON_SCAN|[A-Za-z0-9_-]{3,64})$"
-          }
-        },
-        "required": [
-          "purpose"
-        ]
-      },
-      "PassportDecideBody": {
-        "type": "object",
-        "properties": {
-          "decision": {
-            "type": "string",
-            "enum": [
-              "approve",
-              "deny"
-            ]
-          },
-          "fields": {
-            "maxItems": 8,
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "expiresInDays": {
-            "type": "number",
-            "minimum": 0,
-            "maximum": 3650
-          }
-        },
-        "required": [
-          "decision"
-        ]
-      },
-      "PassportRedeemBody": {
-        "type": "object",
-        "properties": {
-          "token": {
-            "type": "string",
-            "maxLength": 4096
-          },
-          "providerProduct": {
-            "type": "string",
-            "enum": [
-              "CLINIC",
-              "PHARMACY",
-              "LAB",
-              "RADIOLOGY",
-              "DENTAL"
-            ]
-          },
-          "requestedFields": {
-            "maxItems": 8,
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "purpose": {
-            "type": "string",
-            "enum": [
-              "IDENTITY_SHARE",
-              "CHECK_IN"
-            ]
-          },
-          "providerName": {
-            "type": "string",
-            "maxLength": 80
-          }
-        },
-        "required": [
-          "token",
-          "providerProduct"
         ]
       },
       "OpsProviderDto": {

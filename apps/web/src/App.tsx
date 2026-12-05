@@ -49,6 +49,8 @@ const CareFamilyPage = lazy(() => import("@/pages/CareFamilyPage"));
 const SurveyPage = lazy(() => import("@/pages/SurveyPage")); // contracts 1.63.0: shared survey page (public, signed link)
 const RateServicePage = lazy(() => import("@/pages/RateServicePage")); // contracts 1.64.0: the one review form (patient feedback engine)
 const ProviderReviewsPage = lazy(() => import("@/pages/ProviderReviewsPage")); // contracts 1.64.0: public reviews profile of any provider type
+const ApplyPage = lazy(() => import("@/features/provider-application/ApplyPage")); // OB-14 self-service applicant portal
+const ApplyAssistPage = lazy(() => import("@/features/provider-application/AssistPage")); // OB-14 assisted onboarding (Kiorex support)
 const PaymentPage = lazy(() => import("@/pages/PaymentPage")); // Kiorly Pay patient side (WS5, KX_PAY_ORCHESTRATION)
 const AccountPaymentsPage = lazy(() => import("@/pages/AccountPaymentsPage"));
 const LabComparePage = lazy(() => import("@/pages/diagnostics/LabComparePage"));
@@ -134,6 +136,8 @@ export function AppRoutes() {
           <Route path="review/:token" element={<RateServicePage />} />
           <Route path="rate/:kind/:id" element={guard(<RateServicePage />)} />
           <Route path="providers/:type/:ref" element={<ProviderReviewsPage />} />
+          <Route path="apply" element={<ApplyPage />} />
+          <Route path="apply/assist" element={guard(<ApplyAssistPage />)} />
           <Route path="payments/:id" element={guard(<PaymentPage />)} />
           <Route path="account/payments" element={guard(<AccountPaymentsPage />)} />
           <Route path="telemedicine" element={guard(<TelemedicinePage />)} />
