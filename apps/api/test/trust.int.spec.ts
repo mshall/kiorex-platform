@@ -3,18 +3,20 @@ import { OutboxService } from '../src/outbox/outbox-public';
 import { moderate } from '../src/trust/trust-public';
 
 describe('trust: verified reviews & moderation (KXM-RV-01..03)', () => {
+  // Full-suite CI often spends >30 s in reset/TRUNCATE under lock contention; keep this file above the global 30 s default.
+  jest.setTimeout(120_000);
   let c: TestCtx;
   let auth: { Authorization: string };
   let pid: string;
-  beforeAll(async () => { c = await createCtx(); });
-  afterAll(async () => { await c.close(); });
+  beforeAll(async () => { c = await createCtx(); }, 120_000);
+  afterAll(async () => { await c.close(); }, 120_000);
   beforeEach(async () => {
     await c.reset();
     c.kiorly.slots = [futureSlot(72)];
     pid = await seedProvider(c, {});
     auth = await c.as('sub_amira');
     await c.http().put('/api/v1/me/profile').set(auth).send({ nameEn: 'Amira Samy' });
-  });
+  }, 120_000);
   const visit = async (complete = true) => {
     const h = await c.http().post('/api/v1/bookings').set(auth).send({ providerId: pid, typeId: 'typ_1', ...futureSlot(72) }).expect(201);
     await c.http().post(`/api/v1/bookings/${h.body.id}/confirm`).set(auth).send({ marketplaceConsent: true }).expect(200);
