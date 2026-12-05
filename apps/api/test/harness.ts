@@ -118,8 +118,24 @@ export async function createCtx(opts: { devMarketGate?: boolean } = {}): Promise
     reset: async () => {
       kiorly.reset();
       app.get(KiorlyClient).resetCircuit();
-      reportLeaks(await prisma.$queryRawUnsafe(LEAK_SQL));
-      const tables = await prisma.$queryRaw<{ tablename: string }[]>`SELECT tablename FROM pg_tables WHERE schemaname=current_schema() AND tablename <> '_prisma_migrations'`;
+      // Pool exhaustion under the full CI suite: first queries after a slow previous test can hit
+      // "timeout exceeded when trying to connect" — retry before treating it as a hard failure.
+      const withPoolRetry = async <T>(fn: () => Promise<T>): Promise<T> => {
+        for (let attempt = 1; ; attempt++) {
+          try {
+            return await fn();
+          } catch (e) {
+            const msg = String((e as { message?: string }).message ?? e);
+            if (attempt < 6 && /timeout exceeded when trying to connect|Connection terminated|ECONNRESET|too many clients/i.test(msg)) {
+              await new Promise((r) => setTimeout(r, 200 * attempt));
+              continue;
+            }
+            throw e;
+          }
+        }
+      };
+      reportLeaks(await withPoolRetry(() => prisma.$queryRawUnsafe(LEAK_SQL)));
+      const tables = await withPoolRetry(() => prisma.$queryRaw<{ tablename: string }[]>`SELECT tablename FROM pg_tables WHERE schemaname=current_schema() AND tablename <> '_prisma_migrations'`);
       // A fire-and-forget write of the previous test (an outbox flush, a visitor-consent insert) can still hold a row lock when the next reset starts; TRUNCATE then loses the deadlock race (40P01, seen once in three full runs). The victim is retried: the other transaction commits and the truncate goes through.
       for (let attempt = 1; ; attempt++) {
         try {
@@ -129,6 +145,10 @@ export async function createCtx(opts: { devMarketGate?: boolean } = {}): Promise
           break;
         } catch (e) {
           const msg = String((e as { message?: string }).message ?? e);
+          if (attempt < 6 && /timeout exceeded when trying to connect|Connection terminated|ECONNRESET|too many clients/i.test(msg)) {
+            await new Promise((r) => setTimeout(r, 200 * attempt));
+            continue;
+          }
           if (attempt < 6 && /55P03|lock timeout|canceling statement due to lock timeout/i.test(msg)) { await endBlockers(); continue; }
           if (attempt >= 6 || !/40P01|deadlock detected|40001/.test(msg)) throw e;
           await new Promise((r) => setTimeout(r, 150 * attempt));
