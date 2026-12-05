@@ -174,10 +174,11 @@ export class ApplicantPortalService {
     const task = app.tasks.find((t) => t.taskKey === b.taskKey);
     if (!task || task.kind !== 'DOCUMENT') throw notFound('DOCUMENT_NOT_REQUESTED', 'This document is not part of your application');
     if (!UPLOADABLE_TASK.includes(task.status)) throw conflict('DOCUMENT_LOCKED', 'This document is being reviewed or was accepted', { status: task.status });
-    if (typeof b.contentBase64 !== 'string' || !/^[A-Za-z0-9+/=\r\n]+$/.test(b.contentBase64)) throw badRequest('INVALID_CONTENT', 'The file could not be read');
-    // Refuse oversized payloads before Base64 decode so CI heap pressure cannot turn FILE_TOO_LARGE into a 500.
+    if (typeof b.contentBase64 !== 'string') throw badRequest('INVALID_CONTENT', 'The file could not be read');
+    // Size-check BEFORE charset regex / Base64 decode: a 7 MB string + /^…+$/ blows up as 500 under CI heap pressure.
     const b64 = b.contentBase64.replace(/\s+/g, '');
     if (b64.length > Math.ceil(MAX_DOCUMENT_BYTES / 3) * 4) throw new ApiError(413, 'FILE_TOO_LARGE', 'Files can be up to 5 MB', { maxBytes: MAX_DOCUMENT_BYTES });
+    if (!/^[A-Za-z0-9+/=]+$/.test(b64)) throw badRequest('INVALID_CONTENT', 'The file could not be read');
     const buf = Buffer.from(b64, 'base64');
     if (!buf.length) throw badRequest('FILE_EMPTY', 'The file is empty');
     if (buf.length > MAX_DOCUMENT_BYTES) throw new ApiError(413, 'FILE_TOO_LARGE', 'Files can be up to 5 MB', { maxBytes: MAX_DOCUMENT_BYTES });
