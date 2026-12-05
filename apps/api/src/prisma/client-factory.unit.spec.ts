@@ -27,7 +27,16 @@ describe('resolveSsl (RDS CA bundle, sslmode=verify-full)', () => {
     // a CA configured in the environment does not switch TLS on by itself
     expect(resolveSsl(null, null, { PGSSLROOTCERT: pem })).toBeUndefined();
   });
-  it('no-verify keeps the seed-Lambda behaviour', () => { expect(resolveSsl('no-verify', pem, {})).toEqual({ rejectUnauthorized: false }); });
+  it('no-verify keeps the seed-Lambda / test-stack behaviour outside production-class', () => {
+    expect(resolveSsl('no-verify', pem, {})).toEqual({ rejectUnauthorized: false });
+    expect(resolveSsl('no-verify', pem, { SECRET_ENVIRONMENT: 'test' })).toEqual({ rejectUnauthorized: false });
+    expect(resolveSsl('no-verify', pem, { NODE_ENV: 'production', SECRET_ENVIRONMENT: 'test' })).toEqual({ rejectUnauthorized: false });
+  });
+  it('no-verify is refused in production-class environments', () => {
+    expect(() => resolveSsl('no-verify', pem, { SECRET_ENVIRONMENT: 'prod' })).toThrow(/sslmode=no-verify is refused/);
+    expect(() => resolveSsl('no-verify', pem, { SECRET_ENVIRONMENT: 'pilot' })).toThrow(/sslmode=no-verify is refused/);
+    expect(() => resolveSsl('no-verify', pem, { NODE_ENV: 'production' })).toThrow(/sslmode=no-verify is refused/);
+  });
   it('verify-full without a bundle uses the default trust store', () => { expect(resolveSsl('verify-full', null, {})).toBe(true); expect(resolveSsl('require', null, {})).toBe(true); });
   it('verify-full loads the CA from the URL, DATABASE_SSL_CA, then PGSSLROOTCERT', () => {
     const fromUrl = resolveSsl('verify-full', pem, { DATABASE_SSL_CA: bad }) as { ca: string; rejectUnauthorized: boolean };

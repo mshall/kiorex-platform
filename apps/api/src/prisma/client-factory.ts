@@ -24,9 +24,18 @@ export const DEFAULT_DB_URL = 'postgresql://postgres:postgres@127.0.0.1:5433/kio
 export type SslOption = PoolConfig['ssl'];
 
 /**
+ * Same production-class rule as pay-secrets: pilot/prod, or NODE_ENV=production without SECRET_ENVIRONMENT.
+ * Test deploys set SECRET_ENVIRONMENT=test so seed Lambdas may still use sslmode=no-verify.
+ */
+export function productionClassEnvironment(env: NodeJS.ProcessEnv = process.env): boolean {
+  const e = (env.SECRET_ENVIRONMENT ?? '').trim();
+  return ['pilot', 'prod'].includes(e) || (!e && env.NODE_ENV === 'production');
+}
+
+/**
  * TLS options for the pool from the URL's `sslmode` and an optional CA bundle.
  *  - no `sslmode` / `disable` / `allow` / `prefer`: no TLS (local dev, unchanged);
- *  - `no-verify`: encrypted, certificate not checked (the AWS seed Lambdas);
+ *  - `no-verify`: encrypted, certificate not checked (AWS seed / test stacks only; refused in production-class);
  *  - `require` / `verify-full`: encrypted and verified (pg treats `require` as `verify-full`); `verify-ca` verifies the chain
  *    but not the host name.
  * The CA bundle (RDS global bundle in AWS) comes from `sslrootcert` in the URL, else `DATABASE_SSL_CA`, else `PGSSLROOTCERT`.
@@ -34,7 +43,12 @@ export type SslOption = PoolConfig['ssl'];
  * production process never silently falls back to an unverified or wrongly verified connection.
  */
 export function resolveSsl(sslmode: string | null, rootCertPath?: string | null, env: NodeJS.ProcessEnv = process.env): SslOption {
-  if (sslmode === 'no-verify') return { rejectUnauthorized: false };
+  if (sslmode === 'no-verify') {
+    if (productionClassEnvironment(env)) {
+      throw new Error('Database TLS: sslmode=no-verify is refused in production-class environments (set SECRET_ENVIRONMENT=test for a test deploy, or use sslmode=verify-full with DATABASE_SSL_CA / sslrootcert)');
+    }
+    return { rejectUnauthorized: false };
+  }
   if (sslmode !== 'require' && sslmode !== 'verify-full' && sslmode !== 'verify-ca') return undefined;
   const caPath = (rootCertPath || env.DATABASE_SSL_CA || env.PGSSLROOTCERT || '').trim();
   const verifyCaOnly = sslmode === 'verify-ca';

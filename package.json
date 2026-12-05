@@ -38,6 +38,7 @@
     "openapi-typescript": {
       "typescript": "~6.0.3"
     },
-    "effect": "^3.22.5"
+    "effect": "^3.22.5",
+    "cross-spawn": "7.1.2"
   }
 }

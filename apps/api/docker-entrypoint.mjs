@@ -27,7 +27,18 @@ async function loadDatabaseUrl(arn) {
       const j = JSON.parse((await client.send(new sdk.GetSecretValueCommand({ SecretId: arn }))).SecretString ?? "{}");
       const host = j.host ?? j.hostname ?? j.endpoint;
       if (!host) throw new Error("DB secret JSON has no host");
-      process.env.DATABASE_URL = `postgresql://${encodeURIComponent(String(j.username ?? ""))}:${encodeURIComponent(String(j.password ?? ""))}@${host}:${j.port ?? 5432}/${j.dbname ?? j.database ?? "postgres"}?schema=public&sslmode=no-verify`;
+      // Match client-factory: sslmode=no-verify is refused in production-class; pilot/prod need a CA bundle.
+      const secretEnv = (process.env.SECRET_ENVIRONMENT ?? "").trim();
+      const prodClass = ["pilot", "prod"].includes(secretEnv) || (!secretEnv && process.env.NODE_ENV === "production");
+      const ca = (process.env.DATABASE_SSL_CA || process.env.PGSSLROOTCERT || "").trim();
+      let sslQuery = "sslmode=no-verify";
+      if (prodClass) {
+        if (!ca) throw new Error("production-class boot needs DATABASE_SSL_CA or PGSSLROOTCERT (sslmode=no-verify is refused)");
+        sslQuery = `sslmode=verify-full&sslrootcert=${encodeURIComponent(ca)}`;
+      } else if (ca) {
+        sslQuery = `sslmode=verify-full&sslrootcert=${encodeURIComponent(ca)}`;
+      }
+      process.env.DATABASE_URL = `postgresql://${encodeURIComponent(String(j.username ?? ""))}:${encodeURIComponent(String(j.password ?? ""))}@${host}:${j.port ?? 5432}/${j.dbname ?? j.database ?? "postgres"}?schema=public&${sslQuery}`;
       log(`DATABASE_URL built for ${host}`); // host only, never the credentials
       return;
     } catch (e) {
