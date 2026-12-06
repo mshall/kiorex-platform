@@ -1,5 +1,7 @@
 process.env.NODE_ENV = 'test';
 import { testDatabaseUrl } from './db-url';
+// Full --runInBand suite: TRUNCATE + flag seed in harness.reset() can exceed the 30s default late in the run.
+jest.setTimeout(120_000);
 process.env.DATABASE_URL = testDatabaseUrl();
 process.env.JOBS_ENABLED = 'false';
 process.env.PSP_MODE = 'sandbox-fake';

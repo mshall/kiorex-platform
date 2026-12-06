@@ -5,8 +5,9 @@ const JOIN = 'https://clinic.example.test/v/tok_abc123';
 /** Kiorex side of Clinic-owned telehealth: the booking carries the Clinic's `telehealth` block; Kiorex stores it, shows it and follows the Clinic's events. */
 describe('Clinic-owned telehealth (P2P): booking telehealth block + events', () => {
   let c: TestCtx; let auth: { Authorization: string }; let pid: string; let bk: string; let start: Date;
-  beforeAll(async () => { c = await createCtx(); });
-  afterAll(async () => { await c.close(); });
+  beforeAll(async () => { c = await createCtx(); }, 120_000);
+  afterAll(async () => { await c.close(); }, 60_000);
+  // Suite load (pay + webhook + booking) can exceed Jest's default 30s hook budget under CI concurrency.
   beforeEach(async () => {
     await c.reset();
     start = new Date(Date.now() + 3 * 3600_000);
@@ -15,7 +16,7 @@ describe('Clinic-owned telehealth (P2P): booking telehealth block + events', () 
     await c.http().put('/api/v1/me/profile').set(auth).send({ nameEn: 'Amira Samy' }).expect(200);
     const h = await c.http().post('/api/v1/bookings').set(auth).send({ providerId: pid, typeId: 'typ_1', ...slot }).expect(201);
     bk = (await c.http().post(`/api/v1/bookings/${h.body.id}/confirm`).set(auth).send({ marketplaceConsent: true }).expect(200)).body.id;
-  });
+  }, 120_000);
   const confirmed = (extra: Record<string, unknown> = {}) => c.webhook('APPOINTMENT_CONFIRMED', { externalReference: bk, telehealth: { sessionId: 'ths_1', joinUrl: JOIN, ...extra } });
   const get = async () => (await c.http().get(`/api/v1/bookings/${bk}`).set(auth).expect(200)).body;
 

@@ -24,6 +24,27 @@ export const SPECIALTY_LABELS: Record<string, { en: string; ar: string }> = {
   urology: { en: "Urology", ar: "المسالك البولية" },
   nursing: { en: "Home nursing", ar: "التمريض المنزلي" },
   home_nursing: { en: "Home nursing", ar: "التمريض المنزلي" },
+  allergy_immunology: { en: "Allergy & Immunology", ar: "الحساسية والمناعة" },
+  anesthesiology: { en: "Anaesthesiology", ar: "التخدير" },
+  audiology: { en: "Audiology & Speech", ar: "السمعيات والتخاطب" },
+  cardiothoracic_surgery: { en: "Cardiothoracic Surgery", ar: "جراحة القلب والصدر" },
+  diabetes_endocrinology: { en: "Diabetes & Endocrinology", ar: "السكر والغدد الصماء" },
+  emergency_medicine: { en: "Emergency Medicine", ar: "الطوارئ" },
+  gastroenterology: { en: "Gastroenterology", ar: "الجهاز الهضمي والكبد" },
+  general_surgery: { en: "General Surgery", ar: "الجراحة العامة" },
+  geriatrics: { en: "Geriatrics", ar: "طب المسنين" },
+  haematology: { en: "Haematology", ar: "أمراض الدم" },
+  infectious_diseases: { en: "Infectious Diseases", ar: "الأمراض المعدية" },
+  nephrology: { en: "Nephrology", ar: "أمراض الكلى" },
+  neurology: { en: "Neurology", ar: "المخ والأعصاب" },
+  neurosurgery: { en: "Neurosurgery", ar: "جراحة المخ والأعصاب" },
+  nutrition: { en: "Nutrition & Dietetics", ar: "التغذية" },
+  oncology: { en: "Oncology", ar: "الأورام" },
+  plastic_surgery: { en: "Plastic & Cosmetic Surgery", ar: "جراحة التجميل" },
+  pulmonology: { en: "Pulmonology & Chest", ar: "الصدر والجهاز التنفسي" },
+  rheumatology: { en: "Rheumatology", ar: "الروماتيزم" },
+  sports_medicine: { en: "Sports medicine", ar: "طب الرياضة" },
+  vascular_surgery: { en: "Vascular Surgery", ar: "جراحة الأوعية الدموية" },
   other: { en: "Other", ar: "أخرى" },
 };
 
@@ -32,6 +53,8 @@ const ALIASES: Record<string, string> = {
   paediatrics: "pediatrics", paediatric: "pediatrics", orthopaedics: "orthopedics", obgyn: "obstetrics_gynecology", ob_gyn: "obstetrics_gynecology",
   obstetrics_gynaecology: "obstetrics_gynecology", physiotherapy: "physio_therapy", physical_therapy: "physio_therapy", ear_nose_throat: "ent",
   general_practice: "general_medicine", gp: "general_medicine", dental: "dentistry", internal: "internal_medicine",
+  anesthesiology: "anesthesiology", anaesthesiology: "anesthesiology", plastic_cosmetic_surgery: "plastic_surgery",
+  plastic_and_cosmetic_surgery: "plastic_surgery", pulmonology_chest: "pulmonology", nutrition_dietetics: "nutrition",
 };
 
 export const normalizeSpecialty = (code: string) => {

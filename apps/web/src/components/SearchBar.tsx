@@ -38,19 +38,43 @@ export function SearchBar({ initialQ = "", autoFocus }: { initialQ?: string; aut
   );
 }
 
+const CHIP_PREVIEW = 8; // design system: a short chip row, not the full catalogue dump
+
 export function SpecialtyChips({ active, onPick }: { active?: string; onPick: (code: string | undefined) => void }) {
   const { t, i18n } = useTranslation();
   const { data, isLoading } = useSpecialties();
+  const [expanded, setExpanded] = useState(false);
   if (isLoading) return <div className="h-11" aria-hidden="true" />;
+  const all = [...(data ?? [])].sort((a, b) => pick(a, "name", i18n.language).localeCompare(pick(b, "name", i18n.language), i18n.language));
+  // keep the active specialty visible even when the row is collapsed
+  const visible = expanded || all.length <= CHIP_PREVIEW
+    ? all
+    : (() => {
+        const head = all.slice(0, CHIP_PREVIEW);
+        if (!active || head.some((s) => s.code === active)) return head;
+        const hit = all.find((s) => s.code === active);
+        return hit ? [...head.slice(0, CHIP_PREVIEW - 1), hit] : head;
+      })();
+  const hidden = Math.max(0, all.length - visible.length);
   return (
     // scrolls sideways: snap to chips and fade the edges so a cut chip reads as "more this way" (both directions, so RTL needs nothing else)
     <div className="-mx-4 snap-x snap-proximity scroll-px-4 overflow-x-auto px-4 pb-1 [mask-image:linear-gradient(to_right,transparent,#000_16px,#000_calc(100%-32px),transparent)]" role="group" aria-label={t("search.specialties")}>
-      <div className="flex gap-2 rounded-2xl border bg-card p-1.5 shadow-card focus-within:border-primary/60 focus-within:ring-[3px] focus-within:ring-ring/40">
-        {[...(data ?? [])].sort((a, b) => pick(a, "name", i18n.language).localeCompare(pick(b, "name", i18n.language), i18n.language)).map((s) => (
+      <div className="flex flex-nowrap gap-2 rounded-2xl border bg-card p-1.5 shadow-card focus-within:border-primary/60 focus-within:ring-[3px] focus-within:ring-ring/40">
+        {visible.map((s) => (
           <button key={s.code} type="button" className="kx-chip shrink-0 snap-start" aria-pressed={active === s.code} onClick={() => onPick(active === s.code ? undefined : s.code)} data-testid={`chip-${s.code}`}>
             <SpecialtyIcon code={s.code} className="h-[18px] w-[18px] text-primary" />{pick(s, "name", i18n.language)}
           </button>
         ))}
+        {!expanded && hidden > 0 && (
+          <button type="button" className="kx-chip shrink-0 snap-start" onClick={() => setExpanded(true)} data-testid="chip-more-specialties">
+            {t("search.moreSpecialties", { count: hidden })}
+          </button>
+        )}
+        {expanded && all.length > CHIP_PREVIEW && (
+          <button type="button" className="kx-chip shrink-0 snap-start" onClick={() => setExpanded(false)} data-testid="chip-less-specialties">
+            {t("search.lessSpecialties")}
+          </button>
+        )}
       </div>
     </div>
   );

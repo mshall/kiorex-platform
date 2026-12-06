@@ -10,13 +10,16 @@ const base = {
   rootDir: ".",
 };
 module.exports = {
-  testTimeout: 30000,
+  // Root timeout applies to hooks under --selectProjects; project-only overrides were still
+  // aborting beforeEach reset() at 30s late in the full suite (growth-landing-edit).
+  testTimeout: 120000,
   maxWorkers: 1,
   projects: [
-    { ...base, displayName: "unit", testMatch: ["<rootDir>/src/**/*.unit.spec.ts"] },
+    { ...base, displayName: "unit", testMatch: ["<rootDir>/src/**/*.unit.spec.ts"], testTimeout: 30000 },
     {
       ...base,
       displayName: "integration",
+      testTimeout: 120000,
       testMatch: ["<rootDir>/test/**/*.int.spec.ts"],
       setupFiles: ["<rootDir>/test/env-setup.ts"],
       globalSetup: "<rootDir>/test/global-setup.ts",
