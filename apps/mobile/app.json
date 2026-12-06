@@ -69,7 +69,7 @@
           "resizeMode": "contain",
           "backgroundColor": "#3730A3",
           "dark": {
-            "backgroundColor": "#111113",
+            "backgroundColor": "#2A2A2A",
             "image": "./assets/splash-icon-dark.png"
           }
         }

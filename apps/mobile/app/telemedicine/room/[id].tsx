@@ -32,7 +32,7 @@ function Room({ video, onEnd }: { video: S["VideoTokenDto"]; onEnd: () => void }
   useEffect(() => { const i = setInterval(() => setSec((s) => s + 1), 1000); return () => clearInterval(i); }, []);
   return (
     <View testID="video-room" style={{ gap: 12 }}>
-      <View style={{ height: 280, borderRadius: 20, backgroundColor: "#111113", alignItems: "center", justifyContent: "center", gap: 8, overflow: "hidden" }} accessible accessibilityLabel={t("tele.remoteTile")}>
+      <View style={{ height: 280, borderRadius: 20, backgroundColor: "#2A2A2A", alignItems: "center", justifyContent: "center", gap: 8, overflow: "hidden" }} accessible accessibilityLabel={t("tele.remoteTile")}>
         <View style={{ width: 84, height: 84, borderRadius: 42, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center" }}><Icon name="user" size={40} color="#fff" /></View>
         <T color="#E0E7FF">{t("tele.waitingDoctor")}</T>
         <View style={{ position: "absolute", top: 12, start: 12 }}><Badge tone="success" label={formatCountdown(sec * 1000)} /></View>

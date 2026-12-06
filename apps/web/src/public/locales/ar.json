@@ -173,5 +173,20 @@
   "consent.body": "نستخدم ملف تعريف ارتباط اختياريا واحدا لنفهم أي الصفحات تساعد الناس على إيجاد طبيب. وهو متوقف حتى توافق. ويمكنك تغيير رأيك في أي وقت.",
   "consent.more": "اختر ما تسمح به",
   "consent.accept": "موافق",
-  "consent.reject": "رفض"
+  "consent.reject": "رفض",
+  "acquisition.title": "تابع مع كيوركس",
+  "acquisition.body": "دعاك {{provider}} لتفعيل حساب كيوركس. رعاية عيادتك تبقى محلية إلى أن تختار المتابعة.",
+  "acquisition.bodyBranch": "دعاك {{provider}} ({{branch}}) لتفعيل حساب كيوركس. رعاية عيادتك تبقى محلية إلى أن تختار المتابعة.",
+  "acquisition.signup": "إنشاء حساب كيوركس",
+  "acquisition.signin": "لدي حساب كيوركس — تسجيل الدخول",
+  "acquisition.privacy": "لا نرى ملفك الطبي من هذا الرابط. لا يتضمن الرابط أي تفاصيل طبية.",
+  "acquisition.checking": "جاري التحقق من الدعوة…",
+  "acquisition.invalidTitle": "لا يمكن استخدام هذه الدعوة",
+  "acquisition.invalidBody": "قد يكون الرابط غير مكتمل أو مستخدماً مسبقاً. اطلب دعوة جديدة من عيادتك، أو تصفح كيوركس.",
+  "acquisition.expiredTitle": "انتهت صلاحية هذه الدعوة",
+  "acquisition.expiredBody": "اطلب دعوة جديدة من عيادتك، أو تصفح كيوركس.",
+  "acquisition.browse": "تصفح كيوركس",
+  "acquisition.consentHint": "بالمتابعة توافق على أن يربط كيوركس هذه الدعوة بحسابك بعد تسجيل الدخول.",
+  "acquisition.offTitle": "التفعيل غير متاح بعد",
+  "acquisition.offBody": "ميزة الدعوة هذه مبنية لكنها غير معتمدة للإطلاق. رعاية عيادتك دون تغيير."
 }

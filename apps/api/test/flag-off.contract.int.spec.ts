@@ -84,6 +84,11 @@ describe('flag-OFF contract per Kiorex flag', () => {
     'kiorex.provider_applicant_portal': () => c.http().post('/api/v1/applicant/drafts').set(auth).send({}), // OB-14: no new applications while OFF
     'kiorex.onboarding_ai_consultant': () => c.http().get('/api/v1/health/live'), // OB-35: OFF = the deterministic checklist (degrades, never 403)
     'kiorex.wallet_ocr': async () => { await recordGate('kiorex.diagnostic_wallet'); await recordGate('ai_assistant'); /* parent, launch-locked since contracts 1.70.1 */ return c.http().post('/api/v1/me/wallet/external-reports/x/ocr').set(auth); },
+    // ADR-110: activation landing / redeem (depends on Clinic patients.marketplace_acquisition)
+    'kiorex.patient_acquisition_activation': async () => {
+      await recordGate('patients.marketplace_acquisition');
+      return c.http().get('/api/v1/patient-acquisition/activate/kxpa1.notatoken.00');
+    },
   };
 
   it('every Kiorex flag of the catalogue has a contract action (none forgotten)', () => {
