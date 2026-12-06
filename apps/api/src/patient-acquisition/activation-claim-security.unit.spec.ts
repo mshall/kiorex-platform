@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from '@jest/globals';
 import { patientMarketplaceAcquisition as pma } from '@kiorex/engines';
 
 /** Wave B security fixtures for ADR-110 activation claims (no HTTP; pure crypto). */
