@@ -54,16 +54,17 @@ export class PayPayoutService {
     if (list.length !== ids.length) throw notFound('PAYOUT_NOT_FOUND', 'Unknown payout in the batch');
     for (const p of list) { if (p.status !== 'APPROVED') throw conflict('PAYOUT_TRANSITION', `Payout ${p.id} is ${p.status}`); if (p.approvedBy === actor) throw forbidden('SAME_PERSON', 'The approver of a payout cannot also submit it'); }
     const batchRef = `pob_${newId('x').slice(2)}`;
-    const claimed = await this.prisma.payout.updateMany({ where: { id: { in: ids }, status: 'APPROVED', railBatchRef: null }, data: { railBatchRef: batchRef } });
-    if (claimed.count !== ids.length) throw conflict('PAYOUT_RACE', 'A payout in the batch was submitted by someone else');
+    // File is pure (no money movement); build before the claim so a slow rail cannot leave a claimed row mid-flight.
     const out = await rail.submit({ batchRef, lines: list.map((p) => ({ payoutRef: p.payoutRef, amountMinor: p.amountMinor, currency: p.currency, beneficiaryRef: p.beneficiaryRef! })) });
+    // Claim + SUBMITTED + ledger in one interactive tx (extended timeout: late CI suite load used to 500 on the default 5s).
     await this.prisma.$transaction(async (tx) => {
+      const claimed = await tx.payout.updateMany({ where: { id: { in: ids }, status: 'APPROVED', railBatchRef: null }, data: { railBatchRef: batchRef, status: 'SUBMITTED', submittedAt: new Date(), rail: rail.name } });
+      if (claimed.count !== ids.length) throw conflict('PAYOUT_RACE', 'A payout in the batch was submitted by someone else');
       for (const p of list) {
-        await tx.payout.update({ where: { id: p.id }, data: { status: 'SUBMITTED', submittedAt: new Date(), rail: rail.name } });
         if (p.amountMinor > 0) await postLedgerTx(tx, { key: `payout-submitted:${p.id}`, kind: 'PAYOUT_SUBMITTED', postings: payoutSubmitted(p.clinicId, p.amountMinor), clinicId: p.clinicId, currency: p.currency, memo: p.payoutRef });
       }
       await tx.auditLog.create({ data: { actor, action: 'pay.payout_batch_submitted', resource: 'Payout', resourceId: batchRef, metadata: { rail: rail.name, payouts: ids.length, sha256: out.file?.sha256 ?? null } } });
-    });
+    }, { timeout: 30_000, maxWait: 30_000 });
     return { batchRef, file: out.file };
   }
 
@@ -75,7 +76,7 @@ export class PayPayoutService {
       if (p.amountMinor > 0) await postLedgerTx(tx, { key: `payout-confirmed:${p.id}`, kind: 'PAYOUT_CONFIRMED', postings: payoutConfirmed(p.amountMinor), clinicId: p.clinicId, currency: p.currency, memo: evidenceRef.slice(0, 120) });
       await this.outbox.enqueue(tx, { type: 'kiorly.payout_recorded', target: 'KIORLY', aggregateType: 'Payout', aggregateId: p.id, payload: { payoutId: p.id }, dedupeKey: `kiorly.payout_recorded:${p.id}` }); // the clinic is told only once money arrived
       await tx.auditLog.create({ data: { actor, action: 'pay.payout_confirmed', resource: 'Payout', resourceId: id, metadata: { evidenceRef: evidenceRef.slice(0, 120) } } });
-    });
+    }, { timeout: 30_000, maxWait: 30_000 });
     return p;
   }
 
@@ -86,7 +87,7 @@ export class PayPayoutService {
       if (p.amountMinor > 0 && p.confirmedAt) await postLedgerTx(tx, { key: `payout-return-confirmed:${p.id}`, kind: 'PAYOUT_RETURN_FUNDS', postings: [{ account: 'PSP_CLEARING', debit: p.amountMinor, credit: 0 }, { account: 'PAYOUT_IN_TRANSIT', debit: 0, credit: p.amountMinor }], clinicId: p.clinicId, currency: p.currency });
       if (p.amountMinor > 0) await postLedgerTx(tx, { key: `payout-returned:${p.id}`, kind: 'PAYOUT_RETURNED', postings: payoutReturned(p.clinicId, p.amountMinor), clinicId: p.clinicId, currency: p.currency });
       await tx.auditLog.create({ data: { actor, action: 'pay.payout_returned', resource: 'Payout', resourceId: id, metadata: { code } } });
-    });
+    }, { timeout: 30_000, maxWait: 30_000 });
     return p;
   }
 
@@ -99,7 +100,7 @@ export class PayPayoutService {
       await tx.paymentIntent.updateMany({ where: { payoutId: id }, data: { payoutId: null } });
       if (p.commissionDeductedMinor > 0 && this.netting?.releaseForPayout) await this.netting.releaseForPayout(tx, { clinicId: p.clinicId, payoutId: p.id, payoutRef: p.payoutRef, reason: code });
       await tx.auditLog.create({ data: { actor, action: 'pay.payout_failed', resource: 'Payout', resourceId: id, metadata: { code } } });
-    });
+    }, { timeout: 30_000, maxWait: 30_000 });
     return p;
   }
 
