@@ -20,7 +20,7 @@ permissions:
 
 concurrency:
   group: deploy-kx-test-platform
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 env:
   AWS_REGION: eu-central-1
