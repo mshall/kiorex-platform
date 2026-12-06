@@ -157,7 +157,15 @@ export async function createCtx(opts: { devMarketGate?: boolean } = {}): Promise
       await flags.seed();
       // TEST FIXTURE — DEV label, not a real gate: Egypt must be live for the booking/search suites (see prisma/seed.ts)
       // direct insert (no audit/bump/outbox) so suites asserting flag versions and outbox contents stay pristine
-      if (opts.devMarketGate !== false) { await prisma.flagGateEvidence.create({ data: { flagKey: 'market.eg.live', gateId: 'DEV-TEST-FIXTURE-NOT-A-REAL-GATE', approver: 'test fixture', approvedOn: new Date(), documentUrl: 'https://dev.invalid/test-fixture', recordedBy: 'TEST_FIXTURE' } }); flags.invalidate(); }
+      // upsert: a timed-out prior beforeEach can leave the DEV row while the next reset re-seeds
+      if (opts.devMarketGate !== false) {
+        await prisma.flagGateEvidence.upsert({
+          where: { flagKey_gateId: { flagKey: 'market.eg.live', gateId: 'DEV-TEST-FIXTURE-NOT-A-REAL-GATE' } },
+          create: { flagKey: 'market.eg.live', gateId: 'DEV-TEST-FIXTURE-NOT-A-REAL-GATE', approver: 'test fixture', approvedOn: new Date(), documentUrl: 'https://dev.invalid/test-fixture', recordedBy: 'TEST_FIXTURE' },
+          update: { approvedOn: new Date() },
+        });
+        flags.invalidate();
+      }
       kiorly.reset();
     },
     close: async () => { await app.close(); await kiorly.stop(); },
