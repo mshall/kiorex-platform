@@ -27,14 +27,20 @@ env:
   KX_ECR_REGISTRY: 990597228737.dkr.ecr.eu-central-1.amazonaws.com/kx-test
   WEB_BUCKET: kx-test-site-kiorex-marketplace-990597228737
   WEB_DISTRIBUTION_ID: E2LL663XIANQEF
+  KX_ADMIN_BUCKET: kx-test-site-kiorex-admin-990597228737
+  KX_ADMIN_DISTRIBUTION_ID: E3QZ8P1W9X4CC
+  KL_ADMIN_BUCKET: kx-test-site-kiorly-admin-990597228737
+  KL_ADMIN_DISTRIBUTION_ID: EQGFK1VR1MHT5
 
 jobs:
   build-push:
+    # Deploy when manually dispatched, or when CI on main finished green.
+    # (workflow_run.event is usually push; also allow workflow_dispatch of CI.)
     if: >-
       github.event_name == 'workflow_dispatch' ||
       (github.event.workflow_run.conclusion == 'success' &&
-       github.event.workflow_run.event == 'push' &&
-       github.event.workflow_run.head_branch == 'main')
+       github.event.workflow_run.head_branch == 'main' &&
+       (github.event.workflow_run.event == 'push' || github.event.workflow_run.event == 'workflow_dispatch'))
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 90
     outputs:
@@ -70,7 +76,7 @@ jobs:
           cache: npm
 
       - name: Configure AWS (OIDC)
-        uses: aws-actions/configure-aws-credentials@v4
+        uses: aws-actions/configure-aws-credentials@v6
         with:
           role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
@@ -95,14 +101,18 @@ jobs:
             VITE_MAP_PROVIDER=mock
           tags: ${{ env.KX_ECR_REGISTRY }}/platform:${{ steps.meta.outputs.short_sha }}
 
-      - name: Build patient web and sync CDN
+      - name: Build patient web + ops and sync CDNs
         run: |
           set -euo pipefail
           npm ci --no-audit --no-fund
           VITE_OIDC_AUTHORITY=https://passport.test.kiorex.com \
             VITE_BUILD_ID="${{ steps.meta.outputs.short_sha }}" \
-            scripts/build-frontends.sh web
+            scripts/build-frontends.sh web ops
+          scripts/check-release-bundle.sh dist-release/web
+          scripts/check-release-bundle.sh dist-release/ops
           scripts/sync-static-site.sh dist-release/web "$WEB_BUCKET" "$WEB_DISTRIBUTION_ID"
+          scripts/sync-static-site.sh dist-release/ops "$KX_ADMIN_BUCKET" "$KX_ADMIN_DISTRIBUTION_ID"
+          scripts/sync-static-site.sh dist-release/ops "$KL_ADMIN_BUCKET" "$KL_ADMIN_DISTRIBUTION_ID"
 
   release:
     needs: build-push
