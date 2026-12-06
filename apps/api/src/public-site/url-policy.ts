@@ -60,7 +60,7 @@ export interface ParsedPath {
  * Pages that live inside the public namespace but are client-rendered by the SPA (answered with the SPA shell, `noindex`): the consent preference
  * centre `/{locale}/{cc}/preferences` (GRW-P1-I). A new SPA page under the namespace must be listed here on purpose (App.tsx snapshot test).
  */
-export const SPA_PASSTHROUGH_PAGES = ['preferences', 'invite/:code'] as const;
+export const SPA_PASSTHROUGH_PAGES = ['preferences', 'invite/:code', 'activate/:token'] as const;
 /** A pass-through entry may carry `:param` segments (one short token each); the shell is noindex, so a malformed token just shows the app's neutral invalid state. GRW-P2-B3: `/{locale}/{cc}/invite/<code>`. */
 const PASSTHROUGH_RES = SPA_PASSTHROUGH_PAGES.map((p) => ({ page: p as string, re: new RegExp(`^${p.split('/').map((seg) => (seg.startsWith(':') ? '[a-z0-9_:-]{1,64}' : seg)).join('\\/')}$`) }));
 
@@ -188,8 +188,9 @@ export function negotiateLocale(opts: { cookie?: string | null; acceptLanguage?:
 /** Every authenticated or transactional SPA route prefix. robots.txt disallows these; the SPA also sends noindex. Kept in step with apps/web App.tsx by a test. */
 export const PRIVATE_PATH_PREFIXES = [
   '/api/', '/auth/', '/account', '/appointments', '/checkout/', '/care-plans', '/lab/', '/notifications', '/pharmacy', '/records', '/search',
-  '/signin', '/join', '/welcome', '/telemedicine', '/visit-status/', '/waitlist', '/services', '/rx/', '/dev/', '/referral', '/corporate', '/loyalty', '/invite/', '/wallet', '/passport', '/imaging', '/dental', '/care/', '/survey/', '/review/', '/rate/', '/providers/', '/apply', '/payments/', // '/care/' also covers '/care' exactly (wave 2 My care), never '/careers'
+  '/signin', '/join', '/welcome', '/telemedicine', '/visit-status/', '/waitlist', '/services', '/rx/', '/dev/', '/referral', '/corporate', '/loyalty', '/invite/', '/activate/', '/wallet', '/passport', '/imaging', '/dental', '/care/', '/survey/', '/review/', '/rate/', '/providers/', '/apply', '/payments/', // '/care/' also covers '/care' exactly (wave 2 My care), never '/careers'
   '/*/invite/', // the country-prefixed invite landing (/eg/invite/<code>): a referral code is never crawled. `*` is one path segment (robots wildcard, honoured by Google and Bing)
+  '/*/activate/', // ADR-110 activation landing (/eg/activate/<token>): never crawled
 ] as const;
 
 const pattern = (p: string) => p.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '[^/]+');
