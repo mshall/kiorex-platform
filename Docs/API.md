@@ -1207,6 +1207,13 @@
 | POST | `/api/v1/me/export` | KXM-AC-06 data export |
 | POST | `/api/v1/me/deletion` | KXM-AC-06 in-app account deletion with optional export |
 
+## patient-acquisition
+
+| Method | Path | Summary |
+|---|---|---|
+| GET | `/api/v1/patient-acquisition/activate/{token}` | PHI-free activation landing payload for a signed claim token |
+| POST | `/api/v1/patient-acquisition/activate/{token}/redeem-preview` | Decide CREATE_ACCOUNT vs LINK_EXISTING without creating accounts |
+
 ## patient-pay
 
 | Method | Path | Summary |

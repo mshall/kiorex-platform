@@ -3047,6 +3047,80 @@
         ]
       }
     },
+    "/api/v1/patient-acquisition/activate/{token}": {
+      "get": {
+        "operationId": "PatientAcquisitionController_view",
+        "parameters": [
+          {
+            "name": "token",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "PHI-free activation landing payload for a signed claim token",
+        "tags": [
+          "patient-acquisition"
+        ]
+      }
+    },
+    "/api/v1/patient-acquisition/activate/{token}/redeem-preview": {
+      "post": {
+        "operationId": "PatientAcquisitionController_redeem",
+        "parameters": [
+          {
+            "name": "token",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ActivationRedeemBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Decide CREATE_ACCOUNT vs LINK_EXISTING without creating accounts",
+        "tags": [
+          "patient-acquisition"
+        ]
+      }
+    },
     "/api/v1/me/addresses": {
       "get": {
         "operationId": "AddressController_list",
@@ -39278,6 +39352,24 @@
             ]
           }
         }
+      },
+      "ActivationRedeemBody": {
+        "type": "object",
+        "properties": {
+          "signedIn": {
+            "type": "boolean"
+          },
+          "alreadyLinked": {
+            "type": "boolean"
+          },
+          "consentGranted": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "signedIn",
+          "consentGranted"
+        ]
       },
       "AddressDto": {
         "type": "object",
