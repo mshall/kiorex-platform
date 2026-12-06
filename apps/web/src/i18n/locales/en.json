@@ -1655,5 +1655,22 @@
     "removeTitle": "Remove this payment method?",
     "removeBody": "{{method}} will no longer be used for any payment. You can add it again when you next pay.",
     "redirectBlocked": "This payment cannot continue from here. Please contact support."
+  },
+  "acquisition": {
+    "title": "Continue with Kiorex",
+    "body": "{{provider}} invited you to activate your Kiorex account. Your clinic care stays local until you choose to continue.",
+    "bodyBranch": "{{provider}} ({{branch}}) invited you to activate your Kiorex account. Your clinic care stays local until you choose to continue.",
+    "signup": "Create a Kiorex account",
+    "signin": "I already have Kiorex — sign in",
+    "privacy": "We never see your clinic chart from this link. No medical details are included.",
+    "checking": "Checking your invitation…",
+    "invalidTitle": "This invitation cannot be used",
+    "invalidBody": "The link may be incomplete or already used. Ask your clinic for a new invitation, or browse Kiorex.",
+    "expiredTitle": "This invitation has expired",
+    "expiredBody": "Ask your clinic for a new invitation, or browse Kiorex.",
+    "browse": "Browse Kiorex",
+    "consentHint": "By continuing you agree Kiorex may link this invitation to your account after you sign in.",
+    "offTitle": "Activation is not available yet",
+    "offBody": "This invitation feature is built but not approved to launch. Your clinic care is unchanged."
   }
 }
