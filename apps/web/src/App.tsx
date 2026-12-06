@@ -71,6 +71,7 @@ const PreferencesPage = lazy(() => import("@/pages/PreferencesPage")); // GRW-P1
 const ReferralPage = lazy(() => import("@/pages/referral/ReferralPage")); // GRW-P2-B3
 const MyRewards = lazy(() => import("@/pages/referral/MyRewards"));
 const InviteLanding = lazy(() => import("@/pages/referral/InviteLanding"));
+const ActivationLandingPage = lazy(() => import("@/pages/ActivationLandingPage")); // ADR-110 patient marketplace activation
 const CorporateRedeem = lazy(() => import("@/pages/corporate/RedeemCode")); // GRW-P4-C
 const LoyaltyHome = lazy(() => import("@/pages/loyalty/LoyaltyHome")); // GRW-P4-D
 
@@ -154,6 +155,8 @@ export function AppRoutes() {
           <Route path="loyalty" element={guard(<LoyaltyHome />)} /> {/* GRW-P4-D */}
           <Route path="invite/:code" element={<InviteLanding />} />
           <Route path=":cc/invite/:code" element={<InviteLanding />} />
+          <Route path="activate/:token" element={<ActivationLandingPage />} />
+          <Route path=":cc/activate/:token" element={<ActivationLandingPage />} />
           <Route path="account/addresses" element={guard(<AddressesPage />)} />
           <Route path="account/reliability" element={guard(<ReliabilityPage />)} />
           <Route path="care-plans" element={guard(<CarePlansPage />)} />
