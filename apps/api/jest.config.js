@@ -17,6 +17,8 @@ module.exports = {
     {
       ...base,
       displayName: "integration",
+      // Suite load under --runInBand: beforeEach seed+booking can exceed 30s on crowded runners.
+      testTimeout: 120000,
       testMatch: ["<rootDir>/test/**/*.int.spec.ts"],
       setupFiles: ["<rootDir>/test/env-setup.ts"],
       globalSetup: "<rootDir>/test/global-setup.ts",
