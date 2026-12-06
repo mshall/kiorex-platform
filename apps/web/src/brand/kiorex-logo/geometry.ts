@@ -10,7 +10,7 @@ export const COLORS = {
   /** Monochrome (print / thermal): one colour, `currentColor` in components. Spec ink: #0F172A or #000000. */
   mono: { ink: "#0F172A" },
   ground: "#F4F6FC",
-  darkSurface: "#18181B",
+  darkSurface: "#404040",
   badgeGradient: { from: "#3730A3", to: "#0369A1" },
 } as const;
 

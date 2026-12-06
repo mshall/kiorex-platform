@@ -36,9 +36,10 @@
   },
   "dependencies": {
     "@kiorex/contracts": "file:../../vendor/kiorex-contracts-1.78.0.tgz",
-    "@kiorex/engines": "file:../../vendor/kiorex-engines-0.14.0.tgz",
+    "@kiorex/engines": "file:../../vendor/kiorex-engines-0.16.0.tgz",
     "@kiorex/erx-core": "file:../../vendor/kiorex-erx-core-0.4.0.tgz",
     "@kiorex/patient-identity": "file:../../vendor/kiorex-patient-identity-0.1.1.tgz",
+    "@kiorex/pay-contract": "file:../../vendor/kiorex-pay-contract-1.2.0.tgz",
     "@nestjs/common": "^12.5.1",
     "@nestjs/core": "^12.5.1",
     "@nestjs/platform-express": "^12.5.1",
@@ -52,8 +53,7 @@
     "jose": "^6.2.18",
     "pg": "^8.23.1",
     "reflect-metadata": "^0.2.2",
-    "rxjs": "^7.8.2",
-    "@kiorex/pay-contract": "file:../../vendor/kiorex-pay-contract-1.2.0.tgz"
+    "rxjs": "^7.8.2"
   },
   "devDependencies": {
     "@nestjs/cli": "^12.0.15",
