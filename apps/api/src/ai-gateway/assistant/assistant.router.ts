@@ -64,6 +64,9 @@ export class AssistantRouter {
         }
       } else if (model.mode === 'real') return 'DETERMINISTIC'; // an unverified number's text never leaves the platform
       const sessionRef = live ?? { turns: 0, tokenBudgetUsed: 0 };
+      const tenantKey = profile?.sub ? `sub:${profile.sub}` : `market:${market}`;
+      const featureKey = 'assistant.whatsapp';
+      const agentKey = 'assistant:whatsapp-chain';
       const verdict = await this.cost.check({
         market,
         sub: profile?.sub ?? null,
@@ -71,20 +74,43 @@ export class AssistantRouter {
         policy,
         now,
         // Real caller dims (required when dim budgets > 0): market tenant, assistant surface, model chain mode.
-        tenantKey: profile?.sub ? `sub:${profile.sub}` : `market:${market}`,
-        featureKey: 'assistant.whatsapp',
-        agentKey: 'assistant:whatsapp-chain',
+        tenantKey,
+        featureKey,
+        agentKey,
       });
       if (!verdict.ok) { await this.audit.record('budget_stop', live?.id ?? null, { outcome: 'DETERMINISTIC', reason: verdict.reason }); return 'DETERMINISTIC'; }
+      const dimReservations = verdict.reservations;
+      let dimSettled = false;
+      const onDimSettled = () => { dimSettled = true; };
       const rl = await this.rate.perNumber(phoneHashOf(conv.phone), policy.rateLimits.messagesPerNumberPerHour);
       if (!rl.ok) {
+        await this.cost.releaseReservations({ market, reservations: dimReservations, now });
+        dimSettled = true;
         await this.audit.record('rate_limited', live?.id ?? null, { outcome: 'RATE_LIMITED' });
         if (rl.notify) { const d = detectLang(inbound.text ?? '', conv.locale === 'en' ? 'en' : 'ar') === 'en' ? 'en' : detectDialect(inbound.text ?? '', 'ar'); await this.hub.send({ channel: 'WHATSAPP', sub: profile?.sub, to: conv.phone, templateId: templateId('rate_limited'), locale: d === 'en' ? 'en' : 'ar', body: R.rateLimited(d).body, conversational: true }); }
         return 'HANDLED';
       }
-      if (!this.gate.tryEnter(policy.rateLimits.globalConcurrency)) { await this.audit.record('concurrency', null, { outcome: 'DETERMINISTIC' }); return 'DETERMINISTIC'; }
-      try { return await this.orchestrator.turn({ inbound, conversation: { id: conv.id, phone: conv.phone, locale: conv.locale }, profile, now }); }
-      finally { this.gate.leave(); }
+      if (!this.gate.tryEnter(policy.rateLimits.globalConcurrency)) {
+        await this.cost.releaseReservations({ market, reservations: dimReservations, now });
+        dimSettled = true;
+        await this.audit.record('concurrency', null, { outcome: 'DETERMINISTIC' });
+        return 'DETERMINISTIC';
+      }
+      try {
+        return await this.orchestrator.turn({
+          inbound,
+          conversation: { id: conv.id, phone: conv.phone, locale: conv.locale },
+          profile,
+          now,
+          dimReservations,
+          onDimSettled,
+        });
+      } finally {
+        this.gate.leave();
+        if (!dimSettled && dimReservations.length) {
+          await this.cost.releaseReservations({ market, reservations: dimReservations, now });
+        }
+      }
     } catch (e) {
       this.log.warn(`assistant turn failed, deterministic machine answers: ${(e as Error).constructor.name}`); // never the message: it may echo patient text
       await this.audit.record('router_error', null, { outcome: 'DETERMINISTIC', code: (e as Error).constructor.name });

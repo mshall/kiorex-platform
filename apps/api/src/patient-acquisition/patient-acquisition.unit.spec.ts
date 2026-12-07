@@ -157,11 +157,66 @@ describe('PatientAcquisitionService (ADR-110)', () => {
     });
     const a = await svc.redeemConfirm(tokenA, { sub: 'user_bind', roles: [] });
     expect(a.patientRef).toBe(patientRef);
-    expect(a.identityBinding).toEqual({ sub: 'user_bind', orgRef: 'org_hash_bind', patientRef });
+    expect(a.identityBinding).toEqual({
+      sub: 'user_bind',
+      orgRef: 'org_hash_bind',
+      patientRef,
+      recipientBound: false,
+    });
     expect(a.clinicalAccessGranted).toBe(false);
     await expect(svc.redeemConfirm(tokenB, { sub: 'user_bind', roles: [] })).rejects.toMatchObject({
       code: 'ALREADY_LINKED',
     });
+  });
+
+  it('refuses redeem when recipientBind does not match the Passport phone', async () => {
+    process.env.PATIENT_ACQUISITION_CLAIM_SECRET = secret;
+    const { createHash } = await import('node:crypto');
+    const orgRef = 'org_hash_rb';
+    const intended = createHash('sha256').update(`acq-recipient:${orgRef}:+201111111111`).digest('hex');
+    const svc = new PatientAcquisitionService(consent as never, makePrisma() as never);
+    const token = svc.mintFixture({
+      jti: 'jti_rb_mismatch',
+      providerDisplayName: 'Delta Care',
+      vertical: 'CLINIC',
+      marketCode: 'EG',
+      orgRef,
+      patientRef: 'd'.repeat(64),
+      recipientBind: intended,
+    });
+    await expect(
+      svc.redeemConfirm(token, { sub: 'user_rb', roles: [], phone: '+201222222222' }),
+    ).rejects.toMatchObject({ code: 'RECIPIENT_MISMATCH' });
+    await expect(svc.redeemConfirm(token, { sub: 'user_rb', roles: [] })).rejects.toMatchObject({
+      code: 'RECIPIENT_PHONE_REQUIRED',
+    });
+  });
+
+  it('binds recipient when Passport phone hashes to recipientBind and still denies clinical access', async () => {
+    process.env.PATIENT_ACQUISITION_CLAIM_SECRET = secret;
+    const { createHash } = await import('node:crypto');
+    const orgRef = 'org_hash_rb_ok';
+    const phone = '+201333333333';
+    const recipientBind = createHash('sha256').update(`acq-recipient:${orgRef}:${phone}`).digest('hex');
+    const patientRef = 'e'.repeat(64);
+    const svc = new PatientAcquisitionService(consent as never, makePrisma() as never);
+    const token = svc.mintFixture({
+      jti: 'jti_rb_ok',
+      providerDisplayName: 'Delta Care',
+      vertical: 'CLINIC',
+      marketCode: 'EG',
+      orgRef,
+      patientRef,
+      recipientBind,
+    });
+    const r = await svc.redeemConfirm(token, { sub: 'user_rb_ok', roles: [], phone });
+    expect(r.identityBinding).toEqual({
+      sub: 'user_rb_ok',
+      orgRef,
+      patientRef,
+      recipientBound: true,
+    });
+    expect(r.clinicalAccessGranted).toBe(false);
   });
 
   it('refuses redeem after revokeJti even with a valid unexpired claim', async () => {

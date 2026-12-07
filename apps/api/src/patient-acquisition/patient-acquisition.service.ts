@@ -180,6 +180,23 @@ export class PatientAcquisitionService {
     if (!consentGranted) throw forbidden('CONSENT_REQUIRED', 'Marketplace processing consent is required');
 
     const payload = claim.payload;
+    // Authoritative recipient binding: when the claim carries recipientBind, the Passport
+    // subject must present a verified phone that hashes to the same opaque bind. Stolen /
+    // forwarded invites and shared-number ambiguity fail closed (no clinical access either way).
+    const expectedBind = (payload as { recipientBind?: string }).recipientBind ?? null;
+    if (expectedBind) {
+      const phone = (user.phone ?? '').trim();
+      if (!phone) {
+        throw forbidden('RECIPIENT_PHONE_REQUIRED', 'A verified Passport phone is required to redeem this invitation');
+      }
+      const { createHash } = await import('node:crypto');
+      const actualBind = createHash('sha256')
+        .update(`acq-recipient:${payload.orgRef}:${phone}`)
+        .digest('hex');
+      if (actualBind !== expectedBind) {
+        throw forbidden('RECIPIENT_MISMATCH', 'This invitation was issued for a different phone number');
+      }
+    }
     // Identity binding: opaque provider-local patientRef from the claim is attributed to Passport sub.
     // Absence is allowed for legacy fixture tokens; presence is stored as the binding key only.
     const boundPatientRef = payload.patientRef ?? null;
@@ -203,9 +220,12 @@ export class PatientAcquisitionService {
         attribution: decision.attribution,
         jti: decision.jti,
         patientRef: row.patientRef,
-        identityBinding: boundPatientRef
-          ? { sub: user.sub, orgRef: payload.orgRef, patientRef: boundPatientRef }
-          : { sub: user.sub, orgRef: payload.orgRef, patientRef: null },
+        identityBinding: {
+          sub: user.sub,
+          orgRef: payload.orgRef,
+          patientRef: boundPatientRef,
+          recipientBound: !!expectedBind,
+        },
         derived: { signedIn: true, alreadyLinked: true, consentGranted: true },
         // Redemption attribution must never authorize clinical chart / FHIR / provider APIs.
         clinicalAccessGranted: false as const,
@@ -225,6 +245,8 @@ export class PatientAcquisitionService {
     marketCode: string;
     orgRef: string;
     patientRef?: string;
+    /** Opaque sha256(acq-recipient:orgRef:phone) — required for authoritative recipient bind. */
+    recipientBind?: string;
     ttlSeconds?: number;
     locale?: 'ar' | 'en';
     branchLabel?: string;

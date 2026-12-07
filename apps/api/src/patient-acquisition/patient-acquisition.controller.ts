@@ -1,6 +1,7 @@
-import { Controller, Get, HttpCode, Param, Post } from '@nestjs/common';
+import { Body, Controller, Get, Headers, HttpCode, Param, Post } from '@nestjs/common';
 import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { AuthUser, CurrentUser, Public } from '../common/auth';
+import { forbidden } from '../common/errors';
 import { RequiresFlag } from '../control-plane/control-plane-public';
 import { PATIENT_ACQUISITION_ACTIVATION_FLAG, PatientAcquisitionService } from './patient-acquisition.service';
 
@@ -46,5 +47,28 @@ export class PatientAcquisitionController {
   @ApiOkResponse(OBJ)
   redeemConfirm(@Param('token') token: string, @CurrentUser() user: AuthUser) {
     return this.svc.redeemConfirm(token, user);
+  }
+
+  /**
+   * Provider-originated revoke of a minted jti (invite cancel / decline).
+   * Partner secret must match PATIENT_ACQUISITION_CLAIM_SECRET (same trust domain as mint).
+   * Does not grant clinical access; blocks further redeemConfirm only.
+   */
+  @Public()
+  @Post('revoke-jti')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Revoke a minted activation jti after provider cancel (partner-authenticated)' })
+  @ApiOkResponse(OBJ)
+  revokeJti(
+    @Body() body: { jti?: string; reason?: string },
+    @Headers('x-kiorly-client-secret') partnerSecret?: string,
+  ) {
+    const expected = (process.env.PATIENT_ACQUISITION_CLAIM_SECRET ?? '').trim();
+    if (!expected || expected.length < 16 || partnerSecret !== expected) {
+      throw forbidden('FORBIDDEN', 'Partner revoke authentication failed');
+    }
+    const jti = String(body?.jti ?? '').trim();
+    if (!jti || jti.length > 128) throw forbidden('INVALID_JTI', 'jti is required');
+    return this.svc.revokeJti(jti, body?.reason ?? 'INVITE_CANCELLED');
   }
 }

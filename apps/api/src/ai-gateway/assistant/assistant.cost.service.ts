@@ -14,8 +14,12 @@ import {
   type CapAlertKind,
 } from './assistant.cost-alerts';
 
+export type CostDim = 'TENANT' | 'FEATURE' | 'AGENT';
+
+export type DimReservation = { dim: CostDim; dimKey: string; reservedMinor: number; cap: number };
+
 export type BudgetVerdict =
-  | { ok: true }
+  | { ok: true; reservations: DimReservation[] }
   | {
       ok: false;
       reason:
@@ -26,9 +30,11 @@ export type BudgetVerdict =
         | 'TENANT_COST'
         | 'FEATURE_COST'
         | 'AGENT_COST';
+      /** Successful dim reserves that must be released when a later dim fails (compensation). */
+      reservations?: DimReservation[];
     };
 
-export type CostDim = 'TENANT' | 'FEATURE' | 'AGENT';
+const reserveFloorMinor = () => Math.max(1, Number(process.env.ASSISTANT_DIM_RESERVE_FLOOR_MINOR ?? 100) || 100);
 
 /**
  * Budgets and the cost breaker (policy ASSISTANT_POLICY): per-turn cap, per-conversation tokens/turns, per-subject daily tokens, and
@@ -90,28 +96,27 @@ export class AssistantCostService {
     if (b.costPerAgentDayMinor > 0 && o.agentKey && (await this.dimTripped(o.market, 'AGENT', o.agentKey, now))) {
       return { ok: false, reason: 'AGENT_COST' };
     }
-    // Strict dim caps: atomically reserve a floor before the model runs so concurrent turns cannot both pass then both spend.
-    // Actual cost is reconciled later in record() via an additional reserve of the observed costMinor.
-    const floor = Math.max(1, Number(process.env.ASSISTANT_DIM_RESERVE_FLOOR_MINOR ?? 100) || 100);
-    if (b.costPerTenantDayMinor > 0 && o.tenantKey) {
+    // Estimate → hold: atomically reserve a floor before the model runs. Settlement (actual − reserved)
+    // happens in record(); abandoned turns must call releaseReservations().
+    const floor = reserveFloorMinor();
+    const reservations: DimReservation[] = [];
+    const dims: Array<{ dim: CostDim; key?: string | null; cap: number }> = [
+      { dim: 'TENANT', key: o.tenantKey, cap: b.costPerTenantDayMinor },
+      { dim: 'FEATURE', key: o.featureKey, cap: b.costPerFeatureDayMinor },
+      { dim: 'AGENT', key: o.agentKey, cap: b.costPerAgentDayMinor },
+    ];
+    for (const d of dims) {
+      if (!(d.cap > 0 && d.key)) continue;
       const r = await this.reserveDim({
-        market: o.market, dim: 'TENANT', dimKey: o.tenantKey, reserveMinor: floor, cap: b.costPerTenantDayMinor, now,
+        market: o.market, dim: d.dim, dimKey: d.key, reserveMinor: floor, cap: d.cap, now,
       });
-      if (!r.ok) return r;
+      if (!r.ok) {
+        await this.releaseReservations({ market: o.market, reservations, now });
+        return { ok: false, reason: r.reason, reservations: [] };
+      }
+      reservations.push({ dim: d.dim, dimKey: d.key, reservedMinor: floor, cap: d.cap });
     }
-    if (b.costPerFeatureDayMinor > 0 && o.featureKey) {
-      const r = await this.reserveDim({
-        market: o.market, dim: 'FEATURE', dimKey: o.featureKey, reserveMinor: floor, cap: b.costPerFeatureDayMinor, now,
-      });
-      if (!r.ok) return r;
-    }
-    if (b.costPerAgentDayMinor > 0 && o.agentKey) {
-      const r = await this.reserveDim({
-        market: o.market, dim: 'AGENT', dimKey: o.agentKey, reserveMinor: floor, cap: b.costPerAgentDayMinor, now,
-      });
-      if (!r.ok) return r;
-    }
-    return { ok: true };
+    return { ok: true, reservations };
   }
 
   /**
@@ -161,6 +166,33 @@ export class AssistantCostService {
     return { ok: true, costMinor };
   }
 
+  /**
+   * Release a prior estimate hold (abandoned / failed turn, or multi-dim compensation).
+   * Never drops costMinor below 0. Idempotent when releaseMinor exceeds the current balance.
+   */
+  async releaseDim(o: {
+    market: string;
+    dim: CostDim;
+    dimKey: string;
+    releaseMinor: number;
+    now?: Date;
+  }): Promise<void> {
+    if (!o.dimKey || o.releaseMinor <= 0) return;
+    const day = this.dayKey(o.now ?? new Date());
+    await this.prisma.$executeRaw`
+      UPDATE "AssistantCostDimDaily"
+      SET "costMinor" = GREATEST(0, "costMinor" - ${o.releaseMinor}),
+          "updatedAt" = NOW()
+      WHERE "day" = ${day} AND "market" = ${o.market} AND "dim" = ${o.dim} AND "dimKey" = ${o.dimKey}
+    `;
+  }
+
+  async releaseReservations(o: { market: string; reservations: DimReservation[]; now?: Date }): Promise<void> {
+    for (const r of o.reservations) {
+      await this.releaseDim({ market: o.market, dim: r.dim, dimKey: r.dimKey, releaseMinor: r.reservedMinor, now: o.now });
+    }
+  }
+
   private async recordDim(o: {
     market: string;
     dim: CostDim;
@@ -169,24 +201,44 @@ export class AssistantCostService {
     costMinor: number;
     cap: number;
     now: Date;
+    /** Prior estimate hold from check(); settle actual without double-counting. */
+    reservedMinor?: number;
   }) {
     if (!o.dimKey) return;
     if (o.cap > 0) {
-      // Strict path: reserve then reconcile token counters (cost already reserved).
-      const reserved = await this.reserveDim({
-        market: o.market,
-        dim: o.dim,
-        dimKey: o.dimKey,
-        reserveMinor: o.costMinor,
-        cap: o.cap,
-        now: o.now,
-      });
-      if (!reserved.ok) return;
+      const held = o.reservedMinor ?? 0;
+      const delta = o.costMinor - held;
+      if (delta > 0) {
+        const reserved = await this.reserveDim({
+          market: o.market,
+          dim: o.dim,
+          dimKey: o.dimKey,
+          reserveMinor: delta,
+          cap: o.cap,
+          now: o.now,
+        });
+        // Hard dim limit: if actual cannot be reserved, keep the estimate hold (do not discard incurred cost silent).
+        // Soft market breaker still lives on AssistantUsageDaily; dim caps are hard.
+        if (!reserved.ok) {
+          this.log.warn(`dim settle refused dim=${o.dim} key=${o.dimKey} actual=${o.costMinor} held=${held}`);
+          await this.audit.record('budget_dim_settle_refused', null, {
+            kind: 'AssistantDimSettleRefused',
+            market: o.market,
+            dim: o.dim,
+            dimKey: o.dimKey,
+            costMinor: o.costMinor,
+            reservedMinor: held,
+            capMinor: o.cap,
+          });
+        }
+      } else if (delta < 0) {
+        await this.releaseDim({ market: o.market, dim: o.dim, dimKey: o.dimKey, releaseMinor: -delta, now: o.now });
+      }
       const day = this.dayKey(o.now);
       await this.prisma.assistantCostDimDaily.update({
         where: { day_market_dim_dimKey: { day, market: o.market, dim: o.dim, dimKey: o.dimKey } },
         data: { tokens: { increment: o.tokens } },
-      });
+      }).catch(() => undefined);
       return;
     }
     const day = this.dayKey(o.now);
@@ -209,6 +261,8 @@ export class AssistantCostService {
     tenantKey?: string | null;
     featureKey?: string | null;
     agentKey?: string | null;
+    /** Estimate holds from check() — settled against actual costMinor (no double-count). */
+    reservations?: DimReservation[];
   }) {
     const now = o.now ?? new Date(); const day = this.dayKey(now);
     await this.prisma.assistantSession.update({ where: { id: o.sessionId }, data: { tokenBudgetUsed: { increment: o.tokens }, costMinorUsed: { increment: o.costMinor } } });
@@ -220,9 +274,10 @@ export class AssistantCostService {
       update: { tokens: { increment: o.tokens }, costMinor: { increment: o.costMinor }, ...(o.newConversation ? { conversations: { increment: 1 } } : {}) },
     });
     const b = o.policy.budgets;
-    await this.recordDim({ market: o.market, dim: 'TENANT', dimKey: o.tenantKey ?? '', tokens: o.tokens, costMinor: o.costMinor, cap: b.costPerTenantDayMinor, now });
-    await this.recordDim({ market: o.market, dim: 'FEATURE', dimKey: o.featureKey ?? '', tokens: o.tokens, costMinor: o.costMinor, cap: b.costPerFeatureDayMinor, now });
-    await this.recordDim({ market: o.market, dim: 'AGENT', dimKey: o.agentKey ?? '', tokens: o.tokens, costMinor: o.costMinor, cap: b.costPerAgentDayMinor, now });
+    const held = (dim: CostDim, key: string) => o.reservations?.find((r) => r.dim === dim && r.dimKey === key)?.reservedMinor ?? 0;
+    await this.recordDim({ market: o.market, dim: 'TENANT', dimKey: o.tenantKey ?? '', tokens: o.tokens, costMinor: o.costMinor, cap: b.costPerTenantDayMinor, now, reservedMinor: o.tenantKey ? held('TENANT', o.tenantKey) : 0 });
+    await this.recordDim({ market: o.market, dim: 'FEATURE', dimKey: o.featureKey ?? '', tokens: o.tokens, costMinor: o.costMinor, cap: b.costPerFeatureDayMinor, now, reservedMinor: o.featureKey ? held('FEATURE', o.featureKey) : 0 });
+    await this.recordDim({ market: o.market, dim: 'AGENT', dimKey: o.agentKey ?? '', tokens: o.tokens, costMinor: o.costMinor, cap: b.costPerAgentDayMinor, now, reservedMinor: o.agentKey ? held('AGENT', o.agentKey) : 0 });
     const cap = b.costPerMarketDayMinor;
     const warnBp = warnAtBp();
     if (cap > 0 && crossedThreshold(prevCost, row.costMinor, cap, warnBp) && !row.breakerTripped) {
