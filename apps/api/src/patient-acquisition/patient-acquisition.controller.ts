@@ -30,10 +30,21 @@ export class PatientAcquisitionController {
   @HttpCode(200)
   @ApiOperation({
     summary:
-      'Decide CREATE_ACCOUNT vs LINK_EXISTING from server identity + consent (no client signedIn/consent body; does not create accounts)',
+      'Decide CREATE_ACCOUNT vs LINK_EXISTING from server identity + consent + ActivationRedemption ledger (no client trust body; does not write ledger)',
   })
   @ApiOkResponse(OBJ)
   redeem(@Param('token') token: string, @CurrentUser() user: AuthUser) {
     return this.svc.redeemPreview(token, user);
+  }
+
+  @Post('activate/:token/redeem')
+  @HttpCode(200)
+  @ApiOperation({
+    summary:
+      'Confirm activation: CAS-insert ActivationRedemption by jti (verified link / redeem intent). Does not create Passport accounts.',
+  })
+  @ApiOkResponse(OBJ)
+  redeemConfirm(@Param('token') token: string, @CurrentUser() user: AuthUser) {
+    return this.svc.redeemConfirm(token, user);
   }
 }

@@ -6,7 +6,17 @@ import { growthPublic } from './assistant.growth-bridge';
 export interface AssistantPolicy {
   languages: string[];
   toolsByState: Record<string, string[]>;
-  budgets: { tokensPerTurn: number; tokensPerConversation: number; turnsPerConversation: number; tokensPerSubjectDay: number; costPerMarketDayMinor: number };
+  budgets: {
+    tokensPerTurn: number;
+    tokensPerConversation: number;
+    turnsPerConversation: number;
+    tokensPerSubjectDay: number;
+    costPerMarketDayMinor: number;
+    /** Final Closure: 0 = disabled. Minor units per Cairo day. */
+    costPerTenantDayMinor: number;
+    costPerFeatureDayMinor: number;
+    costPerAgentDayMinor: number;
+  };
   rateLimits: { messagesPerNumberPerHour: number; globalConcurrency: number };
   retentionDays: number;
   escalationSlaMinutes: number;
@@ -17,7 +27,17 @@ export interface AssistantPolicy {
 const DEFAULTS: Omit<AssistantPolicy, 'source' | 'versionId'> = {
   languages: ['ar', 'en'], toolsByState: {},
   // Founder 7 Dec 2026: daily cost cap 10_000 EGP (= 1_000_000 minor). Configurable via ASSISTANT_POLICY maker-checker.
-  budgets: { tokensPerTurn: 1500, tokensPerConversation: 8000, turnsPerConversation: 40, tokensPerSubjectDay: 30_000, costPerMarketDayMinor: 1_000_000 },
+  budgets: {
+    tokensPerTurn: 1500,
+    tokensPerConversation: 8000,
+    turnsPerConversation: 40,
+    tokensPerSubjectDay: 30_000,
+    costPerMarketDayMinor: 1_000_000,
+    // Defaults OFF (0) until ops set ASSISTANT_POLICY drafts — market-day cap remains the primary breaker.
+    costPerTenantDayMinor: 0,
+    costPerFeatureDayMinor: 0,
+    costPerAgentDayMinor: 0,
+  },
   rateLimits: { messagesPerNumberPerHour: 30, globalConcurrency: 50 }, retentionDays: 30, escalationSlaMinutes: 30, model: { mode: 'mock', providerLabel: 'mock' },
 };
 const int = (n: unknown, d: number) => (typeof n === 'number' && Number.isFinite(n) && n >= 0 ? Math.floor(n) : d);
@@ -41,6 +61,9 @@ export class AssistantPolicyService {
         turnsPerConversation: env('ASSISTANT_TEST_TURNS_PER_CONVERSATION') ?? int(b.turnsPerConversation, DEFAULTS.budgets.turnsPerConversation),
         tokensPerSubjectDay: env('ASSISTANT_TEST_TOKENS_PER_SUBJECT_DAY') ?? int(b.tokensPerSubjectDay, DEFAULTS.budgets.tokensPerSubjectDay),
         costPerMarketDayMinor: env('ASSISTANT_TEST_COST_PER_MARKET_DAY_MINOR') ?? int(b.costPerMarketDayMinor, DEFAULTS.budgets.costPerMarketDayMinor),
+        costPerTenantDayMinor: env('ASSISTANT_TEST_COST_PER_TENANT_DAY_MINOR') ?? int(b.costPerTenantDayMinor, DEFAULTS.budgets.costPerTenantDayMinor),
+        costPerFeatureDayMinor: env('ASSISTANT_TEST_COST_PER_FEATURE_DAY_MINOR') ?? int(b.costPerFeatureDayMinor, DEFAULTS.budgets.costPerFeatureDayMinor),
+        costPerAgentDayMinor: env('ASSISTANT_TEST_COST_PER_AGENT_DAY_MINOR') ?? int(b.costPerAgentDayMinor, DEFAULTS.budgets.costPerAgentDayMinor),
       },
       rateLimits: { messagesPerNumberPerHour: env('ASSISTANT_TEST_MESSAGES_PER_HOUR') ?? int(rl.messagesPerNumberPerHour, DEFAULTS.rateLimits.messagesPerNumberPerHour), globalConcurrency: env('ASSISTANT_TEST_CONCURRENCY') ?? int(rl.globalConcurrency, DEFAULTS.rateLimits.globalConcurrency) },
       retentionDays: int(p.retentionDays, DEFAULTS.retentionDays), escalationSlaMinutes: int(p.escalationSlaMinutes, DEFAULTS.escalationSlaMinutes),
