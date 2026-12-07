@@ -16,7 +16,8 @@ export interface AssistantPolicy {
 }
 const DEFAULTS: Omit<AssistantPolicy, 'source' | 'versionId'> = {
   languages: ['ar', 'en'], toolsByState: {},
-  budgets: { tokensPerTurn: 1500, tokensPerConversation: 8000, turnsPerConversation: 40, tokensPerSubjectDay: 30_000, costPerMarketDayMinor: 200_000 },
+  // Founder 7 Dec 2026: daily cost cap 10_000 EGP (= 1_000_000 minor). Configurable via ASSISTANT_POLICY maker-checker.
+  budgets: { tokensPerTurn: 1500, tokensPerConversation: 8000, turnsPerConversation: 40, tokensPerSubjectDay: 30_000, costPerMarketDayMinor: 1_000_000 },
   rateLimits: { messagesPerNumberPerHour: 30, globalConcurrency: 50 }, retentionDays: 30, escalationSlaMinutes: 30, model: { mode: 'mock', providerLabel: 'mock' },
 };
 const int = (n: unknown, d: number) => (typeof n === 'number' && Number.isFinite(n) && n >= 0 ? Math.floor(n) : d);
