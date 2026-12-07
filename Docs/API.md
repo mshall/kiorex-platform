@@ -1211,8 +1211,9 @@
 
 | Method | Path | Summary |
 |---|---|---|
-| GET | `/api/v1/patient-acquisition/activate/{token}` | PHI-free activation landing payload for a signed claim token |
-| POST | `/api/v1/patient-acquisition/activate/{token}/redeem-preview` | Decide CREATE_ACCOUNT vs LINK_EXISTING without creating accounts |
+| GET | `/api/v1/patient-acquisition/activate/{token}` | PHI-free activation landing payload for a signed claim token (presentation only) |
+| POST | `/api/v1/patient-acquisition/activate/{token}/redeem-preview` | Decide CREATE_ACCOUNT vs LINK_EXISTING from server identity + consent + ActivationRedemption ledger (no client trust body; does not write ledger) |
+| POST | `/api/v1/patient-acquisition/activate/{token}/redeem` | Confirm activation: CAS-insert ActivationRedemption by jti (verified link / redeem intent). Does not create Passport accounts. |
 
 ## patient-pay
 

@@ -3073,7 +3073,7 @@
             }
           }
         },
-        "summary": "PHI-free activation landing payload for a signed claim token",
+        "summary": "PHI-free activation landing payload for a signed claim token (presentation only)",
         "tags": [
           "patient-acquisition"
         ]
@@ -3092,16 +3092,6 @@
             }
           }
         ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ActivationRedeemBody"
-              }
-            }
-          }
-        },
         "responses": {
           "200": {
             "description": "",
@@ -3115,7 +3105,39 @@
             }
           }
         },
-        "summary": "Decide CREATE_ACCOUNT vs LINK_EXISTING without creating accounts",
+        "summary": "Decide CREATE_ACCOUNT vs LINK_EXISTING from server identity + consent + ActivationRedemption ledger (no client trust body; does not write ledger)",
+        "tags": [
+          "patient-acquisition"
+        ]
+      }
+    },
+    "/api/v1/patient-acquisition/activate/{token}/redeem": {
+      "post": {
+        "operationId": "PatientAcquisitionController_redeemConfirm",
+        "parameters": [
+          {
+            "name": "token",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Confirm activation: CAS-insert ActivationRedemption by jti (verified link / redeem intent). Does not create Passport accounts.",
         "tags": [
           "patient-acquisition"
         ]
@@ -39352,24 +39374,6 @@
             ]
           }
         }
-      },
-      "ActivationRedeemBody": {
-        "type": "object",
-        "properties": {
-          "signedIn": {
-            "type": "boolean"
-          },
-          "alreadyLinked": {
-            "type": "boolean"
-          },
-          "consentGranted": {
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "signedIn",
-          "consentGranted"
-        ]
       },
       "AddressDto": {
         "type": "object",
