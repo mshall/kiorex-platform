@@ -237,3 +237,51 @@ html.kx-from-prerender .kx-page { animation: none; }
 .kx-phone { box-shadow: 0 0 0 1px hsl(var(--border)), 0 30px 60px -20px hsl(var(--primary) / 0.35), 0 10px 24px -12px hsl(var(--foreground) / 0.25); }
 .kx-claim { position: relative; }
 .kx-claim::before { content: ''; position: absolute; inset-block: 0; inset-inline-start: 0; width: 3px; border-radius: 3px; background: linear-gradient(180deg, hsl(var(--primary)), hsl(var(--ocean))); }
+
+/* ───────── Landing redesign (7 Dec 2026) ───────── */
+.kx-lp-mesh {
+  background:
+    radial-gradient(ellipse 80% 50% at 50% -10%, hsl(var(--primary) / 0.12), transparent 55%),
+    radial-gradient(ellipse 50% 40% at 100% 30%, hsl(var(--ocean) / 0.1), transparent 50%);
+}
+[dir='rtl'] .kx-lp-mesh {
+  background:
+    radial-gradient(ellipse 80% 50% at 50% -10%, hsl(var(--primary) / 0.12), transparent 55%),
+    radial-gradient(ellipse 50% 40% at 0% 30%, hsl(var(--ocean) / 0.1), transparent 50%);
+}
+@keyframes kx-lp-orb-drift {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(12px, -18px, 0) scale(1.06); }
+}
+.kx-lp-orb { animation: kx-lp-orb-drift 11s ease-in-out infinite; }
+.kx-lp-orb-b { animation-duration: 14s; animation-direction: reverse; }
+.kx-lp-chip { animation: kx-rise 560ms var(--kx-ease-decelerate) both; animation-delay: calc(420ms + var(--i, 0) * 70ms); }
+.kx-lp-lift {
+  transition: transform 280ms var(--kx-ease-standard), box-shadow 280ms var(--kx-ease-standard);
+}
+.kx-lp-lift:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--kx-shadow-2, 0 12px 28px -12px hsl(var(--foreground) / 0.18));
+}
+.kx-lp-cta-glow { box-shadow: 0 0 0 0 hsl(var(--primary) / 0.45); animation: kx-lp-pulse-ring 2.8s ease-out infinite; }
+@keyframes kx-lp-pulse-ring {
+  0% { box-shadow: 0 0 0 0 hsl(var(--primary) / 0.4); }
+  70% { box-shadow: 0 0 0 14px hsl(var(--primary) / 0); }
+  100% { box-shadow: 0 0 0 0 hsl(var(--primary) / 0); }
+}
+.kx-lp-how-line { animation: kx-rise 900ms var(--kx-ease-decelerate) 400ms both; }
+@keyframes kx-lp-shimmer-sweep {
+  0% { background-position: 120% 0; }
+  100% { background-position: -120% 0; }
+}
+.kx-lp-shimmer {
+  background: linear-gradient(105deg, transparent 40%, hsl(0 0% 100% / 0.18) 50%, transparent 60%);
+  background-size: 200% 100%;
+  animation: kx-lp-shimmer-sweep 5.5s ease-in-out infinite;
+}
+.kx-lp-faq-a { animation: kx-sheet-up 280ms var(--kx-ease-decelerate) both; }
+@media (prefers-reduced-motion: reduce) {
+  .kx-lp-orb, .kx-lp-chip, .kx-lp-cta-glow, .kx-lp-how-line, .kx-lp-shimmer { animation: none !important; }
+  .kx-lp-lift:hover { transform: none; }
+  .kx-lp-faq-a { animation: none !important; }
+}

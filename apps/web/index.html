@@ -6,8 +6,10 @@
     <meta name="theme-color" content="#3730A3" />
     <!-- GRW-P1-E: this SPA shell is never indexed (every SPA route is private, transactional or a fallback). Public pages are server-rendered under /{ar,en}/{cc}/ with their own robots meta. -->
     <meta name="robots" content="noindex, nofollow" />
-    <title>Kiorex — كيوريكس</title>
-    <meta name="description" content="Kiorex — real doctors, real slots, real reviews. كيوريكس: أطباء حقيقيون، مواعيد حقيقية، تقييمات حقيقية." />
+    <!-- Arabic is the product default (EG). English crawlers get /en via share-shells + CDN rewrite; applyLangHead keeps the live app in sync. -->
+    <title>كيوريكس | احجز طبيبًا موثّقًا ومواعيد حقيقية</title>
+    <meta name="description" content="كيوريكس: احجز موعدًا مع طبيب موثّق، شاهد المواعيد الحقيقية من جدول العيادة والسعر قبل الحجز. أطباء وعيادات ومعامل وصيدليات وزيارات فيديو في مكان واحد — مصر والشرق الأوسط." />
+    <meta name="keywords" content="كيوريكس, حجز طبيب, موعد عيادة, طبيب موثّق, مواعيد حقيقية, حجز أونلاين, عيادات مصر, معامل, صيدليات, زيارة فيديو" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
     <link rel="alternate icon" href="/favicon.ico" />
@@ -15,8 +17,8 @@
     <link rel="manifest" href="/manifest.webmanifest" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Kiorex" />
-    <meta property="og:title" content="Kiorex — كيوريكس" />
-    <meta property="og:description" content="Find verified doctors, see real slots and know the fee before you book. اعثر على طبيب موثّق، شاهد المواعيد المتاحة وتعرّف على السعر قبل الحجز." />
+    <meta property="og:title" content="كيوريكس | طبيب موثّق · موعد حقيقي · السعر قبل الحجز" />
+    <meta property="og:description" content="اعثر على أطباء وعيادات موثّقة، شاهد المواعيد المتاحة من جدول العيادة نفسها، واعرف الرسوم قبل أن تحجز. رعاية أوضح للمرضى في مصر." />
     <meta property="og:url" content="__KX_SITE_URL__/ar" />
     <meta property="og:locale" content="ar_AR" />
     <meta property="og:locale:alternate" content="en_US" data-kx-alt="en_US" />
@@ -25,10 +27,10 @@
     <meta property="og:image:type" content="image/png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="Kiorex: verified doctors, real slots, the fee upfront" />
+    <meta property="og:image:alt" content="كيوريكس: أطباء موثّقون، مواعيد حقيقية، والسعر ظاهر مسبقًا" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Kiorex — كيوريكس" />
-    <meta name="twitter:description" content="Find verified doctors, see real slots and know the fee before you book." />
+    <meta name="twitter:title" content="كيوريكس | طبيب موثّق · موعد حقيقي · السعر قبل الحجز" />
+    <meta name="twitter:description" content="اعثر على أطباء وعيادات موثّقة، شاهد المواعيد المتاحة من جدول العيادة نفسها، واعرف الرسوم قبل أن تحجز. رعاية أوضح للمرضى في مصر." />
     <meta name="twitter:image" content="__KX_SITE_URL__/og-image.png" />
     <link rel="preload" href="/fonts/plus-jakarta-sans-600.woff2" as="font" type="font/woff2" crossorigin />
     <script>
@@ -36,6 +38,24 @@
       var l = "ar";
       try { var m = /^\/(ar|en)(\/|$)/i.exec(location.pathname); var s = m ? m[1].toLowerCase() : localStorage.getItem("kx-lang"); if (s === "ar" || s === "en") l = s; } catch (e) {}
       document.documentElement.lang = l; document.documentElement.dir = l === "ar" ? "rtl" : "ltr";
+      /* Swap share tags for /en before first paint so in-app scrapers that execute JS see English. Crawlers without JS get language shells from share-shells.mjs. */
+      if (l === "en") {
+        var EN = {
+          title: "Kiorex | Book verified doctors with real slots",
+          description: "Kiorex: find verified doctors and clinics, see real availability from the clinic schedule, and know the fee before you book. Doctors, labs, pharmacies and video visits in one place — Egypt and the Middle East.",
+          ogTitle: "Kiorex | Verified doctors · Real slots · Fee upfront",
+          ogDescription: "Find verified doctors and clinics, see open slots from the clinic’s own schedule, and know the fee before you book. Clearer care booking for patients in Egypt.",
+          imageAlt: "Kiorex: verified doctors, real slots, the fee shown upfront",
+          keywords: "Kiorex, book a doctor, clinic appointment, verified doctor, real availability, online booking, Egypt clinics, labs, pharmacies, video visit"
+        };
+        var set = function (attr, key, val) { var el = document.head.querySelector("meta[" + attr + "=\"" + key + "\"]"); if (el) el.setAttribute("content", val); };
+        document.title = EN.title;
+        set("name", "description", EN.description); set("name", "keywords", EN.keywords);
+        set("property", "og:title", EN.ogTitle); set("property", "og:description", EN.ogDescription);
+        set("property", "og:locale", "en_US"); set("property", "og:image:alt", EN.imageAlt);
+        set("name", "twitter:title", EN.ogTitle); set("name", "twitter:description", EN.ogDescription);
+        var alt = document.head.querySelector("meta[property=\"og:locale:alternate\"]"); if (alt) { alt.setAttribute("content", "ar_AR"); alt.setAttribute("data-kx-alt", "ar_AR"); }
+      }
       try {
         var t = localStorage.getItem("kx-theme");
         /* LIGHT is the default theme: only an explicit Dark choice (kx-theme) is restored, never the OS setting. */
