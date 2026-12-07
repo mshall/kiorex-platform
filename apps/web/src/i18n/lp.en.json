@@ -5,13 +5,17 @@
     "joinUs": "Join us",
     "findCare": "Find care",
     "how": "How it works",
-    "faq": "FAQ"
+    "faq": "FAQ",
+    "page": "On this page",
+    "promises": "Why Kiorex",
+    "care": "Care types",
+    "trust": "Trust"
   },
   "hero": {
     "badgeLive": "Booking is open in Egypt",
     "badgeSoon": "Pilot: booking opens when Egypt launches. Browsing is open now.",
     "eyebrow": "Kiorex for patients",
-    "title": "Book care you can trust — before you leave home.",
+    "title": "Book a verified doctor you can trust — before you leave home.",
     "subtitle": "Verified doctors, real clinic schedules, and the fee shown upfront. Search specialty or area, pick a free slot, and confirm in minutes — on phone or desktop.",
     "findCare": "Find care",
     "joinUs": "Join with your phone",
@@ -23,7 +27,9 @@
     "proofFees": "Fee before you book"
   },
   "claims": {
-    "title": "What Kiorex promises",
+    "kicker": "Built for trust",
+    "title": "What Kiorex promises every patient",
+    "lead": "Healthcare booking should feel calm and clear. Kiorex shows who is verified, when they are free, and what the visit costs — before you commit.",
     "verified": {
       "title": "Verified, not just listed",
       "body": "Only providers that completed Kiorex verification can be booked — so you are not guessing from a random directory."
@@ -37,10 +43,34 @@
       "body": "The visit fee and any deposit appear before you confirm — no surprise at the desk."
     }
   },
+  "story": {
+    "kicker": "A clearer care journey",
+    "title": "From first search to the day of your visit",
+    "lead": "Most booking apps bury the details that matter. Kiorex puts them where you can see them — so you choose with confidence, not hope.",
+    "body": "Browse without an account. Sign in with your phone only when you are ready to book. Your medical history is never required to join.",
+    "items": {
+      "s1": {
+        "title": "Search the way you think",
+        "body": "Specialty, doctor, clinic or area — then filter by fee and the next free times that fit your day."
+      },
+      "s2": {
+        "title": "Hold a real appointment",
+        "body": "Open slots come from the clinic schedule. We hold yours for five minutes while you finish booking."
+      },
+      "s3": {
+        "title": "Confirm with the full picture",
+        "body": "See the fee, deposit and cancellation policy before you tap confirm. Reminders arrive before you go."
+      },
+      "s4": {
+        "title": "Keep care in one place",
+        "body": "Doctors, labs, pharmacies and video visits share one patient account — so your next step is never a new app."
+      }
+    }
+  },
   "care": {
     "eyebrow": "Care in one place",
     "title": "Doctors, clinics, labs and pharmacies",
-    "lead": "One patient account for the care journey you need today — in clinic or on video.",
+    "lead": "One patient account for the care journey you need today — in clinic or on video. Start where you are; Kiorex keeps the path readable.",
     "doctors": {
       "title": "Doctors and clinics",
       "body": "Search by specialty, area, fee and availability, then pick a time that fits your day."
@@ -62,7 +92,7 @@
   "how": {
     "eyebrow": "Simple by design",
     "title": "Three steps to a confirmed visit",
-    "lead": "Built for busy patients — clear choices, short holds, reminders before you go.",
+    "lead": "Built for busy patients — clear choices, short holds, reminders before you go. No scavenger hunt through menus.",
     "find": {
       "title": "Find the right care",
       "body": "Search by specialty, doctor or clinic. Filter by area, fee and the next free times."
@@ -79,7 +109,7 @@
   "trust": {
     "eyebrow": "Trust is built in",
     "title": "Verified providers. Your data, your choice.",
-    "lead": "Healthcare booking should feel safe — from the first search to the day of the visit.",
+    "lead": "Healthcare booking should feel safe — from the first search to the day of the visit. Kiorex is designed so privacy and verification are defaults, not afterthoughts.",
     "verified": {
       "title": "Verified providers",
       "body": "A provider is bookable only after Kiorex has verified it."
@@ -101,6 +131,7 @@
   "promise": {
     "eyebrow": "Designed for patients",
     "title": "Less guessing. More control.",
+    "lead": "Whether you book from a phone in a café or a laptop at home, the same calm flow — Arabic or English — keeps every step readable.",
     "items": {
       "p1": {
         "title": "Clarity before you commit",
@@ -127,7 +158,7 @@
   },
   "faq": {
     "title": "Questions, answered",
-    "lead": "Straight answers before you create an account.",
+    "lead": "Straight answers before you create an account — so nothing important is hidden behind a chat bot.",
     "items": {
       "f1": {
         "q": "Do I need an account to look for a doctor?",
@@ -157,7 +188,7 @@
   },
   "cta": {
     "title": "Your next visit can start here",
-    "body": "Create an account with your phone number, or browse verified care first — on any device.",
+    "body": "Create an account with your phone number, or browse verified care first — on any device. Clear steps. Real schedules. Fees you see before you confirm.",
     "browse": "Browse care"
   },
   "footer": {
