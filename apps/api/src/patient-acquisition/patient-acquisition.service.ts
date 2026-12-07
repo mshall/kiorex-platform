@@ -3,7 +3,7 @@ import { patientMarketplaceAcquisition as pma } from '@kiorex/engines';
 import { cfg } from '../common/config';
 import type { AuthUser } from '../common/auth';
 import { ApiError, forbidden, notFound } from '../common/errors';
-import { ConsentService } from '../patient/consent/consent.service';
+import { ConsentService } from '../patient/patient-public';
 
 export const PATIENT_ACQUISITION_ACTIVATION_FLAG = 'kiorex.patient_acquisition_activation';
 
