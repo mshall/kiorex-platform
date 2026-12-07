@@ -143,6 +143,8 @@ resource "aws_cloudfront_function" "spa_rewrite" {
         return request;
       }
       var prerendered = {
+        "/ar": "/prerender/ar/home.html",
+        "/en": "/prerender/en/home.html",
         "/en/signin": "/prerender/en/signin.html",
         "/ar/signin": "/prerender/ar/signin.html",
         "/en/welcome": "/prerender/en/welcome.html",

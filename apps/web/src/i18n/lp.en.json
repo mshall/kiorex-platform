@@ -11,69 +11,75 @@
     "badgeLive": "Booking is open in Egypt",
     "badgeSoon": "Pilot: booking opens when Egypt launches. Browsing is open now.",
     "eyebrow": "Kiorex for patients",
-    "title": "Find a verified doctor. Book a real slot.",
-    "subtitle": "See the clinic's own schedule and the fee before you commit, so you know what to expect before you go.",
+    "title": "Book care you can trust — before you leave home.",
+    "subtitle": "Verified doctors, real clinic schedules, and the fee shown upfront. Search specialty or area, pick a free slot, and confirm in minutes — on phone or desktop.",
     "findCare": "Find care",
-    "joinUs": "Join us",
+    "joinUs": "Join with your phone",
     "haveAccount": "Already have an account?",
     "signIn": "Sign in",
-    "illustration": "Illustration of the Kiorex booking screen"
+    "illustration": "Illustration of the Kiorex booking screen",
+    "proofVerified": "Verified providers only",
+    "proofSlots": "Live clinic schedules",
+    "proofFees": "Fee before you book"
   },
   "claims": {
     "title": "What Kiorex promises",
     "verified": {
       "title": "Verified, not just listed",
-      "body": "Only providers that completed Kiorex verification can be booked."
+      "body": "Only providers that completed Kiorex verification can be booked — so you are not guessing from a random directory."
     },
     "slots": {
-      "title": "Real slots",
-      "body": "Times come from the clinic's own schedule, so what you see is what is free."
+      "title": "Real slots from the clinic",
+      "body": "Times come from the clinic’s own schedule. What you see free is what you can hold."
     },
     "fees": {
       "title": "Know the fee upfront",
-      "body": "The fee and any deposit are shown before you book."
+      "body": "The visit fee and any deposit appear before you confirm — no surprise at the desk."
     }
   },
   "care": {
     "eyebrow": "Care in one place",
     "title": "Doctors, clinics, labs and pharmacies",
+    "lead": "One patient account for the care journey you need today — in clinic or on video.",
     "doctors": {
       "title": "Doctors and clinics",
-      "body": "Search by specialty, area, fee and availability, then pick a time."
+      "body": "Search by specialty, area, fee and availability, then pick a time that fits your day."
     },
     "labs": {
       "title": "Labs",
-      "body": "Book lab tests with a collection slot, and follow your results where your lab shares them."
+      "body": "Book lab tests with a collection slot, and follow results where your lab shares them."
     },
     "pharmacies": {
       "title": "Pharmacies",
-      "body": "Order from a pharmacy and follow the order. A prescription goes only to the pharmacy you choose."
+      "body": "Order from a pharmacy you choose. A prescription goes only to that pharmacy."
     },
     "tele": {
       "title": "Video visits",
-      "body": "See a doctor from home where the provider offers it."
+      "body": "See a doctor from home when the provider offers video care."
     },
     "open": "Explore"
   },
   "how": {
     "eyebrow": "Simple by design",
-    "title": "How it works",
+    "title": "Three steps to a confirmed visit",
+    "lead": "Built for busy patients — clear choices, short holds, reminders before you go.",
     "find": {
-      "title": "Find",
-      "body": "Search by specialty, doctor or clinic and filter by area, fee and availability."
+      "title": "Find the right care",
+      "body": "Search by specialty, doctor or clinic. Filter by area, fee and the next free times."
     },
     "pick": {
-      "title": "Pick a time",
-      "body": "See the next free slots at a glance. We hold yours for five minutes while you check out."
+      "title": "Pick a real slot",
+      "body": "See open times at a glance. We hold yours for five minutes while you check out."
     },
     "confirm": {
-      "title": "Confirm",
-      "body": "Know the cancellation policy first, then confirm. You get reminders before your visit."
+      "title": "Confirm with clarity",
+      "body": "Review the fee and cancellation policy, then confirm. Reminders arrive before your visit."
     }
   },
   "trust": {
     "eyebrow": "Trust is built in",
     "title": "Verified providers. Your data, your choice.",
+    "lead": "Healthcare booking should feel safe — from the first search to the day of the visit.",
     "verified": {
       "title": "Verified providers",
       "body": "A provider is bookable only after Kiorex has verified it."
@@ -84,13 +90,31 @@
     },
     "privacy": {
       "title": "Privacy by default",
-      "body": "You choose what Kiorex may measure and which messages you receive, and you can change it at any time. Health details are never used for measurement."
+      "body": "You choose what Kiorex may measure and which messages you receive. Health details are never used for measurement."
     },
     "nomedical": {
       "title": "No medical data to join",
       "body": "Your phone number is enough to create an account. We ask for no medical information at sign-up."
     },
     "prefs": "Privacy and message choices"
+  },
+  "promise": {
+    "eyebrow": "Designed for patients",
+    "title": "Less guessing. More control.",
+    "items": {
+      "p1": {
+        "title": "Clarity before you commit",
+        "body": "See who is verified, when they are free, and what the visit costs — then decide."
+      },
+      "p2": {
+        "title": "Works on every screen",
+        "body": "The same calm booking flow on a phone in a café or a laptop at home."
+      },
+      "p3": {
+        "title": "Arabic and English",
+        "body": "Switch language any time. Layout, forms and reminders follow right-to-left and left-to-right correctly."
+      }
+    }
   },
   "kiorly": {
     "eyebrow": "Kiorex and Kiorly",
@@ -103,6 +127,7 @@
   },
   "faq": {
     "title": "Questions, answered",
+    "lead": "Straight answers before you create an account.",
     "items": {
       "f1": {
         "q": "Do I need an account to look for a doctor?",
@@ -131,8 +156,8 @@
     }
   },
   "cta": {
-    "title": "Ready when you are",
-    "body": "Create an account with your phone number, or browse care first.",
+    "title": "Your next visit can start here",
+    "body": "Create an account with your phone number, or browse verified care first — on any device.",
     "browse": "Browse care"
   },
   "footer": {

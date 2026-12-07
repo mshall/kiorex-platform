@@ -12,8 +12,11 @@ describe("prerendered routes", () => {
     const cdn = Object.fromEntries([...block.matchAll(/"([^"]+)":\s*"([^"]+)"/g)].map((m) => [m[1], m[2]]));
     expect(cdn).toEqual(Object.fromEntries(Object.entries(routes).map(([k, v]) => [k, `/${v}`])));
   });
-  it("only language-prefixed sign-in and welcome screens are prerendered (the signed-out view, no personal data)", () => {
+  it("language homes use share shells; sign-in and welcome stay Playwright-prerendered (signed-out, no personal data)", () => {
+    expect(routes["/ar"]).toBe("prerender/ar/home.html");
+    expect(routes["/en"]).toBe("prerender/en/home.html");
     for (const [route, file] of Object.entries(routes)) {
+      if (route === "/ar" || route === "/en") continue;
       expect(route).toMatch(/^\/(en|ar)\/(signin|welcome)$/);
       expect(file).toBe(`prerender${route}.html`);
     }
