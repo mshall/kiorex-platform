@@ -44,7 +44,22 @@ export class AssistantAdminController {
       market, mode: chain.mode, model: chain.name, policy: { source: policy.source, versionId: policy.versionId, retentionDays: policy.retentionDays, escalationSlaMinutes: policy.escalationSlaMinutes, model: policy.model },
       flags: { assistant: { key: ASSISTANT_FLAG.ASSISTANT, effective: a.effective, reason: a.reason, blockedBy: a.blockedBy ?? null }, realModel: { key: ASSISTANT_FLAG.REAL_MODEL, effective: r.effective, reason: r.reason } },
       realModelConfigured: !!(process.env.ASSISTANT_BASE_URL && process.env.ASSISTANT_MODEL && process.env.ASSISTANT_API_KEY), // booleans only: never a value
-      usageToday: { tokens: usage?.tokens ?? 0, costMinor: usage?.costMinor ?? 0, conversations: usage?.conversations ?? 0, breakerTripped: usage?.breakerTripped ?? false }, budgets: policy.budgets, rateLimits: policy.rateLimits,
+      usageToday: {
+        tokens: usage?.tokens ?? 0,
+        costMinor: usage?.costMinor ?? 0,
+        costEgp: (usage?.costMinor ?? 0) / 100,
+        conversations: usage?.conversations ?? 0,
+        breakerTripped: usage?.breakerTripped ?? false,
+      },
+      budgets: policy.budgets,
+      costCap: {
+        minor: policy.budgets.costPerMarketDayMinor,
+        egp: policy.budgets.costPerMarketDayMinor / 100,
+        warnAtBp: Number(process.env.COST_CAP_WARN_BP) > 0 ? Number(process.env.COST_CAP_WARN_BP) : 8000,
+        alertChannels: ['EMAIL', 'SMS', 'WHATSAPP'] as const,
+        recipientsConfigured: !!(process.env.COST_CAP_ALERT_EMAILS || process.env.COST_CAP_ALERT_PHONES),
+      },
+      rateLimits: policy.rateLimits,
       escalations: { open, overdue },
     };
   }
