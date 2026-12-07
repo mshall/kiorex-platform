@@ -1,7 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { patientMarketplaceAcquisition as pma } from '@kiorex/engines';
 import { cfg } from '../common/config';
+import type { AuthUser } from '../common/auth';
 import { ApiError, forbidden, notFound } from '../common/errors';
+import { ConsentService } from '../patient/patient-public';
 
 export const PATIENT_ACQUISITION_ACTIVATION_FLAG = 'kiorex.patient_acquisition_activation';
 
@@ -13,13 +15,30 @@ const gone = (code: string, message: string) => new ApiError(410, code, message)
  * Cryptographic claims are PHI-free (provider display name + opaque jti only).
  * Flag OFF → FlagGuard returns FEATURE_DISABLED before this service runs.
  * This service never creates Kiorex accounts; redeem only returns the next UX step.
+ *
+ * Final-closure W1 (7 Dec 2026): redeemPreview never trusts client-supplied
+ * signedIn / alreadyLinked / consentGranted — signed-in comes from Passport JWT;
+ * consent from ConsentRecord; alreadyLinked stays false until an ActivationRedemption ledger exists.
  */
 @Injectable()
 export class PatientAcquisitionService {
+  constructor(private readonly consent: ConsentService) {}
+
+  /**
+   * Dedicated activation signing secret only.
+   * Never falls back to FIELD_ENCRYPTION_KEY (shared field crypto is a different trust domain).
+   * Production refuses missing/short secrets; non-prod requires an explicit env secret (min 16).
+   */
   private secret(): string {
-    const s = process.env.PATIENT_ACQUISITION_CLAIM_SECRET || cfg().fieldKey;
-    if (!s || s.length < 16) throw forbidden('ACTIVATION_MISCONFIGURED', 'Activation is not configured');
-    return s;
+    const dedicated = (process.env.PATIENT_ACQUISITION_CLAIM_SECRET ?? '').trim();
+    if (cfg().isProd) {
+      if (dedicated.length < 32) {
+        throw forbidden('ACTIVATION_MISCONFIGURED', 'PATIENT_ACQUISITION_CLAIM_SECRET (min 32) is required in production');
+      }
+      return dedicated;
+    }
+    if (dedicated.length >= 16) return dedicated;
+    throw forbidden('ACTIVATION_MISCONFIGURED', 'Set PATIENT_ACQUISITION_CLAIM_SECRET (min 16 chars locally, 32 in production)');
   }
 
   view(token: string) {
@@ -38,24 +57,33 @@ export class PatientAcquisitionService {
   }
 
   /**
-   * Preview redeem path only. Does not create or link accounts.
-   * Consent must already be recorded by the patient web consent flow when flag is ON.
+   * Authenticated redeem preview. Derives signed-in / consent from server state.
+   * Does not create or link accounts. Public callers must use GET activate/:token only.
    */
-  redeemPreview(token: string, input: { signedIn: boolean; alreadyLinked: boolean; consentGranted: boolean }) {
+  async redeemPreview(token: string, user: AuthUser | undefined) {
+    if (!user?.sub) throw new ApiError(401, 'AUTH_REQUIRED', 'Sign in to continue activation');
     const claim = pma.verifyActivationClaim(this.secret(), token);
+    // Org-scoped redemption ledger is Wave 2; do not invent ALREADY_LINKED from a phone match.
+    const alreadyLinked = false;
+    const consentGranted = await this.consent.hasConsent(user.sub, 'MARKETPLACE_PROCESSING');
     const decision = pma.decideActivationRedeem({
       featureEnabled: true,
       claim,
-      signedIn: input.signedIn,
-      alreadyLinkedToKiorex: input.alreadyLinked,
-      consentGrantedForMarketplace: input.consentGranted,
+      signedIn: true,
+      alreadyLinkedToKiorex: alreadyLinked,
+      consentGrantedForMarketplace: consentGranted,
     });
     if (!decision.ok) {
       if (decision.code === 'EXPIRED') throw gone('ACTIVATION_EXPIRED', 'This activation link has expired');
       if (decision.code === 'INVALID') throw notFound('ACTIVATION_INVALID', 'This activation link is not valid');
       throw forbidden(decision.code, 'Activation cannot continue');
     }
-    return { next: decision.next, attribution: decision.attribution, jti: decision.jti };
+    return {
+      next: decision.next,
+      attribution: decision.attribution,
+      jti: decision.jti,
+      derived: { signedIn: true, alreadyLinked, consentGranted },
+    };
   }
 
   /** Dev/fixture mint only — never exposed on production routes. */
