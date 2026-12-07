@@ -59,7 +59,7 @@ export const GROWTH_DEFAULT_PAYLOADS: Partial<Record<GrowthConfigKind | LocalCon
     edgeCacheSeconds: 300,
     staleWhileRevalidateSeconds: 3600,
     delistedGoneAfterDays: 30,
-    reviewMarkupEnabled: true,
+    reviewMarkupEnabled: false, // Founder 7 Dec 2026: false until Google review-snippet eligibility verified
     districtPagesEnabled: true,
   },
   WIDGET_POLICY: {
@@ -115,7 +115,16 @@ export const GROWTH_DEFAULT_PAYLOADS: Partial<Record<GrowthConfigKind | LocalCon
   ASSISTANT_POLICY: {
     languages: ['ar', 'en'], toolsByState: { SEARCH: ['search_providers', 'get_slots', 'get_next_available', 'handoff_to_human'], CONFIRM: ['prepare_confirmation', 'confirm_booking', 'handoff_to_human'] },
     // Founder 7 Dec 2026: per-market daily cost cap 10_000 EGP (1_000_000 minor). Change via ASSISTANT_POLICY draft → two-person approve.
-    budgets: { tokensPerTurn: 1500, tokensPerConversation: 8000, turnsPerConversation: 40, tokensPerSubjectDay: 30_000, costPerMarketDayMinor: 1_000_000 },
+    budgets: {
+      tokensPerTurn: 1500,
+      tokensPerConversation: 8000,
+      turnsPerConversation: 40,
+      tokensPerSubjectDay: 30_000,
+      costPerMarketDayMinor: 1_000_000,
+      costPerTenantDayMinor: 0,
+      costPerFeatureDayMinor: 0,
+      costPerAgentDayMinor: 0,
+    },
     rateLimits: { messagesPerNumberPerHour: 30, globalConcurrency: 50 }, retentionDays: 30, escalationSlaMinutes: 30, model: { mode: 'mock', providerLabel: 'mock' },
   },
   INTEGRATION: {

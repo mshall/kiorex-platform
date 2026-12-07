@@ -257,6 +257,27 @@ model KiorlyPatientLink {
   @@index([sub])
 }
 
+/// ADR-110 durable activation redemption ledger (Final Closure W2).
+/// One row per claim jti. Records verified Passport-subject redemption / link intent.
+/// Does not store raw activation tokens. Account create remains product-gated elsewhere.
+model ActivationRedemption {
+  id          String   @id @default(cuid())
+  jti         String   @unique
+  sub         String
+  orgRef      String
+  vertical    String
+  marketCode  String
+  next        String // LINK_EXISTING | CREATE_ACCOUNT
+  attribution String?
+  status      String   @default("REDEEMED") // REDEEMED | REVOKED
+  redeemedAt  DateTime @default(now())
+  createdAt   DateTime @default(now())
+
+  @@index([sub, orgRef])
+  @@index([orgRef, redeemedAt])
+  @@index([status, redeemedAt])
+}
+
 // ───────────────────────── catalog (KXM-DS, KXM-PR) ─────────────────────────
 
 model Provider {
@@ -2759,6 +2780,21 @@ model AssistantUsageDaily {
   updatedAt      DateTime @updatedAt
 
   @@id([day, market])
+}
+
+/// Final Closure: per-tenant / per-feature / per-agent daily AI cost dimensions (alongside market-day breaker).
+model AssistantCostDimDaily {
+  day            DateTime @db.Date
+  market         String   @default("EG")
+  dim            String // TENANT | FEATURE | AGENT
+  dimKey         String
+  tokens         Int      @default(0)
+  costMinor      Int      @default(0)
+  breakerTripped Boolean  @default(false)
+  updatedAt      DateTime @updatedAt
+
+  @@id([day, market, dim, dimKey])
+  @@index([market, dim, day])
 }
 
 model AssistantEscalation {
