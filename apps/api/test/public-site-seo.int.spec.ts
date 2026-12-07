@@ -260,8 +260,9 @@ describe('SEO templates, slugs and structured data (GRW-P1-F)', () => {
       await c.prisma.provider.update({ where: { id: 'lst_c' }, data: { ratingAvg: 4.5, ratingCount: 3 } });
       await c.prisma.review.create({ data: { bookingId: 'bk_1', sub: 'sub_secret_patient', providerId: 'lst_c', clinicId: 'cl_c', clinicianId: 'dr_c', kiorlyAppointmentId: 'apt_1', rating: 5, text: 'Very kind', status: 'VISIBLE', editableUntil: new Date() } });
       purge();
-      expect((await phys()).aggregateRating).toBeUndefined(); // 3 reviews < the default minimum of 5
-      await activateSeo({ reviewMarkupMinCount: 2 });
+      expect((await phys()).aggregateRating).toBeUndefined(); // default reviewMarkupEnabled=false (founder 7 Dec) OR count < min
+      // Explicitly enable markup for this scenario; production default stays false until Google eligibility is verified.
+      await activateSeo({ reviewMarkupMinCount: 2, reviewMarkupEnabled: true });
       const { SeoConfigService } = await import('../src/public-site/seo-config.service');
       c.get(SeoConfigService).invalidate(); purge();
       expect((await phys()).aggregateRating).toMatchObject({ '@type': 'AggregateRating', ratingValue: 4.5, reviewCount: 3, bestRating: 5, worstRating: 1 });
