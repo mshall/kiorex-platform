@@ -90,7 +90,75 @@ export class AssistantCostService {
     if (b.costPerAgentDayMinor > 0 && o.agentKey && (await this.dimTripped(o.market, 'AGENT', o.agentKey, now))) {
       return { ok: false, reason: 'AGENT_COST' };
     }
+    // Strict dim caps: atomically reserve a floor before the model runs so concurrent turns cannot both pass then both spend.
+    // Actual cost is reconciled later in record() via an additional reserve of the observed costMinor.
+    const floor = Math.max(1, Number(process.env.ASSISTANT_DIM_RESERVE_FLOOR_MINOR ?? 100) || 100);
+    if (b.costPerTenantDayMinor > 0 && o.tenantKey) {
+      const r = await this.reserveDim({
+        market: o.market, dim: 'TENANT', dimKey: o.tenantKey, reserveMinor: floor, cap: b.costPerTenantDayMinor, now,
+      });
+      if (!r.ok) return r;
+    }
+    if (b.costPerFeatureDayMinor > 0 && o.featureKey) {
+      const r = await this.reserveDim({
+        market: o.market, dim: 'FEATURE', dimKey: o.featureKey, reserveMinor: floor, cap: b.costPerFeatureDayMinor, now,
+      });
+      if (!r.ok) return r;
+    }
+    if (b.costPerAgentDayMinor > 0 && o.agentKey) {
+      const r = await this.reserveDim({
+        market: o.market, dim: 'AGENT', dimKey: o.agentKey, reserveMinor: floor, cap: b.costPerAgentDayMinor, now,
+      });
+      if (!r.ok) return r;
+    }
     return { ok: true };
+  }
+
+  /**
+   * Atomic dim budget reservation when a strict cap is configured (cap > 0).
+   * Uses a single SQL upsert that refuses the increment when costMinor + reserve would exceed the cap
+   * (or the breaker already tripped). Callers must supply a real dimKey from the request path.
+   */
+  async reserveDim(o: {
+    market: string;
+    dim: CostDim;
+    dimKey: string;
+    reserveMinor: number;
+    cap: number;
+    now?: Date;
+  }): Promise<{ ok: true; costMinor: number } | { ok: false; reason: 'TENANT_COST' | 'FEATURE_COST' | 'AGENT_COST' }> {
+    if (!o.dimKey || o.cap <= 0 || o.reserveMinor <= 0) return { ok: true, costMinor: 0 };
+    const day = this.dayKey(o.now ?? new Date());
+    const reason =
+      o.dim === 'TENANT' ? 'TENANT_COST' : o.dim === 'FEATURE' ? 'FEATURE_COST' : 'AGENT_COST';
+    // Insert-or-increment only when under cap and breaker open.
+    const rows = await this.prisma.$queryRaw<Array<{ costMinor: number }>>`
+      INSERT INTO "AssistantCostDimDaily" ("day", "market", "dim", "dimKey", "tokens", "costMinor", "breakerTripped", "updatedAt")
+      VALUES (${day}, ${o.market}, ${o.dim}, ${o.dimKey}, 0, ${o.reserveMinor}, false, NOW())
+      ON CONFLICT ("day", "market", "dim", "dimKey") DO UPDATE
+        SET "costMinor" = "AssistantCostDimDaily"."costMinor" + ${o.reserveMinor},
+            "updatedAt" = NOW()
+        WHERE "AssistantCostDimDaily"."breakerTripped" = false
+          AND "AssistantCostDimDaily"."costMinor" + ${o.reserveMinor} <= ${o.cap}
+      RETURNING "costMinor"
+    `;
+    if (!rows.length) return { ok: false, reason };
+    const costMinor = Number(rows[0]!.costMinor);
+    if (costMinor >= o.cap) {
+      await this.prisma.assistantCostDimDaily.update({
+        where: { day_market_dim_dimKey: { day, market: o.market, dim: o.dim, dimKey: o.dimKey } },
+        data: { breakerTripped: true },
+      });
+      await this.audit.record('budget_dim_breaker_tripped', null, {
+        kind: 'AssistantDimBudgetBreakerTripped',
+        market: o.market,
+        dim: o.dim,
+        dimKey: o.dimKey,
+        costMinor,
+        capMinor: o.cap,
+      });
+    }
+    return { ok: true, costMinor };
   }
 
   private async recordDim(o: {
@@ -102,32 +170,31 @@ export class AssistantCostService {
     cap: number;
     now: Date;
   }) {
-    if (!o.dimKey || o.cap <= 0) return;
+    if (!o.dimKey) return;
+    if (o.cap > 0) {
+      // Strict path: reserve then reconcile token counters (cost already reserved).
+      const reserved = await this.reserveDim({
+        market: o.market,
+        dim: o.dim,
+        dimKey: o.dimKey,
+        reserveMinor: o.costMinor,
+        cap: o.cap,
+        now: o.now,
+      });
+      if (!reserved.ok) return;
+      const day = this.dayKey(o.now);
+      await this.prisma.assistantCostDimDaily.update({
+        where: { day_market_dim_dimKey: { day, market: o.market, dim: o.dim, dimKey: o.dimKey } },
+        data: { tokens: { increment: o.tokens } },
+      });
+      return;
+    }
     const day = this.dayKey(o.now);
-    const before = await this.prisma.assistantCostDimDaily.findUnique({
-      where: { day_market_dim_dimKey: { day, market: o.market, dim: o.dim, dimKey: o.dimKey } },
-    });
-    const prev = before?.costMinor ?? 0;
-    const row = await this.prisma.assistantCostDimDaily.upsert({
+    await this.prisma.assistantCostDimDaily.upsert({
       where: { day_market_dim_dimKey: { day, market: o.market, dim: o.dim, dimKey: o.dimKey } },
       create: { day, market: o.market, dim: o.dim, dimKey: o.dimKey, tokens: o.tokens, costMinor: o.costMinor },
       update: { tokens: { increment: o.tokens }, costMinor: { increment: o.costMinor } },
     });
-    if (!row.breakerTripped && row.costMinor >= o.cap && prev < o.cap) {
-      await this.prisma.assistantCostDimDaily.update({
-        where: { day_market_dim_dimKey: { day, market: o.market, dim: o.dim, dimKey: o.dimKey } },
-        data: { breakerTripped: true },
-      });
-      await this.audit.record('budget_dim_breaker_tripped', null, {
-        kind: 'AssistantDimBudgetBreakerTripped',
-        market: o.market,
-        dim: o.dim,
-        dimKey: o.dimKey,
-        costMinor: row.costMinor,
-        capMinor: o.cap,
-      });
-      this.log.warn(`AssistantDimBudgetBreakerTripped ${o.dim}=${o.dimKey} market=${o.market} cost=${row.costMinor}/${o.cap}`);
-    }
   }
 
   /** Adds this turn's usage to the session, market day, and optional tenant/feature/agent dimensions. */

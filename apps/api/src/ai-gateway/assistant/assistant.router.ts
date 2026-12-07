@@ -64,7 +64,17 @@ export class AssistantRouter {
         }
       } else if (model.mode === 'real') return 'DETERMINISTIC'; // an unverified number's text never leaves the platform
       const sessionRef = live ?? { turns: 0, tokenBudgetUsed: 0 };
-      const verdict = await this.cost.check({ market, sub: profile?.sub ?? null, session: sessionRef, policy, now });
+      const verdict = await this.cost.check({
+        market,
+        sub: profile?.sub ?? null,
+        session: sessionRef,
+        policy,
+        now,
+        // Real caller dims (required when dim budgets > 0): market tenant, assistant surface, model chain mode.
+        tenantKey: profile?.sub ? `sub:${profile.sub}` : `market:${market}`,
+        featureKey: 'assistant.whatsapp',
+        agentKey: 'assistant:whatsapp-chain',
+      });
       if (!verdict.ok) { await this.audit.record('budget_stop', live?.id ?? null, { outcome: 'DETERMINISTIC', reason: verdict.reason }); return 'DETERMINISTIC'; }
       const rl = await this.rate.perNumber(phoneHashOf(conv.phone), policy.rateLimits.messagesPerNumberPerHour);
       if (!rl.ok) {

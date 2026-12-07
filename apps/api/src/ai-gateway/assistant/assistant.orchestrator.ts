@@ -261,7 +261,17 @@ export class AssistantOrchestrator {
 
   private async persist(sessionId: string, ctx: SessionContext, state: SessionState) { await this.sessions.save(sessionId, { ctx, state }); }
   private async record(sessionId: string, market: string, t: { in: number; out: number; cost: number }, policy: AssistantPolicy, firstTurn: boolean) {
-    await this.cost.record({ market, sessionId, tokens: t.in + t.out, costMinor: t.cost, newConversation: firstTurn, policy });
+    await this.cost.record({
+      market,
+      sessionId,
+      tokens: t.in + t.out,
+      costMinor: t.cost,
+      newConversation: firstTurn,
+      policy,
+      tenantKey: `market:${market}`,
+      featureKey: 'assistant.whatsapp',
+      agentKey: 'assistant:turn',
+    });
   }
 
   /** Reply helper for the model loop and buttons: saves state, records usage and sends. */
