@@ -59,7 +59,7 @@ export const GROWTH_DEFAULT_PAYLOADS: Partial<Record<GrowthConfigKind | LocalCon
     edgeCacheSeconds: 300,
     staleWhileRevalidateSeconds: 3600,
     delistedGoneAfterDays: 30,
-    reviewMarkupEnabled: true,
+    reviewMarkupEnabled: false, // Founder 7 Dec 2026: false until Google review-snippet eligibility verified
     districtPagesEnabled: true,
   },
   WIDGET_POLICY: {
