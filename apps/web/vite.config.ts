@@ -20,14 +20,17 @@ const builtAt = new Date().toISOString();
 /** Emits /build-id.json beside index.html: served no-cache (see scripts/sync-static-site.sh and the CDN behaviour), polled by the "new version" banner. */
 const buildIdMarker: Plugin = { name: "kx-build-id-marker", apply: "build", generateBundle() { this.emitFile({ type: "asset", fileName: "build-id.json", source: `${JSON.stringify({ buildId, builtAt })}\n` }); } };
 
-/** `vite preview` serves the prerendered first screens (scripts/prerender.mjs) for exactly the paths the CDN maps (cdn-edge spa_rewrite), so a local Lighthouse run measures what production serves. */
-const prerenderRoutes: Record<string, string> = JSON.parse(readFileSync(path.join(import.meta.dirname, "scripts/prerender-routes.json"), "utf8"));
+/** `vite preview` serves language share shells + Playwright prerenders for exactly the paths the CDN maps (cdn-edge spa_rewrite). */
+const spaShellRoutes: Record<string, string> = {
+  ...JSON.parse(readFileSync(path.join(import.meta.dirname, "scripts/share-routes.json"), "utf8")),
+  ...JSON.parse(readFileSync(path.join(import.meta.dirname, "scripts/prerender-routes.json"), "utf8")),
+};
 const servePrerender: Plugin = {
   name: "kx-serve-prerender",
   configurePreviewServer(server) {
     if (process.env.KX_PRERENDER_OFF === "1") return; // the prerender script itself renders from the plain shell
     server.middlewares.use((req, _res, next) => {
-      const file = prerenderRoutes[(req.url ?? "").split("?")[0].replace(/\/+$/, "")];
+      const file = spaShellRoutes[(req.url ?? "").split("?")[0].replace(/\/+$/, "")];
       if (file && existsSync(path.join(server.config.build.outDir ? path.resolve(server.config.root, server.config.build.outDir) : "dist", file))) req.url = `/${file}`;
       next();
     });
