@@ -100,7 +100,7 @@
           "breaker": "Breaker",
           "tripped": "Tripped",
           "ok": "Normal",
-          "trippedNote": "The daily cost cap was reached: the deterministic booking machine answers until midnight Cairo time.",
+          "trippedNote": "The daily cost cap (default 10,000 EGP, configurable in ASSISTANT_POLICY) was reached: the deterministic booking machine answers until midnight Cairo time. Ops also receive Email, SMS and WhatsApp when COST_CAP_ALERT_* recipients are set.",
           "reset": "Reset breaker",
           "limits": "Limits",
           "metrics": "Metrics (30 days)",
