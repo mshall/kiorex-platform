@@ -75,6 +75,8 @@ const ActivationLandingPage = lazy(() => import("@/pages/ActivationLandingPage")
 const SurgicalCarePage = lazy(() => import("@/pages/SurgicalCarePage")); // Surgical Care & Medical Travel (flags OFF)
 const SurgicalCasePage = lazy(() => import("@/pages/SurgicalCasePage"));
 const SurgicalOpsPage = lazy(() => import("@/pages/SurgicalOpsPage"));
+const SurgicalHospitalPortalPage = lazy(() => import("@/pages/SurgicalHospitalPortalPage"));
+const SurgicalTravelPortalPage = lazy(() => import("@/pages/SurgicalTravelPortalPage"));
 const CorporateRedeem = lazy(() => import("@/pages/corporate/RedeemCode")); // GRW-P4-C
 const LoyaltyHome = lazy(() => import("@/pages/loyalty/LoyaltyHome")); // GRW-P4-D
 
@@ -166,6 +168,8 @@ export function AppRoutes() {
           <Route path="surgical-care" element={guard(<SurgicalCarePage />)} />
           <Route path="surgical-care/cases/:id" element={guard(<SurgicalCasePage />)} />
           <Route path="surgical-care/ops" element={guard(<SurgicalOpsPage />)} />
+          <Route path="surgical-care/partners/hospital" element={guard(<SurgicalHospitalPortalPage />)} />
+          <Route path="surgical-care/partners/travel" element={guard(<SurgicalTravelPortalPage />)} />
           <Route path="*" element={<NotFoundPage />} />
         </Route>
       </Routes>

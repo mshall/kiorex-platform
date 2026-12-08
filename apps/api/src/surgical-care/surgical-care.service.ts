@@ -8,6 +8,7 @@ import {
   surgicalTravel as travel,
   surgicalAiGuard as aiGuard,
   surgicalFinance as finance,
+  surgicalHold as hold,
 } from '@kiorex/engines';
 import { badRequest, conflict, notFound } from '../common/errors';
 import { PrismaService } from '../prisma/prisma.service';
@@ -34,10 +35,10 @@ export class SurgicalCareService {
     return this.prisma.surgicalCase.update({
       where: { id },
       data: {
-        ...data,
-        domainStates,
+        ...(data as object),
+        domainStates: domainStates as object,
         journeyStatus: journey.deriveJourneyStatus(domainStates),
-      },
+      } as any,
     });
   }
 
@@ -140,10 +141,12 @@ export class SurgicalCareService {
 
   async createInquiry(input: {
     market?: string;
+    orgRef?: string;
     patientSub?: string;
     procedureId?: string;
     operatingModel?: string;
     preferredLanguage?: string;
+    facilityRef?: string;
     intakeJson?: Record<string, unknown>;
   }) {
     const market = input.market ?? 'EG';
@@ -178,10 +181,12 @@ export class SurgicalCareService {
     return this.prisma.surgicalCase.create({
       data: {
         market,
+        orgRef: input.orgRef,
         patientSub: input.patientSub,
         procedureId: input.procedureId,
         operatingModel: input.operatingModel ?? 'MEDICAL_ONLY',
         preferredLanguage: input.preferredLanguage ?? 'ar',
+        facilityRef: input.facilityRef,
         intakeJson: input.intakeJson ?? {},
         domainStates,
         journeyStatus: journey.deriveJourneyStatus(domainStates),
@@ -195,12 +200,28 @@ export class SurgicalCareService {
     return row;
   }
 
-  async listCases(filter: { market?: string; journeyStatus?: string; coordinatorRef?: string; limit?: number }) {
+  /** Tenant/partner isolation: case must belong to orgRef when provided. */
+  async getCaseForOrg(id: string, orgRef: string) {
+    const row = await this.getCase(id);
+    if (row.orgRef && row.orgRef !== orgRef) throw notFound('SURGICAL_CASE_NOT_FOUND', 'Case not found');
+    return row;
+  }
+
+  async listCases(filter: {
+    market?: string;
+    journeyStatus?: string;
+    coordinatorRef?: string;
+    orgRef?: string;
+    facilityRef?: string;
+    limit?: number;
+  }) {
     return this.prisma.surgicalCase.findMany({
       where: {
         ...(filter.market ? { market: filter.market } : {}),
         ...(filter.journeyStatus ? { journeyStatus: filter.journeyStatus } : {}),
         ...(filter.coordinatorRef ? { coordinatorRef: filter.coordinatorRef } : {}),
+        ...(filter.orgRef ? { orgRef: filter.orgRef } : {}),
+        ...(filter.facilityRef ? { facilityRef: filter.facilityRef } : {}),
       },
       orderBy: { updatedAt: 'desc' },
       take: Math.min(filter.limit ?? 50, 200),
@@ -462,6 +483,9 @@ export class SurgicalCareService {
     kind: 'ACCOMMODATION' | 'TRANSPORT';
     partnerId: string;
     payload: Record<string, unknown>;
+    resourceKey?: string;
+    holdExpiresAt?: string;
+    status?: 'REQUESTED' | 'HOLD';
   }) {
     await this.getCase(input.caseId);
     if (input.kind === 'TRANSPORT') {
@@ -496,15 +520,21 @@ export class SurgicalCareService {
       reservationKind: input.kind,
       irreversible: Boolean(input.payload.irreversible),
     });
+    const status = input.status ?? 'REQUESTED';
+    if (status === 'HOLD' && !input.holdExpiresAt) {
+      throw badRequest('HOLD_EXPIRES_REQUIRED', 'HOLD requires holdExpiresAt');
+    }
     return this.prisma.surgicalTravelReservation.create({
       data: {
         caseId: input.caseId,
         kind: input.kind,
         partnerId: input.partnerId,
         mode: 'MANUAL',
-        status: 'REQUESTED',
-        payloadJson: input.payload,
-      },
+        status,
+        payloadJson: input.payload as object,
+        resourceKey: input.resourceKey,
+        holdExpiresAt: input.holdExpiresAt ? new Date(input.holdExpiresAt) : undefined,
+      } as any,
     });
   }
 
@@ -521,6 +551,312 @@ export class SurgicalCareService {
 
   travelClearance(input: { clinicianApproved: boolean; actor: journey.ActorRole }) {
     return journey.assertTravelClearance(input);
+  }
+
+  // ── Partner portals / remaining domain gaps ───────────────────────────────
+
+  /** Hospital partner queue — cases for a facility only (no cross-facility leak). */
+  async hospitalPartnerCases(facilityRef: string, limit = 50) {
+    const cases = await this.listCases({ facilityRef, limit });
+    return {
+      facilityRef,
+      cases: cases.map((c) => ({
+        id: c.id,
+        market: c.market,
+        journeyStatus: c.journeyStatus,
+        procedureId: c.procedureId,
+        medicalReadiness: c.medicalReadiness,
+        clinicalConsentRecorded: c.clinicalConsentRecorded,
+        interpreterStatus: c.interpreterStatus,
+        interpreterLanguage: c.interpreterLanguage,
+        clinicOperationExternalRef: c.clinicOperationExternalRef,
+        updatedAt: c.updatedAt,
+      })),
+      note: 'Hospital portal scaffold — clinical SoR remains Clinic Operation / facility EHR.',
+    };
+  }
+
+  /** Travel partner queue — logistics only; no diagnosis / clinical notes. */
+  async travelPartnerReservations(partnerId: string, limit = 50) {
+    const rows = await this.prisma.surgicalTravelReservation.findMany({
+      where: { partnerId },
+      orderBy: { updatedAt: 'desc' },
+      take: Math.min(limit, 200),
+    });
+    return {
+      partnerId,
+      reservations: rows.map((r) => ({
+        id: r.id,
+        caseId: r.caseId,
+        kind: r.kind,
+        status: r.status,
+        mode: r.mode,
+        resourceKey: r.resourceKey,
+        holdExpiresAt: r.holdExpiresAt,
+        confirmationRef: r.confirmationRef,
+        // payload may include logistics fields only — strip clinical keys defensively
+        logistics: this.stripClinicalFromTravelPayload(r.payloadJson as Record<string, unknown>),
+        updatedAt: r.updatedAt,
+      })),
+      note: 'Travel partners must not receive diagnosis or clinical documents.',
+    };
+  }
+
+  private stripClinicalFromTravelPayload(payload: Record<string, unknown>) {
+    const blocked = new Set([
+      'diagnosis',
+      'diagnoses',
+      'clinicalNotes',
+      'soap',
+      'procedureNotes',
+      'labResults',
+      'imaging',
+      'phi',
+    ]);
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(payload ?? {})) {
+      if (blocked.has(k)) continue;
+      out[k] = v;
+    }
+    return out;
+  }
+
+  async placeFacilityHold(caseId: string, expiresAt: string, resourceKey: string) {
+    const row = await this.getCase(caseId);
+    const now = new Date().toISOString();
+    const next = hold.expireHoldIfDue(
+      { holdId: caseId, status: 'HOLD', expiresAt, resourceKey },
+      now,
+    );
+    if (next.status === 'EXPIRED') throw conflict('HOLD_EXPIRED', 'hold already past expiresAt');
+    const peers = await this.prisma.surgicalCase.findMany({
+      where: { facilityRef: row.facilityRef ?? undefined, id: { not: caseId } },
+      take: 20,
+    });
+    const concurrent = hold.resolveConcurrentHolds(
+      [
+        { holdId: caseId, status: 'HOLD', expiresAt, resourceKey },
+        ...peers
+          .filter((p) => (this.domain(p).facilityReservation === 'HOLD'))
+          .map((p) => ({
+            holdId: p.id,
+            status: 'HOLD' as const,
+            expiresAt: String((p.intakeJson as any)?.facilityHoldExpiresAt ?? expiresAt),
+            resourceKey: String((p.intakeJson as any)?.facilityResourceKey ?? resourceKey),
+          })),
+      ],
+      resourceKey,
+      now,
+    );
+    if (concurrent.winner && concurrent.winner.holdId !== caseId) {
+      throw conflict('HOLD_CONFLICT', 'another active hold owns this facility resource');
+    }
+    const domain = this.domain(row);
+    domain.facilityReservation = 'HOLD';
+    return this.saveCase(
+      caseId,
+      {
+        intakeJson: {
+          ...((row.intakeJson as object) ?? {}),
+          facilityHoldExpiresAt: expiresAt,
+          facilityResourceKey: resourceKey,
+        },
+      },
+      domain,
+    );
+  }
+
+  async expireFacilityHoldIfDue(caseId: string, nowIso?: string) {
+    const row = await this.getCase(caseId);
+    const domain = this.domain(row);
+    if (domain.facilityReservation !== 'HOLD') return row;
+    const expiresAt = String((row.intakeJson as any)?.facilityHoldExpiresAt ?? '');
+    const resourceKey = String((row.intakeJson as any)?.facilityResourceKey ?? caseId);
+    const next = hold.expireHoldIfDue(
+      { holdId: caseId, status: 'HOLD', expiresAt, resourceKey },
+      nowIso ?? new Date().toISOString(),
+    );
+    if (next.status !== 'EXPIRED') return row;
+    domain.facilityReservation = 'EXPIRED';
+    return this.saveCase(caseId, {}, domain);
+  }
+
+  async expireTravelReservationIfDue(reservationId: string, nowIso?: string) {
+    const row = await this.prisma.surgicalTravelReservation.findUnique({ where: { id: reservationId } });
+    if (!row) throw notFound('TRAVEL_RESERVATION_NOT_FOUND', 'Reservation not found');
+    const next = hold.expireHoldIfDue(
+      {
+        holdId: row.id,
+        status: row.status as hold.HoldStatus,
+        expiresAt: row.holdExpiresAt?.toISOString(),
+        resourceKey: row.resourceKey ?? row.id,
+      },
+      nowIso ?? new Date().toISOString(),
+    );
+    if (next.status === row.status) return row;
+    return this.prisma.surgicalTravelReservation.update({
+      where: { id: reservationId },
+      data: { status: next.status },
+    });
+  }
+
+  async confirmTravelReservation(reservationId: string, confirmationRef: string, nowIso?: string) {
+    const row = await this.prisma.surgicalTravelReservation.findUnique({ where: { id: reservationId } });
+    if (!row) throw notFound('TRAVEL_RESERVATION_NOT_FOUND', 'Reservation not found');
+    try {
+      hold.assertConfirmHold(
+        {
+          holdId: row.id,
+          status: row.status as hold.HoldStatus,
+          expiresAt: row.holdExpiresAt?.toISOString(),
+          resourceKey: row.resourceKey ?? row.id,
+        },
+        nowIso ?? new Date().toISOString(),
+      );
+    } catch (e: any) {
+      if (e?.code) throw conflict(e.code, e.message);
+      throw e;
+    }
+    const updated = await this.prisma.surgicalTravelReservation.update({
+      where: { id: reservationId },
+      data: { status: 'CONFIRMED', confirmationRef },
+    });
+    const c = await this.getCase(row.caseId);
+    const domain = this.domain(c);
+    if (row.kind === 'ACCOMMODATION') domain.accommodation = 'CONFIRMED';
+    if (row.kind === 'TRANSPORT') domain.transport = 'SCHEDULED';
+    await this.saveCase(row.caseId, {}, domain);
+    return updated;
+  }
+
+  async extendAccommodation(reservationId: string, newCheckOut: string) {
+    const row = await this.prisma.surgicalTravelReservation.findUnique({ where: { id: reservationId } });
+    if (!row) throw notFound('TRAVEL_RESERVATION_NOT_FOUND', 'Reservation not found');
+    if (row.kind !== 'ACCOMMODATION') throw badRequest('NOT_ACCOMMODATION', 'only accommodation can be extended');
+    const payload = { ...((row.payloadJson as object) ?? {}), checkOut: newCheckOut, extended: true };
+    const updated = await this.prisma.surgicalTravelReservation.update({
+      where: { id: reservationId },
+      data: { payloadJson: payload, status: row.status === 'CONFIRMED' ? 'CONFIRMED' : row.status },
+    });
+    const c = await this.getCase(row.caseId);
+    const domain = this.domain(c);
+    domain.accommodation = 'EXTENDED';
+    await this.saveCase(row.caseId, {}, domain);
+    return updated;
+  }
+
+  async requestSecondOpinion(sourceCaseId: string, actor: journey.ActorRole) {
+    if (actor !== 'CLINICIAN' && actor !== 'COORDINATOR' && actor !== 'SYSTEM') {
+      throw badRequest('SECOND_OPINION_UNAUTHORIZED', 'only clinician/coordinator may request second opinion');
+    }
+    const source = await this.getCase(sourceCaseId);
+    const domain = this.domain(source);
+    domain.clinicalAssessment = 'SECOND_OPINION_PENDING';
+    await this.saveCase(sourceCaseId, {}, domain);
+    const linked = await this.createInquiry({
+      market: source.market,
+      orgRef: source.orgRef ?? undefined,
+      patientSub: source.patientSub ?? undefined,
+      procedureId: source.procedureId ?? undefined,
+      operatingModel: source.operatingModel,
+      preferredLanguage: source.preferredLanguage,
+      facilityRef: source.facilityRef ?? undefined,
+      intakeJson: { secondOpinionOf: sourceCaseId, purpose: 'SECOND_OPINION' },
+    });
+    return this.prisma.surgicalCase.update({
+      where: { id: linked.id },
+      data: {
+        secondOpinionOfCaseId: sourceCaseId,
+        domainStates: { ...journey.emptyDomainStates(), clinicalAssessment: 'PENDING' },
+        journeyStatus: 'UNDER_MEDICAL_REVIEW',
+      },
+    });
+  }
+
+  async setInterpreter(
+    caseId: string,
+    input: { language: string; status: journey.InterpreterStatus },
+  ) {
+    await this.getCase(caseId);
+    return this.prisma.surgicalCase.update({
+      where: { id: caseId },
+      data: { interpreterLanguage: input.language, interpreterStatus: input.status },
+    });
+  }
+
+  async linkClinicOperation(caseId: string, clinicOperationExternalRef: string) {
+    await this.getCase(caseId);
+    return this.prisma.surgicalCase.update({
+      where: { id: caseId },
+      data: { clinicOperationExternalRef },
+    });
+  }
+
+  async advanceProcedurePhase(
+    caseId: string,
+    phase: journey.ProcedurePhase,
+    actor: journey.ActorRole,
+  ) {
+    const row = await this.getCase(caseId);
+    const domain = this.domain(row);
+    const from = row.journeyStatus as journey.JourneyStatus;
+    const toMap: Record<Exclude<journey.ProcedurePhase, 'NONE'>, journey.JourneyStatus> = {
+      PRE_OPERATIVE: 'PRE_OPERATIVE_PHASE',
+      IN_PROGRESS: 'PROCEDURE_IN_PROGRESS',
+      COMPLETED: 'PROCEDURE_COMPLETED',
+    };
+    if (phase === 'NONE') throw badRequest('PROCEDURE_PHASE_INVALID', 'phase cannot be NONE');
+    const to = toMap[phase];
+    journey.assertJourneyTransition({
+      from,
+      to,
+      actor,
+      medicalReadiness: domain.medicalReadiness,
+      clinicalConsentRecorded: row.clinicalConsentRecorded,
+    });
+    domain.procedurePhase = phase;
+    if (phase === 'COMPLETED') domain.recovery = 'IN_PROGRESS';
+    return this.saveCase(caseId, {}, domain);
+  }
+
+  async setDischargeCarePlan(caseId: string, plan: Record<string, unknown>, actor: journey.ActorRole) {
+    if (actor !== 'CLINICIAN' && actor !== 'SYSTEM') {
+      throw badRequest('DISCHARGE_UNAUTHORIZED', 'only clinicians may set discharge care plans');
+    }
+    const row = await this.getCase(caseId);
+    const domain = this.domain(row);
+    domain.recovery = domain.recovery === 'NOT_STARTED' ? 'IN_PROGRESS' : domain.recovery;
+    return this.saveCase(caseId, { dischargeCarePlanJson: plan }, domain);
+  }
+
+  async markReturnHomeClearance(caseId: string, clinicianApproved: boolean, actor: journey.ActorRole) {
+    const clearance = journey.assertTravelClearance({ clinicianApproved, actor });
+    const row = await this.getCase(caseId);
+    const domain = this.domain(row);
+    domain.travelClearance = clearance;
+    domain.recovery = clearance === 'APPROVED' ? 'CLEARED' : 'TRAVEL_CLEARANCE_PENDING';
+    return this.saveCase(caseId, {}, domain);
+  }
+
+  async markFollowUpComplete(caseId: string, actor: journey.ActorRole) {
+    if (actor !== 'CLINICIAN' && actor !== 'COORDINATOR' && actor !== 'SYSTEM') {
+      throw badRequest('FOLLOW_UP_UNAUTHORIZED', 'only clinician/coordinator may complete follow-up');
+    }
+    const row = await this.getCase(caseId);
+    const domain = this.domain(row);
+    domain.recovery = 'FOLLOW_UP_COMPLETE';
+    if (domain.travelClearance === 'NOT_REQUIRED') domain.travelClearance = 'APPROVED';
+    return this.saveCase(caseId, {}, domain);
+  }
+
+  async startFollowUp(caseId: string, actor: journey.ActorRole) {
+    if (actor !== 'CLINICIAN' && actor !== 'COORDINATOR' && actor !== 'SYSTEM') {
+      throw badRequest('FOLLOW_UP_UNAUTHORIZED', 'only clinician/coordinator may start follow-up');
+    }
+    const row = await this.getCase(caseId);
+    const domain = this.domain(row);
+    domain.recovery = 'FOLLOW_UP_IN_PROGRESS';
+    return this.saveCase(caseId, {}, domain);
   }
 
   // ── Ops / AI / recovery ───────────────────────────────────────────────────

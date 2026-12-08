@@ -207,6 +207,98 @@ export class SurgicalCareController {
   economics(@Body() body: { snapshot: Record<string, unknown>; costs?: Record<string, unknown> }) {
     return this.svc.caseEconomics(body.snapshot as any, (body.costs ?? {}) as any);
   }
+
+  @Get('partners/hospital/:facilityRef/cases')
+  @ApiOperation({ summary: 'Hospital partner portal — facility-scoped case queue' })
+  @ApiOkResponse(OBJ)
+  hospitalCases(@Param('facilityRef') facilityRef: string) {
+    return this.svc.hospitalPartnerCases(facilityRef);
+  }
+
+  @Post('cases/:id/facility-hold')
+  @ApiOperation({ summary: 'Place facility schedule hold with expiry' })
+  @ApiOkResponse(OBJ)
+  facilityHold(
+    @Param('id') id: string,
+    @Body() body: { expiresAt: string; resourceKey: string },
+  ) {
+    return this.svc.placeFacilityHold(id, body.expiresAt, body.resourceKey);
+  }
+
+  @Post('cases/:id/facility-hold/expire')
+  @ApiOperation({ summary: 'Expire facility hold if past expiresAt' })
+  @ApiOkResponse(OBJ)
+  expireFacilityHold(@Param('id') id: string, @Body() body: { nowIso?: string }) {
+    return this.svc.expireFacilityHoldIfDue(id, body.nowIso);
+  }
+
+  @Post('cases/:id/second-opinion')
+  @ApiOperation({ summary: 'Request linked second-opinion case (not AI suitability)' })
+  @ApiOkResponse(OBJ)
+  secondOpinion(@Param('id') id: string, @Body() body: { actor: string }) {
+    return this.svc.requestSecondOpinion(id, body.actor as any);
+  }
+
+  @Post('cases/:id/interpreter')
+  @ApiOperation({ summary: 'Request or update medical interpreter assignment' })
+  @ApiOkResponse(OBJ)
+  interpreter(
+    @Param('id') id: string,
+    @Body() body: { language: string; status: string },
+  ) {
+    return this.svc.setInterpreter(id, { language: body.language, status: body.status as any });
+  }
+
+  @Post('cases/:id/link-operation')
+  @ApiOperation({ summary: 'Link Clinic Operation external ref (Clinic remains SoR)' })
+  @ApiOkResponse(OBJ)
+  linkOp(@Param('id') id: string, @Body() body: { clinicOperationExternalRef: string }) {
+    return this.svc.linkClinicOperation(id, body.clinicOperationExternalRef);
+  }
+
+  @Post('cases/:id/procedure-phase')
+  @ApiOperation({ summary: 'Advance procedure phase overlay (clinician)' })
+  @ApiOkResponse(OBJ)
+  procedurePhase(
+    @Param('id') id: string,
+    @Body() body: { phase: string; actor: string },
+  ) {
+    return this.svc.advanceProcedurePhase(id, body.phase as any, body.actor as any);
+  }
+
+  @Post('cases/:id/discharge-plan')
+  @ApiOperation({ summary: 'Set discharge care plan JSON' })
+  @ApiOkResponse(OBJ)
+  discharge(
+    @Param('id') id: string,
+    @Body() body: { plan: Record<string, unknown>; actor: string },
+  ) {
+    return this.svc.setDischargeCarePlan(id, body.plan ?? {}, body.actor as any);
+  }
+
+  @Post('cases/:id/return-home')
+  @ApiOperation({ summary: 'Clinician return-home / travel clearance' })
+  @ApiOkResponse(OBJ)
+  returnHome(
+    @Param('id') id: string,
+    @Body() body: { clinicianApproved: boolean; actor: string },
+  ) {
+    return this.svc.markReturnHomeClearance(id, body.clinicianApproved, body.actor as any);
+  }
+
+  @Post('cases/:id/follow-up/start')
+  @ApiOperation({ summary: 'Start post-journey follow-up' })
+  @ApiOkResponse(OBJ)
+  followUpStart(@Param('id') id: string, @Body() body: { actor: string }) {
+    return this.svc.startFollowUp(id, body.actor as any);
+  }
+
+  @Post('cases/:id/follow-up/complete')
+  @ApiOperation({ summary: 'Mark follow-up complete → journey completed' })
+  @ApiOkResponse(OBJ)
+  followUpComplete(@Param('id') id: string, @Body() body: { actor: string }) {
+    return this.svc.markFollowUpComplete(id, body.actor as any);
+  }
 }
 
 @ApiTags('surgical-care-travel')
@@ -220,6 +312,37 @@ export class SurgicalTravelController {
   @ApiOkResponse(OBJ)
   create(@Body() body: Record<string, unknown>) {
     return this.svc.createManualTravelReservation(body as any);
+  }
+
+  @Post('reservations/:id/expire')
+  @ApiOperation({ summary: 'Expire travel hold if past holdExpiresAt' })
+  @ApiOkResponse(OBJ)
+  expire(@Param('id') id: string, @Body() body: { nowIso?: string }) {
+    return this.svc.expireTravelReservationIfDue(id, body.nowIso);
+  }
+
+  @Post('reservations/:id/confirm')
+  @ApiOperation({ summary: 'Confirm MANUAL reservation (refuses expired holds)' })
+  @ApiOkResponse(OBJ)
+  confirm(
+    @Param('id') id: string,
+    @Body() body: { confirmationRef: string; nowIso?: string },
+  ) {
+    return this.svc.confirmTravelReservation(id, body.confirmationRef, body.nowIso);
+  }
+
+  @Post('reservations/:id/extend')
+  @ApiOperation({ summary: 'Extend accommodation check-out (manual)' })
+  @ApiOkResponse(OBJ)
+  extend(@Param('id') id: string, @Body() body: { newCheckOut: string }) {
+    return this.svc.extendAccommodation(id, body.newCheckOut);
+  }
+
+  @Get('partners/:partnerId/reservations')
+  @ApiOperation({ summary: 'Travel partner portal — logistics queue (no clinical PHI)' })
+  @ApiOkResponse(OBJ)
+  partnerReservations(@Param('partnerId') partnerId: string) {
+    return this.svc.travelPartnerReservations(partnerId);
   }
 
   @Post('disruptions')

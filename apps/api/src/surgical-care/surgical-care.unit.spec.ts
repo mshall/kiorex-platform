@@ -1,12 +1,13 @@
 import {
   surgicalAiGuard as ai,
   surgicalFinance as finance,
+  surgicalHold as hold,
   surgicalJourney as journey,
   surgicalPackage as pkg,
   surgicalReadiness as readiness,
 } from '@kiorex/engines';
 
-describe('surgical-care domain wiring (engines 0.19.1)', () => {
+describe('surgical-care domain wiring (engines 0.19.2)', () => {
   it('refuses procedure confirmation without readiness and clinical consent', () => {
     expect(() =>
       journey.assertJourneyTransition({
@@ -82,5 +83,21 @@ describe('surgical-care domain wiring (engines 0.19.1)', () => {
     const seen = new Set<string>();
     expect(finance.dedupePaymentCallback(seen, 'p1').duplicate).toBe(false);
     expect(finance.dedupePaymentCallback(seen, 'p1').duplicate).toBe(true);
+  });
+
+  it('expires holds and refuses confirming expired reservations', () => {
+    const now = '2026-12-08T12:00:00.000Z';
+    expect(
+      hold.expireHoldIfDue(
+        { holdId: 'h1', status: 'HOLD', expiresAt: '2026-12-01T00:00:00.000Z', resourceKey: 'r1' },
+        now,
+      ).status,
+    ).toBe('EXPIRED');
+    expect(() =>
+      hold.assertConfirmHold(
+        { holdId: 'h1', status: 'HOLD', expiresAt: '2026-12-01T00:00:00.000Z', resourceKey: 'r1' },
+        now,
+      ),
+    ).toThrow(expect.objectContaining({ code: 'HOLD_EXPIRED' }));
   });
 });

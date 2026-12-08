@@ -67,3 +67,29 @@ export function useSurgicalOpsCenter(market?: string) {
     queryFn: () => unwrap(raw.GET<Record<string, unknown>>(`${BASE}/ops/control-center${q}`)),
   });
 }
+
+export function useHospitalPartnerCases(facilityRef: string) {
+  return useQuery({
+    queryKey: ["surgical-hospital-portal", facilityRef],
+    enabled: !!facilityRef,
+    queryFn: () =>
+      unwrap(
+        raw.GET<Record<string, unknown>>(
+          `${BASE}/partners/hospital/${encodeURIComponent(facilityRef)}/cases`,
+        ),
+      ),
+  });
+}
+
+export function useTravelPartnerReservations(partnerId: string) {
+  return useQuery({
+    queryKey: ["surgical-travel-portal", partnerId],
+    enabled: !!partnerId,
+    queryFn: () =>
+      unwrap(
+        raw.GET<Record<string, unknown>>(
+          `${BASE}/travel/partners/${encodeURIComponent(partnerId)}/reservations`,
+        ),
+      ),
+  });
+}

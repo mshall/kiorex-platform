@@ -36,7 +36,7 @@
   },
   "dependencies": {
     "@kiorex/contracts": "file:../../vendor/kiorex-contracts-1.80.0.tgz",
-    "@kiorex/engines": "file:../../vendor/kiorex-engines-0.19.1.tgz",
+    "@kiorex/engines": "file:../../vendor/kiorex-engines-0.19.2.tgz",
     "@kiorex/erx-core": "file:../../vendor/kiorex-erx-core-0.4.0.tgz",
     "@kiorex/patient-identity": "file:../../vendor/kiorex-patient-identity-0.1.1.tgz",
     "@kiorex/pay-contract": "file:../../vendor/kiorex-pay-contract-1.2.0.tgz",
@@ -52,6 +52,7 @@
     "dotenv": "^18.0.10",
     "jose": "^6.2.18",
     "pg": "^8.23.1",
+    "qrcode": "^1.5.4",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.2"
   },

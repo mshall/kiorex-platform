@@ -89,6 +89,17 @@ describe('flag-OFF contract per Kiorex flag', () => {
       await recordGate('patients.marketplace_acquisition');
       return c.http().get('/api/v1/patient-acquisition/activate/kxpa1.notatoken.00');
     },
+    // Surgical Care & Medical Travel (programme 2026-12-08) — launch-locked; fixture gates only
+    'kiorex.surgical_care': () => c.http().get('/api/v1/surgical-care/procedures?market=EG').set(auth),
+    'kiorex.surgical_travel': async () => {
+      await recordGate('kiorex.surgical_care');
+      return c.http().post('/api/v1/surgical-care/travel/reservations').set(auth).send({
+        caseId: 'case_flagoff',
+        kind: 'ACCOMMODATION',
+        partnerId: 'tp_flagoff',
+        payload: { clinicalAssessmentComplete: true, procedureScheduleConfirmed: true, checkIn: '2027-01-10', checkOut: '2027-01-12' },
+      });
+    },
   };
 
   it('every Kiorex flag of the catalogue has a contract action (none forgotten)', () => {

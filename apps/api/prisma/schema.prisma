@@ -5745,27 +5745,38 @@ model SurgicalProcedure {
 }
 
 model SurgicalCase {
-  id                      String   @id @default(cuid())
-  market                  String   @default("EG")
-  patientSub              String?
-  patientDisplayRef       String?
-  procedureId             String?
-  operatingModel          String   @default("MEDICAL_ONLY")
-  journeyStatus           String   @default("INQUIRY_CREATED")
-  domainStates            Json     @default("{}")
-  coordinatorRef          String?
-  facilityRef             String?
-  clinicianRef            String?
-  clinicalConsentRecorded Boolean  @default(false)
-  medicalReadiness        String   @default("NOT_STARTED")
-  preferredLanguage       String   @default("ar")
-  intakeJson              Json     @default("{}")
-  createdAt               DateTime @default(now())
-  updatedAt               DateTime @updatedAt
+  id                         String   @id @default(cuid())
+  market                     String   @default("EG")
+  /// Opaque tenant / org binding for partner portal isolation (not PHI).
+  orgRef                     String?
+  patientSub                 String?
+  patientDisplayRef          String?
+  procedureId                String?
+  operatingModel             String   @default("MEDICAL_ONLY")
+  journeyStatus              String   @default("INQUIRY_CREATED")
+  domainStates               Json     @default("{}")
+  coordinatorRef             String?
+  facilityRef                String?
+  clinicianRef               String?
+  clinicalConsentRecorded    Boolean  @default(false)
+  medicalReadiness           String   @default("NOT_STARTED")
+  preferredLanguage          String   @default("ar")
+  /// Clinic Operation external id — Clinic remains SoR; Kiorex stores only a link.
+  clinicOperationExternalRef String?
+  secondOpinionOfCaseId      String?
+  interpreterLanguage        String?
+  interpreterStatus          String   @default("NONE")
+  dischargeCarePlanJson      Json     @default("{}")
+  intakeJson                 Json     @default("{}")
+  createdAt                  DateTime @default(now())
+  updatedAt                  DateTime @updatedAt
 
   @@index([market, journeyStatus])
   @@index([coordinatorRef])
   @@index([patientSub])
+  @@index([orgRef])
+  @@index([facilityRef])
+  @@index([secondOpinionOfCaseId])
 }
 
 model SurgicalPackageTemplate {
@@ -5811,16 +5822,21 @@ model SurgicalQuotation {
 }
 
 model SurgicalTravelReservation {
-  id              String   @id @default(cuid())
+  id              String    @id @default(cuid())
   caseId          String
   kind            String
   partnerId       String
-  status          String   @default("REQUESTED")
-  mode            String   @default("MANUAL")
-  payloadJson     Json     @default("{}")
+  status          String    @default("REQUESTED")
+  mode            String    @default("MANUAL")
+  payloadJson     Json      @default("{}")
   confirmationRef String?
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
+  /// Opaque resource key for concurrent hold resolution (hotel room / vehicle slot).
+  resourceKey     String?
+  holdExpiresAt   DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
 
   @@index([caseId, kind])
+  @@index([partnerId, status])
+  @@index([resourceKey, status])
 }

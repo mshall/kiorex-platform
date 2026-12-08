@@ -1705,6 +1705,15 @@
     "opsTitle": "Surgical operations",
     "opsHint": "Coordinator queues and case status counts. Clinical escalation is separate from business alerts.",
     "byStatus": "Cases by status",
-    "queues": "Queues"
+    "queues": "Queues",
+    "hospitalPortalTitle": "Hospital partner portal",
+    "hospitalPortalHint": "Facility-scoped surgical cases. Clinic Operation remains the local clinical system of record.",
+    "facilityRef": "Facility reference",
+    "hospitalEmpty": "No cases assigned to this facility yet.",
+    "travelPortalTitle": "Medical travel partner portal",
+    "travelPortalHint": "Manual logistics reservations only. Live booking partners stay OFF.",
+    "partnerId": "Travel partner id",
+    "travelEmpty": "No reservations for this partner yet.",
+    "travelNoClinical": "Travel partners never receive diagnosis or clinical documents."
   }
 }
