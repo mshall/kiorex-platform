@@ -24,7 +24,8 @@ export class PatientInsuranceService {
   constructor(private readonly prisma: PrismaService, private readonly flags: FlagsService) {}
 
   private requireFlag() {
-    return this.flags.assertEnabled(PATIENT_INSURANCE_FLAG);
+    // Market-scoped OFF must apply to patient app traffic (flag-off.contract MARKET cases).
+    return this.flags.assertEnabled(PATIENT_INSURANCE_FLAG, { market: 'EG' });
   }
 
   private day(v?: string | null): Date | null {
