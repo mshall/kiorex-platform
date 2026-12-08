@@ -47,8 +47,10 @@ export default function CommissionsPage() {
 
   if (caps.isLoading) return <CardSkeleton rows={3} />;
   if (caps.error) return <ErrorState error={caps.error} onRetry={() => void caps.refetch()} />;
-  const canMoney = !!caps.data?.read;
-  const canMarketplace = !!(caps.data?.readMarketplace || caps.data?.proposeMarketplace || caps.data?.read);
+  if (!caps.data) return <ErrorState error={new Error("capabilities missing")} onRetry={() => void caps.refetch()} />;
+  const c = caps.data;
+  const canMoney = !!c.read;
+  const canMarketplace = !!(c.readMarketplace || c.proposeMarketplace || c.read);
   if (!canMoney && !canMarketplace) return <div role="alert" className="mx-auto mt-16 max-w-md text-center" data-testid="com-no-access"><h1 className="text-xl">{t("commissions.title")}</h1><p className="mt-2 text-muted-foreground">{t("commissions.noAccess")}</p></div>;
   const visibleTabs = TABS.filter((x) => x === "marketplace" ? canMarketplace : canMoney);
 
@@ -73,14 +75,14 @@ export default function CommissionsPage() {
     <div>
       <PageHeader title={t("commissions.title")} hint={t("commissions.hint")} actions={<>
         {org && <Button variant="outline" onClick={() => setOrg(null)} data-testid="com-clear-org">{org} ×</Button>}
-        {caps.data?.export && <Button variant="outline" onClick={() => void pdf()} data-testid="com-pdf"><Download aria-hidden="true" className="me-1.5 h-4 w-4" />{t("commissions.actions.pdf")}</Button>}
-        {caps.data?.operate && <Button onClick={() => trigger.mutate()} disabled={trigger.isPending} data-testid="com-run"><Play aria-hidden="true" className="me-1.5 h-4 w-4" />{t("commissions.actions.runDue")}</Button>}
+        {c.export && <Button variant="outline" onClick={() => void pdf()} data-testid="com-pdf"><Download aria-hidden="true" className="me-1.5 h-4 w-4" />{t("commissions.actions.pdf")}</Button>}
+        {c.operate && <Button onClick={() => trigger.mutate()} disabled={trigger.isPending} data-testid="com-run"><Play aria-hidden="true" className="me-1.5 h-4 w-4" />{t("commissions.actions.runDue")}</Button>}
       </>} />
       <div role="tablist" aria-label={t("commissions.title")} className="mb-4 flex flex-wrap gap-1.5">
         {visibleTabs.map((x) => <button key={x} role="tab" aria-selected={tab === x} data-testid={`com-tab-${x}`} onClick={() => { setTab(x); setRun(null); }} className={`h-11 rounded-xl border px-3.5 text-sm ${tab === x ? "bg-primary text-primary-foreground" : "bg-card"}`}>{t(`commissions.tabs.${x}`)}</button>)}
       </div>
-      {run && caps.data && <RunDrill id={run} onClose={() => setRun(null)} canRetry={!!caps.data.operate} onRetry={(id) => retry.mutate(id)} m={m} st={st} />}
-      {tab === "marketplace" && <MarketplaceRulesTab caps={caps.data!} />}
+      {run && <RunDrill id={run} onClose={() => setRun(null)} canRetry={!!c.operate} onRetry={(id) => retry.mutate(id)} m={m} st={st} />}
+      {tab === "marketplace" && <MarketplaceRulesTab caps={c} />}
       {tab === "overview" && view(`sum${qs}`, `${B}/summary${qs}`, (d: Summary) => (
         <><div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" data-testid="com-cards">
           {([["collected", d.figures.collectedMinor], ["deducted", d.figures.deductedMinor], ["invoiceOpen", d.figures.invoiceOpenMinor], ["overdue", d.figures.overdueMinor], ["disputedOpen", d.figures.disputedOpenMinor], ["creditDue", d.figures.creditDueMinor]] as const).map(([k, v]) => <div key={k} className="rounded-xl border bg-card p-4 shadow-card"><div className="text-xs text-muted-foreground">{t(`commissions.cards.${k}`)}</div><div className="mt-1 text-xl font-semibold" data-testid={`com-card-${k}`}>{m(v ?? 0)}</div></div>)}
@@ -90,27 +92,27 @@ export default function CommissionsPage() {
           <div className="rounded-xl border bg-card p-4 shadow-card"><dt className="text-xs text-muted-foreground">{t("commissions.cards.cashTransfer")}</dt><dd className="mt-1 text-xl font-semibold" data-testid="com-card-cashTransfer">{d.counts.cashTransfer ?? 0}</dd></div>
           <div className="rounded-xl border bg-card p-4 shadow-card"><dt className="text-xs text-muted-foreground">{t("commissions.cards.unknownTender")}</dt><dd className="mt-1 flex items-center gap-2 text-xl font-semibold" data-testid="com-card-unknownTender">{d.counts.unknownTender ?? 0}{(d.counts.unknownTender ?? 0) > 0 && <Badge variant="warning">{t("commissions.cards.exception")}</Badge>}</dd><dd className="mt-1 text-xs text-muted-foreground">{t("commissions.cards.unknownTenderHint")}</dd></div>
         </dl></>))}
-      {tab === "ledger" && <><ExportBtn onClick={() => void exp("claims")} label={t("commissions.actions.export")} disabled={!caps.data.export} />{view(`claims${qs}`, `${B}/claims${qs}`, (d: Page<Claim>) => claimCols(d.items))}</>}
-      {tab === "collections" && <><ExportBtn onClick={() => void exp("runs")} label={t("commissions.actions.export")} disabled={!caps.data.export} />{view(`runs${qs}`, `${B}/runs${qs}`, (d: Page<Run>) => (
+      {tab === "ledger" && <><ExportBtn onClick={() => void exp("claims")} label={t("commissions.actions.export")} disabled={!c.export} />{view(`claims${qs}`, `${B}/claims${qs}`, (d: Page<Claim>) => claimCols(d.items))}</>}
+      {tab === "collections" && <><ExportBtn onClick={() => void exp("runs")} label={t("commissions.actions.export")} disabled={!c.export} />{view(`runs${qs}`, `${B}/runs${qs}`, (d: Page<Run>) => (
         <DataTable caption={t("commissions.tabs.collections")} rows={d.items} rowKey={(r) => r.id} empty={t("commissions.empty")} onRowClick={(r) => setRun(r.id)} columns={[
           { key: "o", header: t("commissions.col.org"), cell: (r) => r.orgRef }, { key: "p", header: t("commissions.col.period"), cell: (r) => <span dir="ltr">{r.periodKey}</span> },
           { key: "s", header: t("commissions.col.status"), cell: (r) => st(r.status) }, { key: "m", header: t("commissions.col.mode"), cell: (r) => t(`commissions.modes.${r.mode}`, { defaultValue: r.mode }) },
           { key: "pr", header: t("commissions.col.provider"), cell: (r) => r.provider ?? "-" }, { key: "a", header: t("commissions.col.amount"), cell: (r) => m(r.claimsMinor, r.currency) },
           { key: "c", header: t("commissions.col.collected"), cell: (r) => m(r.collectedMinor, r.currency) }, { key: "d", header: t("commissions.col.deducted"), cell: (r) => m(r.deductedMinor, r.currency) }, { key: "i", header: t("commissions.col.invoiced"), cell: (r) => m(r.invoicedMinor, r.currency) },
         ]} />))}</>}
-      {tab === "payouts" && <><ExportBtn onClick={() => void exp("deductions")} label={t("commissions.actions.export")} disabled={!caps.data.export} />{view(`ded${qs}`, `${B}/deductions${qs}`, (d: Page<{ id: string; payoutRef: string; clinicId: string; grossMinor: number; amountMinor: number; commissionDeductedMinor: number; currency: string }>) => (
+      {tab === "payouts" && <><ExportBtn onClick={() => void exp("deductions")} label={t("commissions.actions.export")} disabled={!c.export} />{view(`ded${qs}`, `${B}/deductions${qs}`, (d: Page<{ id: string; payoutRef: string; clinicId: string; grossMinor: number; amountMinor: number; commissionDeductedMinor: number; currency: string }>) => (
         <DataTable caption={t("commissions.tabs.payouts")} rows={d.items} rowKey={(r) => r.id} empty={t("commissions.empty")} columns={[
           { key: "p", header: t("commissions.col.payout"), cell: (r) => <code dir="ltr" className="text-xs">{r.payoutRef}</code> }, { key: "g", header: t("commissions.col.gross"), cell: (r) => m(r.grossMinor, r.currency) },
           { key: "d", header: t("commissions.col.deducted"), cell: (r) => m(r.commissionDeductedMinor, r.currency) }, { key: "c", header: t("commissions.col.cash"), cell: (r) => m(r.amountMinor, r.currency) },
         ]} />))}</>}
-      {tab === "aging" && <><ExportBtn onClick={() => void exp("aging")} label={t("commissions.actions.export")} disabled={!caps.data.export} />{view(`aging${qs}`, `${B}/aging${qs}`, (d: Aging) => (<>
+      {tab === "aging" && <><ExportBtn onClick={() => void exp("aging")} label={t("commissions.actions.export")} disabled={!c.export} />{view(`aging${qs}`, `${B}/aging${qs}`, (d: Aging) => (<>
         <div className="mb-3 grid gap-2 sm:grid-cols-5" data-testid="com-buckets">{Object.entries(d.buckets).map(([k, v]) => <div key={k} className="rounded-xl border bg-card p-3"><div className="text-xs text-muted-foreground">{t(`commissions.buckets.${k}`)}</div><div className="font-semibold">{m(v)}</div></div>)}</div>
         <DataTable caption={t("commissions.tabs.aging")} rows={d.rows} rowKey={(r) => r.runId} empty={t("commissions.empty")} onRowClick={(r) => setRun(r.runId)} columns={[
           { key: "o", header: t("commissions.col.org"), cell: (r) => r.orgRef }, { key: "p", header: t("commissions.col.period"), cell: (r) => <span dir="ltr">{r.periodKey}</span> }, { key: "s", header: t("commissions.col.status"), cell: (r) => st(r.status) },
           { key: "b", header: t("commissions.col.bucket"), cell: (r) => t(`commissions.buckets.${r.bucket}`) }, { key: "m", header: t("commissions.col.open"), cell: (r) => m(r.openMinor, r.currency) }, { key: "d", header: t("commissions.col.due"), cell: (r) => formatDateTime(r.dueAt, i18n.language) },
         ]} /></>))}</>}
-      {tab === "disputes" && <><ExportBtn onClick={() => void exp("disputes")} label={t("commissions.actions.export")} disabled={!caps.data.export} />{view(`dis${qs}`, `${B}/disputes${qs}`, (d: Page<Claim>) => claimCols(d.items))}</>}
-      {tab === "recon" && <><ExportBtn onClick={() => void exp("reconciliation")} label={t("commissions.actions.export")} disabled={!caps.data.export} />{view(`rec${qs}`, `${B}/reconciliation${qs}`, (d: { findings: Finding[] }) => d.findings.length === 0 ? <p className="rounded-xl border bg-card p-4" data-testid="com-recon-clean">{t("commissions.recon.clean")}</p> : (
+      {tab === "disputes" && <><ExportBtn onClick={() => void exp("disputes")} label={t("commissions.actions.export")} disabled={!c.export} />{view(`dis${qs}`, `${B}/disputes${qs}`, (d: Page<Claim>) => claimCols(d.items))}</>}
+      {tab === "recon" && <><ExportBtn onClick={() => void exp("reconciliation")} label={t("commissions.actions.export")} disabled={!c.export} />{view(`rec${qs}`, `${B}/reconciliation${qs}`, (d: { findings: Finding[] }) => d.findings.length === 0 ? <p className="rounded-xl border bg-card p-4" data-testid="com-recon-clean">{t("commissions.recon.clean")}</p> : (
         <DataTable caption={t("commissions.tabs.recon")} rows={d.findings} rowKey={(f) => `${f.code}:${f.ref}`} empty={t("commissions.empty")} columns={[
           { key: "c", header: t("commissions.col.code"), cell: (f) => <Badge variant="warning">{f.code}</Badge> }, { key: "o", header: t("commissions.col.org"), cell: (f) => f.orgRef }, { key: "e", header: t("commissions.col.expected"), cell: (f) => m(f.expectedMinor) }, { key: "a", header: t("commissions.col.actual"), cell: (f) => m(f.actualMinor) }, { key: "m", header: t("commissions.col.message"), cell: (f) => f.message },
         ]} />))}</>}
@@ -119,10 +121,10 @@ export default function CommissionsPage() {
           { key: "o", header: t("commissions.col.org"), cell: (r) => r.orgRef }, { key: "p", header: t("commissions.col.provider"), cell: (r) => r.provider ?? "-" }, { key: "c", header: t("commissions.col.claims"), cell: (r) => r.claims },
           { key: "a", header: t("commissions.col.amount"), cell: (r) => m(r.claimsMinor, r.currency) }, { key: "d", header: t("commissions.col.collected"), cell: (r) => m(r.collectedMinor, r.currency) },
         ]} />))}
-      {tab === "rates" && <RatesTab caps={caps.data} />}
+      {tab === "rates" && <RatesTab caps={c} />}
       {tab === "config" && <Config org={org} />}
       {org && (tab === "overview" || tab === "rates") && <OrgPanel org={org} />}
-      {org && (tab === "overview" || tab === "rates") && <OrgRatePanel org={org} caps={caps.data} />}
+      {org && (tab === "overview" || tab === "rates") && <OrgRatePanel org={org} caps={c} />}
     </div>
   );
 }
