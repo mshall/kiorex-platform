@@ -24,7 +24,20 @@
      "unit": { "PER_TENANT": "Clinic", "PER_CLINICIAN": "Clinician" },
      "cohort": "Cohort price (not on the landing page)"
    },
-   "plan": { "title": "Edit plan", "nameEn": "Name (English)", "nameAr": "Name (Arabic)", "public": "Show on the landing page", "order": "Order (lower first)", "save": "Save plan" },
+   "plan": {
+     "title": "Edit plan",
+     "nameEn": "Name (English)",
+     "nameAr": "Name (Arabic)",
+     "public": "Show on the landing page",
+     "order": "Order (lower first)",
+     "save": "Save plan",
+     "visibility": "Visibility",
+     "branches": "Included branches",
+     "descriptionEn": "Description (English)",
+     "descriptionAr": "Description (Arabic)",
+     "highlight": "Highlight (recommended)",
+     "quoteOnly": "Quote only (contact sales)"
+   },
    "price": {
      "title": "New price version",
      "intro": "The new version replaces the current one for this market, interval and unit from the start time. Leave the start time empty to start now.",
@@ -86,7 +99,20 @@
      "unit": { "PER_TENANT": "العيادة", "PER_CLINICIAN": "الطبيب" },
      "cohort": "سعر مجموعة (لا يظهر في الصفحة الرئيسية)"
    },
-   "plan": { "title": "تعديل الباقة", "nameEn": "الاسم (بالإنجليزية)", "nameAr": "الاسم (بالعربية)", "public": "عرض في الصفحة الرئيسية", "order": "الترتيب (الأقل أولا)", "save": "حفظ الباقة" },
+   "plan": {
+     "title": "تعديل الباقة",
+     "nameEn": "الاسم (بالإنجليزية)",
+     "nameAr": "الاسم (بالعربية)",
+     "public": "عرض في الصفحة الرئيسية",
+     "order": "الترتيب (الأقل أولا)",
+     "save": "حفظ الباقة",
+     "visibility": "الظهور",
+     "branches": "الفروع المشمولة",
+     "descriptionEn": "الوصف (بالإنجليزية)",
+     "descriptionAr": "الوصف (بالعربية)",
+     "highlight": "تمييز (موصى بها)",
+     "quoteOnly": "عرض سعر فقط (تواصل مع المبيعات)"
+   },
    "price": {
      "title": "نسخة سعر جديدة",
      "intro": "تحل النسخة الجديدة محل الحالية لهذا السوق والفترة والوحدة منذ وقت البدء. اترك وقت البدء فارغا للبدء الآن.",

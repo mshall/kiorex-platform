@@ -55,9 +55,10 @@ describe("access table", () => {
     }
   });
   it("the Kiorex roles keep their places; finance and growth_admin get their own", () => {
-    expect(canOpen(["ops_admin"], "/orders")).toBe(true); expect(canOpen(["ops_admin"], "/commissions")).toBe(false);
+    expect(canOpen(["ops_admin"], "/orders")).toBe(true); expect(canOpen(["ops_admin"], "/commissions")).toBe(true);
     expect(canOpen(["finance"], "/commissions")).toBe(true); expect(canOpen(["finance"], "/orders")).toBe(false); expect(canOpen(["finance"], "/growth/finance")).toBe(true);
-    expect(canOpen(["growth_admin"], "/growth/seo")).toBe(true); expect(canOpen(["growth_admin"], "/growth/finance")).toBe(false); expect(canOpen(["growth_admin"], "/commissions")).toBe(false);
+    expect(canOpen(["growth_admin"], "/growth/seo")).toBe(true); expect(canOpen(["growth_admin"], "/growth/finance")).toBe(false); expect(canOpen(["growth_admin"], "/commissions")).toBe(true);
+    expect(canOpen(["marketing"], "/commissions")).toBe(true);
     expect(canOpen(["super_admin"], "/commissions")).toBe(true); expect(rolesAllowedFor("/nowhere")).toEqual([]);
   });
   it("dashboard choice follows a fixed priority and a person can switch among the roles they hold", () => {
@@ -84,7 +85,7 @@ describe("role dashboards", () => {
     expect(screen.getByTestId("dash-outbox-dead")).toHaveTextContent("4");
     expect(screen.getByTestId("dashboard-ops_admin")).toBeInTheDocument();
     const nav = screen.getByTestId("sidebar-nav"); const hrefs = [...nav.querySelectorAll("a")].map((a) => a.getAttribute("href"));
-    expect(hrefs).toContain("/home"); expect(hrefs).toContain("/orders"); expect(hrefs).not.toContain("/commissions");
+    expect(hrefs).toContain("/home"); expect(hrefs).toContain("/orders"); expect(hrefs).toContain("/commissions");
   });
 
   it("finance sees reconciliation and statements, and its menu has no ops pages; a hand-typed ops URL shows the no-access page", async () => {
@@ -117,7 +118,7 @@ describe("role dashboards", () => {
     await waitFor(() => expect(screen.getByTestId("dash-decisions")).toHaveTextContent("42"));
     expect(screen.getByTestId("dash-fraud-open")).toHaveTextContent("3");
     const hrefs = [...screen.getByTestId("sidebar-nav").querySelectorAll("a")].map((a) => a.getAttribute("href"));
-    expect(hrefs).not.toContain("/orders"); expect(hrefs).not.toContain("/commissions");
+    expect(hrefs).not.toContain("/orders"); expect(hrefs).toContain("/commissions");
   });
 
   it("super_admin sees the maker-checker queue across flows with an honest total, and the audit highlights", async () => {

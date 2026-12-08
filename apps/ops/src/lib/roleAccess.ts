@@ -14,6 +14,8 @@ const ALL_DASH = ["operations", "marketing", "sales", "finance", "legal", "hr", 
 export const DASHBOARDS_BY_ROLE: Record<string, readonly string[]> = {
   super_admin: ALL_DASH, ops_admin: ["operations"], finance: ["finance"], support: ["support"], growth_admin: ["marketing"], marketing: ["marketing"], sales: ["sales"], legal: ["legal"], hr: ["hr", "access-review"],
   kiorly_admin: ["operations"], kiorly_ops: ["operations"], kiorly_marketing: ["marketing"], kiorly_sales: ["sales"], kiorly_finance: ["finance"], kiorly_legal: ["legal"], kiorly_hr: ["hr", "access-review"], kiorly_support: ["support"],
+  // Pricing publisher lands on marketing (plan editor); publish still API-gated.
+  pricing_publisher: ["marketing"],
 };
 export const isConsoleRole = (r: string): r is ConsoleRole => (CONSOLE_ROLES as readonly string[]).includes(r);
 export const hasConsoleRole = (roles: readonly string[]): boolean => roles.some(isConsoleRole);

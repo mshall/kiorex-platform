@@ -39,6 +39,8 @@
    "preview": {
     "button": "Preview the impact",
     "title": "Impact",
+    "current": "Current",
+    "proposed": "Proposed",
     "clinic": "{{count}} subscriber(s) would move to this price at their next renewal after notice. Change in monthly recurring revenue: {{delta}}.",
     "product": "{{count}} organisation(s) are on this edition in this market and would pay this price at their next renewal.",
     "none": "No existing subscriber is affected.",
@@ -176,6 +178,8 @@
    "preview": {
     "button": "معاينة الأثر",
     "title": "الأثر",
+    "current": "الحالي",
+    "proposed": "المقترح",
     "clinic": "سينتقل {{count}} مشترك إلى هذا السعر عند تجديدهم القادم بعد الإشعار. التغير في الإيراد الشهري المتكرر: {{delta}}.",
     "product": "يوجد {{count}} منشأة على هذه الباقة في هذا السوق وستدفع هذا السعر عند تجديدها القادم.",
     "none": "لا يتأثر أي مشترك حالي.",
