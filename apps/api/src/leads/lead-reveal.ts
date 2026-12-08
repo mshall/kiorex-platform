@@ -1,7 +1,7 @@
 /**
  * Pure rules of the SECURE delivery of an enrolment code (founder decision 28 Nov 2026). No I/O here: unit tested.
  * The approving super admin sends a single-use link; the lead opens it, proves the phone with a one-time code and sees the enrolment code ONCE.
- * Wording of the two messages and of the page is a draft (template ids carry TODO_NEEDS_HUMAN until copy is approved; EN and AR in code).
+ * Wording of the two messages and of the page: founder approved the proposed EN/AR draft on 8 Dec 2026 (enrolment-wording). Meta WhatsApp template registration still at provider go-live.
  */
 import { createHash, randomBytes, randomInt } from 'node:crypto';
 
@@ -13,8 +13,8 @@ export const MAX_OTP_FAILS = 5;
 export const MAX_FAILS_TOTAL = 8;
 export const MAX_LINKS_PER_DAY = 5;
 
-export const LINK_TEMPLATE_ID = 'TODO_NEEDS_HUMAN_lead_enrolment_link';
-export const OTP_TEMPLATE_ID = 'TODO_NEEDS_HUMAN_lead_enrolment_otp';
+export const LINK_TEMPLATE_ID = 'lead_enrolment_link';
+export const OTP_TEMPLATE_ID = 'lead_enrolment_otp';
 
 /** 32 random bytes, base64url (43 characters). Only its hash is ever stored. */
 export const newToken = (): string => randomBytes(32).toString('base64url');
@@ -38,11 +38,11 @@ export function stateOf(r: { status: string; expiresAt: Date } | null, now = new
 
 type Loc = 'ar' | 'en';
 export const linkMessage = (locale: Loc, url: string) => locale === 'ar'
-  ? { subject: 'رمز الانضمام إلى كيورلي جاهز', body: `رمز انضمامك إلى كيورلي جاهز. افتح هذا الرابط الآمن خلال 24 ساعة ثم أكد رقم هاتفك برمز نرسله إليك: ${url} . الرابط يعمل مرة واحدة. (نص مبدئي قيد المراجعة)` }
-  : { subject: 'Your Kiorly onboarding code is ready', body: `Your Kiorly onboarding code is ready. Open this secure link within 24 hours, then confirm your phone with a code we send you: ${url} . The link works once. (Draft wording under review)` };
+  ? { subject: 'رمز الانضمام إلى كيورلي جاهز', body: `رمز انضمامك إلى كيورلي جاهز. افتح هذا الرابط الآمن خلال 24 ساعة ثم أكد رقم هاتفك برمز نرسله إليك: ${url} . الرابط يعمل مرة واحدة.` }
+  : { subject: 'Your Kiorly onboarding code is ready', body: `Your Kiorly onboarding code is ready. Open this secure link within 24 hours, then confirm your phone with a code we send you: ${url} . The link works once.` };
 export const otpMessage = (locale: Loc, otp: string) => locale === 'ar'
-  ? { subject: 'رمز التحقق من كيورلي', body: `رمز التحقق من كيورلي: ${otp}. صالح 10 دقائق. لا تشاركه مع أحد. (نص مبدئي قيد المراجعة)` }
-  : { subject: 'Your Kiorly verification code', body: `Your Kiorly verification code is ${otp}. It is valid for 10 minutes. Never share it. (Draft wording under review)` };
+  ? { subject: 'رمز التحقق من كيورلي', body: `رمز التحقق من كيورلي: ${otp}. صالح 10 دقائق. لا تشاركه مع أحد.` }
+  : { subject: 'Your Kiorly verification code', body: `Your Kiorly verification code is ${otp}. It is valid for 10 minutes. Never share it.` };
 
 /** The sentence a tick on the shared field shows in the console (EN/AR live in the ops console strings). */
 export const SECURE_LINK_AUDIT = { sent: 'secure_link_sent', failed: 'secure_link_failed', otpSent: 'otp_sent', revealed: 'revealed', locked: 'locked', expired: 'expired', revoked: 'revoked' } as const;
@@ -52,13 +52,13 @@ const STR = {
     title: 'Your Kiorly onboarding code', lead: 'Confirm your phone to see your one-time code. It is shown once.', invalid: 'This link cannot be used. Ask your Kiorly contact for a new one.',
     used: 'This link was already used.', expired: 'This link has expired. Ask your Kiorly contact for a new one.', send: 'Send me a verification code', sentTo: 'We sent a 6-digit code to', enter: 'Enter the 6-digit code', show: 'Show my onboarding code',
     code: 'Your onboarding code', once: 'Copy it now. It is shown only once and this link no longer works after you close this page.', copy: 'Copy', copied: 'Copied', wrong: 'That code is not right.', left: 'attempts left',
-    tooSoon: 'Please wait a moment before asking for another code.', limit: 'Too many requests. Try again later.', locked: 'Too many wrong codes. This link is closed. Ask your Kiorly contact for a new one.', noMore: 'No more codes can be sent for this link.', failed: 'Something went wrong. Try again.', needCode: 'Ask for a verification code first.', draft: 'Draft wording under review',
+    tooSoon: 'Please wait a moment before asking for another code.', limit: 'Too many requests. Try again later.', locked: 'Too many wrong codes. This link is closed. Ask your Kiorly contact for a new one.', noMore: 'No more codes can be sent for this link.', failed: 'Something went wrong. Try again.', needCode: 'Ask for a verification code first.', draft: '',
   },
   ar: {
     title: 'رمز انضمامك إلى كيورلي', lead: 'أكد رقم هاتفك لترى رمزك لمرة واحدة. يظهر مرة واحدة فقط.', invalid: 'لا يمكن استخدام هذا الرابط. اطلب رابطا جديدا من جهة الاتصال في كيورلي.',
     used: 'تم استخدام هذا الرابط من قبل.', expired: 'انتهت صلاحية هذا الرابط. اطلب رابطا جديدا من جهة الاتصال في كيورلي.', send: 'أرسل لي رمز التحقق', sentTo: 'أرسلنا رمزا من 6 أرقام إلى', enter: 'أدخل الرمز المكون من 6 أرقام', show: 'اعرض رمز الانضمام',
     code: 'رمز الانضمام الخاص بك', once: 'انسخه الآن. يظهر مرة واحدة فقط ولن يعمل هذا الرابط بعد إغلاق الصفحة.', copy: 'نسخ', copied: 'تم النسخ', wrong: 'الرمز غير صحيح.', left: 'محاولات متبقية',
-    tooSoon: 'انتظر قليلا قبل طلب رمز آخر.', limit: 'طلبات كثيرة. حاول لاحقا.', locked: 'محاولات خاطئة كثيرة. تم إغلاق هذا الرابط. اطلب رابطا جديدا من جهة الاتصال في كيورلي.', noMore: 'لا يمكن إرسال المزيد من الرموز لهذا الرابط.', failed: 'حدث خطأ. حاول مرة أخرى.', needCode: 'اطلب رمز التحقق أولا.', draft: 'نص مبدئي قيد المراجعة',
+    tooSoon: 'انتظر قليلا قبل طلب رمز آخر.', limit: 'طلبات كثيرة. حاول لاحقا.', locked: 'محاولات خاطئة كثيرة. تم إغلاق هذا الرابط. اطلب رابطا جديدا من جهة الاتصال في كيورلي.', noMore: 'لا يمكن إرسال المزيد من الرموز لهذا الرابط.', failed: 'حدث خطأ. حاول مرة أخرى.', needCode: 'اطلب رمز التحقق أولا.', draft: '',
   },
 } as const;
 

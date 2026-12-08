@@ -24,7 +24,7 @@ describe('secure enrolment delivery: pure rules', () => {
       expect(linkMessage(l, url).body).toContain(url); expect(linkMessage(l, url).body).not.toMatch(/kxe_/); expect(otpMessage(l, '123456').body).toContain('123456'); expect(otpMessage(l, '123456').body).not.toContain('http');
       expect(linkMessage(l, url).subject.length).toBeGreaterThan(3);
     }
-    expect(linkMessage('ar', url).body).toMatch(/[؀-ۿ]/); expect(LINK_TEMPLATE_ID).toMatch(/^TODO_NEEDS_HUMAN_/); expect(OTP_TEMPLATE_ID).toMatch(/^TODO_NEEDS_HUMAN_/);
+    expect(linkMessage('ar', url).body).toMatch(/[؀-ۿ]/); expect(LINK_TEMPLATE_ID).toBe('lead_enrolment_link'); expect(OTP_TEMPLATE_ID).toBe('lead_enrolment_otp');
   });
   it('the page is one self-contained document: nonce on its script and style, no external resource, no inline handler, the token is read from the fragment and never from the query', () => {
     const html = revealPageHtml('NONCE123');
