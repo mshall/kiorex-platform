@@ -1715,5 +1715,14 @@
     "partnerId": "Travel partner id",
     "travelEmpty": "No reservations for this partner yet.",
     "travelNoClinical": "Travel partners never receive diagnosis or clinical documents."
+  },
+  "insuranceProfile": {
+    "title": "My insurance",
+    "disclaimer": "Coverage shown here is not a payment guarantee. Simulated checks are never treated as payer approval.",
+    "off": "Insurance profile is not enabled yet.",
+    "end": "End",
+    "insurer": "Insurer",
+    "memberNumber": "Member number",
+    "add": "Add membership"
   }
 }
