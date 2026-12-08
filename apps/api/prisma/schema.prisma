@@ -5719,3 +5719,108 @@ model EnterpriseUnit {
   @@unique([enterpriseId, unitRef])
   @@index([enterpriseId, status])
 }
+
+/// Surgical Care & Medical Travel — Kiorex-owned orchestration (not a hospital HIS).
+/// Clinical SoR remains at participating providers (Clinic Operation, hospital EMR, etc.).
+model SurgicalProcedure {
+  id                       String    @id @default(cuid())
+  procedureId              String    @unique
+  specialty                String
+  nameEn                   String
+  nameAr                   String
+  descriptionEn            String    @default("")
+  descriptionAr            String    @default("")
+  complexity               String    @default("MODERATE")
+  publicationStatus        String    @default("DRAFT")
+  marketsEnabled           String[]  @default([])
+  categoryApprovedByMarket Json      @default("{}")
+  facilityRequirements     String[]  @default([])
+  privilegeRequirements    String[]  @default([])
+  clinicalReviewBy         String?
+  clinicalReviewedAt       DateTime?
+  createdAt                DateTime  @default(now())
+  updatedAt                DateTime  @updatedAt
+
+  @@index([specialty, publicationStatus])
+}
+
+model SurgicalCase {
+  id                      String   @id @default(cuid())
+  market                  String   @default("EG")
+  patientSub              String?
+  patientDisplayRef       String?
+  procedureId             String?
+  operatingModel          String   @default("MEDICAL_ONLY")
+  journeyStatus           String   @default("INQUIRY_CREATED")
+  domainStates            Json     @default("{}")
+  coordinatorRef          String?
+  facilityRef             String?
+  clinicianRef            String?
+  clinicalConsentRecorded Boolean  @default(false)
+  medicalReadiness        String   @default("NOT_STARTED")
+  preferredLanguage       String   @default("ar")
+  intakeJson              Json     @default("{}")
+  createdAt               DateTime @default(now())
+  updatedAt               DateTime @updatedAt
+
+  @@index([market, journeyStatus])
+  @@index([coordinatorRef])
+  @@index([patientSub])
+}
+
+model SurgicalPackageTemplate {
+  id             String    @id @default(cuid())
+  templateId     String
+  version        Int       @default(1)
+  operatingModel String
+  market         String    @default("EG")
+  procedureId    String
+  status         String    @default("DRAFT")
+  currency       String    @default("EGP")
+  componentsJson Json      @default("[]")
+  immutable      Boolean   @default(false)
+  validFrom      DateTime  @default(now())
+  validTo        DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@unique([templateId, version])
+  @@index([market, status])
+}
+
+model SurgicalQuotation {
+  id                   String    @id @default(cuid())
+  quotationId          String    @unique
+  caseId               String
+  templateId           String
+  templateVersion      Int
+  status               String    @default("DRAFT")
+  currency             String    @default("EGP")
+  patientPayableMinor  Int       @default(0)
+  depositRequiredMinor Int       @default(0)
+  linesJson            Json      @default("[]")
+  frozen               Boolean   @default(false)
+  medicalApprovalBy    String?
+  validUntil           DateTime?
+  issuedAt             DateTime?
+  acceptedAt           DateTime?
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+
+  @@index([caseId, status])
+}
+
+model SurgicalTravelReservation {
+  id              String   @id @default(cuid())
+  caseId          String
+  kind            String
+  partnerId       String
+  status          String   @default("REQUESTED")
+  mode            String   @default("MANUAL")
+  payloadJson     Json     @default("{}")
+  confirmationRef String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([caseId, kind])
+}
