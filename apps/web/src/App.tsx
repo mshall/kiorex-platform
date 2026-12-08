@@ -43,6 +43,7 @@ const ImagingPage = lazy(() => import("@/pages/ImagingPage")); // imaging and de
 const ImagingBookPage = lazy(() => import("@/pages/ImagingBookPage"));
 const DentalCarePage = lazy(() => import("@/pages/DentalCarePage"));
 const CareHubPage = lazy(() => import("@/pages/CareHubPage")); // wave 2 wc-patient: Dental, Imaging, Home nursing, Physio (book, forms, plans, exercises, family)
+const InsuranceProfilePage = lazy(() => import("@/pages/InsuranceProfilePage")); // E34 patient insurance profile (flag OFF)
 const CareBookPage = lazy(() => import("@/pages/CareBookPage"));
 const CareFormPage = lazy(() => import("@/pages/CareFormPage"));
 const CareFamilyPage = lazy(() => import("@/pages/CareFamilyPage"));
@@ -138,6 +139,7 @@ export function AppRoutes() {
           <Route path="care/book/:product" element={guard(<CareBookPage />)} />
           <Route path="care/forms/:providerId/:templateRef" element={guard(<CareFormPage />)} />
           <Route path="care/family" element={guard(<CareFamilyPage />)} />
+          <Route path="account/insurance" element={guard(<InsuranceProfilePage />)} />
           <Route path="survey/:token" element={<SurveyPage />} />
           <Route path="review/:token" element={<RateServicePage />} />
           <Route path="rate/:kind/:id" element={guard(<RateServicePage />)} />

@@ -50,6 +50,8 @@ const RULES: ReadonlyArray<readonly [string, readonly string[]]> = [
   ["/commissions", MONEY], ["/pay-ops", MONEY],
   // Kiorly Pay WS6 Payment Control Center: read for ops and finance (each panel says when the API refuses its call); every change is a super-admin proposal approved by a second super admin
   ["/pay-control", PAY_CONTROL],
+  // E34 Insurance Control Center (programme 2026-12-08): ops + finance read; API still flag-gated
+  ["/insurance-control", [...OPS, "finance"]],
   // OB-15 / OB-21 Provider Operations Center, provisioning and enterprise onboarding: Kiorex ops and super admin (the API enforces OpsOnly and SuperAdminOnly)
   ["/provider-ops", OPS],
   // Kiorex operations (ops_admin and super_admin only; refused for every other role by the API)

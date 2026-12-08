@@ -1789,5 +1789,11 @@
       "older": "Older events",
       "newest": "Back to newest"
     }
+  },
+  "insuranceControl": {
+    "title": "Insurance Control Center",
+    "hint": "Partner discovery and adapter status. Credentials are never shown.",
+    "partners": "Partners",
+    "adapters": "Adapters"
   }
 }

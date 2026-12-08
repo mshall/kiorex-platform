@@ -197,6 +197,31 @@ model PatientProfile {
   @@index([nationalIdHash])
 }
 
+/// Kiorex patient insurance profile (E34 programme). Full member numbers are never stored — last4 + hash only.
+model PatientInsuranceMembership {
+  id                   String    @id @default(cuid())
+  sub                  String
+  insurerName          String
+  administratorName    String?
+  planName             String?
+  networkName          String?
+  memberNumberLast4    String?
+  memberNumberHash     String?
+  policyRef            String?
+  relationship         String    @default("SELF") // SELF | SPOUSE | CHILD | OTHER
+  isPrimary            Boolean   @default(false)
+  validFrom            DateTime?
+  validUntil           DateTime?
+  /// PATIENT_DECLARED | PROVIDER_RECORDED | MANUALLY_VERIFIED | EXTERNALLY_VERIFIED | SIMULATED
+  verificationStatus   String    @default("PATIENT_DECLARED")
+  active               Boolean   @default(true)
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+
+  @@index([sub])
+  @@index([memberNumberHash])
+}
+
 model Dependant {
   id           String    @id @default(cuid())
   guardianSub  String
