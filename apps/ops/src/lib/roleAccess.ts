@@ -5,7 +5,8 @@
  */
 /** Mirrors apps/api/src/auth/internal-roles.ts (test/internal-roles.int.spec.ts fails on drift). */
 export const CONSOLE_ROLES = ["super_admin", "ops_admin", "finance", "support", "growth_admin", "marketing", "sales", "legal", "hr",
-  "kiorly_admin", "kiorly_ops", "kiorly_marketing", "kiorly_sales", "kiorly_finance", "kiorly_legal", "kiorly_hr", "kiorly_support"] as const;
+  "kiorly_admin", "kiorly_ops", "kiorly_marketing", "kiorly_sales", "kiorly_finance", "kiorly_legal", "kiorly_hr", "kiorly_support",
+  "pricing_publisher"] as const;
 export type ConsoleRole = (typeof CONSOLE_ROLES)[number];
 export const KIORLY_ONLY_ROLES: readonly string[] = CONSOLE_ROLES.filter((r) => r.startsWith("kiorly_"));
 export const ROLE_BRAND: Record<string, "kiorex" | "kiorly"> = Object.fromEntries(CONSOLE_ROLES.map((r) => [r, r.startsWith("kiorly_") ? "kiorly" : "kiorex"]));
