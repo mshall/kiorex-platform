@@ -254,16 +254,30 @@ export class SurgicalCareService {
     return this.prisma.surgicalCase.update({ where: { id: caseId }, data: { coordinatorRef } });
   }
 
-  async setClinicalAssessment(caseId: string, state: journey.ClinicalAssessmentState, actor: journey.ActorRole) {
+  async setClinicalAssessment(
+    caseId: string,
+    state: journey.ClinicalAssessmentState,
+    input: { actorSub: string; actorRoles: readonly string[] },
+  ) {
     const row = await this.getCase(caseId);
-    if (actor !== 'CLINICIAN' && actor !== 'SYSTEM') throw badRequest('ASSESSMENT_UNAUTHORIZED', 'only clinicians may set assessment outcome');
+    // Actor role is derived from authenticated principal roles — never from the request body.
+    const clinician = input.actorRoles.some((r) =>
+      ['clinician', 'surgeon', 'doctor', 'super_admin'].includes(r),
+    );
+    if (!clinician) {
+      throw forbidden('ASSESSMENT_UNAUTHORIZED', 'only clinicians may set assessment outcome');
+    }
     const domainStates = this.domain(row);
     domainStates.clinicalAssessment = state;
     if (state === 'UNSUITABLE') {
       // Clinical unsuitability is not a sales failure.
       domainStates.onHold = false;
     }
-    return this.saveCase(caseId, {}, domainStates);
+    return this.saveCase(
+      caseId,
+      { clinicianRef: row.clinicianRef ?? input.actorSub },
+      domainStates,
+    );
   }
 
   async recordClinicalConsent(caseId: string, clinicianRef: string) {

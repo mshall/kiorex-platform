@@ -102,7 +102,10 @@ export class SurgicalCareController {
   @ApiOkResponse(OBJ)
   @Roles('clinician', 'surgeon', 'doctor', 'super_admin', 'ops_admin')
   assessment(@Param('id') id: string, @CurrentUser() u: AuthUser, @Body() body: { state: string }) {
-    return this.svc.setClinicalAssessment(id, body.state as any, u.sub);
+    return this.svc.setClinicalAssessment(id, body.state as any, {
+      actorSub: u.sub,
+      actorRoles: u.roles,
+    });
   }
 
   @Post('cases/:id/clinical-consent')
