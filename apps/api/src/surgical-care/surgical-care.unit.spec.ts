@@ -1,6 +1,12 @@
-import { surgicalAiGuard as ai, surgicalJourney as journey, surgicalPackage as pkg, surgicalReadiness as readiness } from '@kiorex/engines';
+import {
+  surgicalAiGuard as ai,
+  surgicalFinance as finance,
+  surgicalJourney as journey,
+  surgicalPackage as pkg,
+  surgicalReadiness as readiness,
+} from '@kiorex/engines';
 
-describe('surgical-care domain wiring (engines 0.19.0)', () => {
+describe('surgical-care domain wiring (engines 0.19.1)', () => {
   it('refuses procedure confirmation without readiness and clinical consent', () => {
     expect(() =>
       journey.assertJourneyTransition({
@@ -10,9 +16,7 @@ describe('surgical-care domain wiring (engines 0.19.0)', () => {
         medicalReadiness: 'PENDING',
         clinicalConsentRecorded: true,
       }),
-    ).toThrow(
-      expect.objectContaining({ code: 'JOURNEY_READINESS_REQUIRED' }),
-    );
+    ).toThrow(expect.objectContaining({ code: 'JOURNEY_READINESS_REQUIRED' }));
     expect(() =>
       journey.assertJourneyTransition({
         from: 'MEDICAL_READINESS_PENDING',
@@ -21,9 +25,7 @@ describe('surgical-care domain wiring (engines 0.19.0)', () => {
         medicalReadiness: 'APPROVED',
         clinicalConsentRecorded: false,
       }),
-    ).toThrow(
-      expect.objectContaining({ code: 'JOURNEY_CLINICAL_CONSENT_REQUIRED' }),
-    );
+    ).toThrow(expect.objectContaining({ code: 'JOURNEY_CLINICAL_CONSENT_REQUIRED' }));
   });
 
   it('keeps medical necessities non-optional and freezes accepted quotations', () => {
@@ -45,9 +47,7 @@ describe('surgical-care domain wiring (engines 0.19.0)', () => {
     ];
     expect(() =>
       pkg.validateComponents([{ ...components[0]!, inclusion: 'OPTIONAL', mandatory: false }], 'EGP'),
-    ).toThrow(
-      expect.objectContaining({ code: 'PACKAGE_NECESSITY_NOT_OPTIONAL' }),
-    );
+    ).toThrow(expect.objectContaining({ code: 'PACKAGE_NECESSITY_NOT_OPTIONAL' }));
     const published = pkg.publishTemplate({
       templateId: 't1',
       version: 1,
@@ -74,11 +74,13 @@ describe('surgical-care domain wiring (engines 0.19.0)', () => {
     expect(accepted.status).toBe('ACCEPTED');
   });
 
-  it('blocks hotel diagnosis access and AI surgery suitability', () => {
+  it('blocks hotel diagnosis access, AI surgery suitability, and duplicate payments', () => {
     expect(() => readiness.assertPartnerMayAccessDocument('ACCOMMODATION', 'DIAGNOSIS')).toThrow(
       expect.objectContaining({ code: 'PARTNER_DOCUMENT_DENIED' }),
     );
-    const d = ai.decideAiAssist({ intent: 'DETERMINE_SURGICAL_SUITABILITY', role: 'PATIENT' });
-    expect(d.allowed).toBe(false);
+    expect(ai.decideAiAssist({ intent: 'DETERMINE_SURGICAL_SUITABILITY', role: 'PATIENT' }).allowed).toBe(false);
+    const seen = new Set<string>();
+    expect(finance.dedupePaymentCallback(seen, 'p1').duplicate).toBe(false);
+    expect(finance.dedupePaymentCallback(seen, 'p1').duplicate).toBe(true);
   });
 });

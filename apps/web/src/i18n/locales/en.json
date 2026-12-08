@@ -579,7 +579,8 @@
       "soon": "The Kiorex WhatsApp number will be announced here at launch."
     },
     "imaging": "X-ray, ultrasound and scans at verified centres, booked with your doctor's referral.",
-    "dental": "Your dental plan, next visit and check-ups from your clinic."
+    "dental": "Your dental plan, next visit and check-ups from your clinic.",
+    "surgical": "Assessment-first surgical procedures and medical travel coordination."
   },
   "orders": {
     "progress": "Order progress",
@@ -1672,5 +1673,38 @@
     "consentHint": "By continuing you agree Kiorex may link this invitation to your account after you sign in.",
     "offTitle": "Activation is not available yet",
     "offBody": "This invitation feature is built but not approved to launch. Your clinic care is unchanged."
+  },
+  "surgical": {
+    "title": "Surgical care & medical travel",
+    "hint": "Discover approved procedures and start an assessment-first inquiry. No impulse booking.",
+    "trust": "Only clinician-reviewed proposals and verified credentials are shown as verified. Accepting a quotation is not clinical consent.",
+    "emergency": "Kiorex is not an emergency service. Call local emergency numbers (Egypt 123) if you need urgent care.",
+    "procedures": "Published procedures",
+    "empty": "No procedures are published for this market yet.",
+    "complexity": "Complexity",
+    "startInquiry": "Start inquiry",
+    "openCase": "Open my case",
+    "assessmentFirst": "A specialist assessment is required before any procedure is confirmed. Payment alone never confirms surgery.",
+    "caseTitle": "My surgical journey",
+    "caseHint": "Milestones for your case. Pending items stay clearly marked.",
+    "caseMissing": "We could not load this case.",
+    "status": "Journey status",
+    "readiness": "Medical readiness",
+    "consent": "Clinical consent",
+    "yes": "Recorded",
+    "no": "Not recorded",
+    "coordinator": "Coordinator",
+    "unassigned": "Not assigned yet",
+    "model": "Care model",
+    "procedure": "Procedure",
+    "quotations": "Quotations",
+    "noQuotes": "No quotations yet.",
+    "travel": "Travel & logistics",
+    "noTravel": "No travel arrangements yet.",
+    "quoteNotConsent": "Accepting a quotation does not replace informed clinical consent.",
+    "opsTitle": "Surgical operations",
+    "opsHint": "Coordinator queues and case status counts. Clinical escalation is separate from business alerts.",
+    "byStatus": "Cases by status",
+    "queues": "Queues"
   }
 }
