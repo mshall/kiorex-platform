@@ -1,5 +1,6 @@
 import { Body, Controller, Get, Param, Post, Query } from '@nestjs/common';
 import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { CurrentUser, Roles, type AuthUser } from '../common/auth';
 import { RequiresFlag } from '../control-plane/control-plane-public';
 import { SURGICAL_CARE_FLAG, SURGICAL_TRAVEL_FLAG, SurgicalCareService } from './surgical-care.service';
 
@@ -8,6 +9,7 @@ const OBJ = { schema: { type: 'object', additionalProperties: true } } as const;
 @ApiTags('surgical-care')
 @Controller('surgical-care')
 @RequiresFlag(SURGICAL_CARE_FLAG)
+@Roles('ops_admin', 'super_admin', 'clinician', 'surgeon', 'doctor', 'coordinator', 'patient')
 export class SurgicalCareController {
   constructor(private readonly svc: SurgicalCareService) {}
 
@@ -98,29 +100,38 @@ export class SurgicalCareController {
   @Post('cases/:id/assessment')
   @ApiOperation({ summary: 'Set clinician assessment outcome' })
   @ApiOkResponse(OBJ)
-  assessment(@Param('id') id: string, @Body() body: { state: string; actor: string }) {
-    return this.svc.setClinicalAssessment(id, body.state as any, body.actor as any);
+  @Roles('clinician', 'surgeon', 'doctor', 'super_admin', 'ops_admin')
+  assessment(@Param('id') id: string, @CurrentUser() u: AuthUser, @Body() body: { state: string }) {
+    return this.svc.setClinicalAssessment(id, body.state as any, u.sub);
   }
 
   @Post('cases/:id/clinical-consent')
   @ApiOperation({ summary: 'Record clinical consent (distinct from quotation acceptance)' })
   @ApiOkResponse(OBJ)
-  consent(@Param('id') id: string, @Body() body: { clinicianRef: string }) {
-    return this.svc.recordClinicalConsent(id, body.clinicianRef);
+  @Roles('clinician', 'surgeon', 'doctor', 'super_admin', 'ops_admin')
+  consent(@Param('id') id: string, @CurrentUser() u: AuthUser) {
+    return this.svc.recordClinicalConsent(id, u.sub);
   }
 
   @Post('cases/:id/readiness/approve')
-  @ApiOperation({ summary: 'Clinician-only medical readiness approval' })
+  @ApiOperation({ summary: 'Clinician-only medical readiness approval (evidence must be persisted on the case)' })
   @ApiOkResponse(OBJ)
-  readiness(@Param('id') id: string, @Body() body: Record<string, unknown>) {
-    return this.svc.approveMedicalReadiness({ caseId: id, ...(body as any), actor: 'CLINICIAN' });
+  @Roles('clinician', 'surgeon', 'doctor', 'super_admin')
+  readiness(@Param('id') id: string, @CurrentUser() u: AuthUser) {
+    return this.svc.approveMedicalReadiness({
+      caseId: id,
+      actorSub: u.sub,
+      actorRoles: u.roles,
+      on: new Date().toISOString(),
+    });
   }
 
   @Post('cases/:id/payment-fixture')
-  @ApiOperation({ summary: 'Record fixture deposit callback (idempotent; not live Pay)' })
+  @ApiOperation({ summary: 'Record fixture deposit callback (idempotent; not live Pay; non-production only)' })
   @ApiOkResponse(OBJ)
-  payFixture(@Param('id') id: string, @Body() body: { paymentRef: string; seenRefs?: string[] }) {
-    return this.svc.recordPaymentFixture(id, body.paymentRef, body.seenRefs ?? []);
+  @Roles('ops_admin', 'super_admin', 'finance')
+  payFixture(@Param('id') id: string, @Body() body: { paymentRef: string }) {
+    return this.svc.recordPaymentFixture(id, body.paymentRef);
   }
 
   @Post('cases/:id/insurance')
@@ -140,11 +151,14 @@ export class SurgicalCareController {
   @Post('quotations/:quotationId/accept')
   @ApiOperation({ summary: 'Patient accepts quotation (not clinical consent)' })
   @ApiOkResponse(OBJ)
+  @Roles('patient', 'super_admin', 'ops_admin')
   acceptQuote(
     @Param('quotationId') quotationId: string,
-    @Body() body: { actor: 'PATIENT' | 'GUARDIAN' | 'REPRESENTATIVE'; on: string },
+    @CurrentUser() u: AuthUser,
+    @Body() body: { actor?: 'PATIENT' | 'GUARDIAN' | 'REPRESENTATIVE' },
   ) {
-    return this.svc.acceptQuotation(quotationId, body.actor, body.on);
+    const actor = body.actor === 'GUARDIAN' || body.actor === 'REPRESENTATIVE' ? body.actor : 'PATIENT';
+    return this.svc.acceptQuotation(quotationId, actor, new Date().toISOString(), u.sub);
   }
 
   @Post('cases/:id/complication')
