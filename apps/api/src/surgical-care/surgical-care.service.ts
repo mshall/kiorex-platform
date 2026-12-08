@@ -10,6 +10,7 @@ import {
   surgicalFinance as finance,
   surgicalHold as hold,
 } from '@kiorex/engines';
+import { Prisma } from '../prisma/generated/client';
 import { badRequest, conflict, notFound } from '../common/errors';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -187,8 +188,8 @@ export class SurgicalCareService {
         operatingModel: input.operatingModel ?? 'MEDICAL_ONLY',
         preferredLanguage: input.preferredLanguage ?? 'ar',
         facilityRef: input.facilityRef,
-        intakeJson: input.intakeJson ?? {},
-        domainStates,
+        intakeJson: (input.intakeJson ?? {}) as Prisma.InputJsonValue,
+        domainStates: domainStates as unknown as Prisma.InputJsonValue,
         journeyStatus: journey.deriveJourneyStatus(domainStates),
       },
     });
@@ -358,7 +359,7 @@ export class SurgicalCareService {
         procedureId: input.procedureId,
         status: 'DRAFT',
         currency: input.currency,
-        componentsJson: input.components,
+        componentsJson: input.components as unknown as Prisma.InputJsonValue,
         immutable: false,
       },
     });
@@ -382,7 +383,7 @@ export class SurgicalCareService {
     });
     return this.prisma.surgicalPackageTemplate.update({
       where: { id },
-      data: { status: 'PUBLISHED', immutable: true, componentsJson: published.components },
+      data: { status: 'PUBLISHED', immutable: true, componentsJson: published.components as unknown as Prisma.InputJsonValue },
     });
   }
 
@@ -430,7 +431,7 @@ export class SurgicalCareService {
         currency: issued.currency,
         patientPayableMinor: issued.patientPayableMinor,
         depositRequiredMinor: issued.depositRequiredMinor,
-        linesJson: issued.lines,
+        linesJson: issued.lines as unknown as Prisma.InputJsonValue,
         frozen: true,
         medicalApprovalBy: issued.medicalApprovalBy,
         validUntil: new Date(issued.validUntil),
@@ -531,7 +532,7 @@ export class SurgicalCareService {
         partnerId: input.partnerId,
         mode: 'MANUAL',
         status,
-        payloadJson: input.payload as object,
+        payloadJson: input.payload as Prisma.InputJsonValue,
         resourceKey: input.resourceKey,
         holdExpiresAt: input.holdExpiresAt ? new Date(input.holdExpiresAt) : undefined,
       } as any,
@@ -736,7 +737,7 @@ export class SurgicalCareService {
     const payload = { ...((row.payloadJson as object) ?? {}), checkOut: newCheckOut, extended: true };
     const updated = await this.prisma.surgicalTravelReservation.update({
       where: { id: reservationId },
-      data: { payloadJson: payload, status: row.status === 'CONFIRMED' ? 'CONFIRMED' : row.status },
+      data: { payloadJson: payload as Prisma.InputJsonValue, status: row.status === 'CONFIRMED' ? 'CONFIRMED' : row.status },
     });
     const c = await this.getCase(row.caseId);
     const domain = this.domain(c);
@@ -767,7 +768,7 @@ export class SurgicalCareService {
       where: { id: linked.id },
       data: {
         secondOpinionOfCaseId: sourceCaseId,
-        domainStates: { ...journey.emptyDomainStates(), clinicalAssessment: 'PENDING' },
+        domainStates: { ...journey.emptyDomainStates(), clinicalAssessment: 'PENDING' } as unknown as Prisma.InputJsonValue,
         journeyStatus: 'UNDER_MEDICAL_REVIEW',
       },
     });
