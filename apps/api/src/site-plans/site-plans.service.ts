@@ -16,7 +16,10 @@ const ID = /^[A-Za-z0-9_-]{1,64}$/;
 const DEFAULT_MARKET = 'EG';
 
 /** Fields forwarded to the Clinic per change. Nothing else is sent (an actor, a status or any other column cannot be smuggled through). */
-const PLAN_FIELDS = ['nameEn', 'nameAr', 'isPublic', 'sortOrder'] as const;
+const PLAN_FIELDS = [
+  'nameEn', 'nameAr', 'isPublic', 'sortOrder',
+  'highlight', 'quoteOnly', 'visibility', 'descriptionEn', 'descriptionAr', 'includedBranches',
+] as const;
 const PRICE_FIELDS = ['marketId', 'currency', 'interval', 'unit', 'amount', 'includedClinicians', 'extraClinicianAmount', 'validFrom', 'newVersion', 'preview'] as const;
 
 /**
@@ -86,7 +89,10 @@ export class SitePlansService {
 
   // ───────────── admin ─────────────
 
-  canChange(u: AuthUser): boolean { return u.roles.includes('super_admin'); }
+  /** Plan metadata edits: super_admin, or ops/marketing who may draft. Publish of prices stays on PlanPriceProposalService. */
+  canChange(u: AuthUser): boolean {
+    return u.roles.some((r) => ['super_admin', 'ops_admin', 'kiorly_ops', 'kiorly_admin', 'marketing', 'kiorly_marketing'].includes(r));
+  }
 
   /** The Clinic's signed plan routes (audited, role gated by the callers). Also used by the price proposals. */
   async call<T>(method: string, path: string, body?: unknown): Promise<T> {
@@ -134,7 +140,7 @@ export class SitePlansService {
   patchClinicPlan(u: AuthUser, rawId: string, body: unknown) {
     const id = this.id(rawId);
     const clean = this.pick(body, PLAN_FIELDS);
-    if (!Object.keys(clean).length) throw badRequest('NOTHING_TO_CHANGE', 'Send at least one of nameEn, nameAr, isPublic, sortOrder');
+    if (!Object.keys(clean).length) throw badRequest('NOTHING_TO_CHANGE', 'Send at least one plan metadata field');
     return this.audit(u, 'clinic_plan', id, { fields: Object.keys(clean) }, () => this.call('PATCH', `/plans/${id}`, { ...clean, actor: this.actor(u) }));
   }
 

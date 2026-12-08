@@ -22,8 +22,12 @@ export interface PublicPlan {
   /** short limit lines (users, branches ...) */
   limits: L10n<string[]>;
   features: L10n<string[]>;
-  /** SET: at least one active price; TO_BE_ANNOUNCED: none (the site says so, it never shows a number of its own) */
-  priceStatus: 'SET' | 'TO_BE_ANNOUNCED';
+  /** Highlighted card (e.g. Team) — display metadata from Clinic Plan.highlight */
+  highlight?: boolean;
+  /** Contact-sales / quote-only — no self-serve amount */
+  quoteOnly?: boolean;
+  /** SET: at least one active price; TO_BE_ANNOUNCED: none; QUOTE: contact sales */
+  priceStatus: 'SET' | 'TO_BE_ANNOUNCED' | 'QUOTE';
   prices: PublicPrice[];
 }
 export interface PublicModule { id: ModuleId; status: 'OK' | 'UNAVAILABLE'; plans: PublicPlan[] }
@@ -95,7 +99,22 @@ export function mapClinicPlans(raw: unknown): { market: { code: string; currency
         .map((x: any): PublicPrice => ({ interval: x.interval, unit: x.unit, amount: money(x.amount)!, currency: str(x.currency, 3).toUpperCase(), includedClinicians: Math.max(0, Math.floor(num(x.includedClinicians) ?? 1)), extraClinicianAmount: x.extraClinicianAmount == null ? null : money(x.extraClinicianAmount) }))
         .sort((a, b) => (a.interval === b.interval ? 0 : a.interval === 'MONTHLY' ? -1 : 1));
       const key = str(p.key, 32);
-      return { id: key.toLowerCase(), name: { en: str(p.nameEn) || key, ar: str(p.nameAr) || str(p.nameEn) || key }, summary: null, limits, features, priceStatus: prices.length ? 'SET' : 'TO_BE_ANNOUNCED', prices };
+      const quoteOnly = (p as { quoteOnly?: unknown }).quoteOnly === true;
+      const highlight = (p as { highlight?: unknown }).highlight === true;
+      const descEn = str((p as { descriptionEn?: unknown }).descriptionEn, 280);
+      const descAr = str((p as { descriptionAr?: unknown }).descriptionAr, 280);
+      const summary = descEn || descAr ? { en: descEn || descAr, ar: descAr || descEn } : null;
+      return {
+        id: key.toLowerCase(),
+        name: { en: str(p.nameEn) || key, ar: str(p.nameAr) || str(p.nameEn) || key },
+        summary,
+        limits,
+        features,
+        highlight,
+        quoteOnly,
+        priceStatus: quoteOnly ? 'QUOTE' : prices.length ? 'SET' : 'TO_BE_ANNOUNCED',
+        prices: quoteOnly ? [] : prices,
+      };
     });
   return { market, plans };
 }
@@ -110,16 +129,17 @@ const ll = (en: string[], ar: string[]): L10n<string[]> => ({ en, ar });
  * Defaults = what the products' own edition definitions say today (Pharmacy `kernel-adapter/local/local-kernel.ts`, Lab `kernel-adapter/local-kernel.ts`):
  * names are the edition names, the lines are the capabilities and limits in code. Lab has NO decided limits (NEEDS_HUMAN LG-SUB-6), so it lists none. No prices.
  */
+/** Egypt launch draft packaging (copy only — amounts live in product PlanPrice / editions). Visibility: Basic+Advanced draft; Chain kept for groups. */
 export const DEFAULT_CONTENT: ContentConfig = {
   pharmacy: { plans: [
-    { id: 'lite', visible: true, name: l('Lite', 'لايت'), summary: l('For a single pharmacy that wants Kiorex orders.', 'لصيدلية واحدة تريد طلبات كيوريكس.'), limits: ll(['Up to 2 users', '1 branch'], ['حتى 2 من المستخدمين', 'فرع واحد']), features: ll(['Receive and fulfil Kiorex orders'], ['استقبال طلبات كيوريكس وتنفيذها']) },
-    { id: 'pro', visible: true, name: l('Pro', 'برو'), summary: l('Purchasing and forecasting for a busy pharmacy.', 'مشتريات وتوقعات لصيدلية نشطة.'), limits: ll(['Up to 5 users'], ['حتى 5 مستخدمين']), features: ll(['Everything in Lite', 'Purchasing', 'Stock forecasting', 'Insurer claims as an add-on'], ['كل ما في لايت', 'المشتريات', 'توقع المخزون', 'مطالبات شركات التأمين كإضافة']) },
-    { id: 'chain', visible: true, name: l('Chain', 'سلسلة'), summary: l('For pharmacy groups with several branches.', 'لمجموعات الصيدليات متعددة الفروع.'), limits: ll(['Unlimited users', 'Unlimited branches'], ['مستخدمون غير محدودين', 'فروع غير محدودة']), features: ll(['Everything in Pro', 'Stock transfers between branches', 'Central price book', 'Insurer claims included'], ['كل ما في برو', 'تحويلات المخزون بين الفروع', 'قائمة أسعار مركزية', 'مطالبات التأمين مشمولة']) },
+    { id: 'basic', visible: true, name: l('Basic', 'أساسي'), summary: l('Per-branch pharmacy operations (draft catalog).', 'تشغيل صيدلية لكل فرع (مسودة كتالوج).'), limits: ll(['1 branch'], ['فرع واحد']), features: ll(['Dispensing and stock', 'Kiorex order fulfilment when linked'], ['الصرف والمخزون', 'تنفيذ طلبات كيوريكس عند الربط']) },
+    { id: 'advanced', visible: true, name: l('Advanced', 'متقدم'), summary: l('Purchasing and forecasting for a busy pharmacy (draft).', 'مشتريات وتوقعات لصيدلية نشطة (مسودة).'), limits: ll(['1 branch'], ['فرع واحد']), features: ll(['Everything in Basic', 'Purchasing', 'Stock forecasting', 'Insurer claims as an add-on'], ['كل ما في الأساسي', 'المشتريات', 'توقع المخزون', 'مطالبات شركات التأمين كإضافة']) },
+    { id: 'chain', visible: true, name: l('Chain', 'سلسلة'), summary: l('For pharmacy groups with several branches.', 'لمجموعات الصيدليات متعددة الفروع.'), limits: ll(['Unlimited users', 'Unlimited branches'], ['مستخدمون غير محدودين', 'فروع غير محدودة']), features: ll(['Everything in Advanced', 'Stock transfers between branches', 'Central price book', 'Insurer claims included'], ['كل ما في المتقدم', 'تحويلات المخزون بين الفروع', 'قائمة أسعار مركزية', 'مطالبات التأمين مشمولة']) },
   ] },
   lab: { plans: [
-    { id: 'lite', visible: true, name: l('Lite', 'لايت'), summary: l('For a single lab that wants Kiorex bookings.', 'لمعمل واحد يريد حجوزات كيوريكس.'), limits: ll([], []), features: ll(['Receive Kiorex bookings'], ['استقبال حجوزات كيوريكس']) },
-    { id: 'pro', visible: true, name: l('Pro', 'برو'), summary: l('Analyzer interfaces and home collection.', 'ربط الأجهزة والسحب المنزلي.'), limits: ll([], []), features: ll(['Everything in Lite', 'Analyzer interfaces', 'Home sample collection', 'Referral labs'], ['كل ما في لايت', 'ربط أجهزة التحليل', 'سحب العينات من المنزل', 'معامل الإحالة']) },
-    { id: 'chain', visible: true, name: l('Chain', 'سلسلة'), summary: l('For lab groups with several branches.', 'لمجموعات المعامل متعددة الفروع.'), limits: ll([], []), features: ll(['Everything in Pro', 'Several branches'], ['كل ما في برو', 'فروع متعددة']) },
+    { id: 'basic', visible: true, name: l('Basic', 'أساسي'), summary: l('Per-branch lab operations (draft catalog).', 'تشغيل معمل لكل فرع (مسودة كتالوج).'), limits: ll(['1 branch'], ['فرع واحد']), features: ll(['Receive Kiorex bookings', 'Core LIS workflow'], ['استقبال حجوزات كيوريكس', 'سير عمل LIS الأساسي']) },
+    { id: 'advanced', visible: true, name: l('Advanced', 'متقدم'), summary: l('Analyzer interfaces and home collection (draft).', 'ربط الأجهزة والسحب المنزلي (مسودة).'), limits: ll(['1 branch'], ['فرع واحد']), features: ll(['Everything in Basic', 'Analyzer interfaces', 'Home sample collection', 'Referral labs'], ['كل ما في الأساسي', 'ربط أجهزة التحليل', 'سحب العينات من المنزل', 'معامل الإحالة']) },
+    { id: 'chain', visible: true, name: l('Chain', 'سلسلة'), summary: l('For lab groups with several branches.', 'لمجموعات المعامل متعددة الفروع.'), limits: ll([], []), features: ll(['Everything in Advanced', 'Several branches'], ['كل ما في المتقدم', 'فروع متعددة']) },
   ] },
 };
 
@@ -183,10 +203,14 @@ export function productPublicPrices(o: { prices: Array<{ edition: string; market
   return out;
 }
 
+/** Display ids (basic/advanced) → product PlanPrice edition keys (LITE/PRO). */
+const CONTENT_PRICE_ALIAS: Record<string, string> = { basic: 'lite', advanced: 'pro' };
+
 /** The public plans of a Pharmacy or Lab edition list. A price shows only when the product has published one that is in force now; otherwise the plan says so (the tables start empty, LG-SUB-1/6/7). */
 export function contentToPublic(module: ContentModule, c: ContentConfig, prices: Map<string, PublicPrice[]> = new Map()): PublicPlan[] {
   return c[module].plans.filter((p) => p.visible).map((p): PublicPlan => {
-    const mine = prices.get(p.id) ?? [];
+    const alias = CONTENT_PRICE_ALIAS[p.id];
+    const mine = prices.get(p.id) ?? (alias ? prices.get(alias) : undefined) ?? [];
     return { id: p.id, name: p.name, summary: p.summary.en || p.summary.ar ? p.summary : null, limits: p.limits, features: p.features, priceStatus: mine.length ? 'SET' : 'TO_BE_ANNOUNCED', prices: mine };
   });
 }

@@ -25,13 +25,38 @@ function useErrText() {
 
 function PlanDialog({ plan, onClose, onDone }: { plan: ClinicPlan; onClose: () => void; onDone: () => void }) {
   const { t } = useTranslation(); const errText = useErrText(); const mut = usePatchPlan();
-  const [f, setF] = useState({ nameEn: plan.nameEn, nameAr: plan.nameAr, isPublic: plan.isPublic, sortOrder: String(plan.sortOrder) });
+  const [f, setF] = useState({
+    nameEn: plan.nameEn,
+    nameAr: plan.nameAr,
+    isPublic: plan.isPublic,
+    sortOrder: String(plan.sortOrder),
+    highlight: plan.highlight === true,
+    quoteOnly: plan.quoteOnly === true,
+    visibility: plan.visibility ?? (plan.isPublic ? "PUBLIC" : "DRAFT"),
+    descriptionEn: plan.descriptionEn ?? "",
+    descriptionAr: plan.descriptionAr ?? "",
+    includedBranches: String(plan.includedBranches ?? 1),
+  });
   const [err, setErr] = useState<string | null>(null);
-  const bad = !f.nameEn.trim() || !/^-?\d{1,4}$/.test(f.sortOrder.trim());
+  const bad = !f.nameEn.trim() || !/^-?\d{1,4}$/.test(f.sortOrder.trim()) || !/^-?\d{1,4}$/.test(f.includedBranches.trim());
   const submit = () => {
     if (mut.isPending || bad) return;
     setErr(null);
-    mut.mutate({ id: plan.id, body: { nameEn: f.nameEn.trim(), nameAr: f.nameAr.trim(), isPublic: f.isPublic, sortOrder: Number(f.sortOrder) } }, { onSuccess: onDone, onError: (e) => setErr(errText(e)) });
+    mut.mutate({
+      id: plan.id,
+      body: {
+        nameEn: f.nameEn.trim(),
+        nameAr: f.nameAr.trim(),
+        isPublic: f.isPublic,
+        sortOrder: Number(f.sortOrder),
+        highlight: f.highlight,
+        quoteOnly: f.quoteOnly,
+        visibility: f.visibility,
+        descriptionEn: f.descriptionEn.trim(),
+        descriptionAr: f.descriptionAr.trim(),
+        includedBranches: Number(f.includedBranches),
+      },
+    }, { onSuccess: onDone, onError: (e) => setErr(errText(e)) });
   };
   return (
     <Dialog open onOpenChange={(o) => { if (!o && !mut.isPending) onClose(); }}>
@@ -41,7 +66,17 @@ function PlanDialog({ plan, onClose, onDone }: { plan: ClinicPlan; onClose: () =
           <div><Label htmlFor="kp-en">{t("kiorlyPlans.plan.nameEn")}</Label><Input id="kp-en" value={f.nameEn} maxLength={80} onChange={(e) => setF({ ...f, nameEn: e.target.value })} /></div>
           <div><Label htmlFor="kp-ar">{t("kiorlyPlans.plan.nameAr")}</Label><Input id="kp-ar" dir="rtl" value={f.nameAr} maxLength={80} onChange={(e) => setF({ ...f, nameAr: e.target.value })} /></div>
           <div><Label htmlFor="kp-order">{t("kiorlyPlans.plan.order")}</Label><Input id="kp-order" dir="ltr" inputMode="numeric" className="max-w-32" value={f.sortOrder} onChange={(e) => setF({ ...f, sortOrder: e.target.value })} /></div>
+          <div><Label htmlFor="kp-vis">{t("kiorlyPlans.plan.visibility", { defaultValue: "Visibility" })}</Label>
+            <select id="kp-vis" className="h-10 w-full rounded-md border border-input bg-background px-2 text-sm" value={f.visibility} onChange={(e) => setF({ ...f, visibility: e.target.value })}>
+              <option value="PUBLIC">PUBLIC</option><option value="PILOT">PILOT</option><option value="DRAFT">DRAFT</option>
+            </select>
+          </div>
+          <div><Label htmlFor="kp-branches">{t("kiorlyPlans.plan.branches", { defaultValue: "Included branches" })}</Label><Input id="kp-branches" dir="ltr" inputMode="numeric" className="max-w-32" value={f.includedBranches} onChange={(e) => setF({ ...f, includedBranches: e.target.value })} /></div>
+          <div><Label htmlFor="kp-desc-en">{t("kiorlyPlans.plan.descriptionEn", { defaultValue: "Description (EN)" })}</Label><Input id="kp-desc-en" value={f.descriptionEn} maxLength={280} onChange={(e) => setF({ ...f, descriptionEn: e.target.value })} /></div>
+          <div><Label htmlFor="kp-desc-ar">{t("kiorlyPlans.plan.descriptionAr", { defaultValue: "Description (AR)" })}</Label><Input id="kp-desc-ar" dir="rtl" value={f.descriptionAr} maxLength={280} onChange={(e) => setF({ ...f, descriptionAr: e.target.value })} /></div>
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={f.isPublic} onChange={(e) => setF({ ...f, isPublic: e.target.checked })} />{t("kiorlyPlans.plan.public")}</label>
+          <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={f.highlight} onChange={(e) => setF({ ...f, highlight: e.target.checked })} />{t("kiorlyPlans.plan.highlight", { defaultValue: "Highlight (recommended)" })}</label>
+          <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={f.quoteOnly} onChange={(e) => setF({ ...f, quoteOnly: e.target.checked })} />{t("kiorlyPlans.plan.quoteOnly", { defaultValue: "Quote only (contact sales)" })}</label>
           {err ? <p role="alert" className="text-sm text-destructive" data-testid="plan-error">{err}</p> : null}
           <div className="flex justify-end gap-2"><Button variant="ghost" onClick={onClose} disabled={mut.isPending}>{t("kiorlyPlans.price.cancel")}</Button><Button onClick={submit} disabled={mut.isPending || bad} data-testid="plan-save">{mut.isPending ? t("kiorlyPlans.price.working") : t("kiorlyPlans.plan.save")}</Button></div>
         </div>
@@ -70,7 +105,9 @@ function ClinicSection({ canChange }: { canChange: boolean }) {
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div><h3 className="font-semibold">{p.nameEn} <span className="text-muted-foreground">· {p.nameAr}</span> <span className="font-mono text-xs text-muted-foreground" dir="ltr">{p.key}</span></h3>
                     <StatusChip tone={p.isPublic ? "success" : "neutral"} data-testid={`public-${p.key}`}>{p.isPublic ? t("kiorlyPlans.clinic.public") : t("kiorlyPlans.clinic.hidden")}</StatusChip>
-                    <span className="ms-2 text-xs text-muted-foreground">{t("kiorlyPlans.clinic.order")}: {p.sortOrder}</span></div>
+                    {p.highlight ? <StatusChip tone="info" data-testid={`highlight-${p.key}`}>{t("kiorlyPlans.plan.highlight", { defaultValue: "Highlight" })}</StatusChip> : null}
+                    {p.quoteOnly ? <StatusChip tone="warning" data-testid={`quote-${p.key}`}>{t("kiorlyPlans.plan.quoteOnly", { defaultValue: "Quote" })}</StatusChip> : null}
+                    <span className="ms-2 text-xs text-muted-foreground">{t("kiorlyPlans.clinic.order")}: {p.sortOrder} · {p.visibility ?? "PUBLIC"}</span></div>
                   <div className="flex gap-2">{canChange ? <Button size="sm" variant="outline" onClick={() => setEdit(p)} data-testid={`edit-${p.key}`}>{t("kiorlyPlans.clinic.edit")}</Button> : null}{caps?.canPropose ? <Button size="sm" onClick={() => setPrice(p)} data-testid={`new-price-${p.key}`}>{t("kiorlyPrices.propose.button")}</Button> : null}</div>
                 </div>
                 {rows.length === 0 ? <p className="mt-3 text-sm text-muted-foreground" data-testid={`no-price-${p.key}`}>{t("kiorlyPlans.clinic.noPrices")}</p> : (

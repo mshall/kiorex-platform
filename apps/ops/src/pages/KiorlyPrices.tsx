@@ -72,7 +72,19 @@ export function ProposeDialog({ product, planRef, planLabel, markets, onClose, o
           {impact ? (
             <div className="rounded-md bg-muted px-3 py-2 text-sm" role="status" data-testid="price-preview">
               <b>{t("kiorlyPrices.preview.title")}</b>: {impact.affected > 0 ? t(product === "CLINIC" ? "kiorlyPrices.preview.clinic" : "kiorlyPrices.preview.product", { count: impact.affected, delta: impact.mrrDelta ?? "-" }) : t("kiorlyPrices.preview.none")}
-              {" "}{t("kiorlyPrices.preview.version", { version: impact.priceVersion })}{impact.from ? ` ${t("kiorlyPrices.preview.replaces", { amount: impact.from.amount, currency: impact.from.currency })}` : ""}
+              {" "}{t("kiorlyPrices.preview.version", { version: impact.priceVersion })}
+              <div className="mt-2 grid gap-2 sm:grid-cols-2" data-testid="price-side-by-side">
+                <div className="rounded border bg-background px-2 py-1.5">
+                  <div className="text-xs text-muted-foreground">{t("kiorlyPrices.preview.current", { defaultValue: "Current" })}</div>
+                  <div className="font-mono" dir="ltr">{impact.from ? `${impact.from.amount} ${impact.from.currency}` : "—"}</div>
+                  {impact.from ? <div className="text-xs text-muted-foreground">v{impact.from.priceVersion}</div> : null}
+                </div>
+                <div className="rounded border border-success/40 bg-background px-2 py-1.5">
+                  <div className="text-xs text-muted-foreground">{t("kiorlyPrices.preview.proposed", { defaultValue: "Proposed" })}</div>
+                  <div className="font-mono font-semibold" dir="ltr">{f.amount} {f.currency}</div>
+                  <div className="text-xs text-muted-foreground">v{impact.priceVersion} · {f.interval}</div>
+                </div>
+              </div>
             </div>
           ) : <p className="text-xs text-muted-foreground">{t("kiorlyPrices.propose.confirm")}</p>}
           {pv ? <Warnings list={pv.warnings} /> : null}

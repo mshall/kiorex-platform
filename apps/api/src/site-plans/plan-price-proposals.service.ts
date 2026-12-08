@@ -9,8 +9,13 @@ import { ProductPlansClient, type ProductKind, type ProductPlansOverview } from 
 import { SitePlansService } from './site-plans.service';
 
 const EDITION_ORDER: Record<string, number> = { LITE: 10, PRO: 20, CHAIN: 30 };
-/** Who may preview and propose a price: Kiorex ops, a super admin, and the Kiorly-only roles (ADR-062). Deciding stays super_admin only. */
-const ROLES_PROPOSE = ['ops_admin', 'super_admin', 'kiorly_ops', 'kiorly_admin'];
+/** Who may preview and propose a price: Kiorex ops, marketing (draft), a super admin, and the Kiorly-only roles (ADR-062). */
+const ROLES_PROPOSE = ['ops_admin', 'super_admin', 'kiorly_ops', 'kiorly_admin', 'marketing', 'kiorly_marketing'];
+/**
+ * Who may approve/publish: super_admin always, plus ops/marketing when they hold the explicit
+ * `pricing_publisher` role (delegated publish permission — separate from draft edit).
+ */
+const ROLES_PUBLISH = ['super_admin', 'pricing_publisher'];
 const ID = /^kpp_[a-z0-9]{6,64}$/;
 const STATUSES = ['PENDING', 'APPROVED', 'REJECTED', 'WITHDRAWN'];
 
@@ -28,6 +33,7 @@ export interface PreviewResult { priceVersion: number; supersedes: boolean; vali
 
 const actorOf = (u: AuthUser) => ({ id: u.sub, ...(u.email ? { email: u.email.slice(0, 200) } : {}) });
 const isOps = (u: AuthUser) => u.roles.some((r) => ROLES_PROPOSE.includes(r));
+const canPublish = (u: AuthUser) => u.roles.some((r) => ROLES_PUBLISH.includes(r));
 
 /**
  * Maker-checker for plan prices of the Clinic, the Pharmacy and the Lab. Kiorly ops (ops_admin) or a super admin PROPOSES a version; a DIFFERENT super admin APPROVES it,
@@ -89,7 +95,7 @@ export class PlanPriceProposalService {
     if (lab.available) rows.push(...this.fromProduct('LAB', lab as unknown as ProductPlansOverview).rows);
     return {
       pharmacy, lab, proposals,
-      capabilities: { canPropose: isOps(u), canApprove: u.roles.includes('super_admin'), you: u.sub },
+      capabilities: { canPropose: isOps(u), canApprove: canPublish(u), you: u.sub },
       catalogueWarnings: catalogueWarnings(rows),
     };
   }
@@ -178,10 +184,10 @@ export class PlanPriceProposalService {
   }
 
   async reject(u: AuthUser, id: string, noteRaw?: unknown) {
-    if (!u.roles.includes('super_admin')) throw forbidden('FORBIDDEN', 'Only a super admin decides a price');
+    if (!canPublish(u)) throw forbidden('FORBIDDEN', 'Publish permission required (super_admin or pricing_publisher)');
     const row = await this.get(id);
     if (row.status !== 'PENDING') throw conflict('ALREADY_DECIDED', 'This proposal was already decided');
-    if (row.proposedBy === u.sub) throw forbidden('TWO_PERSON_RULE', 'A different super admin must decide this proposal (maker-checker); you can withdraw your own');
+    if (row.proposedBy === u.sub) throw forbidden('TWO_PERSON_RULE', 'A different publisher must decide this proposal (maker-checker); you can withdraw your own');
     const note = typeof noteRaw === 'string' ? noteRaw.trim().slice(0, 300) || null : null;
     const c = await this.prisma.kiorlyPlanPriceProposal.updateMany({ where: { id, status: 'PENDING' }, data: { status: 'REJECTED', decidedBy: u.sub, decidedAt: new Date(), decisionNote: note } });
     if (c.count !== 1) throw conflict('ALREADY_DECIDED', 'This proposal was already decided');
@@ -191,10 +197,10 @@ export class PlanPriceProposalService {
 
   /** Approve and publish. The product publish is idempotent per proposal (Pharmacy, Lab) or adopted when the same version already exists (Clinic), so a retry after a timeout never doubles a version. */
   async approve(u: AuthUser, id: string, noteRaw?: unknown) {
-    if (!u.roles.includes('super_admin')) throw forbidden('FORBIDDEN', 'Only a super admin decides a price');
+    if (!canPublish(u)) throw forbidden('FORBIDDEN', 'Publish permission required (super_admin or pricing_publisher)');
     const row = await this.get(id);
     if (row.status !== 'PENDING') throw conflict('ALREADY_DECIDED', 'This proposal was already decided');
-    if (row.proposedBy === u.sub) throw forbidden('TWO_PERSON_RULE', 'A different super admin must approve this proposal (maker-checker); you can withdraw your own');
+    if (row.proposedBy === u.sub) throw forbidden('TWO_PERSON_RULE', 'A different publisher must approve this proposal (maker-checker); you can withdraw your own');
     const note = typeof noteRaw === 'string' ? noteRaw.trim().slice(0, 300) || null : null;
     const now = new Date();
     const from = row.publishedValidFrom ?? (row.effectiveFrom > now ? row.effectiveFrom : now);

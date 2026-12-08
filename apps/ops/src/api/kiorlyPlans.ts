@@ -5,7 +5,22 @@ import { rawApi } from "./client";
 export interface L10n { en: string; ar: string }
 export interface L10nLines { en: string[]; ar: string[] }
 export interface ClinicPrice { id: string; planId: string; marketId: string; currency: string; interval: "MONTHLY" | "ANNUAL"; unit: "PER_TENANT" | "PER_CLINICIAN"; amount: string; includedClinicians: number; extraClinicianAmount: string | null; cohortKey: string | null; priceVersion: number; validFrom: string; validTo: string | null }
-export interface ClinicPlan { id: string; key: string; nameEn: string; nameAr: string; isPublic: boolean; sortOrder: number; entitlements: Array<{ key: string; value: unknown }>; prices: ClinicPrice[] }
+export interface ClinicPlan {
+  id: string;
+  key: string;
+  nameEn: string;
+  nameAr: string;
+  isPublic: boolean;
+  sortOrder: number;
+  highlight?: boolean;
+  quoteOnly?: boolean;
+  visibility?: string;
+  descriptionEn?: string;
+  descriptionAr?: string;
+  includedBranches?: number;
+  entitlements: Array<{ key: string; value: unknown }>;
+  prices: ClinicPrice[];
+}
 export interface ClinicMarket { id: string; code: string; nameEn: string; defaultCurrency: string }
 export interface ContentPlan { id: string; visible: boolean; name: L10n; summary: L10n; limits: L10nLines; features: L10nLines }
 export interface ContentConfig { pharmacy: { plans: ContentPlan[] }; lab: { plans: ContentPlan[] } }

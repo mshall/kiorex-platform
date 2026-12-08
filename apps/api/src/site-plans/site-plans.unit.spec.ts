@@ -40,7 +40,7 @@ describe('site plans catalogue', () => {
   it('only visible plans are public and none has a price', () => {
     const c = JSON.parse(JSON.stringify(DEFAULT_CONTENT)); c.pharmacy.plans[1].visible = false;
     const out = contentToPublic('pharmacy', c);
-    expect(out.map((p) => p.id)).toEqual(['lite', 'chain']);
+    expect(out.map((p) => p.id)).toEqual(['basic', 'chain']);
     expect(out.every((p) => p.priceStatus === 'TO_BE_ANNOUNCED' && p.prices.length === 0)).toBe(true);
   });
 });
