@@ -88,9 +88,14 @@ describe('patient-acquisition ActivationRedemption (Postgres)', () => {
       data: { sub: 'sub_acq_race', purpose: 'MARKETPLACE_PROCESSING', granted: true, version: 'v-test', source: 'app' },
     });
 
+    const withTimeout = <T>(p: Promise<T>, ms: number) =>
+      Promise.race([
+        p,
+        new Promise<T>((_, rej) => setTimeout(() => rej(new Error(`redeemConfirm timed out after ${ms}ms`)), ms)),
+      ]);
     const results = await Promise.allSettled([
-      svc.redeemConfirm(t1, { sub: 'sub_acq_race', roles: [] }),
-      svc.redeemConfirm(t2, { sub: 'sub_acq_race', roles: [] }),
+      withTimeout(svc.redeemConfirm(t1, { sub: 'sub_acq_race', roles: [] }), 15_000),
+      withTimeout(svc.redeemConfirm(t2, { sub: 'sub_acq_race', roles: [] }), 15_000),
     ]);
     const ok = results.filter((r) => r.status === 'fulfilled');
     const rejected = results.filter((r) => r.status === 'rejected');
