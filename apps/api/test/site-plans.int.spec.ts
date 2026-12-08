@@ -156,7 +156,7 @@ describe('Kiorly site plans: public API and Kiorly admin (Clinic owns plans and 
     const cfg = JSON.parse(JSON.stringify(cur.config)); cfg.lab.plans[1].visible = false; cfg.lab.plans[0].summary = { en: 'New text', ar: 'نص جديد' };
     const saved = (await c.http().put(`${ADMIN}/content`).set(await sup()).send({ version: 0, config: cfg }).expect(200)).body;
     expect(saved).toMatchObject({ version: 1, isDefault: false, updatedBy: 'super_1' });
-    expect((await c.http().get(PUBLIC).expect(200)).body.modules.find((m: any) => m.id === 'lab').plans.map((p: any) => p.id)).toEqual(['lite', 'chain']);
+    expect((await c.http().get(PUBLIC).expect(200)).body.modules.find((m: any) => m.id === 'lab').plans.map((p: any) => p.id)).toEqual(['basic', 'chain']);
     expect((await c.http().put(`${ADMIN}/content`).set(await sup()).send({ version: 0, config: cfg }).expect(409)).body.code).toBe('PLAN_CONTENT_STALE');
     const bad = JSON.parse(JSON.stringify(cfg)); bad.pharmacy.plans[0].price = 10;
     expect((await c.http().put(`${ADMIN}/content`).set(await sup()).send({ version: 1, config: bad }).expect(400)).body.code).toBe('INVALID_PLAN_CONTENT');

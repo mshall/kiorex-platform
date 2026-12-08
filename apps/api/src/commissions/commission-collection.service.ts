@@ -156,8 +156,10 @@ export class CommissionCollectionService implements OnModuleInit, CommissionNett
       await this.push(runId);
       return;
     }
+    // Use scheduledFor (logical collect time), not createdAt (wall clock) — tests and jobs inject `now`.
     const first = await this.prisma.commissionAttempt.findFirst({ where: { runId, kind: 'CHARGE' }, orderBy: { attemptNo: 'asc' } });
-    const next = afterFailure(attemptNo, first?.createdAt ?? now, now, this.settingsOf(run).retryDays, result.retryable);
+    const firstAt = first?.scheduledFor ?? first?.executedAt ?? now;
+    const next = afterFailure(attemptNo, firstAt, now, this.settingsOf(run).retryDays, result.retryable);
     await this.prisma.$transaction(async (tx) => {
       await tx.commissionAttempt.update({ where: { id: attemptId }, data: { status: 'FAILED', failureCode: result.ok ? undefined : result.code, retryable: !result.ok && result.retryable, executedAt: now } });
       await this.claims.timeline(tx, run.orgRef, runId, 'CHARGE_FAILED', { attemptNo, code: result.ok ? null : result.code, retryable: !result.ok && result.retryable }, 'RUN');

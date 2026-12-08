@@ -106,8 +106,8 @@ describe('Kiorly plan price proposals: maker-checker for Clinic, Pharmacy and La
     const audits = await c.prisma.auditLog.findMany({ where: { resourceId: p.id }, orderBy: { createdAt: 'asc' } });
     expect(audits.map((x) => x.action)).toEqual(['kiorly.plans.price_proposed', 'kiorly.plans.price_approved']);
     const pharm = (await c.http().get(PUBLIC).expect(200)).body.modules.find((m: any) => m.id === 'pharmacy');
-    expect(pharm.plans.find((x: any) => x.id === 'pro')).toMatchObject({ priceStatus: 'SET', prices: [{ interval: 'MONTHLY', unit: 'PER_TENANT', amount: '250.00', currency: 'EGP' }] });
-    expect(pharm.plans.find((x: any) => x.id === 'lite').priceStatus).toBe('TO_BE_ANNOUNCED');
+    expect(pharm.plans.find((x: any) => x.id === 'advanced')).toMatchObject({ priceStatus: 'SET', prices: [{ interval: 'MONTHLY', unit: 'PER_TENANT', amount: '250.00', currency: 'EGP' }] });
+    expect(pharm.plans.find((x: any) => x.id === 'basic').priceStatus).toBe('TO_BE_ANNOUNCED');
     await decide(sa2, p.id, 'approve', 409); // decided once
   });
 

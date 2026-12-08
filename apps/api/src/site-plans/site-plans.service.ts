@@ -89,9 +89,9 @@ export class SitePlansService {
 
   // ───────────── admin ─────────────
 
-  /** Plan metadata edits: super_admin, or ops/marketing who may draft. Publish of prices stays on PlanPriceProposalService. */
+  /** Site text / Clinic plan metadata edits: super_admin only (matches SuperAdminOnly on those routes). Ops/marketing propose prices separately. */
   canChange(u: AuthUser): boolean {
-    return u.roles.some((r) => ['super_admin', 'ops_admin', 'kiorly_ops', 'kiorly_admin', 'marketing', 'kiorly_marketing'].includes(r));
+    return u.roles.includes('super_admin');
   }
 
   /** The Clinic's signed plan routes (audited, role gated by the callers). Also used by the price proposals. */

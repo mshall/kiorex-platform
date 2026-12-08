@@ -14,13 +14,14 @@ Founder request, 3 Dec 2026: every internal department of Kiorex and Kiorly has 
 | `finance` | kiorex | finance | no | yes | finance | 0 |
 | `support` | kiorex | support | no | no | support | 0 |
 | `growth_admin` | kiorex | growth | no | no | marketing | 0 |
-| `marketing` | kiorex | marketing | yes | no | marketing | 20 |
+| `marketing` | kiorex | marketing | yes | no | marketing | 32 |
+| `pricing_publisher` | kiorex | marketing | yes | no | marketing | 11 |
 | `sales` | kiorex | sales | yes | no | sales | 10 |
 | `legal` | kiorex | legal | yes | yes | legal | 6 |
 | `hr` | kiorex | hr | yes | yes | hr, access-review | 8 |
 | `kiorly_admin` | kiorly | operations | yes | no | operations | 3 |
 | `kiorly_ops` | kiorly | operations | yes | no | operations | 3 |
-| `kiorly_marketing` | kiorly | marketing | yes | no | marketing | 11 |
+| `kiorly_marketing` | kiorly | marketing | yes | no | marketing | 17 |
 | `kiorly_sales` | kiorly | sales | yes | no | sales | 8 |
 | `kiorly_finance` | kiorly | finance | yes | yes | finance | 5 |
 | `kiorly_legal` | kiorly | legal | yes | yes | legal | 4 |

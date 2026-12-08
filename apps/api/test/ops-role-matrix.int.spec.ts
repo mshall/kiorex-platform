@@ -11,7 +11,8 @@ const PROBES: Array<[string, string]> = [
   ['/providers', 'admin/providers'], ['/bookings', 'admin/bookings'], ['/outbox', 'admin/outbox'], ['/finance', 'admin/payments/dashboard'], ['/moderation', 'admin/moderation'],
   ['/liquidity', 'admin/liquidity'], ['/messaging', 'admin/messaging/stats'], ['/orders', 'admin/pharmacy/orders'], ['/fees', 'admin/fee-statements'], ['/policy', 'admin/policy'],
   ['/safety', 'admin/safety/summary'], ['/held-deposits', 'admin/payments/held-for-review'], ['/payments-connection', 'admin/payments/settings'], ['/reconciliation', 'admin/reconciliation/runs'],
-  ['/home-gate', 'admin/home-visits/gate-metric'], ['/flags', 'admin/flags'], ['/commissions', 'admin/commissions/summary'], ['/commission-policy', 'admin/commissions/policy'],
+  // /commissions is shared: finance reads money summary; ops/marketing open the same nav for marketplace drafts — probe the shared marketplace list.
+  ['/home-gate', 'admin/home-visits/gate-metric'], ['/flags', 'admin/flags'], ['/commissions', 'admin/commissions/marketplace'], ['/commission-policy', 'admin/commissions/policy'],
   ['/pay-ops', 'admin/payments/matching/queue'], ['/rx-relay', 'admin/rx-relay'], ['/leads', 'admin/leads'], ['/partner-leads', 'admin/partner-leads'], ['/onboarding', 'admin/onboarding/imports'],
   ['/partner-onboarding', 'admin/onboarding/partners'], ['/kiorly-markets', 'admin/kiorly-markets'], ['/kiorly-plans', 'admin/kiorly-plans'], ['/growth', 'ops/growth/overview'],
   ['/growth-analytics', 'ops/growth-analytics/overview'],

@@ -41,6 +41,20 @@ const SEAL_VERIFY: readonly AllowRoute[] = [g('admin/audit-integrity/verify'), g
 const STAFF: readonly AllowRoute[] = [g('admin/internal/staff'), p('admin/internal/staff'), p('admin/internal/staff/:id/offboard'), g('admin/internal/access-reviews'), p('admin/internal/access-reviews')];
 const LOOKUP: readonly AllowRoute[] = [g('admin/internal/support/lookup')];
 const LEGAL_ACTIONS: readonly AllowRoute[] = [p('admin/internal/legal/seal-verify')];
+/** Plan prices: read + propose/preview/withdraw (approve stays super_admin / pricing_publisher). */
+const PLANS_PROPOSE: readonly AllowRoute[] = [
+  g('admin/kiorly-plans'), p('admin/kiorly-plans/prices/preview'), g('admin/kiorly-plans/proposals'),
+  p('admin/kiorly-plans/proposals'), p('admin/kiorly-plans/proposals/:id/withdraw'), p('admin/kiorly-plans/clinic/:planId/prices'),
+];
+/** Delegated publish of a pending price proposal (still two-person vs the proposer). */
+const PLANS_PUBLISH: readonly AllowRoute[] = [
+  p('admin/kiorly-plans/proposals/:id/approve'), p('admin/kiorly-plans/proposals/:id/reject'),
+];
+/** Marketplace commission drafts (money ledger stays finance/super_admin). */
+const MX_COMMISSION_DRAFT: readonly AllowRoute[] = [
+  g('admin/commissions/marketplace'), p('admin/commissions/marketplace/drafts'), p('admin/commissions/marketplace/:id/submit'),
+  p('admin/commissions/marketplace/:id/withdraw'), p('admin/commissions/marketplace/preview'), g('admin/commissions/capabilities'),
+];
 
 const ALL_DASHBOARDS = DASHBOARDS;
 
@@ -51,14 +65,16 @@ export const INTERNAL_ROLES: readonly InternalRole[] = [
   { role: 'finance', brand: 'kiorex', department: 'finance', scoped: false, dashboards: ['finance'], stepUp: true, allow: [] },
   { role: 'support', brand: 'kiorex', department: 'support', scoped: false, dashboards: ['support'], allow: [] },
   { role: 'growth_admin', brand: 'kiorex', department: 'growth', scoped: false, dashboards: ['marketing'], allow: [] },
-  { role: 'marketing', brand: 'kiorex', department: 'marketing', scoped: true, dashboards: ['marketing'], allow: [...BASE, ...SEO_SETTINGS, ...SEO_QUALITY, ...CAMPAIGNS_READ, ...REVIEW_QUESTIONS] },
+  { role: 'marketing', brand: 'kiorex', department: 'marketing', scoped: true, dashboards: ['marketing'], allow: [...BASE, ...SEO_SETTINGS, ...SEO_QUALITY, ...CAMPAIGNS_READ, ...REVIEW_QUESTIONS, ...PLANS_PROPOSE, ...MX_COMMISSION_DRAFT] },
+  /** Delegated publisher for plan prices (maker-checker): may approve/reject proposals; never edits site content alone. */
+  { role: 'pricing_publisher', brand: 'kiorex', department: 'marketing', scoped: true, dashboards: ['marketing'], allow: [...BASE, ...PLANS_PROPOSE, ...PLANS_PUBLISH] },
   { role: 'sales', brand: 'kiorex', department: 'sales', scoped: true, dashboards: ['sales'], allow: [...BASE, ...LEADS_READ, g('admin/growth/corporate/accounts'), g('admin/commissions/summary')] },
   { role: 'legal', brand: 'kiorex', department: 'legal', scoped: true, dashboards: ['legal'], stepUp: true, allow: [...BASE, ...SEAL_VERIFY, ...LEGAL_ACTIONS] },
   { role: 'hr', brand: 'kiorex', department: 'hr', scoped: true, dashboards: ['hr', 'access-review'], stepUp: true, allow: [...BASE, ...STAFF] },
   // ── Kiorly products (kiorly_ops and kiorly_admin are the ADR-062 roles; their routes stay in kiorly-roles.ts) ──
   { role: 'kiorly_admin', brand: 'kiorly', department: 'operations', scoped: true, dashboards: ['operations'], allow: [...BASE] },
   { role: 'kiorly_ops', brand: 'kiorly', department: 'operations', scoped: true, dashboards: ['operations'], allow: [...BASE] },
-  { role: 'kiorly_marketing', brand: 'kiorly', department: 'marketing', scoped: true, dashboards: ['marketing'], allow: [...BASE, ...SEO_SETTINGS] },
+  { role: 'kiorly_marketing', brand: 'kiorly', department: 'marketing', scoped: true, dashboards: ['marketing'], allow: [...BASE, ...SEO_SETTINGS, ...PLANS_PROPOSE] },
   { role: 'kiorly_sales', brand: 'kiorly', department: 'sales', scoped: true, dashboards: ['sales'], allow: [...BASE, ...LEADS_READ] },
   { role: 'kiorly_finance', brand: 'kiorly', department: 'finance', scoped: true, dashboards: ['finance'], stepUp: true, allow: [...BASE, g('admin/fee-statements'), g('admin/commissions/policy')] },
   { role: 'kiorly_legal', brand: 'kiorly', department: 'legal', scoped: true, dashboards: ['legal'], stepUp: true, allow: [...BASE, ...LEGAL_ACTIONS] },

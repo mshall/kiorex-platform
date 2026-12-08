@@ -22,8 +22,8 @@ class DraftBody {
   @IsOptional() @IsString() @MaxLength(40) effectiveTo?: string | null;
   @IsOptional() @IsString() @MaxLength(200) ruleKey?: string;
 }
-class DecideBody { @IsBoolean() approve!: boolean; @IsOptional() @IsString() @MaxLength(300) note?: string }
-class PreviewBody {
+class MarketplaceCommissionDecideBody { @IsBoolean() approve!: boolean; @IsOptional() @IsString() @MaxLength(300) note?: string }
+class MarketplaceCommissionPreviewBody {
   @IsOptional() @IsString() market?: string;
   @IsString() service!: string;
   @IsString() bookingSource!: string;
@@ -71,7 +71,7 @@ export class MarketplaceCommissionController {
   }
 
   @ApiOkResponse(OBJ) @Roles(...commissionRolesFor('approveMarketplace')) @Post(':id/decide') @HttpCode(200)
-  decide(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body() b: DecideBody) {
+  decide(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body() b: MarketplaceCommissionDecideBody) {
     return this.mx.decide({ id, approve: b.approve, note: b.note, actor: u.sub });
   }
 
@@ -83,7 +83,7 @@ export class MarketplaceCommissionController {
   @ApiOkResponse(OBJ) @ApiOperation({ summary: 'Preview marketplace commission for an event (ACTIVE rules only; drafts never accrue).' })
   @Roles(...commissionRolesFor('readMarketplace'), ...commissionRolesFor('read'), ...commissionRolesFor('proposeMarketplace'))
   @Post('preview') @HttpCode(200)
-  preview(@Body() b: PreviewBody) {
+  preview(@Body() b: MarketplaceCommissionPreviewBody) {
     return this.mx.preview(b);
   }
 }
