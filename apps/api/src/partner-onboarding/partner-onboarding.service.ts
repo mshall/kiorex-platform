@@ -31,8 +31,22 @@ const eq = (a: string, b: string) => a.length === b.length && timingSafeEqual(Bu
 export type { IntakeBody };
 /** Shared across API instances (Postgres). Memory only when RATE_LIMIT_STORE=memory (unit tests / throw-away runs); replaced by the Pg limiter when the service starts. */
 let limiter: RateLimiter = new SlidingWindowLimiter();
-/** Tests only: forget every intake counter. */
-export const resetIntakeLimits = async () => { await limiter.reset(); };
+/** Tests only: forget every intake counter. Retries pool connect flakes under the full CI suite. */
+export const resetIntakeLimits = async () => {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      await limiter.reset();
+      return;
+    } catch (e) {
+      const msg = String((e as { message?: string }).message ?? e);
+      if (attempt < 6 && /timeout exceeded when trying to connect|Connection terminated|ECONNRESET|too many clients/i.test(msg)) {
+        await new Promise((r) => setTimeout(r, 200 * attempt));
+        continue;
+      }
+      throw e;
+    }
+  }
+};
 const tooMany = (retryAfterSec: number) => new ApiError(429, 'RATE_LIMITED', 'Too many requests, try again later', { retryAfterSec });
 const UNAUTHORIZED = () => new ApiError(401, 'INTAKE_UNAUTHORIZED', 'Request could not be authenticated');
 const DUMMY_KEY = deriveIntakeSigningKey('kiorex-intake-dummy');
