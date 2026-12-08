@@ -44,7 +44,7 @@ export const GROWTH_DEFAULT_PAYLOADS: Partial<Record<GrowthConfigKind | LocalCon
     touchEvidenceRetentionMonths: 25,
     unlinkedTouchRetentionMonths: 13,
     minDwellMsForProviderTouch: 1000,
-    ltTokenTtlMinutes: 30,
+    ltTokenTtlMinutes: 30, // short-lived lt cookie; founder money-attribution bind window is 72h (docs/DECISIONS; not a schema key yet)
     precedence: 'PROVIDER_FIRST',
     allowOfflineEvidence: false,
   },
@@ -58,7 +58,7 @@ export const GROWTH_DEFAULT_PAYLOADS: Partial<Record<GrowthConfigKind | LocalCon
     sitemapShardSize: 10000,
     edgeCacheSeconds: 300,
     staleWhileRevalidateSeconds: 3600,
-    delistedGoneAfterDays: 30,
+    delistedGoneAfterDays: 30, // founder 8 Dec: delisted profiles prefer HTTP 410 tombstone
     reviewMarkupEnabled: false, // Founder 7 Dec 2026: false until Google review-snippet eligibility verified
     districtPagesEnabled: true,
   },
