@@ -1,0 +1,15 @@
+import { Module } from '@nestjs/common';
+import { ControlPlaneModule } from '../control-plane/control-plane-public';
+import { PrismaModule } from '../prisma/prisma.module';
+import { InsuranceControlController } from './insurance-control.controller';
+import { InsuranceControlService } from './insurance-control.service';
+import { PatientInsuranceController } from './patient-insurance.controller';
+import { PatientInsuranceService } from './patient-insurance.service';
+
+@Module({
+  imports: [PrismaModule, ControlPlaneModule],
+  controllers: [PatientInsuranceController, InsuranceControlController],
+  providers: [PatientInsuranceService, InsuranceControlService],
+  exports: [PatientInsuranceService, InsuranceControlService],
+})
+export class InsuranceModule {}

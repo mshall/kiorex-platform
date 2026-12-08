@@ -37,6 +37,7 @@ const PccMerchants = lazy(() => import("@/pages/pay-control/MerchantsPage"));
 const PccRouting = lazy(() => import("@/pages/pay-control/RoutingPage"));
 const PccOperations = lazy(() => import("@/pages/pay-control/FinancialOpsPage"));
 const PccGovernance = lazy(() => import("@/pages/pay-control/GovernancePage"));
+const InsuranceControlPage = lazy(() => import("@/pages/insurance-control/InsuranceControlPage"));
 const ProviderOpsLayout = lazy(() => import("@/pages/provider-ops/ProviderOpsLayout"));
 const PopsInbox = lazy(() => import("@/pages/provider-ops/InboxPage"));
 const PopsCase = lazy(() => import("@/pages/provider-ops/CasePage"));
@@ -171,6 +172,7 @@ export function AppRoutes() {
             <Route index element={<PccExecutive />} /><Route path="providers" element={<PccProviders />} /><Route path="countries" element={<PccCountries />} /><Route path="merchants" element={<PccMerchants />} />
             <Route path="routing" element={<PccRouting />} /><Route path="operations" element={<PccOperations />} /><Route path="governance" element={<PccGovernance />} />
           </Route>
+          <Route path="insurance-control" element={<InsuranceControlPage />} />
           <Route path="provider-ops" element={<ProviderOpsLayout />}>
             <Route index element={<PopsInbox />} /><Route path="cases/:id" element={<PopsCase />} /><Route path="provisioning" element={<PopsProvisioning />} />
             <Route path="enterprise" element={<PopsEnterpriseList />} /><Route path="enterprise/:id" element={<PopsEnterprise />} />
