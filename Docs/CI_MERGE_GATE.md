@@ -1,28 +1,16 @@
 # CI merge gate for kiorex-platform (OB-20 / D-2)
 
-Status (5 Dec 2026): `main` **is protected** (7 required status checks, `enforce_admins`, no force-push / no deletions). Applied via the command below. Direct pushes without green checks are refused.
+Status (8 Dec 2026): `main` **is not protected** (founder request: allow direct push). GitHub Actions `ci` still runs on every push/PR and remains the quality signal; it is no longer a hard merge/push gate.
 
-## Rule
+Prior status (5 Dec 2026 → superseded): seven required checks with `enforce_admins` were applied; that configuration was removed 8 Dec 2026 so agents can push docs and fixes to `main` without waiting on the full check matrix.
 
-Nothing reaches `main` unless every job of `.github/workflows/ci.yml` is green on that commit:
+## Rule (current)
 
-| Check (GitHub name) | Job id |
-|---|---|
-| `secrets` | secrets (gitleaks) |
-| `api` | lint, typecheck, unit, integration on Postgres, contract and flag-OFF tests, OpenAPI current and valid |
-| `workspaces` | lint and typecheck of every workspace |
-| `security + edge-case specs` | security-edge |
-| `web, ops, widget, public site (unit, build, budgets, bundle hygiene)` | web-apps |
-| `deep links + widget (Playwright)` | playwright-hermetic |
-| `SEO audit + Lighthouse (public site)` | site-audit |
+- Prefer green `ci` on `main` before treating a tip as releasable to kx-test (**Deploy to kx-test** still follows successful `ci` via `workflow_run`).
+- `[skip ci]` is fine for documentation-only commits (skips CI and therefore auto-Deploy).
+- Do not re-enable branch protection unless the founder explicitly asks.
 
-- No `[skip ci]` on a commit that changes code. `[skip ci]` is for documentation-only commits.
-- A red `main` is fixed before anything else is merged (fix forward, never force-push).
-- Agents and people run the CI steps locally before pushing (`npm run lint --workspaces --if-present`, `npm run typecheck --workspaces --if-present`, `npm run test:unit -w apps/api`, `npm run test:integration -w apps/api` against a private Postgres, `npm run test:contract`, `npm run test:flag-off`, `npm run openapi:export` with no diff).
-
-## Founder: apply branch protection
-
-Run this once (needs admin on the repository). It requires the seven checks above on an up-to-date branch, blocks force-push and deletion, and applies to admins too.
+## Historical: how protection was applied (do not run unless re-authorised)
 
 ```bash
 gh api -X PUT repos/mshall/kiorex-platform/branches/main/protection --input - <<'JSON'
@@ -37,4 +25,4 @@ gh api -X PUT repos/mshall/kiorex-platform/branches/main/protection --input - <<
 JSON
 ```
 
-Note: with required checks, a direct push of an unchecked commit to `main` is refused; agents then push a branch, open a pull request and merge only when the checks pass.
+To remove protection again: `gh api -X DELETE repos/mshall/kiorex-platform/branches/main/protection`
