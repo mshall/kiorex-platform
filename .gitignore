@@ -18,3 +18,8 @@ dist-w8a2/
 dist-w*/
 dist-release/
 .generated/
+
+# Local scratch / build leftovers
+_wt/
+reports/
+dist-release-cdo/
