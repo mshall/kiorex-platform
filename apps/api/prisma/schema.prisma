@@ -265,6 +265,8 @@ model ActivationRedemption {
   jti         String   @unique
   sub         String
   orgRef      String
+  /// Opaque provider-local patient binding from the claim (SHA-256 hex). Attribution only — never grants clinical access.
+  patientRef  String?
   vertical    String
   marketCode  String
   next        String // LINK_EXISTING | CREATE_ACCOUNT
@@ -273,9 +275,11 @@ model ActivationRedemption {
   redeemedAt  DateTime @default(now())
   createdAt   DateTime @default(now())
 
+  // Business: one Passport subject ↔ one org binding while REDEEMED (partial unique in SQL migration).
   @@index([sub, orgRef])
   @@index([orgRef, redeemedAt])
   @@index([status, redeemedAt])
+  @@index([patientRef, orgRef])
 }
 
 // ───────────────────────── catalog (KXM-DS, KXM-PR) ─────────────────────────

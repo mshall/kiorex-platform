@@ -1,0 +1,163 @@
+import { describe, expect, it } from '@jest/globals';
+import { AssistantCostService } from './assistant.cost.service';
+
+/**
+ * Concurrent dim budget reservation: only one of two racing reserves may succeed
+ * when the cap allows a single floor increment. Settlement must not double-count the estimate.
+ */
+describe('AssistantCostService.reserveDim (atomic)', () => {
+  it('refuses a second concurrent reserve that would exceed the cap', async () => {
+    let cost = 0;
+    const prisma = {
+      $queryRaw: async () => {
+        const reserve = 100;
+        const cap = 150;
+        if (cost + reserve <= cap) {
+          cost += reserve;
+          return [{ costMinor: cost }];
+        }
+        return [];
+      },
+      $executeRaw: async () => {
+        cost = Math.max(0, cost - 100);
+        return 1;
+      },
+      assistantCostDimDaily: {
+        update: async () => ({}),
+      },
+    };
+    const audit = { record: async () => undefined };
+    const hub = {};
+    const svc = new AssistantCostService(prisma as never, audit as never, hub as never);
+
+    const results = await Promise.all([
+      svc.reserveDim({ market: 'EG', dim: 'TENANT', dimKey: 'sub:race', reserveMinor: 100, cap: 150 }),
+      svc.reserveDim({ market: 'EG', dim: 'TENANT', dimKey: 'sub:race', reserveMinor: 100, cap: 150 }),
+    ]);
+    const ok = results.filter((r) => r.ok);
+    const bad = results.filter((r) => !r.ok);
+    expect(ok.length).toBe(1);
+    expect(bad.length).toBe(1);
+    expect(cost).toBe(100);
+  });
+
+  it('releaseDim returns unused estimate without going negative', async () => {
+    let cost = 100;
+    const prisma = {
+      $queryRaw: async () => [],
+      $executeRaw: async () => {
+        cost = Math.max(0, cost - 40);
+        return 1;
+      },
+      assistantCostDimDaily: { update: async () => ({}) },
+    };
+    const svc = new AssistantCostService(prisma as never, { record: async () => undefined } as never, {} as never);
+    await svc.releaseDim({ market: 'EG', dim: 'FEATURE', dimKey: 'assistant.whatsapp', releaseMinor: 40 });
+    expect(cost).toBe(60);
+  });
+
+  it('settles actual below estimate by releasing unused reservation (no double-count)', async () => {
+    let cost = 100; // prior estimate hold
+    const reservedDeltas: number[] = [];
+    const released: number[] = [];
+    const prisma = {
+      $queryRaw: async (_strings: TemplateStringsArray, ...vals: unknown[]) => {
+        // INSERT ... VALUES (day, market, dim, dimKey, 0, reserveMinor, ...)
+        const reserve = Number(vals[5] ?? 0);
+        reservedDeltas.push(reserve);
+        if (cost + reserve <= 500) {
+          cost += reserve;
+          return [{ costMinor: cost }];
+        }
+        return [];
+      },
+      $executeRaw: async (_strings: TemplateStringsArray, ...vals: unknown[]) => {
+        const release = Number(vals[0] ?? 0);
+        released.push(release);
+        cost = Math.max(0, cost - release);
+        return 1;
+      },
+      assistantCostDimDaily: { update: async () => ({}) },
+      assistantSession: { update: async () => ({}) },
+      assistantUsageDaily: {
+        findUnique: async () => ({ costMinor: 0, breakerTripped: false }),
+        upsert: async () => ({ costMinor: 40, breakerTripped: false }),
+      },
+    };
+    const svc = new AssistantCostService(prisma as never, { record: async () => undefined } as never, {} as never);
+    await svc.record({
+      market: 'EG',
+      sessionId: 's1',
+      tokens: 10,
+      costMinor: 40,
+      newConversation: false,
+      policy: {
+        budgets: {
+          costPerMarketDayMinor: 0,
+          costPerTenantDayMinor: 500,
+          costPerFeatureDayMinor: 0,
+          costPerAgentDayMinor: 0,
+        },
+      } as never,
+      tenantKey: 'sub:settle',
+      reservations: [{ dim: 'TENANT', dimKey: 'sub:settle', reservedMinor: 100, cap: 500 }],
+    });
+    expect(cost).toBe(40);
+    expect(released).toContain(60);
+    expect(reservedDeltas).toEqual([]);
+  });
+
+  it('compensates earlier dim holds when a later reserve fails', async () => {
+    const balance: Record<string, number> = { TENANT: 0, FEATURE: 0 };
+    const prisma = {
+      $queryRaw: async (_s: TemplateStringsArray, ...vals: unknown[]) => {
+        const dim = String(vals[2] ?? '');
+        const reserve = Number(vals[5] ?? 100);
+        const cap = dim === 'TENANT' ? 200 : 50;
+        if ((balance[dim] ?? 0) + reserve <= cap) {
+          balance[dim] = (balance[dim] ?? 0) + reserve;
+          return [{ costMinor: balance[dim]! }];
+        }
+        return [];
+      },
+      $executeRaw: async (_s: TemplateStringsArray, ...vals: unknown[]) => {
+        const release = Number(vals[0] ?? 0);
+        const dim = String(vals[3] ?? '');
+        balance[dim] = Math.max(0, (balance[dim] ?? 0) - release);
+        return 1;
+      },
+      assistantCostDimDaily: {
+        findUnique: async () => null,
+        update: async () => ({}),
+      },
+      assistantUsageDaily: { findUnique: async () => null },
+      assistantTurn: { aggregate: async () => ({ _sum: { tokensIn: 0, tokensOut: 0 } }) },
+    };
+    const svc = new AssistantCostService(prisma as never, { record: async () => undefined } as never, {} as never);
+    const floor = Math.max(1, Number(process.env.ASSISTANT_DIM_RESERVE_FLOOR_MINOR ?? 100) || 100);
+    // FEATURE cap 50 < floor 100 → FEATURE reserve fails after TENANT succeeds → TENANT released
+    const verdict = await svc.check({
+      market: 'EG',
+      sub: null,
+      session: { turns: 0, tokenBudgetUsed: 0 },
+      policy: {
+        budgets: {
+          costPerMarketDayMinor: 0,
+          costPerTenantDayMinor: 200,
+          costPerFeatureDayMinor: 50,
+          costPerAgentDayMinor: 0,
+          turnsPerConversation: 20,
+          tokensPerConversation: 100_000,
+          tokensPerSubjectDay: 100_000,
+        },
+      } as never,
+      tenantKey: 'sub:comp',
+      featureKey: 'assistant.whatsapp',
+    });
+    expect(verdict.ok).toBe(false);
+    if (!verdict.ok) expect(verdict.reason).toBe('FEATURE_COST');
+    expect(balance.TENANT).toBe(0);
+    expect(balance.FEATURE).toBe(0);
+    expect(floor).toBeGreaterThan(50);
+  });
+});

@@ -234,7 +234,8 @@ describe('Health Passport', () => {
       await shareWith('org_alpha', ['name', 'dob', 'phone', 'nationalIdLast4']);
       await redeem((await issue(PATIENT)).token).expect(200);
       const hist = JSON.stringify((await c.http().get(`${M}/shares`).set(await who(PATIENT)).expect(200)).body);
-      for (const v of ['Amira', 'أميرة', '1990', '+2010', NID, '1234"']) expect(hist).not.toContain(v);
+      // Use ISO date year ("1990-") not bare "1990": random jti hex can contain 1990 (e.g. e1990aed…) without leaking DOB.
+      for (const v of ['Amira', 'أميرة', '1990-', '+2010', NID, '1234"']) expect(hist).not.toContain(v);
       const ev = await c.prisma.outboxEvent.findMany({ where: { type: 'HealthPassportRedeemed' } });
       expect(ev).toHaveLength(1);
       for (const e of ev) { expect(() => assertNoPii(e.payload)).not.toThrow(); expect(e.payload).toMatchObject({ eventType: 'HealthPassportRedeemed', eventVersion: 1, providerTenantId: 'org_alpha' }); expect(JSON.stringify(e.payload)).not.toContain(PATIENT); }

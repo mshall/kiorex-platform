@@ -3143,6 +3143,38 @@
         ]
       }
     },
+    "/api/v1/patient-acquisition/revoke-jti": {
+      "post": {
+        "operationId": "PatientAcquisitionController_revokeJti",
+        "parameters": [
+          {
+            "name": "x-kiorly-client-secret",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Revoke a minted activation jti after provider cancel (partner-authenticated)",
+        "tags": [
+          "patient-acquisition"
+        ]
+      }
+    },
     "/api/v1/me/addresses": {
       "get": {
         "operationId": "AddressController_list",

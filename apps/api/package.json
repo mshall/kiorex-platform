@@ -12,7 +12,7 @@
     "test": "npm run test:unit && npm run test:integration",
     "pretest:unit": "prisma generate",
     "test:unit": "NODE_OPTIONS=--experimental-vm-modules jest --selectProjects unit",
-    "test:integration": "NODE_OPTIONS='--experimental-vm-modules --max-old-space-size=12288' jest --selectProjects integration --runInBand",
+    "test:integration": "NODE_OPTIONS='--experimental-vm-modules --max-old-space-size=12288' jest --selectProjects integration --runInBand --forceExit",
     "test:contract": "NODE_OPTIONS=--experimental-vm-modules jest --selectProjects integration --runInBand --testPathPatterns contract",
     "test:flag-off": "NODE_OPTIONS=--experimental-vm-modules jest --selectProjects integration --runInBand --testPathPatterns flag-off",
     "prisma:generate": "prisma generate",
@@ -36,7 +36,7 @@
   },
   "dependencies": {
     "@kiorex/contracts": "file:../../vendor/kiorex-contracts-1.80.0.tgz",
-    "@kiorex/engines": "file:../../vendor/kiorex-engines-0.16.0.tgz",
+    "@kiorex/engines": "file:../../vendor/kiorex-engines-0.18.0.tgz",
     "@kiorex/erx-core": "file:../../vendor/kiorex-erx-core-0.4.0.tgz",
     "@kiorex/patient-identity": "file:../../vendor/kiorex-patient-identity-0.1.1.tgz",
     "@kiorex/pay-contract": "file:../../vendor/kiorex-pay-contract-1.2.0.tgz",

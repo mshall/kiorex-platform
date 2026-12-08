@@ -10,7 +10,7 @@ import { detectEmergency } from '../../safety/safety-public';
 import { AssistantAudit, redactToolArgs, sha } from './assistant.audit';
 import { AssistantPolicyService, type AssistantPolicy } from './assistant.config';
 import { ConfirmationStore, parseButton } from './assistant.confirm';
-import { AssistantCostService } from './assistant.cost.service';
+import { AssistantCostService, type DimReservation } from './assistant.cost.service';
 import { AssistantEscalationService } from './assistant.escalation.service';
 import { analyse, detectDialect, detectLang, marketDate, namedSpecialties } from './assistant.lexicon';
 import { AssistantModelFactory } from './assistant.model.factory';
@@ -28,7 +28,16 @@ export const templateId = (key: string) => `TODO_NEEDS_HUMAN_wa_assistant_${key}
 const CONTINUE_AFTER = new Set<ToolName>(['hold_slot']); // mechanical chain: hold, then the buttons
 const RESET_WORDS = new Set(['0', 'menu', 'reset', 'قائمه', 'ابدا', 'ابدأ'].map((s) => s.toLowerCase()));
 
-export interface TurnInput { inbound: InboundText; conversation: { id: string; phone: string; locale: string }; profile: ProfileRef | null; now?: Date }
+export interface TurnInput {
+  inbound: InboundText;
+  conversation: { id: string; phone: string; locale: string };
+  profile: ProfileRef | null;
+  now?: Date;
+  /** Estimate holds from AssistantCostService.check — settled or released before the turn returns. */
+  dimReservations?: DimReservation[];
+  /** Called once after dim holds are settled (actual) or released (zero-cost / abandon path). */
+  onDimSettled?: () => void;
+}
 
 /**
  * The assistant loop for ONE inbound message: sanitise, safety (emergency, human request, injection, medical advice), budgets, model step, validate, execute ONE tool at a time (at most 4 per message),
@@ -136,13 +145,25 @@ export class AssistantOrchestrator {
       const u = chain.lastUsage(); modelMode = chain.mode;
       tokens = { in: tokens.in + u.tokensIn, out: tokens.out + u.tokensOut, cost: tokens.cost + u.costMinor };
       await this.audit.record('model_step', session.id, { mode: chain.mode, model: chain.name.slice(0, 60), tokensIn: u.tokensIn, tokensOut: u.tokensOut, costMinor: u.costMinor, step: guard });
-      if (tokens.in + tokens.out > policy.budgets.tokensPerTurn) { await this.audit.record('turn_budget', session.id, { outcome: 'TURN_CAP' }); await this.record(session.id, market, tokens, policy, b.seq === 1); await this.persist(session.id, ctx, state); return 'DETERMINISTIC'; }
+      if (tokens.in + tokens.out > policy.budgets.tokensPerTurn) {
+        await this.audit.record('turn_budget', session.id, { outcome: 'TURN_CAP' });
+        await this.record(session.id, market, tokens, policy, b.seq === 1, (b.i as TurnInput).dimReservations, sub);
+        await this.settleOrReleaseDims(b.i as TurnInput, market, true);
+        await this.persist(session.id, ctx, state);
+        return 'DETERMINISTIC';
+      }
 
       const step = validateModelStep(raw);
       if (!step) {
         ctx.invalidSteps = (ctx.invalidSteps ?? 0) + 1;
         await this.audit.record('model_invalid_step', session.id, { outcome: 'INVALID', count: ctx.invalidSteps });
-        if (ctx.invalidSteps >= 2) { ctx.invalidSteps = 0; await this.record(session.id, market, tokens, policy, b.seq === 1); await this.persist(session.id, ctx, state); return 'DETERMINISTIC'; } // invalid becomes clarify once, then the deterministic path
+        if (ctx.invalidSteps >= 2) {
+          ctx.invalidSteps = 0;
+          await this.record(session.id, market, tokens, policy, b.seq === 1, (b.i as TurnInput).dimReservations, sub);
+          await this.settleOrReleaseDims(b.i as TurnInput, market, true);
+          await this.persist(session.id, ctx, state);
+          return 'DETERMINISTIC';
+        } // invalid becomes clarify once, then the deterministic path
         return this.reply({ ...b, ctx, state, tokens, modelMode, lastTool: undefined }, R.clarify(dialect, 'any'), 'CLARIFY_INVALID');
       }
       ctx.invalidSteps = 0;
@@ -260,8 +281,31 @@ export class AssistantOrchestrator {
   }
 
   private async persist(sessionId: string, ctx: SessionContext, state: SessionState) { await this.sessions.save(sessionId, { ctx, state }); }
-  private async record(sessionId: string, market: string, t: { in: number; out: number; cost: number }, policy: AssistantPolicy, firstTurn: boolean) {
-    await this.cost.record({ market, sessionId, tokens: t.in + t.out, costMinor: t.cost, newConversation: firstTurn, policy });
+  private async record(sessionId: string, market: string, t: { in: number; out: number; cost: number }, policy: AssistantPolicy, firstTurn: boolean, reservations?: DimReservation[], sub?: string | null) {
+    // Dim keys must match AssistantRouter.check() so estimate holds settle correctly.
+    await this.cost.record({
+      market,
+      sessionId,
+      tokens: t.in + t.out,
+      costMinor: t.cost,
+      newConversation: firstTurn,
+      policy,
+      tenantKey: sub ? `sub:${sub}` : `market:${market}`,
+      featureKey: 'assistant.whatsapp',
+      agentKey: 'assistant:whatsapp-chain',
+      reservations,
+    });
+  }
+
+  private async settleOrReleaseDims(i: TurnInput, market: string, recorded: boolean) {
+    if (recorded) {
+      i.onDimSettled?.();
+      return;
+    }
+    if (i.dimReservations?.length) {
+      await this.cost.releaseReservations({ market, reservations: i.dimReservations });
+    }
+    i.onDimSettled?.();
   }
 
   /** Reply helper for the model loop and buttons: saves state, records usage and sends. */
@@ -285,7 +329,9 @@ export class AssistantOrchestrator {
     const state = o.state ?? (session.state as SessionState);
     await this.sessions.save(session.id, { state: state === ('START' as never) ? 'GREETING' : state, ctx, language: o.lang }, o.now);
     const t = o.tokens ?? { in: 0, out: 0, cost: 0 };
-    if (t.in + t.out > 0 || t.cost > 0) await this.record(session.id, o.market, t, o.policy, o.seq === 1);
+    const billed = t.in + t.out > 0 || t.cost > 0;
+    if (billed) await this.record(session.id, o.market, t, o.policy, o.seq === 1, i.dimReservations, o.sub);
+    await this.settleOrReleaseDims(i, o.market, billed);
     if (t.in + t.out > 0 && o.sub) await this.prisma.aiUsage.create({ data: { sub: o.sub, purpose: 'whatsapp_assistant', provider: o.mode === 'real' ? 'assistant-real' : 'assistant-mock', promptVersion: 'assistant-v1', redactions: 0, source: o.mode === 'real' ? 'AI' : 'RULES' } }).catch(() => undefined);
     await this.sessions.addTurn({ sessionId: session.id, seq: o.seq, direction: 'OUT', intent: r.key, toolName: o.tool, modelMode: o.mode ?? 'mock', tokensIn: t.in, tokensOut: t.out, costMinor: t.cost, latencyMs: Date.now() - o.t0, outcome: o.outcome ?? 'OK', retentionDays: o.policy.retentionDays });
     await this.hub.send({ channel: 'WHATSAPP', sub: o.sub ?? undefined, to: i.conversation.phone, templateId: templateId(r.key), locale: o.lang, body, conversational: true, ...(r.buttons?.length ? { data: { buttons: r.buttons } } : {}) });

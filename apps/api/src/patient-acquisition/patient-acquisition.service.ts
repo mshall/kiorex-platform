@@ -11,12 +11,15 @@ export const PATIENT_ACQUISITION_ACTIVATION_FLAG = 'kiorex.patient_acquisition_a
 const gone = (code: string, message: string) => new ApiError(410, code, message);
 
 /**
- * ADR-110 Kiorex activation landing / claim redeem (P0 + Final Closure W2 ledger).
+ * ADR-110 Kiorex activation landing / claim redeem (Final Closure).
  *
- * Cryptographic claims are PHI-free (provider display name + opaque jti only).
+ * Cryptographic claims are PHI-free (provider display name + opaque jti + optional opaque patientRef).
  * Flag OFF → FlagGuard returns FEATURE_DISABLED before this service runs.
  * redeemPreview never creates accounts; redeemConfirm records a durable ActivationRedemption
- * (verified link / redeem intent) with jti uniqueness as concurrency control.
+ * (verified link / redeem intent) with jti uniqueness + (sub, orgRef) REDEEMED uniqueness.
+ *
+ * Redemption attribution binds Passport `sub` ↔ orgRef ↔ optional patientRef for marketplace
+ * continuity only. It does **not** authorize clinical chart access, FHIR reads, or provider APIs.
  */
 @Injectable()
 export class PatientAcquisitionService {
@@ -57,7 +60,7 @@ export class PatientAcquisitionService {
     };
   }
 
-  /** True when this jti was redeemed, or this subject already redeemed any claim for the same orgRef. */
+  /** True when this jti was redeemed, or this subject already has a REDEEMED claim for the same orgRef. */
   async isAlreadyLinked(sub: string, jti: string, orgRef: string): Promise<boolean> {
     const hit = await this.prisma.activationRedemption.findFirst({
       where: {
@@ -69,6 +72,39 @@ export class PatientAcquisitionService {
     return !!hit;
   }
 
+  /** True when this jti was explicitly revoked (invite cancelled after mint). */
+  async isRevoked(jti: string): Promise<boolean> {
+    const hit = await this.prisma.activationRedemption.findFirst({
+      where: { jti, status: 'REVOKED' },
+      select: { id: true },
+    });
+    return !!hit;
+  }
+
+  /**
+   * Fixture/ops revoke of a minted claim jti before redemption.
+   * Does not grant or revoke clinical access — only blocks further redeemConfirm.
+   */
+  async revokeJti(jti: string, reason = 'INVITE_CANCELLED'): Promise<{ jti: string; status: 'REVOKED' }> {
+    const existing = await this.prisma.activationRedemption.findFirst({ where: { jti } });
+    if (existing?.status === 'REDEEMED') throw conflict('ALREADY_LINKED', 'Cannot revoke a redeemed activation');
+    if (existing?.status === 'REVOKED') return { jti, status: 'REVOKED' };
+    await this.prisma.activationRedemption.create({
+      data: {
+        jti,
+        sub: 'revoked',
+        orgRef: 'revoked',
+        patientRef: null,
+        vertical: 'CLINIC',
+        marketCode: 'EG',
+        next: 'REVOKED',
+        attribution: reason,
+        status: 'REVOKED',
+      },
+    });
+    return { jti, status: 'REVOKED' };
+  }
+
   private async decide(token: string, user: AuthUser) {
     const claim = pma.verifyActivationClaim(this.secret(), token);
     if (!claim.ok) {
@@ -77,9 +113,20 @@ export class PatientAcquisitionService {
         decision: null as ReturnType<typeof pma.decideActivationRedeem> | null,
         alreadyLinked: false,
         consentGranted: false,
+        revoked: false,
+      };
+    }
+    if (await this.isRevoked(claim.payload.jti)) {
+      return {
+        claim,
+        decision: { ok: false as const, code: 'REVOKED' as const },
+        alreadyLinked: false,
+        consentGranted: false,
+        revoked: true,
       };
     }
     const alreadyLinked = await this.isAlreadyLinked(user.sub, claim.payload.jti, claim.payload.orgRef);
+    // Authoritative consent revalidation at redeem time (not client-supplied).
     const consentGranted = await this.consent.hasConsent(user.sub, 'MARKETPLACE_PROCESSING');
     const decision = pma.decideActivationRedeem({
       featureEnabled: true,
@@ -88,13 +135,15 @@ export class PatientAcquisitionService {
       alreadyLinkedToKiorex: alreadyLinked,
       consentGrantedForMarketplace: consentGranted,
     });
-    return { claim, decision, alreadyLinked, consentGranted };
+    return { claim, decision, alreadyLinked, consentGranted, revoked: false };
   }
 
-  private mapDecisionError(decision: Extract<ReturnType<typeof pma.decideActivationRedeem>, { ok: false }>): never {
+  private mapDecisionError(decision: Extract<ReturnType<typeof pma.decideActivationRedeem>, { ok: false }> | { ok: false; code: string }): never {
     if (decision.code === 'EXPIRED') throw gone('ACTIVATION_EXPIRED', 'This activation link has expired');
     if (decision.code === 'INVALID') throw notFound('ACTIVATION_INVALID', 'This activation link is not valid');
+    if (decision.code === 'REVOKED') throw gone('ACTIVATION_REVOKED', 'This activation link was revoked');
     if (decision.code === 'ALREADY_LINKED') throw conflict('ALREADY_LINKED', 'This activation was already redeemed');
+    if (decision.code === 'CONSENT_REQUIRED') throw forbidden('CONSENT_REQUIRED', 'Marketplace processing consent is required');
     throw forbidden(decision.code, 'Activation cannot continue');
   }
 
@@ -111,13 +160,16 @@ export class PatientAcquisitionService {
       attribution: decision.attribution,
       jti: decision.jti,
       derived: { signedIn: true, alreadyLinked, consentGranted },
+      // Explicit: preview never implies clinical authorization.
+      clinicalAccessGranted: false as const,
     };
   }
 
   /**
-   * Authenticated redeem confirm: CAS-insert ActivationRedemption by jti (unique).
+   * Authenticated redeem confirm: CAS-insert ActivationRedemption by jti (unique) and
+   * partial-unique (sub, orgRef) while REDEEMED.
    * Records verified link / redeem intent for the Passport subject. Does not create Passport accounts.
-   * Concurrent double-redeem → ALREADY_LINKED (unique jti / subject+org).
+   * Does not grant clinical data access.
    */
   async redeemConfirm(token: string, user: AuthUser | undefined) {
     if (!user?.sub) throw new ApiError(401, 'AUTH_REQUIRED', 'Sign in to continue activation');
@@ -125,14 +177,36 @@ export class PatientAcquisitionService {
     if (!claim.ok) this.mapDecisionError({ ok: false, code: claim.reason === 'EXPIRED' ? 'EXPIRED' : 'INVALID' });
     if (!decision || !decision.ok) this.mapDecisionError(decision ?? { ok: false, code: 'INVALID' });
     if (alreadyLinked) throw conflict('ALREADY_LINKED', 'This activation was already redeemed');
+    if (!consentGranted) throw forbidden('CONSENT_REQUIRED', 'Marketplace processing consent is required');
 
     const payload = claim.payload;
+    // Authoritative recipient binding: when the claim carries recipientBind, the Passport
+    // subject must present a verified phone that hashes to the same opaque bind. Stolen /
+    // forwarded invites and shared-number ambiguity fail closed (no clinical access either way).
+    const expectedBind = (payload as { recipientBind?: string }).recipientBind ?? null;
+    if (expectedBind) {
+      const phone = (user.phone ?? '').trim();
+      if (!phone) {
+        throw forbidden('RECIPIENT_PHONE_REQUIRED', 'A verified Passport phone is required to redeem this invitation');
+      }
+      const { createHash } = await import('node:crypto');
+      const actualBind = createHash('sha256')
+        .update(`acq-recipient:${payload.orgRef}:${phone}`)
+        .digest('hex');
+      if (actualBind !== expectedBind) {
+        throw forbidden('RECIPIENT_MISMATCH', 'This invitation was issued for a different phone number');
+      }
+    }
+    // Identity binding: opaque provider-local patientRef from the claim is attributed to Passport sub.
+    // Absence is allowed for legacy fixture tokens; presence is stored as the binding key only.
+    const boundPatientRef = payload.patientRef ?? null;
     try {
       const row = await this.prisma.activationRedemption.create({
         data: {
           jti: payload.jti,
           sub: user.sub,
           orgRef: payload.orgRef,
+          patientRef: boundPatientRef,
           vertical: payload.vertical,
           marketCode: payload.marketCode,
           next: decision.next,
@@ -145,7 +219,16 @@ export class PatientAcquisitionService {
         next: decision.next,
         attribution: decision.attribution,
         jti: decision.jti,
-        derived: { signedIn: true, alreadyLinked: true, consentGranted },
+        patientRef: row.patientRef,
+        identityBinding: {
+          sub: user.sub,
+          orgRef: payload.orgRef,
+          patientRef: boundPatientRef,
+          recipientBound: !!expectedBind,
+        },
+        derived: { signedIn: true, alreadyLinked: true, consentGranted: true },
+        // Redemption attribution must never authorize clinical chart / FHIR / provider APIs.
+        clinicalAccessGranted: false as const,
       };
     } catch (e) {
       const code = (e as { code?: string })?.code;
@@ -161,6 +244,9 @@ export class PatientAcquisitionService {
     vertical: pma.VerticalKind;
     marketCode: string;
     orgRef: string;
+    patientRef?: string;
+    /** Opaque sha256(acq-recipient:orgRef:phone) — required for authoritative recipient bind. */
+    recipientBind?: string;
     ttlSeconds?: number;
     locale?: 'ar' | 'en';
     branchLabel?: string;
