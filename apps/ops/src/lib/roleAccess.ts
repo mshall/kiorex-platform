@@ -44,10 +44,14 @@ const RULES: ReadonlyArray<readonly [string, readonly string[]]> = [
   ["/reviews", ["super_admin", "ops_admin", "marketing", "growth_admin"]],
   // Kiorly-side work: Kiorex ops and super admin and the two Kiorly roles
   ["/providers", [...OPS, ...KIORLY]], ["/leads", [...OPS, ...KIORLY, "sales", "kiorly_sales"]], ["/partner-leads", [...OPS, ...KIORLY, "sales", "kiorly_sales"]], ["/onboarding", [...OPS, ...KIORLY]], ["/partner-onboarding", [...OPS, ...KIORLY]],
-  ["/fees", [...OPS, ...KIORLY, "kiorly_finance"]], ["/kiorly-markets", [...OPS, ...KIORLY]], ["/kiorly-plans", [...OPS, ...KIORLY]], ["/reference-catalogues", [...OPS, ...KIORLY]], ["/lab-facilities", [...OPS, ...KIORLY]],
+  ["/fees", [...OPS, ...KIORLY, "kiorly_finance"]], ["/kiorly-markets", [...OPS, ...KIORLY]],
+  // Pricing editor: ops + marketing (API gates propose vs publish; publish needs pricing_publisher or super_admin)
+  ["/kiorly-plans", [...OPS, ...KIORLY, "marketing", "kiorly_marketing", "pricing_publisher"]],
+  ["/reference-catalogues", [...OPS, ...KIORLY]], ["/lab-facilities", [...OPS, ...KIORLY]],
   ["/commission-policy", [...MONEY, ...KIORLY, "kiorly_finance"]], // the Kiorly roles read the policy and the rates only; maker and checker stay super_admin
   // money
-  ["/commissions", MONEY], ["/pay-ops", MONEY],
+  // Money ledger: finance/super_admin. Marketplace rule drafts: also ops/marketing (API still gates money tabs).
+  ["/commissions", [...MONEY, "ops_admin", "marketing", "growth_admin"]], ["/pay-ops", MONEY],
   // Kiorly Pay WS6 Payment Control Center: read for ops and finance (each panel says when the API refuses its call); every change is a super-admin proposal approved by a second super admin
   ["/pay-control", PAY_CONTROL],
   // E34 Insurance Control Center (programme 2026-12-08): ops + finance read; API still flag-gated

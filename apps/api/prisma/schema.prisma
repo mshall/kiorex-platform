@@ -4202,6 +4202,67 @@ model CommissionExportAudit {
   @@index([actor, createdAt])
 }
 
+/// Marketplace commission RULES (independent of COM-2 org-type rates and of Kiorly subscription prices).
+/// Append-only versions. Egypt launch rows are seeded as DRAFT; only ACTIVE accrues. Publishing does not enable patient collection.
+model MarketplaceCommissionRule {
+  id                 String    @id // mcr_<id>
+  ruleKey            String // stable identity across versions (market:service:source:visit or override key)
+  market             String // EG
+  service            String // CLINIC_IN_PERSON | DENTAL_IN_PERSON | ONLINE_CONSULTATION | LAB_RADIOLOGY | HOME_NURSING | PHARMACY_MEDICATION
+  bookingSource      String // KIOREX_MARKETPLACE | KIORLY_DIRECT | ANY
+  visitKind          String // FIRST_AT_FACILITY | REPEAT_AT_FACILITY | ANY
+  scope              String    @default("MARKET") // MARKET | FACILITY | PACKAGE | FACILITY_PACKAGE
+  scopeRef           String? // facilityRef, packageRef, or facilityRef::packageRef
+  version            Int
+  status             String    @default("DRAFT") // DRAFT PENDING ACTIVE REJECTED SUPERSEDED WITHDRAWN
+  percentBps         Int
+  capMinor           Int?
+  requiresPackageCap Boolean   @default(false)
+  eligibilityNote    String
+  effectiveFrom      DateTime
+  effectiveTo        DateTime? // time-limited facility/package overrides
+  requestedFrom      DateTime?
+  provenance         String? // SEEDED_DRAFT | null (operator)
+  seedVersion        Int?
+  proposedBy         String
+  proposedAt         DateTime  @default(now())
+  decidedBy          String?
+  decidedAt          DateTime?
+  decisionNote       String?
+
+  @@unique([ruleKey, version])
+  @@index([market, service, status, effectiveFrom])
+  @@index([scope, scopeRef, status])
+  @@index([status, proposedAt])
+}
+
+/// Accrual / reversal ledger for marketplace commission. Idempotent on (eventKey, eventType). Stores applied rule version; history preserved when rates change.
+model MarketplaceCommissionAccrual {
+  id               String   @id // mca_<id>
+  eventKey         String // booking/completion/refund idempotency key from the product event
+  eventType        String // COMPLETED_PAID | CANCELLED | NO_SHOW | REFUND_PARTIAL | REFUND_FULL
+  market           String
+  service          String
+  bookingSource    String
+  facilityRef      String?
+  packageRef       String?
+  bookingRef       String?
+  patientFacilityKnown Boolean @default(false)
+  basisMinor       Int
+  commissionMinor  Int
+  currency         String   @default("EGP")
+  ruleId           String?
+  ruleVersion      Int?
+  ruleKey          String?
+  reason           String
+  createdAt        DateTime @default(now())
+
+  @@unique([eventKey, eventType])
+  @@index([facilityRef, createdAt])
+  @@index([bookingRef, createdAt])
+  @@index([ruleId, ruleVersion])
+}
+
 /// Durable marker of seeded DEMO / dummy rows (side table: no change to any business table, no FK so a marker survives and is cleaned with the row).
 /// `tableName` is the Prisma table, `rowId` the row's key (single-column id, or "a:b" for a composite key). Written by the demo seed (src/common/demo-data.ts)
 /// and read ONLY by `npm run demo-data:remove`, which deletes exactly the marked rows and never selects by id pattern. dataClass: DEMO (removable).

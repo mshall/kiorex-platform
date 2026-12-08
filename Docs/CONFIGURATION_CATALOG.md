@@ -195,6 +195,10 @@ Everything that was a "numbers and counsel" decision is **configurable in the Op
 
 Seed switch (COM-4): `COMMISSION_DEFAULTS_SEED` (default on; `false` skips the install of the recommended defaults; idempotent, never overwrites an operator row, never writes the counsel sign-off).
 
+### Marketplace service commission rules (Egypt launch drafts, 8 Dec 2026)
+
+Independent of COM-2 rates and of Kiorly subscription prices. Table `MarketplaceCommissionRule` + accrual ledger `MarketplaceCommissionAccrual`. Seeded as **DRAFT** (`MARKETPLACE_COMMISSION_SEED`, default on). Edit in Ops → **Commissions → Marketplace**. Ops/marketing may edit drafts; only a different super admin publishes (same maker-checker as subscription pricing). Publishing does **not** enable patient collection or change who collects money. Full table and verification: `Docs/MARKETPLACE_COMMISSION_RULES.md`.
+
 Now deployment configuration, defaults unchanged (clamped, an invalid value falls back to the default): `COMMISSION_JOB_INTERVAL_MS` (15 minutes, 1 minute .. 24 hours), `COMMISSION_RETRY_DAY_MAX` / `COMMISSION_RETRY_MAX_COUNT` / `COMMISSION_GRACE_DAYS_MAX` / `COMMISSION_INVOICE_DUE_DAYS_MAX` (60 / 6 / 30 / 90: the bounds of what the settings and rate forms accept), `COMMISSION_AGING_BUCKET_DAYS` (`30,60,90`, three ascending whole days; the bucket names follow, for example `15,45,120` gives D1_15, D16_45, D46_120, D120_PLUS), `MONEY_POLICY_NOTICE_DAYS` (7, 1..90; counsel decides, 13.15; the error text and the check use the configured number). The legacy `PHARMACY_TAKE_RATE_BPS` / `LAB_TAKE_RATE_BPS` were already environment values (0). Still in code: the dispute window bound 0..365, the one-minute clock skew for effective dates. Clinic-side constants are listed in the COM-3 report, not changed here.
 
 ## Deployment settings (environment, clamped; effective value visible on the Integrations Control Center where it concerns an integration)

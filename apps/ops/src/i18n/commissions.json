@@ -17,7 +17,30 @@
         "recon": "Reconciliation",
         "orgs": "Organisations",
         "config": "Configuration",
-        "rates": "Rates"
+        "rates": "Rates",
+        "marketplace": "Marketplace"
+      },
+      "marketplace": {
+        "noAccess": "You cannot view marketplace commission rules.",
+        "editPath": "Where to edit",
+        "editor": "Edit draft",
+        "eligibility": "Eligibility note",
+        "saveDraft": "Save draft",
+        "submit": "Submit for publish",
+        "approve": "Publish",
+        "reject": "Reject",
+        "saved": "Draft saved",
+        "submitted": "Submitted for publish",
+        "decided": "Decision recorded",
+        "publishGate": "Publishing a rule does not enable online patient collection or change who collects the money. Gate D and imaging sandbox stay as they are. A different super admin must publish (maker-checker), same as subscription pricing.",
+        "preview": "Preview (ACTIVE rules only)",
+        "previewHint": "Drafts never accrue. Use this to check what an ACTIVE rule would charge.",
+        "service": "Service",
+        "amount": "Collected service amount (EGP)",
+        "source": "Booking source",
+        "knownFacility": "Patient already known to facility",
+        "runPreview": "Run preview",
+        "result": "Commission"
       },
       "cards": {
         "collected": "Collected by charge",
@@ -369,7 +392,30 @@
         "recon": "المطابقة",
         "orgs": "الجهات",
         "config": "الإعدادات",
-        "rates": "النسب"
+        "rates": "النسب",
+        "marketplace": "السوق"
+      },
+      "marketplace": {
+        "noAccess": "لا يمكنك عرض قواعد عمولة السوق.",
+        "editPath": "مكان التعديل",
+        "editor": "تعديل المسودة",
+        "eligibility": "ملاحظة الأهلية",
+        "saveDraft": "حفظ المسودة",
+        "submit": "إرسال للنشر",
+        "approve": "نشر",
+        "reject": "رفض",
+        "saved": "تم حفظ المسودة",
+        "submitted": "أُرسلت للنشر",
+        "decided": "سُجّل القرار",
+        "publishGate": "نشر القاعدة لا يفعّل تحصيل المرضى عبر الإنترنت ولا يغيّر من يجمع المال. بوابة D وصندوق تصوير الأشعة يبقيان كما هما. يجب أن ينشر مشرف عام مختلف (تحقق ثنائي)، كما في أسعار الاشتراك.",
+        "preview": "معاينة (القواعد النشطة فقط)",
+        "previewHint": "المسودات لا تُحتسب. استخدم هذا للتحقق مما تفرضه قاعدة نشطة.",
+        "service": "الخدمة",
+        "amount": "مبلغ الخدمة المحصّل (ج.م)",
+        "source": "مصدر الحجز",
+        "knownFacility": "المريض معروف للمنشأة مسبقاً",
+        "runPreview": "تشغيل المعاينة",
+        "result": "العمولة"
       },
       "cards": {
         "collected": "محصّل بالخصم من البطاقة",

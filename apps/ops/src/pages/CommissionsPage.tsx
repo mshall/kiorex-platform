@@ -12,9 +12,10 @@ import { DataTable } from "@/components/DataTable";
 import { PageHeader } from "@/components/PageHeader";
 import { formatDateTime, formatMinor } from "@/lib/format";
 import { OrgRatePanel, RatesTab } from "./commission-rates";
+import { MarketplaceRulesTab } from "./marketplace-commission-rules";
 
 type Page<T> = { total: number; items: T[] };
-type Caps = { read: boolean; export: boolean; operate: boolean; proposeConfig: boolean; approveConfig: boolean; chooseProvider: boolean; proposeRate?: boolean; approveRate?: boolean };
+type Caps = { read: boolean; export: boolean; operate: boolean; proposeConfig: boolean; approveConfig: boolean; chooseProvider: boolean; proposeRate?: boolean; approveRate?: boolean; readMarketplace?: boolean; proposeMarketplace?: boolean; approveMarketplace?: boolean };
 interface Claim { id: string; orgRef: string; chargeId: string; appointmentId: string; amountMinor: number; decisionAmountMinor: number | null; feeBasisMinor: number | null; sponsoredDiscountMinor: number | null; basisPolicyVersion: string | null; policyVersion: string | null; currency: string; chargeStatus: string; disputeStatus: string | null; collectionStatus: string; collectedMinor: number; reversedAfterCollection: boolean; runId: string | null; tender?: string | null; tenderMethod?: string | null; tenderDetail?: string | null }
 interface Run { id: string; orgRef: string; periodKey: string; status: string; mode: string; modeRequested: string | null; fallbackReason: string | null; provider: string | null; currency: string; claimsCount: number; claimsMinor: number; collectedMinor: number; deductedMinor: number; invoicedMinor: number; paidMinor: number; invoiceNo: string | null }
 interface Attempt { id: string; attemptNo: number; kind: string; status: string; amountMinor: number; failureCode: string | null; providerRef: string | null; payoutRef: string | null }
@@ -26,11 +27,12 @@ interface Org { orgRef: string; market: string; currency: string; claims: number
 interface Policy { id: string; scope: string; scopeRef: string; version: number; status: string; settings: Record<string, unknown>; proposedBy: string }
 interface OrgDetail { config: { settings: Record<string, unknown>; missing: string[] }; provider: string | null; providersAvailable: string[] }
 
-const TABS = ["overview", "ledger", "collections", "payouts", "aging", "disputes", "recon", "orgs", "rates", "config"] as const;
+const MONEY_TABS = ["overview", "ledger", "collections", "payouts", "aging", "disputes", "recon", "orgs", "rates", "config"] as const;
+const TABS = [...MONEY_TABS, "marketplace"] as const;
 type Tab = (typeof TABS)[number];
 const B = "/admin/commissions";
 
-/** COM-1 platform finance console: commissions ledger, collections, payout deductions, aging, disputes, reconciliation, per-organisation drill-down, configuration, audited CSV exports. Money views need the finance or super_admin role (the API enforces it too). */
+/** COM-1 platform finance console + marketplace service rules (Egypt drafts). Money views need finance/super_admin; marketplace drafts also for ops/marketing. */
 export default function CommissionsPage() {
   const { t, i18n } = useTranslation(); const qc = useQueryClient();
   const [tab, setTab] = useState<Tab>("overview"); const [org, setOrg] = useState<string | null>(null); const [run, setRun] = useState<string | null>(null);
@@ -45,7 +47,10 @@ export default function CommissionsPage() {
 
   if (caps.isLoading) return <CardSkeleton rows={3} />;
   if (caps.error) return <ErrorState error={caps.error} onRetry={() => void caps.refetch()} />;
-  if (!caps.data?.read) return <div role="alert" className="mx-auto mt-16 max-w-md text-center" data-testid="com-no-access"><h1 className="text-xl">{t("commissions.title")}</h1><p className="mt-2 text-muted-foreground">{t("commissions.noAccess")}</p></div>;
+  const canMoney = !!caps.data?.read;
+  const canMarketplace = !!(caps.data?.readMarketplace || caps.data?.proposeMarketplace || caps.data?.read);
+  if (!canMoney && !canMarketplace) return <div role="alert" className="mx-auto mt-16 max-w-md text-center" data-testid="com-no-access"><h1 className="text-xl">{t("commissions.title")}</h1><p className="mt-2 text-muted-foreground">{t("commissions.noAccess")}</p></div>;
+  const visibleTabs = TABS.filter((x) => x === "marketplace" ? canMarketplace : canMoney);
 
   const view = (key: string, path: string, render: (d: any) => ReactElement) => <Q k={key} path={`${path}`} render={render} />;
   // LG-COM-20: a cash transfer is cash-type but shown as its own kind; a claim whose tender was not reported reads "Not reported" (never guessed)
@@ -68,13 +73,14 @@ export default function CommissionsPage() {
     <div>
       <PageHeader title={t("commissions.title")} hint={t("commissions.hint")} actions={<>
         {org && <Button variant="outline" onClick={() => setOrg(null)} data-testid="com-clear-org">{org} ×</Button>}
-        {caps.data.export && <Button variant="outline" onClick={() => void pdf()} data-testid="com-pdf"><Download aria-hidden="true" className="me-1.5 h-4 w-4" />{t("commissions.actions.pdf")}</Button>}
-        {caps.data.operate && <Button onClick={() => trigger.mutate()} disabled={trigger.isPending} data-testid="com-run"><Play aria-hidden="true" className="me-1.5 h-4 w-4" />{t("commissions.actions.runDue")}</Button>}
+        {caps.data?.export && <Button variant="outline" onClick={() => void pdf()} data-testid="com-pdf"><Download aria-hidden="true" className="me-1.5 h-4 w-4" />{t("commissions.actions.pdf")}</Button>}
+        {caps.data?.operate && <Button onClick={() => trigger.mutate()} disabled={trigger.isPending} data-testid="com-run"><Play aria-hidden="true" className="me-1.5 h-4 w-4" />{t("commissions.actions.runDue")}</Button>}
       </>} />
       <div role="tablist" aria-label={t("commissions.title")} className="mb-4 flex flex-wrap gap-1.5">
-        {TABS.map((x) => <button key={x} role="tab" aria-selected={tab === x} data-testid={`com-tab-${x}`} onClick={() => { setTab(x); setRun(null); }} className={`h-11 rounded-xl border px-3.5 text-sm ${tab === x ? "bg-primary text-primary-foreground" : "bg-card"}`}>{t(`commissions.tabs.${x}`)}</button>)}
+        {visibleTabs.map((x) => <button key={x} role="tab" aria-selected={tab === x} data-testid={`com-tab-${x}`} onClick={() => { setTab(x); setRun(null); }} className={`h-11 rounded-xl border px-3.5 text-sm ${tab === x ? "bg-primary text-primary-foreground" : "bg-card"}`}>{t(`commissions.tabs.${x}`)}</button>)}
       </div>
-      {run && <RunDrill id={run} onClose={() => setRun(null)} canRetry={caps.data.operate} onRetry={(id) => retry.mutate(id)} m={m} st={st} />}
+      {run && caps.data && <RunDrill id={run} onClose={() => setRun(null)} canRetry={!!caps.data.operate} onRetry={(id) => retry.mutate(id)} m={m} st={st} />}
+      {tab === "marketplace" && <MarketplaceRulesTab caps={caps.data!} />}
       {tab === "overview" && view(`sum${qs}`, `${B}/summary${qs}`, (d: Summary) => (
         <><div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" data-testid="com-cards">
           {([["collected", d.figures.collectedMinor], ["deducted", d.figures.deductedMinor], ["invoiceOpen", d.figures.invoiceOpenMinor], ["overdue", d.figures.overdueMinor], ["disputedOpen", d.figures.disputedOpenMinor], ["creditDue", d.figures.creditDueMinor]] as const).map(([k, v]) => <div key={k} className="rounded-xl border bg-card p-4 shadow-card"><div className="text-xs text-muted-foreground">{t(`commissions.cards.${k}`)}</div><div className="mt-1 text-xl font-semibold" data-testid={`com-card-${k}`}>{m(v ?? 0)}</div></div>)}

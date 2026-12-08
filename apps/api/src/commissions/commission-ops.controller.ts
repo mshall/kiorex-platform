@@ -26,7 +26,7 @@ export class CommissionOpsController {
   private need(u: AuthUser, cap: CommissionCapability) { if (!canCommission(u.roles, cap)) throw new ForbiddenException({ code: 'COMMISSION_ROLE_REQUIRED', message: `Requires one of: ${COMMISSION_ACCESS[cap].join(', ')}` }); }
   private filter(q: Record<string, string | undefined>): Filter { return { orgRef: q.org, market: q.market, status: q.status, collectionStatus: q.collection, periodKey: q.period, from: q.from, to: q.to }; }
 
-  @ApiOkResponse(OBJ) @Roles('ops_admin', 'super_admin', 'finance') @Get('capabilities')
+  @ApiOkResponse(OBJ) @Roles('ops_admin', 'super_admin', 'finance', 'marketing', 'growth_admin') @Get('capabilities')
   caps(@CurrentUser() u: AuthUser) { return commissionCapabilitiesOf(u.roles); }
 
   @ApiOkResponse(OBJ) @Roles(...commissionRolesFor('read')) @Get('summary')
