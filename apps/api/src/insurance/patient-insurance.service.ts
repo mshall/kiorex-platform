@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { createHash, randomBytes } from 'node:crypto';
-import { badRequest, forbidden, notFound } from '../common/errors';
+import { badRequest, notFound } from '../common/errors';
 import { FlagsService } from '../control-plane/control-plane-public';
 import { PrismaService } from '../prisma/prisma.service';
 import { PATIENT_INSURANCE_FLAG } from './insurance.constants';
@@ -23,10 +23,8 @@ export type MembershipInput = {
 export class PatientInsuranceService {
   constructor(private readonly prisma: PrismaService, private readonly flags: FlagsService) {}
 
-  private async requireFlag() {
-    if (!(await this.flags.isEnabled(PATIENT_INSURANCE_FLAG))) {
-      throw forbidden('FEATURE_DISABLED', 'Patient insurance profile is off', { key: PATIENT_INSURANCE_FLAG });
-    }
+  private requireFlag() {
+    return this.flags.assertEnabled(PATIENT_INSURANCE_FLAG);
   }
 
   private day(v?: string | null): Date | null {

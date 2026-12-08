@@ -1,6 +1,5 @@
 import { Injectable } from '@nestjs/common';
 import { insuranceAdapterSdk, insuranceCuracel } from '@kiorex/engines';
-import { forbidden } from '../common/errors';
 import { FlagsService } from '../control-plane/control-plane-public';
 import { INSURANCE_CONTROL_FLAG } from './insurance.constants';
 import { PARTNER_REGISTRY } from './partner-registry.embed';
@@ -9,10 +8,8 @@ import { PARTNER_REGISTRY } from './partner-registry.embed';
 export class InsuranceControlService {
   constructor(private readonly flags: FlagsService) {}
 
-  private async requireFlag() {
-    if (!(await this.flags.isEnabled(INSURANCE_CONTROL_FLAG))) {
-      throw forbidden('FEATURE_DISABLED', 'Insurance control centre is off', { key: INSURANCE_CONTROL_FLAG });
-    }
+  private requireFlag() {
+    return this.flags.assertEnabled(INSURANCE_CONTROL_FLAG);
   }
 
   async partners() {
