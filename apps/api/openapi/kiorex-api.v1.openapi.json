@@ -36597,6 +36597,128 @@
         ]
       }
     },
+    "/api/v1/me/insurance/memberships": {
+      "get": {
+        "operationId": "PatientInsuranceController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "List active insurance memberships for the signed-in patient",
+        "tags": [
+          "patient-insurance"
+        ]
+      },
+      "post": {
+        "operationId": "PatientInsuranceController_add",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MembershipBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Add a patient-declared insurance membership (last4+hash only)",
+        "tags": [
+          "patient-insurance"
+        ]
+      }
+    },
+    "/api/v1/me/insurance/memberships/{id}": {
+      "delete": {
+        "operationId": "PatientInsuranceController_end",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "End (soft-deactivate) a membership",
+        "tags": [
+          "patient-insurance"
+        ]
+      }
+    },
+    "/api/v1/me/insurance/providers": {
+      "get": {
+        "operationId": "PatientInsuranceController_providers",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Fixture discovery: providers declaring an insurer brand (not coverage)",
+        "tags": [
+          "patient-insurance"
+        ]
+      }
+    },
+    "/api/v1/admin/insurance-control/partners": {
+      "get": {
+        "operationId": "InsuranceControlController_partners",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Egypt partner discovery registry (honest lifecycle statuses)",
+        "tags": [
+          "insurance-control"
+        ]
+      }
+    },
+    "/api/v1/admin/insurance-control/adapters": {
+      "get": {
+        "operationId": "InsuranceControlController_adapters",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Registered insurance adapters and capability maps",
+        "tags": [
+          "insurance-control"
+        ]
+      }
+    },
+    "/api/v1/admin/insurance-control/health": {
+      "get": {
+        "operationId": "InsuranceControlController_health",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Integration health (no live partner calls)",
+        "tags": [
+          "insurance-control"
+        ]
+      }
+    },
     "/api/v1/health/live": {
       "get": {
         "operationId": "HealthController_live",
@@ -52662,6 +52784,51 @@
             "type": "boolean"
           }
         }
+      },
+      "MembershipBody": {
+        "type": "object",
+        "properties": {
+          "insurerName": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "administratorName": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "planName": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "networkName": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "memberNumber": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "policyRef": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "relationship": {
+            "type": "string",
+            "maxLength": 16
+          },
+          "isPrimary": {
+            "type": "boolean"
+          },
+          "validFrom": {
+            "type": "string"
+          },
+          "validUntil": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "insurerName"
+        ]
       },
       "LiveDto": {
         "type": "object",

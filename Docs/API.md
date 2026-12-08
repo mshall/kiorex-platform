@@ -735,6 +735,14 @@
 | POST | `/api/v1/admin/imaging/facility-review/proposals/{id}/confirm` | OP (checker, a different person): apply the decision |
 | POST | `/api/v1/admin/imaging/facility-review/proposals/{id}/cancel` | OP: withdraw a pending proposal |
 
+## insurance-control
+
+| Method | Path | Summary |
+|---|---|---|
+| GET | `/api/v1/admin/insurance-control/partners` | Egypt partner discovery registry (honest lifecycle statuses) |
+| GET | `/api/v1/admin/insurance-control/adapters` | Registered insurance adapters and capability maps |
+| GET | `/api/v1/admin/insurance-control/health` | Integration health (no live partner calls) |
+
 ## integrations-center
 
 | Method | Path | Summary |
@@ -1215,6 +1223,15 @@
 | POST | `/api/v1/patient-acquisition/activate/{token}/redeem-preview` | Decide CREATE_ACCOUNT vs LINK_EXISTING from server identity + consent + ActivationRedemption ledger (no client trust body; does not write ledger) |
 | POST | `/api/v1/patient-acquisition/activate/{token}/redeem` | Confirm activation: CAS-insert ActivationRedemption by jti (verified link / redeem intent). Does not create Passport accounts. |
 | POST | `/api/v1/patient-acquisition/revoke-jti` | Revoke a minted activation jti after provider cancel (partner-authenticated) |
+
+## patient-insurance
+
+| Method | Path | Summary |
+|---|---|---|
+| GET | `/api/v1/me/insurance/memberships` | List active insurance memberships for the signed-in patient |
+| POST | `/api/v1/me/insurance/memberships` | Add a patient-declared insurance membership (last4+hash only) |
+| DELETE | `/api/v1/me/insurance/memberships/{id}` | End (soft-deactivate) a membership |
+| GET | `/api/v1/me/insurance/providers` | Fixture discovery: providers declaring an insurer brand (not coverage) |
 
 ## patient-pay
 
