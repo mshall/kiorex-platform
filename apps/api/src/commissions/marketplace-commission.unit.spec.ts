@@ -12,11 +12,11 @@ import {
 const at = new Date('2026-12-08T12:00:00.000Z');
 
 function activeFromDrafts(overrides: Array<Partial<MxRuleRow> & { ruleKey: string }> = []): MxRuleRow[] {
-  const byKey = new Map(EG_MARKETPLACE_DRAFTS.map((d, i) => [d.ruleKey, {
+  const byKey = new Map<string, MxRuleRow>(EG_MARKETPLACE_DRAFTS.map((d, i) => [d.ruleKey, {
     id: `mcr_${i}`,
     version: 1,
-    status: 'ACTIVE' as const,
-    scope: 'MARKET' as const,
+    status: 'ACTIVE',
+    scope: 'MARKET',
     scopeRef: null,
     ruleKey: d.ruleKey,
     market: d.market,
@@ -50,7 +50,7 @@ function activeFromDrafts(overrides: Array<Partial<MxRuleRow> & { ruleKey: strin
       effectiveFrom: new Date('2026-01-01T00:00:00.000Z'),
       effectiveTo: null,
       ...o,
-    } as MxRuleRow);
+    });
   }
   return [...byKey.values()];
 }
