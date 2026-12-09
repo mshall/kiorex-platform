@@ -1429,10 +1429,13 @@
 | POST | `/api/v1/surgical-care/packages` | Maker: create package template draft |
 | POST | `/api/v1/surgical-care/packages/{id}/publish` | Checker: publish package template (immutable version; not the creator) |
 | POST | `/api/v1/surgical-care/ops/scopes` | Grant or revoke a facility / travel-partner scope (ops) |
+| POST | `/api/v1/surgical-care/ops/facility-resources` | Register or deactivate a bookable facility resource (ops, step-up) |
+| POST | `/api/v1/surgical-care/clinical-evidence/invalidate` | Revoke or downgrade a clinician’s recorded evidence; readiness is withdrawn on every affected case |
+| GET | `/api/v1/surgical-care/cases/{id}/finance/ledger` | Case payment ledger: Kiorly Pay states, signed entries and per-provider allocation |
 | POST | `/api/v1/surgical-care/cases` | Patient creates own surgical inquiry / case intake (no diagnosis); subject bound to the principal |
 | GET | `/api/v1/surgical-care/cases` | List the cases the principal participates in (relationship-scoped) |
 | GET | `/api/v1/surgical-care/cases/{id}` | Get surgical case (role-specific projection) |
-| GET | `/api/v1/surgical-care/cases/{id}/workspace` | Patient/coordinator case workspace payload |
+| GET | `/api/v1/surgical-care/cases/{id}/workspace` | Role-specific case workspace (patient, clinician, coordinator, finance, ops) with Arabic and English labels |
 | POST | `/api/v1/surgical-care/cases/{id}/coordinator` | Assign case coordinator (ops) |
 | POST | `/api/v1/surgical-care/cases/{id}/clinician` | Explicit clinician (re)assignment with reason (ops); consent and readiness are withdrawn for re-review |
 | POST | `/api/v1/surgical-care/cases/{id}/facility` | Bind facility and organisation to the case (ops) |

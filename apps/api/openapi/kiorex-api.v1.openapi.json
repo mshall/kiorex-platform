@@ -3505,6 +3505,104 @@
         ]
       }
     },
+    "/api/v1/surgical-care/ops/facility-resources": {
+      "post": {
+        "operationId": "SurgicalCareController_facilityResource",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FacilityResourceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Register or deactivate a bookable facility resource (ops, step-up)",
+        "tags": [
+          "surgical-care"
+        ]
+      }
+    },
+    "/api/v1/surgical-care/clinical-evidence/invalidate": {
+      "post": {
+        "operationId": "SurgicalCareController_invalidateEvidence",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EvidenceInvalidateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Revoke or downgrade a clinician’s recorded evidence; readiness is withdrawn on every affected case",
+        "tags": [
+          "surgical-care"
+        ]
+      }
+    },
+    "/api/v1/surgical-care/cases/{id}/finance/ledger": {
+      "get": {
+        "operationId": "SurgicalCareController_ledger",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Case payment ledger: Kiorly Pay states, signed entries and per-provider allocation",
+        "tags": [
+          "surgical-care"
+        ]
+      }
+    },
     "/api/v1/surgical-care/cases": {
       "post": {
         "operationId": "SurgicalCareController_createCase",
@@ -3634,7 +3732,7 @@
             }
           }
         },
-        "summary": "Patient/coordinator case workspace payload",
+        "summary": "Role-specific case workspace (patient, clinician, coordinator, finance, ops) with Arabic and English labels",
         "tags": [
           "surgical-care"
         ]
@@ -42990,6 +43088,59 @@
           "ref"
         ]
       },
+      "FacilityResourceDto": {
+        "type": "object",
+        "properties": {
+          "facilityRef": {
+            "type": "string"
+          },
+          "resourceKey": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "THEATRE",
+              "BED",
+              "ICU_BED",
+              "EQUIPMENT"
+            ]
+          },
+          "active": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "facilityRef",
+          "resourceKey",
+          "kind"
+        ]
+      },
+      "EvidenceInvalidateDto": {
+        "type": "object",
+        "properties": {
+          "clinicianRef": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "REVOKED",
+              "DOWNGRADED"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 5,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "clinicianRef",
+          "kind",
+          "reason"
+        ]
+      },
       "CreateCaseDto": {
         "type": "object",
         "properties": {
@@ -43233,6 +43384,11 @@
           "validUntil": {
             "type": "string",
             "maxLength": 40
+          },
+          "amendmentReason": {
+            "type": "string",
+            "minLength": 5,
+            "maxLength": 500
           }
         },
         "required": [
