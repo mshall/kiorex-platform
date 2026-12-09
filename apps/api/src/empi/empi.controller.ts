@@ -1,8 +1,17 @@
 import { Body, Controller, Get, HttpCode, Param, Post, Query } from '@nestjs/common';
+import { applyDecorators } from '@nestjs/common';
+import { ApiCreatedResponse, ApiOkResponse, ApiResponse, ApiTags } from '@nestjs/swagger';
 import type { AssuranceEvidenceKind } from '@kiorex/patient-identity';
 import { AuthUser, CurrentUser, OpsOnly, StepUp, SuperAdminOnly } from '../common/auth';
 import { badRequest } from '../common/errors';
+import * as dto from './empi.dto';
 import { EmpiService } from './empi.service';
+
+const WHY: Record<number, string> = {
+  400: 'Missing or malformed input', 401: 'No or invalid token, or STEP_UP_REQUIRED', 403: 'Role not allowed, unregistered source or maker-checker rule',
+  404: 'Identity, mapping, evidence or proposal not found', 409: 'State conflict (already mapped, revoked, decided or inactive)', 422: 'Identity invariant not satisfied (e.g. LINK_NOT_AUTHORIZED)',
+};
+const Errors = (...codes: number[]) => applyDecorators(...[401, 403, ...codes].map((status) => ApiResponse({ status, description: WHY[status], type: dto.EmpiErrorDto })));
 
 const text = (v: unknown, field: string): string => {
   if (typeof v !== 'string' || !v.trim() || v.length > 200) throw badRequest('INVALID_INPUT', `${field} is required`);
@@ -13,18 +22,22 @@ const text = (v: unknown, field: string): string => {
  * Identity Resolution Center and EMPI operations. Platform operators only; no search by name, phone or demographics, so there is no
  * cross-provider directory. Evidence verifier, timestamps and assurance level are never read from the request body.
  */
+@ApiTags('empi')
 @Controller('admin/empi')
 @OpsOnly()
 export class EmpiController {
   constructor(private readonly empi: EmpiService) {}
 
   @Post('masters')
+  @ApiCreatedResponse({ type: dto.EmpiMasterDto }) @Errors()
   create(@CurrentUser() u: AuthUser) { return this.empi.createMaster(u.sub); }
 
   @Get('masters/:kupid/assurance')
+  @ApiOkResponse({ type: dto.EmpiAssessmentDto }) @Errors(404)
   assurance(@Param('kupid') kupid: string) { return this.empi.assess(kupid); }
 
   @Post('masters/:kupid/evidence') @StepUp()
+  @ApiCreatedResponse({ type: dto.EmpiEvidenceRecordedDto }) @Errors(400, 404)
   evidence(@CurrentUser() u: AuthUser, @Param('kupid') kupid: string, @Body() b: Record<string, unknown>) {
     return this.empi.recordEvidence(u.sub, kupid, {
       sourceRef: text(b.sourceRef, 'sourceRef'), kind: text(b.kind, 'kind') as AssuranceEvidenceKind, method: text(b.method, 'method'),
@@ -33,28 +46,35 @@ export class EmpiController {
   }
 
   @Post('evidence/:evidenceId/revoke') @HttpCode(200) @StepUp()
+  @ApiOkResponse({ type: dto.EmpiEvidenceRevokedDto }) @Errors(400, 404, 409)
   revoke(@CurrentUser() u: AuthUser, @Param('evidenceId') id: string, @Body() b: Record<string, unknown>) { return this.empi.revokeEvidence(u.sub, id, text(b.reason, 'reason')); }
 
   @Post('masters/:kupid/documents') @StepUp()
+  @ApiCreatedResponse({ type: dto.EmpiDocumentBoundDto }) @Errors(400, 404, 409, 422)
   document(@CurrentUser() u: AuthUser, @Param('kupid') kupid: string, @Body() b: Record<string, unknown>) {
     return this.empi.bindDocument(u.sub, kupid, { namespace: text(b.namespace, 'namespace'), documentType: text(b.documentType, 'documentType'), valueBlindIndex: text(b.valueBlindIndex, 'valueBlindIndex') });
   }
 
   @Post('mappings') @StepUp()
+  @ApiCreatedResponse({ type: dto.EmpiMappingDto }) @Errors(400, 404, 409, 422)
   link(@CurrentUser() u: AuthUser, @Body() b: Record<string, unknown>) {
     return this.empi.linkLocal(u.sub, { kupid: text(b.kupid, 'kupid'), orgRef: text(b.orgRef, 'orgRef'), localPatientRef: text(b.localPatientRef, 'localPatientRef') });
   }
 
   @Post('mappings/:mappingId/revoke') @HttpCode(200) @StepUp()
+  @ApiOkResponse({ type: dto.EmpiMappingRevokedDto }) @Errors(400, 404, 409, 422)
   unlink(@CurrentUser() u: AuthUser, @Param('mappingId') id: string, @Body() b: Record<string, unknown>) { return this.empi.unlink(u.sub, id, text(b.reason, 'reason')); }
 
   @Post('mappings/resolve') @HttpCode(200)
+  @ApiOkResponse({ type: dto.EmpiResolvedDto }) @Errors(400, 404, 409, 422)
   resolve(@CurrentUser() u: AuthUser, @Body() b: Record<string, unknown>) { return this.empi.resolve(u.sub, text(b.orgRef, 'orgRef'), text(b.localPatientRef, 'localPatientRef')); }
 
   @Get('proposals')
+  @ApiOkResponse({ type: dto.EmpiProposalDto, isArray: true }) @Errors()
   proposals(@Query('status') status?: string) { return this.empi.listProposals(status); }
 
   @Post('proposals') @StepUp()
+  @ApiCreatedResponse({ type: dto.EmpiProposalCreatedDto }) @Errors(400, 404, 409, 422)
   propose(@CurrentUser() u: AuthUser, @Body() b: Record<string, unknown>) {
     const kind = b.kind === 'UNMERGE' ? 'UNMERGE' : b.kind === 'MERGE' ? 'MERGE' : null;
     if (!kind) throw badRequest('INVALID_INPUT', 'kind must be MERGE or UNMERGE');
@@ -65,8 +85,10 @@ export class EmpiController {
   }
 
   @Post('proposals/:proposalId/approve') @HttpCode(200) @StepUp() @SuperAdminOnly()
+  @ApiOkResponse({ type: dto.EmpiDecisionDto }) @Errors(404, 409, 422)
   approve(@CurrentUser() u: AuthUser, @Param('proposalId') id: string) { return this.empi.decide(u.sub, id, 'APPROVE'); }
 
   @Post('proposals/:proposalId/reject') @HttpCode(200) @StepUp()
+  @ApiOkResponse({ type: dto.EmpiDecisionDto }) @Errors(404, 409)
   reject(@CurrentUser() u: AuthUser, @Param('proposalId') id: string) { return this.empi.decide(u.sub, id, 'REJECT'); }
 }
