@@ -1402,53 +1402,64 @@
 | Method | Path | Summary |
 |---|---|---|
 | GET | `/api/v1/surgical-care/procedures` | List published surgical procedures for a market |
-| POST | `/api/v1/surgical-care/procedures/draft` | Upsert a procedure catalogue draft (ops) |
-| POST | `/api/v1/surgical-care/procedures/{procedureId}/publish` | Publish a procedure for a market after clinical review |
+| POST | `/api/v1/surgical-care/procedures/draft` | Maker: upsert a procedure catalogue draft (ops) |
+| POST | `/api/v1/surgical-care/procedures/{procedureId}/publish` | Checker: publish a procedure for a market; the clinical reviewer is the authenticated clinician (not the drafter) |
 | GET | `/api/v1/surgical-care/packages/compare` | Compare published package templates by templateId |
-| POST | `/api/v1/surgical-care/packages` | Create package template draft |
-| POST | `/api/v1/surgical-care/packages/{id}/publish` | Publish package template (immutable version) |
-| POST | `/api/v1/surgical-care/cases` | Create surgical inquiry / case intake (no diagnosis) |
-| GET | `/api/v1/surgical-care/cases` | List cases (ops / coordinator queues) |
-| GET | `/api/v1/surgical-care/cases/{id}` | Get surgical case |
+| POST | `/api/v1/surgical-care/packages` | Maker: create package template draft |
+| POST | `/api/v1/surgical-care/packages/{id}/publish` | Checker: publish package template (immutable version; not the creator) |
+| POST | `/api/v1/surgical-care/ops/scopes` | Grant or revoke a facility / travel-partner scope (ops) |
+| POST | `/api/v1/surgical-care/cases` | Patient creates own surgical inquiry / case intake (no diagnosis); subject bound to the principal |
+| GET | `/api/v1/surgical-care/cases` | List the cases the principal participates in (relationship-scoped) |
+| GET | `/api/v1/surgical-care/cases/{id}` | Get surgical case (role-specific projection) |
 | GET | `/api/v1/surgical-care/cases/{id}/workspace` | Patient/coordinator case workspace payload |
-| POST | `/api/v1/surgical-care/cases/{id}/coordinator` | Assign case coordinator |
-| POST | `/api/v1/surgical-care/cases/{id}/assessment` | Set clinician assessment outcome |
-| POST | `/api/v1/surgical-care/cases/{id}/clinical-consent` | Record clinical consent (distinct from quotation acceptance) |
-| POST | `/api/v1/surgical-care/cases/{id}/readiness/approve` | Clinician-only medical readiness approval (evidence must be persisted on the case) |
-| POST | `/api/v1/surgical-care/cases/{id}/payment-fixture` | Record fixture deposit callback (idempotent; not live Pay; non-production only) |
-| POST | `/api/v1/surgical-care/cases/{id}/insurance` | Set insurance domain state (UNKNOWN until verified) |
-| POST | `/api/v1/surgical-care/cases/{id}/quotations` | Issue personalized quotation from published template |
-| POST | `/api/v1/surgical-care/quotations/{quotationId}/accept` | Patient accepts quotation (not clinical consent) |
+| POST | `/api/v1/surgical-care/cases/{id}/coordinator` | Assign case coordinator (ops) |
+| POST | `/api/v1/surgical-care/cases/{id}/clinician` | Explicit clinician (re)assignment with reason (ops); consent and readiness are withdrawn for re-review |
+| POST | `/api/v1/surgical-care/cases/{id}/facility` | Bind facility and organisation to the case (ops) |
+| POST | `/api/v1/surgical-care/cases/{id}/representatives` | Record a verified guardian / representative grant for one case (ops) |
+| POST | `/api/v1/surgical-care/cases/{id}/assessment` | Assigned clinician records the assessment outcome |
+| POST | `/api/v1/surgical-care/cases/{id}/clinical-evidence` | Assigned clinician records authoritative clinical evidence (separate from patient intake) |
+| POST | `/api/v1/surgical-care/cases/{id}/clinical-evidence/verify` | Checker (ops, not the recorder): verify identity + credentials of the recorded evidence version |
+| POST | `/api/v1/surgical-care/cases/{id}/clinical-consent` | Assigned clinician attests clinical consent for a document version (distinct from quotation acceptance) |
+| POST | `/api/v1/surgical-care/cases/{id}/clinical-consent/revoke` | Patient or assigned clinician revokes clinical consent (withdraws readiness) |
+| POST | `/api/v1/surgical-care/cases/{id}/readiness/approve` | Assigned clinician approves medical readiness from verified authoritative evidence |
+| POST | `/api/v1/surgical-care/cases/{id}/payment-fixture` | SYNTHETIC-ONLY fixture deposit (fails closed unless an explicitly synthetic environment; production settlement is Kiorly Pay signed events only) |
+| POST | `/api/v1/surgical-care/cases/{id}/insurance` | Set insurance domain state (UNKNOWN until verified; AUTHORIZED needs an evidence reference) |
+| POST | `/api/v1/surgical-care/cases/{id}/quotations` | Issue personalized quotation from a published template (medical approval bound to the assessing clinician) |
+| POST | `/api/v1/surgical-care/quotations/{quotationId}/accept` | Case patient (or verified representative) accepts a quotation; acting role is derived, not selected (not clinical consent) |
+| POST | `/api/v1/surgical-care/quotations/{quotationId}/expire` | Expire a quotation past validUntil (server clock; idempotent) |
 | POST | `/api/v1/surgical-care/cases/{id}/complication` | Escalate clinical complication (never blocked by payment disputes) |
 | POST | `/api/v1/surgical-care/cases/{id}/companions` | Register companion without clinical access |
-| POST | `/api/v1/surgical-care/cases/{id}/travel-clearance` | Clinician travel clearance (no day-count rules) |
+| POST | `/api/v1/surgical-care/cases/{id}/travel-clearance` | Assigned clinician travel clearance decision (no day-count rules) |
 | GET | `/api/v1/surgical-care/ops/control-center` | Surgical operations control center queues |
-| POST | `/api/v1/surgical-care/ai/assist` | Evaluate AI admin-assist intent (never approves surgery) |
+| POST | `/api/v1/surgical-care/ai/assist` | Evaluate AI admin-assist intent (never approves surgery; role derived from the principal) |
 | POST | `/api/v1/surgical-care/finance/scenario` | Illustrative commercial scenario planner (not investor forecast) |
 | POST | `/api/v1/surgical-care/finance/refund-preview` | Component-level refund preview |
 | POST | `/api/v1/surgical-care/finance/economics` | SIMULATION from a caller-supplied snapshot (basis CLIENT_SNAPSHOT_SIMULATION) — never an authoritative figure; use GET cases/:id/finance/economics |
 | GET | `/api/v1/surgical-care/cases/{id}/finance/economics` | Authoritative case economics from the accepted quotation + posted ledger facts; unknown values are labelled, not zero |
-| GET | `/api/v1/surgical-care/partners/hospital/{facilityRef}/cases` | Hospital partner portal — facility-scoped case queue |
-| POST | `/api/v1/surgical-care/cases/{id}/facility-hold` | Place facility schedule hold with expiry |
-| POST | `/api/v1/surgical-care/cases/{id}/facility-hold/expire` | Expire facility hold if past expiresAt |
+| GET | `/api/v1/surgical-care/partners/hospital/{facilityRef}/cases` | Hospital partner portal — facility-scoped case queue (no intake, no evidence) |
+| POST | `/api/v1/surgical-care/cases/{id}/facility-hold` | Place facility schedule hold on a real interval (server clock; overlap-checked) |
+| POST | `/api/v1/surgical-care/cases/{id}/facility-hold/confirm` | Confirm the facility hold (refuses lapsed holds; idempotent) |
+| POST | `/api/v1/surgical-care/cases/{id}/facility-hold/expire` | Expire the facility hold if past its server-side expiry (client time is ignored) |
+| POST | `/api/v1/surgical-care/cases/{id}/facility-hold/cancel` | Cancel the facility hold / booking |
+| POST | `/api/v1/surgical-care/cases/{id}/facility-hold/extend` | Extend an unexpired hold within bounds |
 | POST | `/api/v1/surgical-care/cases/{id}/second-opinion` | Request linked second-opinion case (not AI suitability) |
 | POST | `/api/v1/surgical-care/cases/{id}/interpreter` | Request or update medical interpreter assignment |
 | POST | `/api/v1/surgical-care/cases/{id}/link-operation` | Link Clinic Operation external ref (Clinic remains SoR) |
-| POST | `/api/v1/surgical-care/cases/{id}/procedure-phase` | Advance procedure phase overlay (clinician) |
-| POST | `/api/v1/surgical-care/cases/{id}/discharge-plan` | Set discharge care plan JSON |
-| POST | `/api/v1/surgical-care/cases/{id}/return-home` | Clinician return-home / travel clearance |
-| POST | `/api/v1/surgical-care/cases/{id}/follow-up/start` | Start post-journey follow-up |
+| POST | `/api/v1/surgical-care/cases/{id}/procedure-phase` | Advance procedure phase overlay (assigned clinician) |
+| POST | `/api/v1/surgical-care/cases/{id}/discharge-plan` | Set discharge care plan JSON (assigned clinician) |
+| POST | `/api/v1/surgical-care/cases/{id}/return-home` | Assigned clinician return-home / travel clearance decision |
+| POST | `/api/v1/surgical-care/cases/{id}/follow-up/start` | Start post-journey follow-up (assigned clinician or coordinator) |
 | POST | `/api/v1/surgical-care/cases/{id}/follow-up/complete` | Mark follow-up complete → journey completed |
 
 ## surgical-care-travel
 
 | Method | Path | Summary |
 |---|---|---|
-| POST | `/api/v1/surgical-care/travel/reservations` | MANUAL-mode accommodation or transport reservation |
-| POST | `/api/v1/surgical-care/travel/reservations/{id}/expire` | Expire travel hold if past holdExpiresAt |
-| POST | `/api/v1/surgical-care/travel/reservations/{id}/confirm` | Confirm MANUAL reservation (refuses expired holds) |
+| POST | `/api/v1/surgical-care/travel/reservations` | MANUAL-mode accommodation or transport reservation (prerequisites derived from case state) |
+| POST | `/api/v1/surgical-care/travel/reservations/{id}/expire` | Expire travel hold if past holdExpiresAt (server clock) |
+| POST | `/api/v1/surgical-care/travel/reservations/{id}/confirm` | Confirm MANUAL reservation (refuses expired holds; server clock) |
 | POST | `/api/v1/surgical-care/travel/reservations/{id}/extend` | Extend accommodation check-out (manual) |
-| GET | `/api/v1/surgical-care/travel/partners/{partnerId}/reservations` | Travel partner portal — logistics queue (no clinical PHI) |
+| GET | `/api/v1/surgical-care/travel/partners/{partnerId}/reservations` | Travel partner portal — logistics queue (no clinical PHI; own scoped partner only) |
 | POST | `/api/v1/surgical-care/travel/disruptions` | Plan journey disruption (no auto medical reschedule) |
 
 ## survey

@@ -1,380 +1,254 @@
-import { Body, Controller, Get, Param, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, Query, UseGuards } from '@nestjs/common';
 import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { CurrentUser, Roles, type AuthUser } from '../common/auth';
+import { CurrentUser, type AuthUser } from '../common/auth';
 import { RequiresFlag } from '../control-plane/control-plane-public';
 import { SURGICAL_CARE_FLAG, SURGICAL_TRAVEL_FLAG, SurgicalCareService } from './surgical-care.service';
+import { SurgicalOp, SurgicalPolicyGuard } from './surgical-care.policy';
+import * as D from './surgical-care.dto';
 
 const OBJ = { schema: { type: 'object', additionalProperties: true } } as const;
 
+/**
+ * Every handler carries `@SurgicalOp(<operation>)`: the operation policy (roles, relationship scope, purpose, audit) lives in surgical-care.policy.ts and the guard denies any handler
+ * that has none. There is NO class-level role list: a role never grants access to all cases. Ids come from the route only; bodies are allowlisted DTOs; actors come from the principal.
+ */
 @ApiTags('surgical-care')
 @Controller('surgical-care')
 @RequiresFlag(SURGICAL_CARE_FLAG)
-@Roles('ops_admin', 'super_admin', 'clinician', 'surgeon', 'doctor', 'coordinator', 'patient')
+@UseGuards(SurgicalPolicyGuard)
 export class SurgicalCareController {
   constructor(private readonly svc: SurgicalCareService) {}
 
-  @Get('procedures')
-  @ApiOperation({ summary: 'List published surgical procedures for a market' })
-  @ApiOkResponse(OBJ)
-  procedures(@Query('market') market?: string, @Query('specialty') specialty?: string) {
-    return this.svc.listPublishedProcedures(market ?? 'EG', specialty);
+  @Get('procedures') @SurgicalOp('catalogue.read')
+  @ApiOperation({ summary: 'List published surgical procedures for a market' }) @ApiOkResponse(OBJ)
+  procedures(@Query('market') market?: string, @Query('specialty') specialty?: string) { return this.svc.listPublishedProcedures(market ?? 'EG', specialty); }
+
+  @Post('procedures/draft') @SurgicalOp('catalogue.draft')
+  @ApiOperation({ summary: 'Maker: upsert a procedure catalogue draft (ops)' }) @ApiOkResponse(OBJ)
+  draftProc(@CurrentUser() u: AuthUser, @Body() body: D.ProcedureDraftDto) { return this.svc.upsertProcedureDraft(u, body); }
+
+  @Post('procedures/:procedureId/publish') @SurgicalOp('catalogue.publish')
+  @ApiOperation({ summary: 'Checker: publish a procedure for a market; the clinical reviewer is the authenticated clinician (not the drafter)' }) @ApiOkResponse(OBJ)
+  publishProc(@CurrentUser() u: AuthUser, @Param('procedureId') procedureId: string, @Body() body: D.PublishProcedureDto) { return this.svc.publishProcedure(u, procedureId, body.market); }
+
+  @Get('packages/compare') @SurgicalOp('package.compare')
+  @ApiOperation({ summary: 'Compare published package templates by templateId' }) @ApiOkResponse(OBJ)
+  compare(@Query('ids') ids?: string) { return this.svc.comparePackages((ids ?? '').split(',').map((s) => s.trim()).filter(Boolean)); }
+
+  @Post('packages') @SurgicalOp('package.create')
+  @ApiOperation({ summary: 'Maker: create package template draft' }) @ApiOkResponse(OBJ)
+  createPkg(@CurrentUser() u: AuthUser, @Body() body: D.PackageCreateDto) { return this.svc.createPackageTemplate(u, body as any); }
+
+  @Post('packages/:id/publish') @SurgicalOp('package.publish')
+  @ApiOperation({ summary: 'Checker: publish package template (immutable version; not the creator)' }) @ApiOkResponse(OBJ)
+  publishPkg(@CurrentUser() u: AuthUser, @Param('id') id: string) { return this.svc.publishPackageTemplate(u, id); }
+
+  @Post('ops/scopes') @SurgicalOp('scope.grant')
+  @ApiOperation({ summary: 'Grant or revoke a facility / travel-partner scope (ops)' }) @ApiOkResponse(OBJ)
+  scope(@CurrentUser() u: AuthUser, @Body() body: D.ScopeDto) { return this.svc.grantScope(u, body); }
+
+  @Post('cases') @SurgicalOp('case.create')
+  @ApiOperation({ summary: 'Patient creates own surgical inquiry / case intake (no diagnosis); subject bound to the principal' }) @ApiOkResponse(OBJ)
+  createCase(@CurrentUser() u: AuthUser, @Body() body: D.CreateCaseDto) { return this.svc.createInquiry(u, body); }
+
+  @Get('cases') @SurgicalOp('case.list')
+  @ApiOperation({ summary: 'List the cases the principal participates in (relationship-scoped)' }) @ApiOkResponse(OBJ)
+  listCases(@CurrentUser() u: AuthUser, @Query('market') market?: string, @Query('journeyStatus') journeyStatus?: string) { return this.svc.listCases(u, { market, journeyStatus }); }
+
+  @Get('cases/:id') @SurgicalOp('case.read')
+  @ApiOperation({ summary: 'Get surgical case (role-specific projection)' }) @ApiOkResponse(OBJ)
+  getCase(@CurrentUser() u: AuthUser, @Param('id') id: string) { return this.svc.getCase(u, id); }
+
+  @Get('cases/:id/workspace') @SurgicalOp('case.workspace')
+  @ApiOperation({ summary: 'Patient/coordinator case workspace payload' }) @ApiOkResponse(OBJ)
+  workspace(@CurrentUser() u: AuthUser, @Param('id') id: string) { return this.svc.caseWorkspace(u, id); }
+
+  @Post('cases/:id/coordinator') @SurgicalOp('case.assignCoordinator')
+  @ApiOperation({ summary: 'Assign case coordinator (ops)' }) @ApiOkResponse(OBJ)
+  assign(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body() body: D.CoordinatorDto) { return this.svc.assignCoordinator(u, id, body.coordinatorRef); }
+
+  @Post('cases/:id/clinician') @SurgicalOp('case.assignClinician')
+  @ApiOperation({ summary: 'Explicit clinician (re)assignment with reason (ops); consent and readiness are withdrawn for re-review' }) @ApiOkResponse(OBJ)
+  assignClinician(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body() body: D.ClinicianAssignDto) { return this.svc.assignClinician(u, id, body.clinicianRef, body.reason); }
+
+  @Post('cases/:id/facility') @SurgicalOp('case.assignFacility')
+  @ApiOperation({ summary: 'Bind facility and organisation to the case (ops)' }) @ApiOkResponse(OBJ)
+  assignFacility(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body() body: D.FacilityAssignDto) { return this.svc.assignFacility(u, id, body.facilityRef, body.orgRef); }
+
+  @Post('cases/:id/representatives') @SurgicalOp('representative.grant')
+  @ApiOperation({ summary: 'Record a verified guardian / representative grant for one case (ops)' }) @ApiOkResponse(OBJ)
+  representative(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body() body: D.RepresentativeDto) { return this.svc.grantRepresentative(u, id, body); }
+
+  @Post('cases/:id/assessment') @SurgicalOp('clinical.assessment')
+  @ApiOperation({ summary: 'Assigned clinician records the assessment outcome' }) @ApiOkResponse(OBJ)
+  assessment(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body() body: D.AssessmentDto) { return this.svc.setClinicalAssessment(u, id, body.state as any); }
+
+  @Post('cases/:id/clinical-evidence') @SurgicalOp('clinical.evidence')
+  @ApiOperation({ summary: 'Assigned clinician records authoritative clinical evidence (separate from patient intake)' }) @ApiOkResponse(OBJ)
+  evidence(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body() body: D.EvidenceDto) { return this.svc.recordClinicalEvidence(u, id, body); }
+
+  @Post('cases/:id/clinical-evidence/verify') @SurgicalOp('clinical.evidenceVerify')
+  @ApiOperation({ summary: 'Checker (ops, not the recorder): verify identity + credentials of the recorded evidence version' }) @ApiOkResponse(OBJ)
+  verifyEvidence(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body() body: D.VerifyEvidenceDto) { return this.svc.verifyClinicalEvidence(u, id, body.identityVerified); }
+
+  @Post('cases/:id/clinical-consent') @SurgicalOp('clinical.consent')
+  @ApiOperation({ summary: 'Assigned clinician attests clinical consent for a document version (distinct from quotation acceptance)' }) @ApiOkResponse(OBJ)
+  consent(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body() body: D.ConsentDto) { return this.svc.recordClinicalConsent(u, id, body.docVersion); }
+
+  @Post('cases/:id/clinical-consent/revoke') @SurgicalOp('clinical.consentRevoke')
+  @ApiOperation({ summary: 'Patient or assigned clinician revokes clinical consent (withdraws readiness)' }) @ApiOkResponse(OBJ)
+  revokeConsent(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body() body: D.RevokeConsentDto) { return this.svc.revokeClinicalConsent(u, id, body.reason); }
+
+  @Post('cases/:id/readiness/approve') @SurgicalOp('clinical.readiness')
+  @ApiOperation({ summary: 'Assigned clinician approves medical readiness from verified authoritative evidence' }) @ApiOkResponse(OBJ)
+  readiness(@CurrentUser() u: AuthUser, @Param('id') id: string) { return this.svc.approveMedicalReadiness(u, id); }
+
+  @Post('cases/:id/payment-fixture') @SurgicalOp('payment.fixture')
+  @ApiOperation({ summary: 'SYNTHETIC-ONLY fixture deposit (fails closed unless an explicitly synthetic environment; production settlement is Kiorly Pay signed events only)' }) @ApiOkResponse(OBJ)
+  payFixture(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body() body: { paymentRef: string }) {
+    return this.svc.recordPaymentFixture(u, id, String(body?.paymentRef ?? '').slice(0, 80));
   }
 
-  @Post('procedures/draft')
-  @ApiOperation({ summary: 'Upsert a procedure catalogue draft (ops)' })
-  @ApiOkResponse(OBJ)
-  draftProc(@Body() body: Record<string, unknown>) {
-    return this.svc.upsertProcedureDraft(body as any);
+  @Post('cases/:id/insurance') @SurgicalOp('insurance.set')
+  @ApiOperation({ summary: 'Set insurance domain state (UNKNOWN until verified; AUTHORIZED needs an evidence reference)' }) @ApiOkResponse(OBJ)
+  insurance(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body() body: D.InsuranceDto) { return this.svc.setInsuranceState(u, id, body.state as any, body.evidenceRef); }
+
+  @Post('cases/:id/quotations') @SurgicalOp('quote.issue')
+  @ApiOperation({ summary: 'Issue personalized quotation from a published template (medical approval bound to the assessing clinician)' }) @ApiOkResponse(OBJ)
+  issueQuote(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body() body: D.QuoteIssueDto) { return this.svc.issueQuotation(u, id, body); }
+
+  @Post('quotations/:quotationId/accept') @SurgicalOp('quote.accept')
+  @ApiOperation({ summary: 'Case patient (or verified representative) accepts a quotation; acting role is derived, not selected (not clinical consent)' }) @ApiOkResponse(OBJ)
+  acceptQuote(@CurrentUser() u: AuthUser, @Param('quotationId') quotationId: string) { return this.svc.acceptQuotation(u, quotationId); }
+
+  @Post('quotations/:quotationId/expire') @SurgicalOp('quote.expire')
+  @ApiOperation({ summary: 'Expire a quotation past validUntil (server clock; idempotent)' }) @ApiOkResponse(OBJ)
+  expireQuote(@CurrentUser() u: AuthUser, @Param('quotationId') quotationId: string) { return this.svc.expireQuotation(u, quotationId); }
+
+  @Post('cases/:id/complication') @SurgicalOp('case.complication')
+  @ApiOperation({ summary: 'Escalate clinical complication (never blocked by payment disputes)' }) @ApiOkResponse(OBJ)
+  complication(@CurrentUser() u: AuthUser, @Param('id') id: string) { return this.svc.reportComplication(u, id); }
+
+  @Post('cases/:id/companions') @SurgicalOp('case.companion')
+  @ApiOperation({ summary: 'Register companion without clinical access' }) @ApiOkResponse(OBJ)
+  async companion(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body() body: D.CompanionDto) {
+    await this.svc.caseFor(u, id, 'OWN_CASE');
+    return this.svc.registerCompanion({ caseId: id, companionRef: body.companionRef, accessToClinical: Boolean(body.accessToClinical) });
   }
 
-  @Post('procedures/:procedureId/publish')
-  @ApiOperation({ summary: 'Publish a procedure for a market after clinical review' })
-  @ApiOkResponse(OBJ)
-  publishProc(
-    @Param('procedureId') procedureId: string,
-    @Body() body: { market: string; clinicalReviewBy: string },
-  ) {
-    return this.svc.publishProcedure(procedureId, body.market, body.clinicalReviewBy);
-  }
+  @Post('cases/:id/travel-clearance') @SurgicalOp('clinical.travelClearance')
+  @ApiOperation({ summary: 'Assigned clinician travel clearance decision (no day-count rules)' }) @ApiOkResponse(OBJ)
+  clearance(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body() body: D.ClearanceDto) { return this.svc.travelClearance(u, id, body.approve); }
 
-  @Get('packages/compare')
-  @ApiOperation({ summary: 'Compare published package templates by templateId' })
-  @ApiOkResponse(OBJ)
-  compare(@Query('ids') ids?: string) {
-    return this.svc.comparePackages((ids ?? '').split(',').map((s) => s.trim()).filter(Boolean));
-  }
+  @Get('ops/control-center') @SurgicalOp('ops.controlCenter')
+  @ApiOperation({ summary: 'Surgical operations control center queues' }) @ApiOkResponse(OBJ)
+  ops(@Query('market') market?: string) { return this.svc.opsControlCenter(market); }
 
-  @Post('packages')
-  @ApiOperation({ summary: 'Create package template draft' })
-  @ApiOkResponse(OBJ)
-  createPkg(@Body() body: Record<string, unknown>) {
-    return this.svc.createPackageTemplate(body as any);
-  }
+  @Post('ai/assist') @SurgicalOp('ai.assist')
+  @ApiOperation({ summary: 'Evaluate AI admin-assist intent (never approves surgery; role derived from the principal)' }) @ApiOkResponse(OBJ)
+  aiAssist(@CurrentUser() u: AuthUser, @Body() body: D.AiAssistDto) { return this.svc.evaluateAiAssist(u, body); }
 
-  @Post('packages/:id/publish')
-  @ApiOperation({ summary: 'Publish package template (immutable version)' })
-  @ApiOkResponse(OBJ)
-  publishPkg(@Param('id') id: string) {
-    return this.svc.publishPackageTemplate(id);
-  }
+  @Post('finance/scenario') @SurgicalOp('finance.scenario')
+  @ApiOperation({ summary: 'Illustrative commercial scenario planner (not investor forecast)' }) @ApiOkResponse(OBJ)
+  scenario(@Body() body: Record<string, unknown>) { return this.svc.commercialScenario(body as any); }
 
-  @Post('cases')
-  @ApiOperation({ summary: 'Create surgical inquiry / case intake (no diagnosis)' })
-  @ApiOkResponse(OBJ)
-  createCase(@Body() body: Record<string, unknown>) {
-    return this.svc.createInquiry(body as any);
-  }
+  @Post('finance/refund-preview') @SurgicalOp('finance.refundPreview')
+  @ApiOperation({ summary: 'Component-level refund preview' }) @ApiOkResponse(OBJ)
+  refund(@Body() body: D.RefundPreviewDto) { return this.svc.refundPreview(body.lines as any, body.reason as any); }
 
-  @Get('cases')
-  @ApiOperation({ summary: 'List cases (ops / coordinator queues)' })
-  @ApiOkResponse(OBJ)
-  listCases(
-    @Query('market') market?: string,
-    @Query('journeyStatus') journeyStatus?: string,
-    @Query('coordinatorRef') coordinatorRef?: string,
-  ) {
-    return this.svc.listCases({ market, journeyStatus, coordinatorRef });
-  }
+  @Post('finance/economics') @SurgicalOp('finance.economics')
+  @ApiOperation({ summary: 'SIMULATION from a caller-supplied snapshot (basis CLIENT_SNAPSHOT_SIMULATION) — never an authoritative figure; use GET cases/:id/finance/economics' }) @ApiOkResponse(OBJ)
+  economics(@Body() body: D.EconomicsDto) { return this.svc.caseEconomics(body.snapshot as any, (body.costs ?? {}) as any); }
 
-  @Get('cases/:id')
-  @ApiOperation({ summary: 'Get surgical case' })
-  @ApiOkResponse(OBJ)
-  getCase(@Param('id') id: string) {
-    return this.svc.getCase(id);
-  }
+  @Get('cases/:id/finance/economics') @SurgicalOp('finance.caseEconomics')
+  @ApiOperation({ summary: 'Authoritative case economics from the accepted quotation + posted ledger facts; unknown values are labelled, not zero' }) @ApiOkResponse(OBJ)
+  authoritativeEconomics(@CurrentUser() u: AuthUser, @Param('id') id: string) { return this.svc.authoritativeCaseEconomics(u, id); }
 
-  @Get('cases/:id/workspace')
-  @ApiOperation({ summary: 'Patient/coordinator case workspace payload' })
-  @ApiOkResponse(OBJ)
-  workspace(@Param('id') id: string) {
-    return this.svc.caseWorkspace(id);
-  }
+  @Get('partners/hospital/:facilityRef/cases') @SurgicalOp('partner.hospitalCases')
+  @ApiOperation({ summary: 'Hospital partner portal — facility-scoped case queue (no intake, no evidence)' }) @ApiOkResponse(OBJ)
+  hospitalCases(@CurrentUser() u: AuthUser, @Param('facilityRef') facilityRef: string) { return this.svc.hospitalPartnerCases(u, facilityRef); }
 
-  @Post('cases/:id/coordinator')
-  @ApiOperation({ summary: 'Assign case coordinator' })
-  @ApiOkResponse(OBJ)
-  assign(@Param('id') id: string, @Body() body: { coordinatorRef: string }) {
-    return this.svc.assignCoordinator(id, body.coordinatorRef);
-  }
+  @Post('cases/:id/facility-hold') @SurgicalOp('facility.hold')
+  @ApiOperation({ summary: 'Place facility schedule hold on a real interval (server clock; overlap-checked)' }) @ApiOkResponse(OBJ)
+  facilityHold(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body() body: D.FacilityHoldDto) { return this.svc.placeFacilityHold(u, id, body); }
 
-  @Post('cases/:id/assessment')
-  @ApiOperation({ summary: 'Set clinician assessment outcome' })
-  @ApiOkResponse(OBJ)
-  @Roles('clinician', 'surgeon', 'doctor', 'super_admin', 'ops_admin')
-  assessment(@Param('id') id: string, @CurrentUser() u: AuthUser, @Body() body: { state: string }) {
-    return this.svc.setClinicalAssessment(id, body.state as any, {
-      actorSub: u.sub,
-      actorRoles: u.roles,
-    });
-  }
+  @Post('cases/:id/facility-hold/confirm') @SurgicalOp('facility.holdConfirm')
+  @ApiOperation({ summary: 'Confirm the facility hold (refuses lapsed holds; idempotent)' }) @ApiOkResponse(OBJ)
+  facilityHoldConfirm(@CurrentUser() u: AuthUser, @Param('id') id: string) { return this.svc.confirmFacilityHold(u, id); }
 
-  @Post('cases/:id/clinical-consent')
-  @ApiOperation({ summary: 'Record clinical consent (distinct from quotation acceptance)' })
-  @ApiOkResponse(OBJ)
-  @Roles('clinician', 'surgeon', 'doctor', 'super_admin', 'ops_admin')
-  consent(@Param('id') id: string, @CurrentUser() u: AuthUser) {
-    return this.svc.recordClinicalConsent(id, u.sub);
-  }
+  @Post('cases/:id/facility-hold/expire') @SurgicalOp('facility.holdExpire')
+  @ApiOperation({ summary: 'Expire the facility hold if past its server-side expiry (client time is ignored)' }) @ApiOkResponse(OBJ)
+  expireFacilityHold(@CurrentUser() u: AuthUser, @Param('id') id: string) { return this.svc.expireFacilityHoldIfDue(u, id); }
 
-  @Post('cases/:id/readiness/approve')
-  @ApiOperation({ summary: 'Clinician-only medical readiness approval (evidence must be persisted on the case)' })
-  @ApiOkResponse(OBJ)
-  @Roles('clinician', 'surgeon', 'doctor', 'super_admin')
-  readiness(@Param('id') id: string, @CurrentUser() u: AuthUser) {
-    return this.svc.approveMedicalReadiness({
-      caseId: id,
-      actorSub: u.sub,
-      actorRoles: u.roles,
-      on: new Date().toISOString(),
-    });
-  }
+  @Post('cases/:id/facility-hold/cancel') @SurgicalOp('facility.holdCancel')
+  @ApiOperation({ summary: 'Cancel the facility hold / booking' }) @ApiOkResponse(OBJ)
+  facilityHoldCancel(@CurrentUser() u: AuthUser, @Param('id') id: string) { return this.svc.cancelFacilityHold(u, id); }
 
-  @Post('cases/:id/payment-fixture')
-  @ApiOperation({ summary: 'Record fixture deposit callback (idempotent; not live Pay; non-production only)' })
-  @ApiOkResponse(OBJ)
-  @Roles('ops_admin', 'super_admin', 'finance')
-  payFixture(@Param('id') id: string, @Body() body: { paymentRef: string }) {
-    return this.svc.recordPaymentFixture(id, body.paymentRef);
-  }
+  @Post('cases/:id/facility-hold/extend') @SurgicalOp('facility.holdExtend')
+  @ApiOperation({ summary: 'Extend an unexpired hold within bounds' }) @ApiOkResponse(OBJ)
+  facilityHoldExtend(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body() body: D.HoldExtendDto) { return this.svc.extendFacilityHold(u, id, body.ttlMinutes); }
 
-  @Post('cases/:id/insurance')
-  @ApiOperation({ summary: 'Set insurance domain state (UNKNOWN until verified)' })
-  @ApiOkResponse(OBJ)
-  insurance(@Param('id') id: string, @Body() body: { state: string }) {
-    return this.svc.setInsuranceState(id, body.state as any);
-  }
+  @Post('cases/:id/second-opinion') @SurgicalOp('clinical.secondOpinion')
+  @ApiOperation({ summary: 'Request linked second-opinion case (not AI suitability)' }) @ApiOkResponse(OBJ)
+  secondOpinion(@CurrentUser() u: AuthUser, @Param('id') id: string) { return this.svc.requestSecondOpinion(u, id); }
 
-  @Post('cases/:id/quotations')
-  @ApiOperation({ summary: 'Issue personalized quotation from published template' })
-  @ApiOkResponse(OBJ)
-  issueQuote(@Param('id') id: string, @Body() body: Record<string, unknown>) {
-    return this.svc.issueQuotation({ caseId: id, ...(body as any) });
-  }
+  @Post('cases/:id/interpreter') @SurgicalOp('case.interpreter')
+  @ApiOperation({ summary: 'Request or update medical interpreter assignment' }) @ApiOkResponse(OBJ)
+  interpreter(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body() body: D.InterpreterDto) { return this.svc.setInterpreter(u, id, { language: body.language, status: body.status as any }); }
 
-  @Post('quotations/:quotationId/accept')
-  @ApiOperation({ summary: 'Patient accepts quotation (not clinical consent)' })
-  @ApiOkResponse(OBJ)
-  @Roles('patient', 'super_admin', 'ops_admin')
-  acceptQuote(
-    @Param('quotationId') quotationId: string,
-    @CurrentUser() u: AuthUser,
-    @Body() body: { actor?: 'PATIENT' | 'GUARDIAN' | 'REPRESENTATIVE' },
-  ) {
-    const actor = body.actor === 'GUARDIAN' || body.actor === 'REPRESENTATIVE' ? body.actor : 'PATIENT';
-    return this.svc.acceptQuotation(quotationId, actor, new Date().toISOString(), u.sub);
-  }
+  @Post('cases/:id/link-operation') @SurgicalOp('case.linkOperation')
+  @ApiOperation({ summary: 'Link Clinic Operation external ref (Clinic remains SoR)' }) @ApiOkResponse(OBJ)
+  linkOp(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body() body: D.LinkOperationDto) { return this.svc.linkClinicOperation(u, id, body.clinicOperationExternalRef); }
 
-  @Post('cases/:id/complication')
-  @ApiOperation({ summary: 'Escalate clinical complication (never blocked by payment disputes)' })
-  @ApiOkResponse(OBJ)
-  complication(@Param('id') id: string, @Body() body: { reporter?: string }) {
-    return this.svc.reportComplication(id, (body.reporter as any) ?? 'PATIENT');
-  }
+  @Post('cases/:id/procedure-phase') @SurgicalOp('clinical.procedurePhase')
+  @ApiOperation({ summary: 'Advance procedure phase overlay (assigned clinician)' }) @ApiOkResponse(OBJ)
+  procedurePhase(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body() body: D.PhaseDto) { return this.svc.advanceProcedurePhase(u, id, body.phase as any); }
 
-  @Post('cases/:id/companions')
-  @ApiOperation({ summary: 'Register companion without clinical access' })
-  @ApiOkResponse(OBJ)
-  companion(@Param('id') id: string, @Body() body: { companionRef: string; accessToClinical?: boolean }) {
-    return this.svc.registerCompanion({
-      caseId: id,
-      companionRef: body.companionRef,
-      accessToClinical: Boolean(body.accessToClinical),
-    });
-  }
+  @Post('cases/:id/discharge-plan') @SurgicalOp('clinical.discharge')
+  @ApiOperation({ summary: 'Set discharge care plan JSON (assigned clinician)' }) @ApiOkResponse(OBJ)
+  discharge(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body() body: D.DischargeDto) { return this.svc.setDischargeCarePlan(u, id, body.plan); }
 
-  @Post('cases/:id/travel-clearance')
-  @ApiOperation({ summary: 'Clinician travel clearance (no day-count rules)' })
-  @ApiOkResponse(OBJ)
-  clearance(@Param('id') id: string, @Body() body: { clinicianApproved: boolean; actor: string }) {
-    void id;
-    return { caseId: id, clearance: this.svc.travelClearance(body as any) };
-  }
+  @Post('cases/:id/return-home') @SurgicalOp('clinical.returnHome')
+  @ApiOperation({ summary: 'Assigned clinician return-home / travel clearance decision' }) @ApiOkResponse(OBJ)
+  returnHome(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body() body: D.ClearanceDto) { return this.svc.markReturnHomeClearance(u, id, body.approve); }
 
-  @Get('ops/control-center')
-  @ApiOperation({ summary: 'Surgical operations control center queues' })
-  @ApiOkResponse(OBJ)
-  ops(@Query('market') market?: string) {
-    return this.svc.opsControlCenter(market);
-  }
+  @Post('cases/:id/follow-up/start') @SurgicalOp('clinical.followUp')
+  @ApiOperation({ summary: 'Start post-journey follow-up (assigned clinician or coordinator)' }) @ApiOkResponse(OBJ)
+  followUpStart(@CurrentUser() u: AuthUser, @Param('id') id: string) { return this.svc.startFollowUp(u, id); }
 
-  @Post('ai/assist')
-  @ApiOperation({ summary: 'Evaluate AI admin-assist intent (never approves surgery)' })
-  @ApiOkResponse(OBJ)
-  aiAssist(@Body() body: { intent: string; role: string; untrustedText?: string; toolName?: string }) {
-    return this.svc.evaluateAiAssist(body);
-  }
-
-  @Post('finance/scenario')
-  @ApiOperation({ summary: 'Illustrative commercial scenario planner (not investor forecast)' })
-  @ApiOkResponse(OBJ)
-  scenario(@Body() body: Record<string, unknown>) {
-    return this.svc.commercialScenario(body as any);
-  }
-
-  @Post('finance/refund-preview')
-  @ApiOperation({ summary: 'Component-level refund preview' })
-  @ApiOkResponse(OBJ)
-  refund(@Body() body: { lines: unknown[]; reason: string }) {
-    return this.svc.refundPreview(body.lines as any, body.reason as any);
-  }
-
-  @Roles('ops_admin', 'super_admin')
-  @Post('finance/economics')
-  @ApiOperation({ summary: 'SIMULATION from a caller-supplied snapshot (basis CLIENT_SNAPSHOT_SIMULATION) — never an authoritative figure; use GET cases/:id/finance/economics' })
-  @ApiOkResponse(OBJ)
-  economics(@Body() body: { snapshot: Record<string, unknown>; costs?: Record<string, unknown> }) {
-    return this.svc.caseEconomics(body.snapshot as any, (body.costs ?? {}) as any);
-  }
-
-  @Roles('ops_admin', 'super_admin')
-  @Get('cases/:id/finance/economics')
-  @ApiOperation({ summary: 'Authoritative case economics from the accepted quotation + posted ledger facts; unknown values are labelled, not zero' })
-  @ApiOkResponse(OBJ)
-  authoritativeEconomics(@Param('id') id: string) {
-    return this.svc.authoritativeCaseEconomics(id);
-  }
-
-  @Get('partners/hospital/:facilityRef/cases')
-  @ApiOperation({ summary: 'Hospital partner portal — facility-scoped case queue' })
-  @ApiOkResponse(OBJ)
-  hospitalCases(@Param('facilityRef') facilityRef: string) {
-    return this.svc.hospitalPartnerCases(facilityRef);
-  }
-
-  @Post('cases/:id/facility-hold')
-  @ApiOperation({ summary: 'Place facility schedule hold with expiry' })
-  @ApiOkResponse(OBJ)
-  facilityHold(
-    @Param('id') id: string,
-    @Body() body: { expiresAt: string; resourceKey: string },
-  ) {
-    return this.svc.placeFacilityHold(id, body.expiresAt, body.resourceKey);
-  }
-
-  @Post('cases/:id/facility-hold/expire')
-  @ApiOperation({ summary: 'Expire facility hold if past expiresAt' })
-  @ApiOkResponse(OBJ)
-  expireFacilityHold(@Param('id') id: string, @Body() body: { nowIso?: string }) {
-    return this.svc.expireFacilityHoldIfDue(id, body.nowIso);
-  }
-
-  @Post('cases/:id/second-opinion')
-  @ApiOperation({ summary: 'Request linked second-opinion case (not AI suitability)' })
-  @ApiOkResponse(OBJ)
-  secondOpinion(@Param('id') id: string, @Body() body: { actor: string }) {
-    return this.svc.requestSecondOpinion(id, body.actor as any);
-  }
-
-  @Post('cases/:id/interpreter')
-  @ApiOperation({ summary: 'Request or update medical interpreter assignment' })
-  @ApiOkResponse(OBJ)
-  interpreter(
-    @Param('id') id: string,
-    @Body() body: { language: string; status: string },
-  ) {
-    return this.svc.setInterpreter(id, { language: body.language, status: body.status as any });
-  }
-
-  @Post('cases/:id/link-operation')
-  @ApiOperation({ summary: 'Link Clinic Operation external ref (Clinic remains SoR)' })
-  @ApiOkResponse(OBJ)
-  linkOp(@Param('id') id: string, @Body() body: { clinicOperationExternalRef: string }) {
-    return this.svc.linkClinicOperation(id, body.clinicOperationExternalRef);
-  }
-
-  @Post('cases/:id/procedure-phase')
-  @ApiOperation({ summary: 'Advance procedure phase overlay (clinician)' })
-  @ApiOkResponse(OBJ)
-  procedurePhase(
-    @Param('id') id: string,
-    @Body() body: { phase: string; actor: string },
-  ) {
-    return this.svc.advanceProcedurePhase(id, body.phase as any, body.actor as any);
-  }
-
-  @Post('cases/:id/discharge-plan')
-  @ApiOperation({ summary: 'Set discharge care plan JSON' })
-  @ApiOkResponse(OBJ)
-  discharge(
-    @Param('id') id: string,
-    @Body() body: { plan: Record<string, unknown>; actor: string },
-  ) {
-    return this.svc.setDischargeCarePlan(id, body.plan ?? {}, body.actor as any);
-  }
-
-  @Post('cases/:id/return-home')
-  @ApiOperation({ summary: 'Clinician return-home / travel clearance' })
-  @ApiOkResponse(OBJ)
-  returnHome(
-    @Param('id') id: string,
-    @Body() body: { clinicianApproved: boolean; actor: string },
-  ) {
-    return this.svc.markReturnHomeClearance(id, body.clinicianApproved, body.actor as any);
-  }
-
-  @Post('cases/:id/follow-up/start')
-  @ApiOperation({ summary: 'Start post-journey follow-up' })
-  @ApiOkResponse(OBJ)
-  followUpStart(@Param('id') id: string, @Body() body: { actor: string }) {
-    return this.svc.startFollowUp(id, body.actor as any);
-  }
-
-  @Post('cases/:id/follow-up/complete')
-  @ApiOperation({ summary: 'Mark follow-up complete → journey completed' })
-  @ApiOkResponse(OBJ)
-  followUpComplete(@Param('id') id: string, @Body() body: { actor: string }) {
-    return this.svc.markFollowUpComplete(id, body.actor as any);
-  }
+  @Post('cases/:id/follow-up/complete') @SurgicalOp('clinical.followUp')
+  @ApiOperation({ summary: 'Mark follow-up complete → journey completed' }) @ApiOkResponse(OBJ)
+  followUpComplete(@CurrentUser() u: AuthUser, @Param('id') id: string) { return this.svc.markFollowUpComplete(u, id); }
 }
 
 @ApiTags('surgical-care-travel')
 @Controller('surgical-care/travel')
 @RequiresFlag(SURGICAL_TRAVEL_FLAG)
+@UseGuards(SurgicalPolicyGuard)
 export class SurgicalTravelController {
   constructor(private readonly svc: SurgicalCareService) {}
 
-  @Post('reservations')
-  @ApiOperation({ summary: 'MANUAL-mode accommodation or transport reservation' })
-  @ApiOkResponse(OBJ)
-  create(@Body() body: Record<string, unknown>) {
-    return this.svc.createManualTravelReservation(body as any);
-  }
+  @Post('reservations') @SurgicalOp('travel.create')
+  @ApiOperation({ summary: 'MANUAL-mode accommodation or transport reservation (prerequisites derived from case state)' }) @ApiOkResponse(OBJ)
+  create(@CurrentUser() u: AuthUser, @Body() body: D.TravelCreateDto) { return this.svc.createManualTravelReservation(u, body as any); }
 
-  @Post('reservations/:id/expire')
-  @ApiOperation({ summary: 'Expire travel hold if past holdExpiresAt' })
-  @ApiOkResponse(OBJ)
-  expire(@Param('id') id: string, @Body() body: { nowIso?: string }) {
-    return this.svc.expireTravelReservationIfDue(id, body.nowIso);
-  }
+  @Post('reservations/:id/expire') @SurgicalOp('travel.expire')
+  @ApiOperation({ summary: 'Expire travel hold if past holdExpiresAt (server clock)' }) @ApiOkResponse(OBJ)
+  expire(@CurrentUser() u: AuthUser, @Param('id') id: string) { return this.svc.expireTravelReservationIfDue(u, id); }
 
-  @Post('reservations/:id/confirm')
-  @ApiOperation({ summary: 'Confirm MANUAL reservation (refuses expired holds)' })
-  @ApiOkResponse(OBJ)
-  confirm(
-    @Param('id') id: string,
-    @Body() body: { confirmationRef: string; nowIso?: string },
-  ) {
-    return this.svc.confirmTravelReservation(id, body.confirmationRef, body.nowIso);
-  }
+  @Post('reservations/:id/confirm') @SurgicalOp('travel.confirm')
+  @ApiOperation({ summary: 'Confirm MANUAL reservation (refuses expired holds; server clock)' }) @ApiOkResponse(OBJ)
+  confirm(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body() body: D.TravelConfirmDto) { return this.svc.confirmTravelReservation(u, id, body.confirmationRef); }
 
-  @Post('reservations/:id/extend')
-  @ApiOperation({ summary: 'Extend accommodation check-out (manual)' })
-  @ApiOkResponse(OBJ)
-  extend(@Param('id') id: string, @Body() body: { newCheckOut: string }) {
-    return this.svc.extendAccommodation(id, body.newCheckOut);
-  }
+  @Post('reservations/:id/extend') @SurgicalOp('travel.extend')
+  @ApiOperation({ summary: 'Extend accommodation check-out (manual)' }) @ApiOkResponse(OBJ)
+  extend(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body() body: D.AccommodationExtendDto) { return this.svc.extendAccommodation(u, id, body.newCheckOut); }
 
-  @Get('partners/:partnerId/reservations')
-  @ApiOperation({ summary: 'Travel partner portal — logistics queue (no clinical PHI)' })
-  @ApiOkResponse(OBJ)
-  partnerReservations(@Param('partnerId') partnerId: string) {
-    return this.svc.travelPartnerReservations(partnerId);
-  }
+  @Get('partners/:partnerId/reservations') @SurgicalOp('travel.partnerQueue')
+  @ApiOperation({ summary: 'Travel partner portal — logistics queue (no clinical PHI; own scoped partner only)' }) @ApiOkResponse(OBJ)
+  partnerReservations(@CurrentUser() u: AuthUser, @Param('partnerId') partnerId: string) { return this.svc.travelPartnerReservations(u, partnerId); }
 
-  @Post('disruptions')
-  @ApiOperation({ summary: 'Plan journey disruption (no auto medical reschedule)' })
-  @ApiOkResponse(OBJ)
-  disrupt(@Body() body: { kind: string; caseRef: string }) {
-    return this.svc.planDisruption(body.kind as any, body.caseRef);
-  }
+  @Post('disruptions') @SurgicalOp('travel.disruption')
+  @ApiOperation({ summary: 'Plan journey disruption (no auto medical reschedule)' }) @ApiOkResponse(OBJ)
+  disrupt(@CurrentUser() u: AuthUser, @Body() body: D.DisruptionDto) { return this.svc.planDisruptionFor(u, body.kind as any, body.caseRef); }
 }

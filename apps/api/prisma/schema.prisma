@@ -5824,6 +5824,8 @@ model SurgicalProcedure {
   privilegeRequirements    String[]  @default([])
   clinicalReviewBy         String?
   clinicalReviewedAt       DateTime?
+  /// Maker (ops) who drafted; the clinical reviewer who publishes must be a different principal.
+  draftedBy                String?
   createdAt                DateTime  @default(now())
   updatedAt                DateTime  @updatedAt
 
@@ -5853,7 +5855,13 @@ model SurgicalCase {
   interpreterLanguage        String?
   interpreterStatus          String   @default("NONE")
   dischargeCarePlanJson      Json     @default("{}")
+  /// Patient-submitted intake ONLY. Never read as clinical evidence.
   intakeJson                 Json     @default("{}")
+  /// Authoritative clinical evidence, written only by the assigned clinician (provenance + version inside).
+  clinicalEvidenceJson       Json     @default("{}")
+  clinicalConsentJson        Json     @default("{}")
+  /// Legacy self-reported readiness data moved out of intake; never promoted to evidence.
+  legacyUnverifiedJson       Json     @default("{}")
   createdAt                  DateTime @default(now())
   updatedAt                  DateTime @updatedAt
 
@@ -5876,6 +5884,8 @@ model SurgicalPackageTemplate {
   currency       String    @default("EGP")
   componentsJson Json      @default("[]")
   immutable      Boolean   @default(false)
+  createdBy      String?
+  publishedBy    String?
   validFrom      DateTime  @default(now())
   validTo        DateTime?
   createdAt      DateTime  @default(now())
@@ -5901,6 +5911,13 @@ model SurgicalQuotation {
   validUntil           DateTime?
   issuedAt             DateTime?
   acceptedAt           DateTime?
+  /// sha256 of the immutable quote content at issue; acceptance binds to it.
+  quoteHash            String?
+  issuedBySub          String?
+  acceptedBySub        String?
+  acceptedAs           String?
+  acceptedHash         String?
+  expiredAt            DateTime?
   createdAt            DateTime  @default(now())
   updatedAt            DateTime  @updatedAt
 
@@ -5919,10 +5936,76 @@ model SurgicalTravelReservation {
   /// Opaque resource key for concurrent hold resolution (hotel room / vehicle slot).
   resourceKey     String?
   holdExpiresAt   DateTime?
+  startsAt        DateTime?
+  endsAt          DateTime?
+  createdBy       String?
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
 
   @@index([caseId, kind])
   @@index([partnerId, status])
   @@index([resourceKey, status])
+}
+
+/// Phase D: ops-granted relationship scope for facility / travel partner principals (deny-by-default; roles alone grant nothing).
+model SurgicalActorScope {
+  id        String   @id @default(cuid())
+  sub       String
+  kind      String
+  ref       String
+  active    Boolean  @default(true)
+  grantedBy String
+  createdAt DateTime @default(now())
+
+  @@unique([sub, kind, ref])
+  @@index([kind, ref])
+}
+
+/// Phase D: a verified guardian / representative with delegated authority on ONE case (ops-verified; never self-declared).
+model SurgicalCaseRepresentative {
+  id         String    @id @default(cuid())
+  caseId     String
+  sub        String
+  role       String
+  scopes     String[]  @default([])
+  validUntil DateTime?
+  active     Boolean   @default(true)
+  verifiedBy String
+  createdAt  DateTime  @default(now())
+
+  @@unique([caseId, sub])
+  @@index([sub])
+}
+
+/// Phase D: facility schedule hold / confirmed booking on a real interval; overlap enforced inside an advisory-locked serializable transaction.
+model SurgicalFacilityHold {
+  id          String   @id @default(cuid())
+  caseId      String
+  facilityRef String
+  resourceKey String
+  startsAt    DateTime
+  endsAt      DateTime
+  expiresAt   DateTime
+  status      String   @default("HOLD")
+  version     Int      @default(1)
+  createdBy   String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([facilityRef, resourceKey, status])
+  @@index([caseId, status])
+}
+
+/// Phase D: one row per settling payment (Kiorly Pay payment id is unique) — receipt idempotency with the domain update.
+model SurgicalPaymentReceipt {
+  id          String   @id @default(cuid())
+  paymentId   String   @unique
+  caseId      String
+  quotationId String
+  amountMinor Int
+  currency    String
+  source      String
+  createdAt   DateTime @default(now())
+
+  @@index([caseId])
 }

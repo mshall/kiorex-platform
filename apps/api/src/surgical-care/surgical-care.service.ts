@@ -1,6 +1,5 @@
-import { Injectable } from '@nestjs/common';
-import { authoritativeEconomics } from './authoritative-economics';
-import { randomUUID } from 'node:crypto';
+import { Injectable, OnModuleInit, Optional } from '@nestjs/common';
+import { createHash, randomUUID } from 'node:crypto';
 import {
   surgicalJourney as journey,
   surgicalPackage as pkg,
@@ -9,948 +8,1007 @@ import {
   surgicalTravel as travel,
   surgicalAiGuard as aiGuard,
   surgicalFinance as finance,
-  surgicalHold as hold,
 } from '@kiorex/engines';
 import { Prisma } from '../prisma/generated/client';
+import type { AuthUser } from '../common/auth';
 import { badRequest, conflict, forbidden, notFound } from '../common/errors';
 import { PrismaService } from '../prisma/prisma.service';
+import { FlagsService } from '../control-plane/control-plane-public';
+import { PayOrchestratorService } from '../pay/pay-public';
+import { hasRole, isClinician, isOps } from './surgical-care.policy';
+import { authoritativeEconomics } from './authoritative-economics';
 
 export const SURGICAL_CARE_FLAG = 'kiorex.surgical_care';
 export const SURGICAL_TRAVEL_FLAG = 'kiorex.surgical_travel';
 
 type DomainStates = journey.DomainStates;
+type Tx = Prisma.TransactionClient;
+type CaseRow = Prisma.SurgicalCaseGetPayload<object>;
+type J = Record<string, any>;
+
+const ASSESSED = new Set(['COMPLETED', 'PROPOSED']);
+/** Keys a patient (or anyone through a public payload) may never supply as "intake": system, clinical, financial or ownership state. */
+const RESERVED_INTAKE = /^(readiness|clinical|facility(hold|resource)|fixture|quotation|payment|insurance|consent|patientsub|orgref|clinicianref|coordinatorref|domainstates|medical|role|legacy|verification|evidence)/i;
+/** Clinical keys a travel partner must never carry (matched at any depth, case-insensitive). */
+const CLINICAL_KEYS = /^(diagnos[a-z]*|clinical[a-z]*|soap|procedurenotes?|labresults?|imaging|phi|medication[a-z]*|allerg[a-z]*|condition[a-z]*|treatment[a-z]*|nationalid|passport[a-z]*|intake[a-z]*)$/i;
+const MAX_HOLD_HOURS = 72;
+const MAX_HOLD_TTL_TOTAL_MIN = 7 * 24 * 60;
+
+const stable = (v: unknown): string => JSON.stringify(v, (_k, val) => (val && typeof val === 'object' && !Array.isArray(val) ? Object.fromEntries(Object.entries(val as object).sort(([a], [b]) => (a < b ? -1 : 1))) : val));
+const sha256 = (v: unknown) => createHash('sha256').update(stable(v)).digest('hex');
+const iso = (d: Date) => d.toISOString();
+
+function scanKeys(v: unknown, bad: RegExp, depth = 0): string | null {
+  if (depth > 8) return '(depth)';
+  if (Array.isArray(v)) { for (const x of v) { const r = scanKeys(x, bad, depth + 1); if (r) return r; } return null; }
+  if (v && typeof v === 'object') {
+    for (const [k, x] of Object.entries(v as object)) { if (bad.test(k)) return k; const r = scanKeys(x, bad, depth + 1); if (r) return r; }
+  }
+  return null;
+}
+function stripKeys(v: unknown, bad: RegExp, depth = 0): unknown {
+  if (depth > 8) return undefined;
+  if (Array.isArray(v)) return v.map((x) => stripKeys(x, bad, depth + 1));
+  if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v as object).filter(([k]) => !bad.test(k)).map(([k, x]) => [k, stripKeys(x, bad, depth + 1)]));
+  return v;
+}
+/** Engine errors carry a `.code`; they are business refusals, not server faults. */
+function engine<T>(fn: () => T, status: 400 | 409 = 400): T {
+  try { return fn(); } catch (e) {
+    const code = (e as { code?: unknown })?.code;
+    if (typeof code === 'string' && (e as Error).name?.startsWith('Surgical')) throw status === 409 ? conflict(code, (e as Error).message) : badRequest(code, (e as Error).message);
+    throw e;
+  }
+}
+const parseTime = (s: string, field: string): Date => {
+  const d = new Date(s);
+  if (!/^\d{4}-\d{2}-\d{2}/.test(s) || Number.isNaN(d.getTime())) throw badRequest('INVALID_TIME', `${field} must be an ISO date or timestamp`);
+  return d;
+};
 
 /**
  * Kiorex Surgical Care & Medical Travel orchestration (product-owned persistence).
- * Flag OFF → FlagGuard returns FEATURE_DISABLED before this service runs.
- * Never diagnoses, never auto-approves surgery, never books live travel/Pay in production modes here.
+ * Flag OFF → FlagGuard returns FEATURE_DISABLED before this service runs; the Kiorly Pay consumer re-checks the flag itself.
+ * Phase D: every case read/write is object-scoped (`caseFor`), actors are derived from the authenticated principal, time is the server's, and settlement only arrives as a signed Kiorly Pay event.
  */
 @Injectable()
-export class SurgicalCareService {
-  constructor(private readonly prisma: PrismaService) {}
+export class SurgicalCareService implements OnModuleInit {
+  constructor(private readonly prisma: PrismaService, @Optional() private readonly flags?: FlagsService, @Optional() private readonly pay?: PayOrchestratorService) {}
+
+  onModuleInit() {
+    // D5: the ONLY settlement path. Kiorly Pay verifies the provider signature and delivers each state change once through its outbox.
+    this.pay?.onSubjectEvent('SURGICAL_CASE', (e) => this.onPaySubjectEvent(e));
+  }
+
+  // ── helpers ───────────────────────────────────────────────────────────────
 
   private domain(row: { domainStates: unknown }): DomainStates {
     return { ...journey.emptyDomainStates(), ...(row.domainStates as object) };
   }
 
-  private async saveCase(id: string, data: Record<string, unknown>, domainStates: DomainStates) {
-    return this.prisma.surgicalCase.update({
-      where: { id },
-      data: {
-        ...(data as object),
-        domainStates: domainStates as object,
-        journeyStatus: journey.deriveJourneyStatus(domainStates),
-      } as any,
+  private async audit(db: Tx | PrismaService, u: { sub: string }, action: string, resourceId: string, metadata: J = {}) {
+    await db.auditLog.create({ data: { actor: u.sub, action, resource: 'SurgicalCase', resourceId, metadata: metadata as Prisma.InputJsonValue } });
+  }
+
+  /** Row-locked read-modify-write of one case: concurrent domain updates cannot lose each other's changes. */
+  private async withCase<T>(id: string, fn: (tx: Tx, row: CaseRow) => Promise<T>): Promise<T> {
+    return this.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM "SurgicalCase" WHERE id = ${id} FOR UPDATE`;
+      const row = await tx.surgicalCase.findUnique({ where: { id } });
+      if (!row) throw notFound('SURGICAL_CASE_NOT_FOUND', 'Case not found');
+      return fn(tx, row);
     });
+  }
+
+  private async persist(tx: Tx, id: string, data: J, d: DomainStates) {
+    return tx.surgicalCase.update({ where: { id }, data: { ...data, domainStates: d as object, journeyStatus: journey.deriveJourneyStatus(d) } as any });
+  }
+
+  /** Re-evaluate prerequisites after clinical state changes: approved readiness is withdrawn when its basis is gone. */
+  private reevaluate(d: DomainStates, consent: boolean) {
+    const data: J = {};
+    if (d.medicalReadiness === 'APPROVED' && (!ASSESSED.has(d.clinicalAssessment) || !consent)) {
+      d.medicalReadiness = 'PENDING';
+      data.medicalReadiness = 'PENDING';
+    }
+    return data;
+  }
+
+  // ── object-level access ───────────────────────────────────────────────────
+
+  private async scopesOf(sub: string, kind: 'FACILITY' | 'TRAVEL_PARTNER'): Promise<string[]> {
+    const rows = await this.prisma.surgicalActorScope.findMany({ where: { sub, kind, active: true } });
+    return rows.map((r) => r.ref);
+  }
+
+  private async repGrant(caseId: string, sub: string, scope?: string) {
+    const r = await this.prisma.surgicalCaseRepresentative.findUnique({ where: { caseId_sub: { caseId, sub } } });
+    if (!r || !r.active || (r.validUntil && r.validUntil <= new Date())) return null;
+    if (scope && !r.scopes.includes(scope)) return null;
+    return r;
+  }
+
+  /** Cases the principal participates in. Ops see all; everyone else only their own relationships. Never driven by query strings. */
+  private visibleWhere(u: AuthUser): Prisma.SurgicalCaseWhereInput {
+    if (isOps(u)) return {};
+    const or: Prisma.SurgicalCaseWhereInput[] = [];
+    if (hasRole(u, ['patient'])) or.push({ patientSub: u.sub });
+    if (isClinician(u)) or.push({ clinicianRef: u.sub });
+    if (hasRole(u, ['coordinator'])) or.push({ coordinatorRef: u.sub });
+    return or.length ? { OR: or } : { id: '__none__' };
+  }
+
+  /** Load a case the principal may SEE (404 otherwise, never revealing existence), then check the operation's relationship. */
+  async caseFor(u: AuthUser, id: string, need: 'READ' | 'ASSIGNED_CLINICIAN' | 'ASSIGNED_COORDINATOR' | 'OWN_CASE' = 'READ'): Promise<CaseRow> {
+    const row = await this.prisma.surgicalCase.findUnique({ where: { id } });
+    const missing = () => notFound('SURGICAL_CASE_NOT_FOUND', 'Case not found');
+    if (!row) throw missing();
+    const ops = isOps(u);
+    const owner = hasRole(u, ['patient']) && row.patientSub === u.sub;
+    const rep = !owner && hasRole(u, ['patient']) ? (await this.repGrant(id, u.sub, 'READ')) ?? (await this.repGrant(id, u.sub, 'QUOTE_ACCEPT')) : null;
+    const clin = isClinician(u) && row.clinicianRef === u.sub;
+    const coord = hasRole(u, ['coordinator']) && row.coordinatorRef === u.sub;
+    if (!(ops || owner || rep || clin || coord)) throw missing();
+    if (need === 'ASSIGNED_CLINICIAN' && !clin) throw forbidden('SURGICAL_NOT_ASSIGNED_CLINICIAN', 'Only the assigned clinician may do this');
+    if (need === 'ASSIGNED_COORDINATOR' && !(ops || coord)) throw forbidden('SURGICAL_NOT_ASSIGNED_COORDINATOR', 'Only the assigned coordinator may do this');
+    if (need === 'OWN_CASE' && !(owner || rep)) throw forbidden('SURGICAL_NOT_CASE_OWNER', 'Only the case patient or a verified representative may do this');
+    return row;
+  }
+
+  /** Role-specific projection: raw intake and clinical evidence never reach partners; coordinators get logistics, not intake. */
+  private project(row: CaseRow, u: AuthUser) {
+    const { legacyUnverifiedJson, clinicalEvidenceJson, clinicalConsentJson, intakeJson, dischargeCarePlanJson, ...base } = row;
+    void legacyUnverifiedJson;
+    if (isOps(u)) return { ...base, intakeJson, clinicalEvidenceJson, clinicalConsentJson, dischargeCarePlanJson };
+    if (isClinician(u) && row.clinicianRef === u.sub) return { ...base, intakeJson, clinicalEvidenceJson, clinicalConsentJson, dischargeCarePlanJson };
+    if (hasRole(u, ['patient'])) return { ...base, intakeJson, dischargeCarePlanJson };
+    return base;
   }
 
   // ── Catalogue / marketplace ───────────────────────────────────────────────
 
   listPublishedProcedures(market: string, specialty?: string) {
+    if (!/^[A-Z]{2}$/.test(market)) throw badRequest('INVALID_MARKET', 'market must be an ISO 3166 alpha-2 code');
     return this.prisma.surgicalProcedure.findMany({
-      where: {
-        publicationStatus: 'PUBLISHED',
-        marketsEnabled: { has: market },
-        ...(specialty ? { specialty } : {}),
-      },
+      where: { publicationStatus: 'PUBLISHED', marketsEnabled: { has: market }, ...(specialty ? { specialty } : {}) },
       orderBy: [{ specialty: 'asc' }, { nameEn: 'asc' }],
     });
   }
 
-  async upsertProcedureDraft(input: {
-    procedureId: string;
-    specialty: string;
-    nameEn: string;
-    nameAr: string;
-    descriptionEn?: string;
-    descriptionAr?: string;
-    complexity?: string;
-    facilityRequirements?: string[];
-    privilegeRequirements?: string[];
-  }) {
-    return this.prisma.surgicalProcedure.upsert({
-      where: { procedureId: input.procedureId },
-      create: {
-        procedureId: input.procedureId,
-        specialty: input.specialty,
-        nameEn: input.nameEn,
-        nameAr: input.nameAr,
-        descriptionEn: input.descriptionEn ?? '',
-        descriptionAr: input.descriptionAr ?? '',
-        complexity: input.complexity ?? 'MODERATE',
-        facilityRequirements: input.facilityRequirements ?? [],
-        privilegeRequirements: input.privilegeRequirements ?? [],
-        publicationStatus: 'DRAFT',
-      },
-      update: {
-        specialty: input.specialty,
-        nameEn: input.nameEn,
-        nameAr: input.nameAr,
-        descriptionEn: input.descriptionEn ?? '',
-        descriptionAr: input.descriptionAr ?? '',
-        complexity: input.complexity ?? 'MODERATE',
-        facilityRequirements: input.facilityRequirements ?? [],
-        privilegeRequirements: input.privilegeRequirements ?? [],
-      },
-    });
+  async upsertProcedureDraft(u: AuthUser, input: { procedureId: string; specialty: string; nameEn: string; nameAr: string; descriptionEn?: string; descriptionAr?: string; complexity?: string; facilityRequirements?: string[]; privilegeRequirements?: string[] }) {
+    const data = {
+      specialty: input.specialty, nameEn: input.nameEn, nameAr: input.nameAr,
+      descriptionEn: input.descriptionEn ?? '', descriptionAr: input.descriptionAr ?? '', complexity: input.complexity ?? 'MODERATE',
+      facilityRequirements: input.facilityRequirements ?? [], privilegeRequirements: input.privilegeRequirements ?? [],
+    };
+    const r = await this.prisma.surgicalProcedure.upsert({ where: { procedureId: input.procedureId }, create: { procedureId: input.procedureId, ...data, publicationStatus: 'DRAFT', draftedBy: u.sub }, update: { ...data, draftedBy: u.sub } });
+    await this.prisma.auditLog.create({ data: { actor: u.sub, action: 'surgical.procedure_drafted', resource: 'SurgicalProcedure', resourceId: r.procedureId } });
+    return r;
   }
 
-  async publishProcedure(procedureId: string, market: string, clinicalReviewBy: string) {
+  /** Checker step: the clinical reviewer is the authenticated clinician, never a body field, and never the maker. */
+  async publishProcedure(u: AuthUser, procedureId: string, market: string) {
     const proc = await this.prisma.surgicalProcedure.findUnique({ where: { procedureId } });
     if (!proc) throw notFound('PROCEDURE_NOT_FOUND', 'Procedure not found');
+    if (proc.draftedBy && proc.draftedBy === u.sub) throw forbidden('MAKER_CHECKER_SAME_PRINCIPAL', 'The drafter cannot publish their own procedure');
     const approved = { ...((proc.categoryApprovedByMarket as Record<string, boolean>) ?? {}), [market]: true };
     const record = {
-      procedureId: proc.procedureId,
-      specialty: proc.specialty as catalogue.ProcedureSpecialty,
-      name: { en: proc.nameEn, ar: proc.nameAr },
+      procedureId: proc.procedureId, specialty: proc.specialty as catalogue.ProcedureSpecialty, name: { en: proc.nameEn, ar: proc.nameAr },
       patientFriendlyDescription: { en: proc.descriptionEn || proc.nameEn, ar: proc.descriptionAr || proc.nameAr },
-      facilityRequirements: proc.facilityRequirements,
-      privilegeRequirements: proc.privilegeRequirements,
-      assessmentPrerequisites: [] as string[],
-      requiredDocuments: [] as string[],
-      indicativePriceAvailable: true,
-      insuranceConfigurable: true,
-      complexity: proc.complexity as catalogue.ComplexityTier,
-      marketsEnabled: proc.marketsEnabled,
-      publicationStatus: 'APPROVED' as catalogue.PublicationStatus,
-      clinicalReviewBy,
-      clinicalReviewedAt: new Date().toISOString(),
-      categoryApprovedByMarket: approved,
+      facilityRequirements: proc.facilityRequirements, privilegeRequirements: proc.privilegeRequirements, assessmentPrerequisites: [] as string[], requiredDocuments: [] as string[],
+      indicativePriceAvailable: true, insuranceConfigurable: true, complexity: proc.complexity as catalogue.ComplexityTier, marketsEnabled: proc.marketsEnabled,
+      publicationStatus: 'APPROVED' as catalogue.PublicationStatus, clinicalReviewBy: u.sub, clinicalReviewedAt: new Date().toISOString(), categoryApprovedByMarket: approved,
     };
-    const published = catalogue.publishForMarket(record, market);
-    return this.prisma.surgicalProcedure.update({
+    const published = engine(() => catalogue.publishForMarket(record, market));
+    const r = await this.prisma.surgicalProcedure.update({
       where: { procedureId },
-      data: {
-        publicationStatus: 'PUBLISHED',
-        marketsEnabled: published.marketsEnabled,
-        categoryApprovedByMarket: approved,
-        clinicalReviewBy,
-        clinicalReviewedAt: new Date(),
-        descriptionEn: published.patientFriendlyDescription.en,
-        descriptionAr: published.patientFriendlyDescription.ar,
-      },
+      data: { publicationStatus: 'PUBLISHED', marketsEnabled: published.marketsEnabled, categoryApprovedByMarket: approved, clinicalReviewBy: u.sub, clinicalReviewedAt: new Date(), descriptionEn: published.patientFriendlyDescription.en, descriptionAr: published.patientFriendlyDescription.ar },
     });
+    await this.prisma.auditLog.create({ data: { actor: u.sub, action: 'surgical.procedure_published', resource: 'SurgicalProcedure', resourceId: procedureId, metadata: { market } } });
+    return r;
   }
 
   comparePackages(templateIds: string[]) {
-    return this.prisma.surgicalPackageTemplate.findMany({
-      where: { templateId: { in: templateIds }, status: 'PUBLISHED' },
-      orderBy: [{ templateId: 'asc' }, { version: 'desc' }],
-    });
+    return this.prisma.surgicalPackageTemplate.findMany({ where: { templateId: { in: templateIds.slice(0, 20) }, status: 'PUBLISHED' }, orderBy: [{ templateId: 'asc' }, { version: 'desc' }] });
   }
 
   // ── Cases ─────────────────────────────────────────────────────────────────
 
-  async createInquiry(input: {
-    market?: string;
-    orgRef?: string;
-    patientSub?: string;
-    procedureId?: string;
-    operatingModel?: string;
-    preferredLanguage?: string;
-    facilityRef?: string;
-    intakeJson?: Record<string, unknown>;
-  }) {
+  async createInquiry(u: AuthUser, input: { market?: string; procedureId?: string; operatingModel?: string; preferredLanguage?: string; intakeJson?: Record<string, unknown> }) {
     const market = input.market ?? 'EG';
+    const intake = input.intakeJson ?? {};
+    const bad = scanKeys(intake, RESERVED_INTAKE);
+    if (bad) throw badRequest('RESERVED_INTAKE_FIELD', `intake may not carry system, clinical, financial or ownership field "${bad}"`);
+    if (JSON.stringify(intake).length > 16_000) throw badRequest('INTAKE_TOO_LARGE', 'intake exceeds 16 KB');
     if (input.procedureId) {
       const proc = await this.prisma.surgicalProcedure.findUnique({ where: { procedureId: input.procedureId } });
-      if (proc) {
-        const record = {
-          procedureId: proc.procedureId,
-          specialty: proc.specialty as catalogue.ProcedureSpecialty,
-          name: { en: proc.nameEn, ar: proc.nameAr },
-          patientFriendlyDescription: { en: proc.descriptionEn, ar: proc.descriptionAr },
-          facilityRequirements: proc.facilityRequirements,
-          privilegeRequirements: proc.privilegeRequirements,
-          assessmentPrerequisites: [] as string[],
-          requiredDocuments: [] as string[],
-          indicativePriceAvailable: true,
-          insuranceConfigurable: true,
-          complexity: proc.complexity as catalogue.ComplexityTier,
-          marketsEnabled: proc.marketsEnabled,
-          publicationStatus: proc.publicationStatus as catalogue.PublicationStatus,
-          clinicalReviewBy: proc.clinicalReviewBy ?? undefined,
-          clinicalReviewedAt: proc.clinicalReviewedAt?.toISOString(),
-          categoryApprovedByMarket: (proc.categoryApprovedByMarket ?? {}) as Record<string, boolean>,
-        };
-        if (!catalogue.isDiscoverable(record, market)) {
-          throw badRequest('PROCEDURE_NOT_PUBLISHED', 'Procedure is not discoverable in this market');
-        }
-      }
+      if (!proc) throw badRequest('PROCEDURE_NOT_PUBLISHED', 'Procedure is not discoverable in this market');
+      const record = {
+        procedureId: proc.procedureId, specialty: proc.specialty as catalogue.ProcedureSpecialty, name: { en: proc.nameEn, ar: proc.nameAr },
+        patientFriendlyDescription: { en: proc.descriptionEn, ar: proc.descriptionAr }, facilityRequirements: proc.facilityRequirements, privilegeRequirements: proc.privilegeRequirements,
+        assessmentPrerequisites: [] as string[], requiredDocuments: [] as string[], indicativePriceAvailable: true, insuranceConfigurable: true, complexity: proc.complexity as catalogue.ComplexityTier,
+        marketsEnabled: proc.marketsEnabled, publicationStatus: proc.publicationStatus as catalogue.PublicationStatus, clinicalReviewBy: proc.clinicalReviewBy ?? undefined,
+        clinicalReviewedAt: proc.clinicalReviewedAt?.toISOString(), categoryApprovedByMarket: (proc.categoryApprovedByMarket ?? {}) as Record<string, boolean>,
+      };
+      if (!catalogue.isDiscoverable(record, market)) throw badRequest('PROCEDURE_NOT_PUBLISHED', 'Procedure is not discoverable in this market');
     }
-    const domainStates = journey.emptyDomainStates();
-    domainStates.clinicalAssessment = 'NOT_STARTED';
-    return this.prisma.surgicalCase.create({
+    const d = journey.emptyDomainStates();
+    d.clinicalAssessment = 'NOT_STARTED';
+    const row = await this.prisma.surgicalCase.create({
       data: {
-        market,
-        orgRef: input.orgRef,
-        patientSub: input.patientSub,
-        procedureId: input.procedureId,
-        operatingModel: input.operatingModel ?? 'MEDICAL_ONLY',
-        preferredLanguage: input.preferredLanguage ?? 'ar',
-        facilityRef: input.facilityRef,
-        intakeJson: (input.intakeJson ?? {}) as Prisma.InputJsonValue,
-        domainStates: domainStates as unknown as Prisma.InputJsonValue,
-        journeyStatus: journey.deriveJourneyStatus(domainStates),
+        market, patientSub: u.sub, procedureId: input.procedureId, operatingModel: input.operatingModel ?? 'MEDICAL_ONLY', preferredLanguage: input.preferredLanguage ?? 'ar',
+        intakeJson: intake as Prisma.InputJsonValue, domainStates: d as unknown as Prisma.InputJsonValue, journeyStatus: journey.deriveJourneyStatus(d),
       },
     });
+    await this.audit(this.prisma, u, 'surgical.case_created', row.id, { market });
+    return this.project(row, u);
   }
 
-  async getCase(id: string) {
-    const row = await this.prisma.surgicalCase.findUnique({ where: { id } });
-    if (!row) throw notFound('SURGICAL_CASE_NOT_FOUND', 'Case not found');
-    return row;
-  }
+  async getCase(u: AuthUser, id: string) { return this.project(await this.caseFor(u, id), u); }
 
-  /** Tenant/partner isolation: case must belong to orgRef when provided. */
-  async getCaseForOrg(id: string, orgRef: string) {
-    const row = await this.getCase(id);
-    if (row.orgRef && row.orgRef !== orgRef) throw notFound('SURGICAL_CASE_NOT_FOUND', 'Case not found');
-    return row;
-  }
-
-  async listCases(filter: {
-    market?: string;
-    journeyStatus?: string;
-    coordinatorRef?: string;
-    orgRef?: string;
-    facilityRef?: string;
-    limit?: number;
-  }) {
-    return this.prisma.surgicalCase.findMany({
-      where: {
-        ...(filter.market ? { market: filter.market } : {}),
-        ...(filter.journeyStatus ? { journeyStatus: filter.journeyStatus } : {}),
-        ...(filter.coordinatorRef ? { coordinatorRef: filter.coordinatorRef } : {}),
-        ...(filter.orgRef ? { orgRef: filter.orgRef } : {}),
-        ...(filter.facilityRef ? { facilityRef: filter.facilityRef } : {}),
-      },
-      orderBy: { updatedAt: 'desc' },
-      take: Math.min(filter.limit ?? 50, 200),
+  async listCases(u: AuthUser, filter: { market?: string; journeyStatus?: string }) {
+    // Coordinator / org / facility filters from a query string are never trusted: visibility comes only from the principal's relationships.
+    const rows = await this.prisma.surgicalCase.findMany({
+      where: { AND: [this.visibleWhere(u), { ...(filter.market ? { market: filter.market } : {}), ...(filter.journeyStatus ? { journeyStatus: filter.journeyStatus } : {}) }] },
+      orderBy: { updatedAt: 'desc' }, take: 100,
     });
+    return rows.map((r) => this.project(r, u));
   }
 
-  async caseWorkspace(caseId: string) {
-    const c = await this.getCase(caseId);
+  async caseWorkspace(u: AuthUser, caseId: string) {
+    const c = await this.caseFor(u, caseId);
     const [quotations, travelRows] = await Promise.all([
       this.prisma.surgicalQuotation.findMany({ where: { caseId }, orderBy: { createdAt: 'desc' } }),
       this.prisma.surgicalTravelReservation.findMany({ where: { caseId }, orderBy: { createdAt: 'desc' } }),
     ]);
     return {
-      case: c,
-      quotations,
-      travel: travelRows,
-      milestones: {
-        journeyStatus: c.journeyStatus,
-        clinicalConsentRecorded: c.clinicalConsentRecorded,
-        medicalReadiness: c.medicalReadiness,
-        domainStates: this.domain(c),
-      },
+      case: this.project(c, u), quotations, travel: travelRows,
+      milestones: { journeyStatus: c.journeyStatus, clinicalConsentRecorded: c.clinicalConsentRecorded, medicalReadiness: c.medicalReadiness, domainStates: this.domain(c) },
       emergencyNote: 'Kiorex is not an emergency response service. Call local emergency services when needed.',
     };
   }
 
-  async assignCoordinator(caseId: string, coordinatorRef: string) {
-    await this.getCase(caseId);
-    return this.prisma.surgicalCase.update({ where: { id: caseId }, data: { coordinatorRef } });
+  // ── Assignment / scope (ops) ──────────────────────────────────────────────
+
+  async assignCoordinator(u: AuthUser, caseId: string, coordinatorRef: string) {
+    await this.caseFor(u, caseId);
+    const r = await this.prisma.surgicalCase.update({ where: { id: caseId }, data: { coordinatorRef } });
+    await this.audit(this.prisma, u, 'surgical.coordinator_assigned', caseId, { coordinatorRef });
+    return this.project(r, u);
   }
 
-  async setClinicalAssessment(
-    caseId: string,
-    state: journey.ClinicalAssessmentState,
-    input: { actorSub: string; actorRoles: readonly string[] },
-  ) {
-    const row = await this.getCase(caseId);
-    // Actor role is derived from authenticated principal roles — never from the request body.
-    const clinician = input.actorRoles.some((r) =>
-      ['clinician', 'surgeon', 'doctor', 'super_admin'].includes(r),
-    );
-    if (!clinician) {
-      throw forbidden('ASSESSMENT_UNAUTHORIZED', 'only clinicians may set assessment outcome');
-    }
-    const domainStates = this.domain(row);
-    domainStates.clinicalAssessment = state;
-    if (state === 'UNSUITABLE') {
-      // Clinical unsuitability is not a sales failure.
-      domainStates.onHold = false;
-    }
-    return this.saveCase(
-      caseId,
-      { clinicianRef: row.clinicianRef ?? input.actorSub },
-      domainStates,
-    );
-  }
-
-  async recordClinicalConsent(caseId: string, clinicianRef: string) {
-    await this.getCase(caseId);
-    return this.prisma.surgicalCase.update({
-      where: { id: caseId },
-      data: { clinicalConsentRecorded: true, clinicianRef },
+  /** Explicit reassignment with a reason; consent, evidence verification and readiness are withdrawn so the new clinician re-reviews. A clinician never obtains a case by acting on it. */
+  async assignClinician(u: AuthUser, caseId: string, clinicianRef: string, reason: string) {
+    return this.withCase(caseId, async (tx, row) => {
+      if (row.clinicianRef === clinicianRef) return this.project(row, u);
+      const d = this.domain(row);
+      const data: J = { clinicianRef };
+      if (row.clinicianRef) {
+        data.clinicalConsentRecorded = false;
+        data.clinicalConsentJson = { ...(row.clinicalConsentJson as J), revoked: true, revokedAt: iso(new Date()), revokedBy: u.sub, revokedReason: 'clinician reassigned: re-review required' };
+        const { evidence: _drop, ...restEvidence } = row.clinicalEvidenceJson as J;
+        void _drop;
+        data.clinicalEvidenceJson = restEvidence;
+        Object.assign(data, this.reevaluate(d, false));
+        if (row.medicalReadiness === 'APPROVED') data.medicalReadiness = 'PENDING';
+        if (d.medicalReadiness === 'APPROVED') d.medicalReadiness = 'PENDING';
+      }
+      const r = await this.persist(tx, caseId, data, d);
+      await this.audit(tx, u, row.clinicianRef ? 'surgical.clinician_reassigned' : 'surgical.clinician_assigned', caseId, { from: row.clinicianRef, to: clinicianRef, reason });
+      return this.project(r, u);
     });
   }
 
-  async approveMedicalReadiness(input: {
-    caseId: string;
-    /** Authenticated principal — never taken from the request body. */
-    actorSub: string;
-    actorRoles: readonly string[];
-    on: string;
-  }) {
-    const row = await this.getCase(input.caseId);
-    if (!row.clinicianRef || row.clinicianRef !== input.actorSub) {
-      throw forbidden('SURGICAL_CLINICIAN_MISMATCH', 'Only the assigned clinician may approve medical readiness');
-    }
-    if (!input.actorRoles.some((r) => ['clinician', 'surgeon', 'doctor', 'super_admin', 'ops_admin'].includes(r))) {
-      throw forbidden('SURGICAL_ROLE_REQUIRED', 'Clinician role required for medical readiness');
-    }
-    const domain = this.domain(row);
-    const intake = (row.intakeJson as Record<string, unknown>) ?? {};
-    const evidence = (intake.readinessEvidence as Record<string, unknown> | undefined) ?? {};
-    // Evidence must already be persisted on the case — never trust body-supplied credentials/checklist.
-    const credentials = Array.isArray(evidence.credentials) ? evidence.credentials : [];
-    const privilegeRight = evidence.privilegeRight as Parameters<typeof readiness.decideMedicalReadiness>[0]['privilegeRight'] | undefined;
-    const facilityPrivilege = evidence.facilityPrivilege as NonNullable<Parameters<typeof readiness.decideMedicalReadiness>[0]['facilityPrivilege']> | undefined;
-    const facilityEligibility = evidence.facilityEligibility as NonNullable<Parameters<typeof readiness.decideMedicalReadiness>[0]['facilityEligibility']> | undefined;
-    const checklist = evidence.checklist as Parameters<typeof readiness.decideMedicalReadiness>[0]['checklist'] | undefined;
-    if (!privilegeRight || !facilityPrivilege || !facilityEligibility || !checklist) {
-      throw badRequest('READINESS_EVIDENCE_MISSING', 'Persist readiness evidence on the case before approval');
-    }
-    const decision = readiness.decideMedicalReadiness({
-      on: input.on,
-      patientIdentityVerified: evidence.patientIdentityVerified === true,
-      clinicalAssessmentComplete: domain.clinicalAssessment === 'COMPLETED' || domain.clinicalAssessment === 'PROPOSED' || evidence.clinicalAssessmentComplete === true,
-      clinicalConsentRecorded: row.clinicalConsentRecorded,
-      quotationAccepted: domain.quotation === 'ACCEPTED',
-      paymentSettled: domain.payment === 'SETTLED' || domain.payment === 'NOT_REQUIRED',
-      credentials: credentials as Parameters<typeof readiness.decideMedicalReadiness>[0]['credentials'],
-      privilegeRight,
-      orgRef: facilityPrivilege.facilityRef,
-      staffRef: facilityPrivilege.staffRef,
-      facilityPrivilege,
-      facilityEligibility,
-      checklist,
-      emergencyArrangementConfirmed: evidence.emergencyArrangementConfirmed === true,
+  async assignFacility(u: AuthUser, caseId: string, facilityRef: string, orgRef: string) {
+    return this.withCase(caseId, async (tx, row) => {
+      if (row.facilityRef && row.facilityRef !== facilityRef) {
+        const live = await tx.surgicalFacilityHold.count({ where: { caseId, status: { in: ['HOLD', 'CONFIRMED'] } } });
+        if (live) throw conflict('FACILITY_HOLD_ACTIVE', 'Cancel the facility hold before changing the facility');
+      }
+      const r = await tx.surgicalCase.update({ where: { id: caseId }, data: { facilityRef, orgRef } });
+      await this.audit(tx, u, 'surgical.facility_assigned', caseId, { facilityRef, orgRef });
+      return this.project(r, u);
     });
-    readiness.assertApproveReadiness(decision, 'CLINICIAN');
-    domain.medicalReadiness = 'APPROVED';
-    // Medical readiness must NOT auto-confirm a facility reservation — keep commercial/facility domains separate.
-    journey.assertJourneyTransition({
-      from: 'MEDICAL_READINESS_PENDING',
-      to: 'PROCEDURE_CONFIRMED',
-      actor: 'CLINICIAN',
-      medicalReadiness: 'APPROVED',
-      clinicalConsentRecorded: row.clinicalConsentRecorded,
-    });
-    return this.saveCase(input.caseId, { medicalReadiness: 'APPROVED' }, domain);
   }
 
-  /** Fixture Pay only: persists idempotency on the case. Caller-supplied seenRefs are ignored. */
-  async recordPaymentFixture(caseId: string, paymentRef: string, envTag?: string) {
-    const row = await this.getCase(caseId);
-    const env = (envTag ?? process.env.KIORLY_ENV ?? process.env.NODE_ENV ?? '').toLowerCase();
-    if (env === 'prod' || env === 'production' || env === 'live') {
-      throw forbidden('PAYMENT_FIXTURE_FORBIDDEN', 'Fixture payment is not available in production');
-    }
-    const intake = { ...((row.intakeJson as object) ?? {}) } as Record<string, unknown>;
-    const seenList = Array.isArray(intake.fixturePaymentRefs) ? (intake.fixturePaymentRefs as string[]) : [];
-    const seen = new Set(seenList);
-    const d = finance.dedupePaymentCallback(seen, paymentRef);
-    if (d.duplicate) return { case: row, duplicate: true, paymentRefs: [...seen] };
-    intake.fixturePaymentRefs = [...seen];
-    const domain = this.domain(row);
-    domain.payment = 'SETTLED';
-    return {
-      case: await this.saveCase(caseId, { intakeJson: intake }, domain),
-      duplicate: false,
-      paymentRefs: [...seen],
-    };
+  async grantScope(u: AuthUser, input: { sub: string; kind: string; ref: string; active?: boolean }) {
+    const r = await this.prisma.surgicalActorScope.upsert({
+      where: { sub_kind_ref: { sub: input.sub, kind: input.kind, ref: input.ref } },
+      create: { sub: input.sub, kind: input.kind, ref: input.ref, active: input.active ?? true, grantedBy: u.sub }, update: { active: input.active ?? true, grantedBy: u.sub },
+    });
+    await this.prisma.auditLog.create({ data: { actor: u.sub, action: 'surgical.scope_granted', resource: 'SurgicalActorScope', resourceId: r.id, metadata: { sub: input.sub, kind: input.kind, ref: input.ref, active: r.active } } });
+    return r;
   }
 
-  async setInsuranceState(caseId: string, state: journey.InsuranceState) {
-    const row = await this.getCase(caseId);
-    finance.assertInsuranceHonesty(
-      state === 'AUTHORIZED' ? 'AUTHORIZED' : state === 'DENIED' ? 'DENIED' : state === 'NOT_APPLICABLE' ? 'NOT_APPLICABLE' : state === 'PENDING_VERIFICATION' ? 'PENDING_VERIFICATION' : 'UNKNOWN',
-      state === 'AUTHORIZED',
-    );
-    const domain = this.domain(row);
-    domain.insurance = state;
-    return this.saveCase(caseId, {}, domain);
+  async grantRepresentative(u: AuthUser, caseId: string, input: { sub: string; role: string; scopes?: string[]; validUntil?: string }) {
+    await this.caseFor(u, caseId);
+    const validUntil = input.validUntil ? parseTime(input.validUntil, 'validUntil') : null;
+    const data = { role: input.role, scopes: input.scopes?.length ? input.scopes : ['QUOTE_ACCEPT', 'READ'], validUntil, active: true, verifiedBy: u.sub };
+    const r = await this.prisma.surgicalCaseRepresentative.upsert({ where: { caseId_sub: { caseId, sub: input.sub } }, create: { caseId, sub: input.sub, ...data }, update: data });
+    await this.audit(this.prisma, u, 'surgical.representative_granted', caseId, { sub: input.sub, role: input.role, scopes: r.scopes });
+    return r;
+  }
+
+  // ── Clinical decisions (assigned clinician only; evidence separate from intake) ──
+
+  private assertAssigned(row: CaseRow, u: AuthUser) {
+    if (row.clinicianRef !== u.sub || !isClinician(u)) throw forbidden('SURGICAL_NOT_ASSIGNED_CLINICIAN', 'Only the assigned clinician may do this');
+  }
+
+  async setClinicalAssessment(u: AuthUser, caseId: string, state: journey.ClinicalAssessmentState) {
+    await this.caseFor(u, caseId, 'ASSIGNED_CLINICIAN');
+    return this.withCase(caseId, async (tx, row) => {
+      this.assertAssigned(row, u);
+      const d = this.domain(row);
+      if ((d.clinicalAssessment === 'UNSUITABLE' || d.clinicalAssessment === 'REFERRED') && d.clinicalAssessment !== state) throw conflict('ASSESSMENT_TERMINAL', 'Assessment outcome is final; reassign for re-review');
+      d.clinicalAssessment = state;
+      if (state === 'UNSUITABLE') d.onHold = false; // clinical unsuitability is not a sales failure
+      const ev = { ...(row.clinicalEvidenceJson as J), assessment: { state, by: u.sub, at: iso(new Date()) } };
+      const data: J = { clinicalEvidenceJson: ev, ...this.reevaluate(d, row.clinicalConsentRecorded) };
+      const r = await this.persist(tx, caseId, data, d);
+      await this.audit(tx, u, 'surgical.assessment_recorded', caseId, { state });
+      return this.project(r, u);
+    });
+  }
+
+  /** Authoritative evidence, recorded by the assigned clinician with provenance and a version. Cross-checked against the case; verification is a separate principal. */
+  async recordClinicalEvidence(u: AuthUser, caseId: string, input: { credentials: J[]; privilegeRight: J; facilityPrivilege: J; facilityEligibility: J; checklist: J[]; emergencyArrangementConfirmed: boolean }) {
+    await this.caseFor(u, caseId, 'ASSIGNED_CLINICIAN');
+    return this.withCase(caseId, async (tx, row) => {
+      this.assertAssigned(row, u);
+      if (!row.facilityRef || !row.orgRef) throw badRequest('FACILITY_REQUIRED', 'Ops must assign the facility before clinical evidence is recorded');
+      const mismatch =
+        input.facilityPrivilege.staffRef !== u.sub || input.facilityPrivilege.facilityRef !== row.facilityRef || (row.procedureId && input.facilityPrivilege.procedureRef !== row.procedureId) ||
+        input.facilityEligibility.facilityRef !== row.facilityRef ||
+        input.credentials.some((c) => c.staffRef !== u.sub || c.orgRef !== row.orgRef);
+      if (mismatch) throw badRequest('EVIDENCE_SCOPE_MISMATCH', 'Evidence must concern the assigned clinician, the case facility, organisation and procedure');
+      const prev = (row.clinicalEvidenceJson as J).evidence as J | undefined;
+      const evidence = { version: ((prev?.version as number) ?? 0) + 1, recordedBy: u.sub, recordedAt: iso(new Date()), data: input, verification: null };
+      const d = this.domain(row);
+      const data: J = { clinicalEvidenceJson: { ...(row.clinicalEvidenceJson as J), evidence } };
+      if (d.medicalReadiness === 'APPROVED') { d.medicalReadiness = 'PENDING'; data.medicalReadiness = 'PENDING'; }
+      const r = await this.persist(tx, caseId, data, d);
+      await this.audit(tx, u, 'surgical.evidence_recorded', caseId, { version: evidence.version });
+      return this.project(r, u);
+    });
+  }
+
+  /** Checker: a different (ops) principal confirms identity and credential/privilege evidence of THIS version. Re-recording evidence clears it. */
+  async verifyClinicalEvidence(u: AuthUser, caseId: string, identityVerified: boolean) {
+    return this.withCase(caseId, async (tx, row) => {
+      const ev = (row.clinicalEvidenceJson as J).evidence as J | undefined;
+      if (!ev) throw badRequest('READINESS_EVIDENCE_MISSING', 'No clinical evidence has been recorded');
+      if (ev.recordedBy === u.sub) throw forbidden('MAKER_CHECKER_SAME_PRINCIPAL', 'The recorder cannot verify their own evidence');
+      const evidence = { ...ev, verification: { by: u.sub, at: iso(new Date()), version: ev.version, identityVerified } };
+      const r = await tx.surgicalCase.update({ where: { id: caseId }, data: { clinicalEvidenceJson: { ...(row.clinicalEvidenceJson as J), evidence } } });
+      await this.audit(tx, u, 'surgical.evidence_verified', caseId, { version: ev.version, identityVerified });
+      return this.project(r, u);
+    });
+  }
+
+  /** Consent is clinician-attested, document-version specific and distinct from identity, quote acceptance and data sharing. It never changes the assigned clinician. */
+  async recordClinicalConsent(u: AuthUser, caseId: string, docVersion: string) {
+    await this.caseFor(u, caseId, 'ASSIGNED_CLINICIAN');
+    return this.withCase(caseId, async (tx, row) => {
+      this.assertAssigned(row, u);
+      const d = this.domain(row);
+      if (!ASSESSED.has(d.clinicalAssessment)) throw conflict('CONSENT_NEEDS_ASSESSMENT', 'Clinical consent follows a completed clinical assessment');
+      const r = await tx.surgicalCase.update({ where: { id: caseId }, data: { clinicalConsentRecorded: true, clinicalConsentJson: { docVersion, attestedBy: u.sub, at: iso(new Date()), revoked: false } } });
+      await this.audit(tx, u, 'surgical.clinical_consent_recorded', caseId, { docVersion });
+      return this.project(r, u);
+    });
+  }
+
+  async revokeClinicalConsent(u: AuthUser, caseId: string, reason: string) {
+    await this.caseFor(u, caseId);
+    return this.withCase(caseId, async (tx, row) => {
+      const isOwner = row.patientSub === u.sub && hasRole(u, ['patient']);
+      const isAssigned = row.clinicianRef === u.sub && isClinician(u);
+      if (!isOwner && !isAssigned) throw forbidden('SURGICAL_CONSENT_REVOKE_DENIED', 'Only the patient or the assigned clinician may revoke clinical consent');
+      const d = this.domain(row);
+      const data: J = { clinicalConsentRecorded: false, clinicalConsentJson: { ...(row.clinicalConsentJson as J), revoked: true, revokedAt: iso(new Date()), revokedBy: u.sub, revokedReason: reason } };
+      Object.assign(data, this.reevaluate(d, false));
+      const r = await this.persist(tx, caseId, data, d);
+      await this.audit(tx, u, 'surgical.clinical_consent_revoked', caseId, { reason });
+      return this.project(r, u);
+    });
+  }
+
+  async approveMedicalReadiness(u: AuthUser, caseId: string) {
+    await this.caseFor(u, caseId, 'ASSIGNED_CLINICIAN');
+    return this.withCase(caseId, async (tx, row) => {
+      if (row.clinicianRef !== u.sub || !isClinician(u)) throw forbidden('SURGICAL_CLINICIAN_MISMATCH', 'Only the assigned clinician may approve medical readiness');
+      const d = this.domain(row);
+      const ev = (row.clinicalEvidenceJson as J).evidence as J | undefined; // authoritative store; patient intake is never read here
+      if (!ev?.data) throw badRequest('READINESS_EVIDENCE_MISSING', 'Authoritative clinical evidence has not been recorded');
+      const ver = ev.verification as J | null;
+      if (!ver || ver.version !== ev.version || ver.by === ev.recordedBy) throw badRequest('READINESS_EVIDENCE_UNVERIFIED', 'Clinical evidence has not been verified by a second principal');
+      const data = ev.data as J;
+      let decision: readiness.ReadinessDecision;
+      try { decision = readiness.decideMedicalReadiness({
+        on: iso(new Date()).slice(0, 10), // the engine compares credential validity by calendar day (UTC, server clock)
+        patientIdentityVerified: ver.identityVerified === true,
+        clinicalAssessmentComplete: ASSESSED.has(d.clinicalAssessment),
+        clinicalConsentRecorded: row.clinicalConsentRecorded,
+        quotationAccepted: d.quotation === 'ACCEPTED',
+        paymentSettled: d.payment === 'SETTLED' || d.payment === 'NOT_REQUIRED',
+        credentials: data.credentials as any, privilegeRight: data.privilegeRight as any,
+        orgRef: row.orgRef ?? '', staffRef: row.clinicianRef ?? '',
+        facilityPrivilege: data.facilityPrivilege as any, facilityEligibility: data.facilityEligibility as any,
+        checklist: data.checklist as any, emergencyArrangementConfirmed: data.emergencyArrangementConfirmed === true,
+      }); } catch (e) {
+        if ((e as { code?: unknown })?.code) throw engine(() => { throw e; });
+        throw badRequest('READINESS_EVIDENCE_INVALID', `recorded evidence is malformed: ${String((e as Error).message).slice(0, 120)}`);
+      }
+      engine(() => readiness.assertApproveReadiness(decision, 'CLINICIAN'));
+      d.medicalReadiness = 'APPROVED';
+      engine(() => journey.assertJourneyTransition({ from: 'MEDICAL_READINESS_PENDING', to: 'PROCEDURE_CONFIRMED', actor: 'CLINICIAN', medicalReadiness: 'APPROVED', clinicalConsentRecorded: row.clinicalConsentRecorded }));
+      const r = await this.persist(tx, caseId, { medicalReadiness: 'APPROVED' }, d);
+      await this.audit(tx, u, 'surgical.readiness_approved', caseId, { evidenceVersion: ev.version });
+      return this.project(r, u);
+    });
+  }
+
+  // ── Payment: fixture (synthetic only) and Kiorly Pay settlement ───────────
+
+  /** True only in an explicitly synthetic environment: unknown or unset environment labels fail closed. */
+  static fixturePaymentAllowed(env: NodeJS.ProcessEnv = process.env): boolean {
+    if (env.SURGICAL_FIXTURE_PAYMENT !== 'synthetic') return false;
+    if (env.KX_PAY_ENVIRONMENT === 'LIVE') return false;
+    const labels = [env.KIORLY_ENV, env.SECRET_ENVIRONMENT, env.DEPLOY_ENV, env.NODE_ENV].filter((x): x is string => !!x).map((x) => x.toLowerCase());
+    if (!labels.length) return false;
+    return labels.every((l) => ['test', 'kx-test', 'ci', 'local', 'development', 'dev'].includes(l));
+  }
+
+  async recordPaymentFixture(u: AuthUser, caseId: string, paymentRef: string) {
+    if (!SurgicalCareService.fixturePaymentAllowed()) throw forbidden('PAYMENT_FIXTURE_FORBIDDEN', 'Fixture payment is only available in an explicitly synthetic environment');
+    return this.withCase(caseId, async (tx, row) => {
+      const q = await tx.surgicalQuotation.findFirst({ where: { caseId, status: 'ACCEPTED' } });
+      if (!q) throw conflict('NO_ACCEPTED_QUOTATION', 'A fixture payment needs an accepted quotation');
+      const paymentId = `fixture:${paymentRef}`;
+      const existing = await tx.surgicalPaymentReceipt.findUnique({ where: { paymentId } });
+      if (existing) return { case: this.project(row, u), duplicate: true };
+      await tx.surgicalPaymentReceipt.create({ data: { paymentId, caseId, quotationId: q.quotationId, amountMinor: q.patientPayableMinor, currency: q.currency, source: 'FIXTURE' } });
+      const d = this.domain(row);
+      d.payment = 'SETTLED';
+      const r = await this.persist(tx, caseId, {}, d);
+      await this.audit(tx, u, 'surgical.fixture_payment_recorded', caseId, { paymentRef });
+      return { case: this.project(r, u), duplicate: false };
+    });
+  }
+
+  /** Kiorly Pay → case. Idempotent per Kiorly Pay payment id; every correlation must hold, otherwise the event is refused (and dead-lettered by the Pay outbox) — never "best effort" settled. */
+  async onPaySubjectEvent(e: { paymentId: string; subjectId: string; state: string; amountMinor: number; currency: string }) {
+    const row = await this.prisma.surgicalCase.findUnique({ where: { id: e.subjectId } });
+    const enabled = this.flags ? await this.flags.isEnabled(SURGICAL_CARE_FLAG, { market: row?.market ?? 'EG' }) : false;
+    if (!enabled) {
+      await this.prisma.auditLog.create({ data: { actor: 'system', action: 'surgical.pay_event_ignored_flag_off', resource: 'SurgicalCase', resourceId: e.subjectId, metadata: { paymentId: e.paymentId, state: e.state } } });
+      return;
+    }
+    if (e.state !== 'SUCCEEDED') {
+      await this.prisma.auditLog.create({ data: { actor: 'system', action: 'surgical.pay_event_not_settlement', resource: 'SurgicalCase', resourceId: e.subjectId, metadata: { paymentId: e.paymentId, state: e.state } } });
+      return;
+    }
+    if (!row) throw notFound('SURGICAL_CASE_NOT_FOUND', 'Pay event references an unknown case');
+    await this.withCase(row.id, async (tx, c) => {
+      const q = await tx.surgicalQuotation.findFirst({ where: { caseId: c.id, status: 'ACCEPTED' } });
+      if (!q) throw conflict('NO_ACCEPTED_QUOTATION', 'No accepted quotation to settle');
+      if (q.currency !== e.currency) throw badRequest('PAYMENT_CURRENCY_MISMATCH', 'currency does not match the accepted quotation');
+      const existing = await tx.surgicalPaymentReceipt.findUnique({ where: { paymentId: e.paymentId } });
+      if (existing) { if (existing.caseId !== c.id) throw conflict('PAYMENT_ALREADY_BOUND', 'payment id is bound to another case'); return; }
+      const paid = (await tx.surgicalPaymentReceipt.aggregate({ where: { caseId: c.id }, _sum: { amountMinor: true } }))._sum.amountMinor ?? 0;
+      const remaining = q.patientPayableMinor - paid;
+      const ok = e.amountMinor > 0 && (e.amountMinor === remaining || (paid === 0 && e.amountMinor === q.depositRequiredMinor));
+      if (!ok) throw badRequest('PAYMENT_AMOUNT_MISMATCH', 'amount is neither the deposit nor the remaining balance');
+      await tx.surgicalPaymentReceipt.create({ data: { paymentId: e.paymentId, caseId: c.id, quotationId: q.quotationId, amountMinor: e.amountMinor, currency: e.currency, source: 'KIORLY_PAY' } });
+      const d = this.domain(c);
+      d.payment = paid + e.amountMinor >= q.patientPayableMinor ? 'SETTLED' : 'PARTIAL';
+      await this.persist(tx, c.id, {}, d);
+      await this.audit(tx, { sub: 'system' }, 'surgical.payment_settled', c.id, { paymentId: e.paymentId, amountMinor: e.amountMinor, state: d.payment });
+    });
+  }
+
+  async setInsuranceState(u: AuthUser, caseId: string, state: journey.InsuranceState, evidenceRef?: string) {
+    if ((state === 'AUTHORIZED' || state === 'DENIED') && !evidenceRef) throw badRequest('INSURANCE_EVIDENCE_REQUIRED', 'AUTHORIZED / DENIED need an evidence reference from the insurer');
+    return this.withCase(caseId, async (tx, row) => {
+      engine(() => finance.assertInsuranceHonesty(state === 'AUTHORIZED' ? 'AUTHORIZED' : state === 'DENIED' ? 'DENIED' : state === 'NOT_APPLICABLE' ? 'NOT_APPLICABLE' : state === 'PENDING_VERIFICATION' ? 'PENDING_VERIFICATION' : 'UNKNOWN', state === 'AUTHORIZED' && !!evidenceRef));
+      const d = this.domain(row);
+      d.insurance = state;
+      const ev = { ...(row.clinicalEvidenceJson as J), insurance: { state, evidenceRef: evidenceRef ?? null, by: u.sub, at: iso(new Date()) } };
+      const r = await this.persist(tx, caseId, { clinicalEvidenceJson: ev }, d);
+      await this.audit(tx, u, 'surgical.insurance_set', caseId, { state, evidenceRef: evidenceRef ?? null });
+      return this.project(r, u);
+    });
   }
 
   // ── Packages / quotations ─────────────────────────────────────────────────
 
-  async createPackageTemplate(input: {
-    templateId: string;
-    operatingModel: pkg.OperatingModel;
-    market: string;
-    procedureId: string;
-    currency: string;
-    components: pkg.PackageComponent[];
-  }) {
-    pkg.validateComponents(input.components, input.currency);
-    return this.prisma.surgicalPackageTemplate.create({
-      data: {
-        templateId: input.templateId,
-        version: 1,
-        operatingModel: input.operatingModel,
-        market: input.market,
-        procedureId: input.procedureId,
-        status: 'DRAFT',
-        currency: input.currency,
-        componentsJson: input.components as unknown as Prisma.InputJsonValue,
-        immutable: false,
-      },
+  async createPackageTemplate(u: AuthUser, input: { templateId: string; operatingModel: pkg.OperatingModel; market: string; procedureId: string; currency: string; components: pkg.PackageComponent[] }) {
+    engine(() => pkg.validateComponents(input.components, input.currency));
+    const r = await this.prisma.surgicalPackageTemplate.create({
+      data: { templateId: input.templateId, version: 1, operatingModel: input.operatingModel, market: input.market, procedureId: input.procedureId, status: 'DRAFT', currency: input.currency, componentsJson: input.components as unknown as Prisma.InputJsonValue, immutable: false, createdBy: u.sub },
     });
+    await this.prisma.auditLog.create({ data: { actor: u.sub, action: 'surgical.package_created', resource: 'SurgicalPackageTemplate', resourceId: r.id } });
+    return r;
   }
 
-  async publishPackageTemplate(id: string) {
+  async publishPackageTemplate(u: AuthUser, id: string) {
     const row = await this.prisma.surgicalPackageTemplate.findUnique({ where: { id } });
     if (!row) throw notFound('PACKAGE_NOT_FOUND', 'Package template not found');
+    if (row.status === 'PUBLISHED') throw conflict('PACKAGE_ALREADY_PUBLISHED', 'Published package versions are immutable');
+    if (row.createdBy && row.createdBy === u.sub) throw forbidden('MAKER_CHECKER_SAME_PRINCIPAL', 'The creator cannot publish their own package');
     const components = row.componentsJson as unknown as pkg.PackageComponent[];
-    const published = pkg.publishTemplate({
-      templateId: row.templateId,
-      version: row.version,
-      operatingModel: row.operatingModel as pkg.OperatingModel,
-      market: row.market,
-      procedureRef: row.procedureId,
-      status: 'COMMERCIAL_APPROVED',
-      components,
-      currency: row.currency,
-      validFrom: row.validFrom.toISOString().slice(0, 10),
-      immutable: false,
-    });
-    return this.prisma.surgicalPackageTemplate.update({
-      where: { id },
-      data: { status: 'PUBLISHED', immutable: true, componentsJson: published.components as unknown as Prisma.InputJsonValue },
+    const published = engine(() => pkg.publishTemplate({ templateId: row.templateId, version: row.version, operatingModel: row.operatingModel as pkg.OperatingModel, market: row.market, procedureRef: row.procedureId, status: 'COMMERCIAL_APPROVED', components, currency: row.currency, validFrom: row.validFrom.toISOString().slice(0, 10), immutable: false }));
+    const r = await this.prisma.surgicalPackageTemplate.update({ where: { id }, data: { status: 'PUBLISHED', immutable: true, publishedBy: u.sub, componentsJson: published.components as unknown as Prisma.InputJsonValue } });
+    await this.prisma.auditLog.create({ data: { actor: u.sub, action: 'surgical.package_published', resource: 'SurgicalPackageTemplate', resourceId: id } });
+    return r;
+  }
+
+  /** Quote content that acceptance binds to. */
+  private quoteHashOf(q: { caseId: string; templateId: string; templateVersion: number; currency: string; linesJson: unknown; patientPayableMinor: number; depositRequiredMinor: number; validUntil: Date | null; medicalApprovalBy: string | null }) {
+    return sha256({ caseId: q.caseId, templateId: q.templateId, templateVersion: q.templateVersion, currency: q.currency, lines: q.linesJson, patientPayableMinor: q.patientPayableMinor, depositRequiredMinor: q.depositRequiredMinor, validUntil: q.validUntil ? iso(q.validUntil) : null, medicalApprovalBy: q.medicalApprovalBy });
+  }
+
+  async issueQuotation(u: AuthUser, caseId: string, input: { templateDbId: string; depositRequiredMinor: number; validUntil: string }) {
+    await this.caseFor(u, caseId, 'ASSIGNED_COORDINATOR');
+    const now = new Date();
+    const validUntil = parseTime(input.validUntil, 'validUntil');
+    if (validUntil <= now) throw badRequest('QUOTATION_VALIDITY_PAST', 'validUntil must be in the future');
+    return this.withCase(caseId, async (tx, c) => {
+      const d = this.domain(c);
+      const assessment = (c.clinicalEvidenceJson as J).assessment as J | undefined;
+      if (!ASSESSED.has(d.clinicalAssessment) || !assessment?.by) throw conflict('QUOTATION_NEEDS_CLINICAL_ASSESSMENT', 'A quotation needs a completed clinician assessment to bind its medical approval');
+      if (d.quotation === 'ACCEPTED') throw conflict('QUOTATION_ALREADY_ACCEPTED', 'An accepted quotation is immutable; amend through a new, consented version');
+      const row = await tx.surgicalPackageTemplate.findUnique({ where: { id: input.templateDbId } });
+      if (!row || row.status !== 'PUBLISHED') throw badRequest('QUOTATION_TEMPLATE_NOT_PUBLISHED', 'template must be PUBLISHED');
+      if (row.market !== c.market || (c.procedureId && row.procedureId !== c.procedureId)) throw badRequest('QUOTATION_TEMPLATE_MISMATCH', 'template does not match the case market and procedure');
+      const template: pkg.PackageTemplate = { templateId: row.templateId, version: row.version, operatingModel: row.operatingModel as pkg.OperatingModel, market: row.market, procedureRef: row.procedureId, status: 'PUBLISHED', components: row.componentsJson as unknown as pkg.PackageComponent[], currency: row.currency, validFrom: row.validFrom.toISOString().slice(0, 10), immutable: true };
+      const medicalApprovalBy = String(assessment.by);
+      const issued = engine(() => pkg.issueQuotation({ quotationId: `q_${randomUUID()}`, caseRef: c.id, template, depositRequiredMinor: input.depositRequiredMinor, validUntil: iso(validUntil), issuedAt: iso(now), medicalApprovalBy }));
+      if (issued.depositRequiredMinor > issued.patientPayableMinor) throw badRequest('QUOTATION_DEPOSIT_EXCEEDS_TOTAL', 'deposit cannot exceed the payable total');
+      // replace atomically: earlier open quotations are withdrawn, never silently edited
+      await tx.surgicalQuotation.updateMany({ where: { caseId, status: 'ISSUED' }, data: { status: 'WITHDRAWN' } });
+      const base = { caseId: c.id, templateId: issued.templateId, templateVersion: issued.templateVersion, currency: issued.currency, linesJson: issued.lines as unknown as Prisma.InputJsonValue, patientPayableMinor: issued.patientPayableMinor, depositRequiredMinor: issued.depositRequiredMinor, validUntil, medicalApprovalBy };
+      const q = await tx.surgicalQuotation.create({ data: { ...base, quotationId: issued.quotationId, status: 'ISSUED', frozen: true, issuedAt: now, issuedBySub: u.sub, quoteHash: this.quoteHashOf(base) } });
+      d.quotation = 'ISSUED';
+      await this.persist(tx, c.id, {}, d);
+      await this.audit(tx, u, 'surgical.quotation_issued', c.id, { quotationId: q.quotationId });
+      return q;
     });
   }
 
-  async issueQuotation(input: {
-    caseId: string;
-    templateDbId: string;
-    depositRequiredMinor: number;
-    validUntil: string;
-    medicalApprovalBy: string;
-  }) {
-    const c = await this.getCase(input.caseId);
-    const row = await this.prisma.surgicalPackageTemplate.findUnique({ where: { id: input.templateDbId } });
-    if (!row || row.status !== 'PUBLISHED') throw badRequest('QUOTATION_TEMPLATE_NOT_PUBLISHED', 'template must be PUBLISHED');
-    const template: pkg.PackageTemplate = {
-      templateId: row.templateId,
-      version: row.version,
-      operatingModel: row.operatingModel as pkg.OperatingModel,
-      market: row.market,
-      procedureRef: row.procedureId,
-      status: 'PUBLISHED',
-      components: row.componentsJson as unknown as pkg.PackageComponent[],
-      currency: row.currency,
-      validFrom: row.validFrom.toISOString().slice(0, 10),
-      immutable: true,
-    };
-    const issued = pkg.issueQuotation({
-      quotationId: `q_${randomUUID()}`,
-      caseRef: c.id,
-      template,
-      depositRequiredMinor: input.depositRequiredMinor,
-      validUntil: input.validUntil,
-      issuedAt: new Date().toISOString().slice(0, 10),
-      medicalApprovalBy: input.medicalApprovalBy,
-    });
-    const domain = this.domain(c);
-    domain.quotation = 'ISSUED';
-    await this.saveCase(c.id, {}, domain);
-    return this.prisma.surgicalQuotation.create({
-      data: {
-        quotationId: issued.quotationId,
-        caseId: c.id,
-        templateId: issued.templateId,
-        templateVersion: issued.templateVersion,
-        status: 'ISSUED',
-        currency: issued.currency,
-        patientPayableMinor: issued.patientPayableMinor,
-        depositRequiredMinor: issued.depositRequiredMinor,
-        linesJson: issued.lines as unknown as Prisma.InputJsonValue,
-        frozen: true,
-        medicalApprovalBy: issued.medicalApprovalBy,
-        validUntil: new Date(issued.validUntil),
-        issuedAt: new Date(),
-      },
-    });
+  /** Expire a due quotation (server clock). Conditional update: idempotent, safe against a racing accept. */
+  async expireQuotation(u: AuthUser, quotationId: string) {
+    const q = await this.prisma.surgicalQuotation.findUnique({ where: { quotationId } });
+    if (!q) throw notFound('QUOTATION_NOT_FOUND', 'Quotation not found');
+    await this.caseFor(u, q.caseId, 'ASSIGNED_COORDINATOR');
+    return this.expireDue(quotationId, u.sub);
   }
 
-  async acceptQuotation(
-    quotationId: string,
-    actor: 'PATIENT' | 'GUARDIAN' | 'REPRESENTATIVE',
-    on: string,
-    actorSub?: string,
-  ) {
-    return this.prisma.$transaction(async (tx) => {
-      const q = await tx.surgicalQuotation.findUnique({ where: { quotationId } });
-      if (!q) throw notFound('QUOTATION_NOT_FOUND', 'Quotation not found');
-      if (q.status === 'ACCEPTED' && q.frozen) {
+  private async expireDue(quotationId: string, by: string) {
+    const now = new Date();
+    const res = await this.prisma.surgicalQuotation.updateMany({ where: { quotationId, status: 'ISSUED', validUntil: { lte: now } }, data: { status: 'EXPIRED', expiredAt: now } });
+    const q = await this.prisma.surgicalQuotation.findUniqueOrThrow({ where: { quotationId } });
+    if (res.count) {
+      await this.withCase(q.caseId, async (tx, c) => {
+        const d = this.domain(c);
+        if (d.quotation === 'ISSUED') { d.quotation = 'EXPIRED'; await this.persist(tx, c.id, {}, d); }
+        await this.audit(tx, { sub: by }, 'surgical.quotation_expired', c.id, { quotationId });
+      });
+    }
+    return q;
+  }
+
+  /** Acceptance authority is DERIVED: the case patient, or an ops-verified representative with QUOTE_ACCEPT. Nothing the caller claims about their role is read. */
+  async acceptQuotation(u: AuthUser, quotationId: string) {
+    const q0 = await this.prisma.surgicalQuotation.findUnique({ where: { quotationId } });
+    const c0 = q0 ? await this.prisma.surgicalCase.findUnique({ where: { id: q0.caseId } }) : null;
+    const hide = () => notFound('QUOTATION_NOT_FOUND', 'Quotation not found');
+    if (!q0 || !c0) throw hide();
+    let actor: 'PATIENT' | 'GUARDIAN' | 'REPRESENTATIVE';
+    if (c0.patientSub && c0.patientSub === u.sub) actor = 'PATIENT';
+    else {
+      const g = await this.repGrant(c0.id, u.sub, 'QUOTE_ACCEPT');
+      if (!g) throw hide();
+      actor = g.role === 'GUARDIAN' ? 'GUARDIAN' : 'REPRESENTATIVE';
+    }
+    const now = new Date();
+    if (q0.status === 'ISSUED' && q0.validUntil && q0.validUntil <= now) {
+      await this.expireDue(quotationId, 'system');
+      throw conflict('QUOTATION_EXPIRED', 'Quotation validity ended');
+    }
+    return this.withCase(c0.id, async (tx, c) => {
+      const q = await tx.surgicalQuotation.findUniqueOrThrow({ where: { quotationId } });
+      if (q.status === 'ACCEPTED') {
+        if (q.acceptedBySub === u.sub) return { quotation: q, acceptedAs: q.acceptedAs, idempotent: true, allocation: pkg.allocateByProvider(this.toEngine(q)) };
         throw conflict('QUOTATION_ALREADY_ACCEPTED', 'Quotation already accepted');
       }
-      const c = await tx.surgicalCase.findUnique({ where: { id: q.caseId } });
-      if (!c) throw notFound('CASE_NOT_FOUND', 'Surgical case not found');
-      if (actorSub && c.patientSub && c.patientSub !== actorSub && actor === 'PATIENT') {
-        throw forbidden('QUOTATION_PATIENT_MISMATCH', 'Only the case patient may accept this quotation');
-      }
-      const accepted = pkg.acceptQuotation(
-        {
-          quotationId: q.quotationId,
-          caseRef: q.caseId,
-          templateId: q.templateId,
-          templateVersion: q.templateVersion,
-          status: q.status as pkg.QuotationStatus,
-          lines: q.linesJson as unknown as pkg.QuotationLine[],
-          currency: q.currency,
-          patientPayableMinor: q.patientPayableMinor,
-          depositRequiredMinor: q.depositRequiredMinor,
-          validUntil: (q.validUntil ?? new Date()).toISOString().slice(0, 10),
-          issuedAt: q.issuedAt?.toISOString().slice(0, 10),
-          medicalApprovalBy: q.medicalApprovalBy ?? undefined,
-          frozen: q.frozen,
-        },
-        on,
-        actor,
-      );
-      await tx.surgicalQuotation.update({
-        where: { quotationId },
-        data: {
-          status: 'ACCEPTED',
-          acceptedAt: new Date(on),
-          frozen: true,
-          // Persist acceptor identity from auth, not the body clock alone.
-          linesJson: q.linesJson as object,
-        },
-      });
-      const domain = this.domain(c);
-      domain.quotation = 'ACCEPTED';
-      await tx.surgicalCase.update({
-        where: { id: q.caseId },
-        data: {
-          domainStates: domain as object,
-          journeyStatus: journey.deriveJourneyStatus(domain),
-          intakeJson: {
-            ...((c.intakeJson as object) ?? {}),
-            quotationAcceptedBy: actorSub ?? actor,
-            quotationAcceptedAt: on,
-          },
-        } as any,
-      });
-      return { quotation: accepted, allocation: pkg.allocateByProvider(accepted) };
+      if (q.status !== 'ISSUED') throw conflict('QUOTATION_NOT_ISSUED', `Quotation is ${q.status}`);
+      if (!q.quoteHash || this.quoteHashOf(q) !== q.quoteHash) throw conflict('QUOTATION_INTEGRITY_FAILED', 'Quotation content does not match the issued hash');
+      const accepted = engine(() => pkg.acceptQuotation(this.toEngine(q), iso(now), actor), 409);
+      const res = await tx.surgicalQuotation.updateMany({ where: { quotationId, status: 'ISSUED', frozen: true, validUntil: { gt: now } }, data: { status: 'ACCEPTED', acceptedAt: now, acceptedBySub: u.sub, acceptedAs: actor, acceptedHash: q.quoteHash } });
+      if (!res.count) throw conflict('QUOTATION_STATE_CHANGED', 'Quotation changed concurrently; retry');
+      const d = this.domain(c);
+      d.quotation = 'ACCEPTED';
+      await this.persist(tx, c.id, {}, d);
+      await this.audit(tx, u, 'surgical.quotation_accepted', quotationId, { caseId: c.id, acceptedAs: actor, hash: q.quoteHash });
+      return { quotation: accepted, acceptedAs: actor, acceptedAt: now, idempotent: false, allocation: pkg.allocateByProvider(accepted) };
     });
+  }
+
+  private toEngine(q: Prisma.SurgicalQuotationGetPayload<object>): pkg.PersonalizedQuotation {
+    return { quotationId: q.quotationId, caseRef: q.caseId, templateId: q.templateId, templateVersion: q.templateVersion, status: q.status as pkg.QuotationStatus, lines: q.linesJson as unknown as pkg.QuotationLine[], currency: q.currency, patientPayableMinor: q.patientPayableMinor, depositRequiredMinor: q.depositRequiredMinor, validUntil: (q.validUntil ?? new Date()).toISOString(), issuedAt: q.issuedAt?.toISOString(), medicalApprovalBy: q.medicalApprovalBy ?? undefined, frozen: q.frozen } as pkg.PersonalizedQuotation;
   }
 
   /** E3: the quotation is read from the database (accepted + frozen); no client figure is trusted. Contract fee and ledger facts are not yet sourced for surgical cases, so they surface as UNKNOWN. */
-  async authoritativeCaseEconomics(caseId: string) {
-    await this.getCase(caseId);
+  async authoritativeCaseEconomics(u: AuthUser, caseId: string) {
+    await this.caseFor(u, caseId);
     const q = await this.prisma.surgicalQuotation.findFirst({ where: { caseId, status: 'ACCEPTED', frozen: true }, orderBy: { acceptedAt: 'desc' } });
     if (!q) throw conflict('NO_ACCEPTED_QUOTATION', 'The case has no accepted quotation; economics are not available');
     return authoritativeEconomics(q);
   }
 
-  caseEconomics(input: finance.CaseFinancialSnapshot, costs: Parameters<typeof finance.buildUnitEconomics>[1]) {
-    return finance.buildUnitEconomics(input, costs);
+  caseEconomics(input: finance.CaseFinancialSnapshot, costs: Parameters<typeof finance.buildUnitEconomics>[1]) { return engine(() => finance.buildUnitEconomics(input, costs)); }
+  commercialScenario(input: Parameters<typeof finance.planCommercialScenario>[0]) { return engine(() => finance.planCommercialScenario(input)); }
+  refundPreview(lines: finance.RefundLine[], reason: finance.RefundReason) { return engine(() => finance.calculateComponentRefunds(lines, reason)); }
+
+  // ── Facility holds (real intervals, server clock, advisory-locked) ────────
+
+  private async lockKey(tx: Tx, key: string) { await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${key}, 0))`; }
+
+  async placeFacilityHold(u: AuthUser, caseId: string, input: { resourceKey: string; startsAt: string; endsAt: string; ttlMinutes: number }) {
+    const now = new Date();
+    const startsAt = parseTime(input.startsAt, 'startsAt');
+    const endsAt = parseTime(input.endsAt, 'endsAt');
+    if (startsAt <= now) throw badRequest('HOLD_INTERVAL_IN_PAST', 'the slot must start in the future (server clock)');
+    if (endsAt <= startsAt) throw badRequest('HOLD_INTERVAL_INVALID', 'endsAt must be after startsAt');
+    if (endsAt.getTime() - startsAt.getTime() > MAX_HOLD_HOURS * 3_600_000) throw badRequest('HOLD_INTERVAL_TOO_LONG', `a slot may not exceed ${MAX_HOLD_HOURS} hours`);
+    const c = await this.caseFor(u, caseId, 'ASSIGNED_COORDINATOR');
+    if (!c.facilityRef) throw badRequest('FACILITY_REQUIRED', 'Assign a facility before placing a hold');
+    const facilityRef = c.facilityRef;
+    const expiresAt = new Date(now.getTime() + input.ttlMinutes * 60_000);
+    return this.withCase(caseId, async (tx, row) => {
+      // One advisory lock per facility resource serialises all replicas; after it is granted every read sees the winner's commit.
+      await this.lockKey(tx, `facility:${facilityRef}:${input.resourceKey}`);
+      await tx.surgicalFacilityHold.updateMany({ where: { status: 'HOLD', expiresAt: { lte: now }, OR: [{ facilityRef, resourceKey: input.resourceKey }, { caseId }] }, data: { status: 'EXPIRED', version: { increment: 1 } } });
+      const own = await tx.surgicalFacilityHold.findFirst({ where: { caseId, status: { in: ['HOLD', 'CONFIRMED'] } } });
+      if (own) {
+        if (own.facilityRef === facilityRef && own.resourceKey === input.resourceKey && own.startsAt.getTime() === startsAt.getTime() && own.endsAt.getTime() === endsAt.getTime()) return own; // retry
+        throw conflict('HOLD_ALREADY_EXISTS', 'This case already holds a slot; cancel it first');
+      }
+      const clash = await tx.surgicalFacilityHold.count({ where: { facilityRef, resourceKey: input.resourceKey, caseId: { not: caseId }, startsAt: { lt: endsAt }, endsAt: { gt: startsAt }, OR: [{ status: 'CONFIRMED' }, { status: 'HOLD', expiresAt: { gt: now } }] } });
+      if (clash) throw conflict('HOLD_CONFLICT', 'the facility resource is not available for that interval');
+      const h = await tx.surgicalFacilityHold.create({ data: { caseId, facilityRef, resourceKey: input.resourceKey, startsAt, endsAt, expiresAt, createdBy: u.sub } });
+      const d = this.domain(row);
+      d.facilityReservation = 'HOLD';
+      await this.persist(tx, caseId, {}, d);
+      await this.audit(tx, u, 'surgical.facility_hold_placed', caseId, { holdId: h.id, resourceKey: input.resourceKey });
+      return h;
+    });
   }
 
-  // ── Travel ────────────────────────────────────────────────────────────────
+  private liveHold(tx: Tx, caseId: string) {
+    return tx.surgicalFacilityHold.findFirst({ where: { caseId, status: { in: ['HOLD', 'CONFIRMED'] } }, orderBy: { createdAt: 'desc' } });
+  }
 
-  async createManualTravelReservation(input: {
-    caseId: string;
-    kind: 'ACCOMMODATION' | 'TRANSPORT';
-    partnerId: string;
-    payload: Record<string, unknown>;
-    resourceKey?: string;
-    holdExpiresAt?: string;
-    status?: 'REQUESTED' | 'HOLD';
-  }) {
-    await this.getCase(input.caseId);
-    if (input.kind === 'TRANSPORT') {
-      travel.assertTransportBooking({
-        reservationId: 'pending',
-        partnerId: input.partnerId,
-        transportClass: (input.payload.transportClass as travel.TransportClass) ?? 'ORDINARY_PASSENGER',
-        pickup: String(input.payload.pickup ?? ''),
-        destination: String(input.payload.destination ?? ''),
-        scheduledAt: String(input.payload.scheduledAt ?? ''),
-        status: 'REQUESTED',
-        clinicallyRequiredMedicalTransport: Boolean(input.payload.clinicallyRequiredMedicalTransport),
-      });
+  async confirmFacilityHold(u: AuthUser, caseId: string) {
+    await this.caseFor(u, caseId, 'ASSIGNED_COORDINATOR');
+    return this.withCase(caseId, async (tx, row) => {
+      const now = new Date();
+      const h = await this.liveHold(tx, caseId);
+      if (!h) throw notFound('HOLD_NOT_FOUND', 'No active facility hold');
+      if (h.status === 'CONFIRMED') return h; // idempotent
+      await this.lockKey(tx, `facility:${h.facilityRef}:${h.resourceKey}`);
+      const res = await tx.surgicalFacilityHold.updateMany({ where: { id: h.id, status: 'HOLD', version: h.version, expiresAt: { gt: now } }, data: { status: 'CONFIRMED', version: { increment: 1 } } });
+      if (!res.count) {
+        const expired = await tx.surgicalFacilityHold.updateMany({ where: { id: h.id, status: 'HOLD', expiresAt: { lte: now } }, data: { status: 'EXPIRED', version: { increment: 1 } } });
+        if (expired.count) { const d = this.domain(row); d.facilityReservation = 'EXPIRED'; await this.persist(tx, caseId, {}, d); }
+        // the expiry above must survive the 409 → commit it by returning a marker instead of throwing inside the transaction
+        return { __conflict: 'HOLD_EXPIRED' } as const;
+      }
+      const d = this.domain(row); d.facilityReservation = 'CONFIRMED'; await this.persist(tx, caseId, {}, d);
+      await this.audit(tx, u, 'surgical.facility_hold_confirmed', caseId, { holdId: h.id });
+      return tx.surgicalFacilityHold.findUniqueOrThrow({ where: { id: h.id } });
+    }).then((r) => {
+      if ('__conflict' in r) throw conflict('HOLD_EXPIRED', 'the hold lapsed or changed; place a new hold');
+      return r;
+    });
+  }
+
+  /** Server clock only; a client-supplied "now" does not exist. Idempotent. */
+  async expireFacilityHoldIfDue(u: AuthUser, caseId: string) {
+    await this.caseFor(u, caseId, 'ASSIGNED_COORDINATOR');
+    return this.withCase(caseId, async (tx, row) => {
+      const now = new Date();
+      const res = await tx.surgicalFacilityHold.updateMany({ where: { caseId, status: 'HOLD', expiresAt: { lte: now } }, data: { status: 'EXPIRED', version: { increment: 1 } } });
+      if (res.count) { const d = this.domain(row); d.facilityReservation = 'EXPIRED'; await this.persist(tx, caseId, {}, d); await this.audit(tx, u, 'surgical.facility_hold_expired', caseId); }
+      return (await tx.surgicalFacilityHold.findFirst({ where: { caseId }, orderBy: { createdAt: 'desc' } })) ?? { status: 'NONE' };
+    });
+  }
+
+  async cancelFacilityHold(u: AuthUser, caseId: string) {
+    await this.caseFor(u, caseId, 'ASSIGNED_COORDINATOR');
+    return this.withCase(caseId, async (tx, row) => {
+      const res = await tx.surgicalFacilityHold.updateMany({ where: { caseId, status: { in: ['HOLD', 'CONFIRMED'] } }, data: { status: 'CANCELLED', version: { increment: 1 } } });
+      if (res.count) { const d = this.domain(row); d.facilityReservation = 'CANCELLED'; await this.persist(tx, caseId, {}, d); await this.audit(tx, u, 'surgical.facility_hold_cancelled', caseId); }
+      return { cancelled: res.count > 0 };
+    });
+  }
+
+  async extendFacilityHold(u: AuthUser, caseId: string, ttlMinutes: number) {
+    await this.caseFor(u, caseId, 'ASSIGNED_COORDINATOR');
+    return this.withCase(caseId, async (tx) => {
+      const now = new Date();
+      const h = await this.liveHold(tx, caseId);
+      if (!h || h.status !== 'HOLD' || h.expiresAt <= now) throw conflict('HOLD_NOT_EXTENDABLE', 'only an active, unexpired hold can be extended');
+      const next = new Date(now.getTime() + ttlMinutes * 60_000);
+      if (next.getTime() - h.createdAt.getTime() > MAX_HOLD_TTL_TOTAL_MIN * 60_000) throw badRequest('HOLD_TTL_LIMIT', 'a hold cannot be held longer than 7 days in total');
+      const res = await tx.surgicalFacilityHold.updateMany({ where: { id: h.id, version: h.version, status: 'HOLD' }, data: { expiresAt: next, version: { increment: 1 } } });
+      if (!res.count) throw conflict('HOLD_STATE_CHANGED', 'hold changed concurrently; retry');
+      await this.audit(tx, u, 'surgical.facility_hold_extended', caseId, { holdId: h.id });
+      return tx.surgicalFacilityHold.findUniqueOrThrow({ where: { id: h.id } });
+    });
+  }
+
+  // ── Travel (MANUAL mode only; never fabricates confirmations) ─────────────
+
+  private async travelRow(id: string) {
+    const row = await this.prisma.surgicalTravelReservation.findUnique({ where: { id } });
+    if (!row) throw notFound('TRAVEL_RESERVATION_NOT_FOUND', 'Reservation not found');
+    return row;
+  }
+  /** Coordinator of the case / ops, or a travel partner holding an ops-granted scope for this reservation's partner. */
+  private async travelAccess(u: AuthUser, row: { caseId: string; partnerId: string }) {
+    if (isOps(u)) return;
+    if (hasRole(u, ['travel_partner'])) {
+      if ((await this.scopesOf(u.sub, 'TRAVEL_PARTNER')).includes(row.partnerId)) return;
+      throw forbidden('SURGICAL_PARTNER_SCOPE', 'This reservation belongs to another partner');
     }
+    await this.caseFor(u, row.caseId, 'ASSIGNED_COORDINATOR');
+  }
+
+  async createManualTravelReservation(u: AuthUser, input: { caseId: string; kind: 'ACCOMMODATION' | 'TRANSPORT'; partnerId: string; payload: Record<string, unknown>; resourceKey?: string; status?: 'REQUESTED' | 'HOLD'; holdTtlMinutes?: number }) {
+    const c = await this.caseFor(u, input.caseId, 'ASSIGNED_COORDINATOR');
+    const bad = scanKeys(input.payload, CLINICAL_KEYS);
+    if (bad) throw badRequest('TRAVEL_PAYLOAD_CLINICAL_DATA', `travel payload may not carry clinical or identity data ("${bad}")`);
+    if (JSON.stringify(input.payload).length > 8_000) throw badRequest('TRAVEL_PAYLOAD_TOO_LARGE', 'travel payload exceeds 8 KB');
+    const p = input.payload;
+    const now = new Date();
+    let startsAt: Date | undefined; let endsAt: Date | undefined;
+    engine(() => {
+      if (input.kind === 'TRANSPORT') {
+        travel.assertTransportBooking({ reservationId: 'pending', partnerId: input.partnerId, transportClass: (p.transportClass as travel.TransportClass) ?? 'ORDINARY_PASSENGER', pickup: String(p.pickup ?? ''), destination: String(p.destination ?? ''), scheduledAt: String(p.scheduledAt ?? ''), status: 'REQUESTED', clinicallyRequiredMedicalTransport: Boolean(p.clinicallyRequiredMedicalTransport) });
+      } else {
+        travel.assertAccommodationListing({ reservationId: 'pending', partnerId: input.partnerId, accommodationClass: (p.accommodationClass as travel.AccommodationClass) ?? 'HOTEL', roomType: String(p.roomType ?? 'standard'), occupancy: Number(p.occupancy ?? 1), accessibilityFeatures: (p.accessibilityFeatures as string[]) ?? [], checkIn: String(p.checkIn ?? ''), checkOut: String(p.checkOut ?? ''), status: 'REQUESTED', medicallySupportedQualified: Boolean(p.medicallySupportedQualified) });
+      }
+    });
     if (input.kind === 'ACCOMMODATION') {
-      travel.assertAccommodationListing({
-        reservationId: 'pending',
-        partnerId: input.partnerId,
-        accommodationClass: (input.payload.accommodationClass as travel.AccommodationClass) ?? 'HOTEL',
-        roomType: String(input.payload.roomType ?? 'standard'),
-        occupancy: Number(input.payload.occupancy ?? 1),
-        accessibilityFeatures: (input.payload.accessibilityFeatures as string[]) ?? [],
-        checkIn: String(input.payload.checkIn ?? ''),
-        checkOut: String(input.payload.checkOut ?? ''),
-        status: 'REQUESTED',
-        medicallySupportedQualified: Boolean(input.payload.medicallySupportedQualified),
-      });
-    }
-    travel.assertNonMedicalReservationTiming({
-      clinicalAssessmentComplete: Boolean(input.payload.clinicalAssessmentComplete),
-      procedureScheduleConfirmed: Boolean(input.payload.procedureScheduleConfirmed),
-      reservationKind: input.kind,
-      irreversible: Boolean(input.payload.irreversible),
-    });
+      startsAt = parseTime(String(p.checkIn ?? ''), 'checkIn'); endsAt = parseTime(String(p.checkOut ?? ''), 'checkOut');
+      if (endsAt <= startsAt) throw badRequest('TRAVEL_INTERVAL_INVALID', 'checkOut must be after checkIn');
+    } else if (p.scheduledAt) startsAt = parseTime(String(p.scheduledAt), 'scheduledAt');
+    // Prerequisites come from authoritative case state, never from the payload.
+    const d = this.domain(c);
+    engine(() => travel.assertNonMedicalReservationTiming({ clinicalAssessmentComplete: ASSESSED.has(d.clinicalAssessment), procedureScheduleConfirmed: d.facilityReservation === 'CONFIRMED', reservationKind: input.kind, irreversible: p.irreversible === true }));
     const status = input.status ?? 'REQUESTED';
-    if (status === 'HOLD' && !input.holdExpiresAt) {
-      throw badRequest('HOLD_EXPIRES_REQUIRED', 'HOLD requires holdExpiresAt');
-    }
-    return this.prisma.surgicalTravelReservation.create({
-      data: {
-        caseId: input.caseId,
-        kind: input.kind,
-        partnerId: input.partnerId,
-        mode: 'MANUAL',
-        status,
-        payloadJson: input.payload as Prisma.InputJsonValue,
-        resourceKey: input.resourceKey,
-        holdExpiresAt: input.holdExpiresAt ? new Date(input.holdExpiresAt) : undefined,
-      } as any,
+    if (status === 'HOLD' && !input.holdTtlMinutes) throw badRequest('HOLD_TTL_REQUIRED', 'HOLD requires holdTtlMinutes');
+    const holdExpiresAt = status === 'HOLD' ? new Date(now.getTime() + (input.holdTtlMinutes as number) * 60_000) : undefined;
+    return this.prisma.$transaction(async (tx) => {
+      if (input.resourceKey && startsAt && endsAt) {
+        await this.lockKey(tx, `travel:${input.partnerId}:${input.resourceKey}`);
+        const clash = await tx.surgicalTravelReservation.count({ where: { partnerId: input.partnerId, resourceKey: input.resourceKey, startsAt: { lt: endsAt }, endsAt: { gt: startsAt }, OR: [{ status: 'CONFIRMED' }, { status: 'HOLD', holdExpiresAt: { gt: now } }] } });
+        if (clash) throw conflict('TRAVEL_RESOURCE_CONFLICT', 'the partner resource is not available for that interval');
+      }
+      const r = await tx.surgicalTravelReservation.create({ data: { caseId: c.id, kind: input.kind, partnerId: input.partnerId, mode: 'MANUAL', status, payloadJson: p as Prisma.InputJsonValue, resourceKey: input.resourceKey, holdExpiresAt, startsAt, endsAt, createdBy: u.sub } });
+      await this.audit(tx, u, 'surgical.travel_reserved', c.id, { reservationId: r.id, kind: input.kind, partnerId: input.partnerId });
+      return r;
     });
   }
 
-  planDisruption(kind: travel.DisruptionEvent['kind'], caseRef: string) {
-    return travel.planDisruption({ kind, caseRef });
+  async expireTravelReservationIfDue(u: AuthUser, reservationId: string) {
+    const row = await this.travelRow(reservationId);
+    await this.travelAccess(u, row);
+    await this.prisma.surgicalTravelReservation.updateMany({ where: { id: reservationId, status: 'HOLD', holdExpiresAt: { lte: new Date() } }, data: { status: 'EXPIRED' } });
+    return this.prisma.surgicalTravelReservation.findUniqueOrThrow({ where: { id: reservationId } });
+  }
+
+  async confirmTravelReservation(u: AuthUser, reservationId: string, confirmationRef: string) {
+    const row = await this.travelRow(reservationId);
+    await this.travelAccess(u, row);
+    const now = new Date();
+    const res = await this.prisma.surgicalTravelReservation.updateMany({ where: { id: reservationId, status: { in: ['HOLD', 'REQUESTED'] }, OR: [{ holdExpiresAt: null }, { holdExpiresAt: { gt: now } }] }, data: { status: 'CONFIRMED', confirmationRef } });
+    if (!res.count) {
+      const cur = await this.travelRow(reservationId);
+      if (cur.status === 'CONFIRMED' && cur.confirmationRef === confirmationRef) return cur; // idempotent retry
+      await this.prisma.surgicalTravelReservation.updateMany({ where: { id: reservationId, status: 'HOLD', holdExpiresAt: { lte: now } }, data: { status: 'EXPIRED' } });
+      throw conflict(cur.status === 'CONFIRMED' ? 'TRAVEL_ALREADY_CONFIRMED' : 'HOLD_EXPIRED', 'reservation cannot be confirmed in its current state');
+    }
+    await this.withCase(row.caseId, async (tx, c) => {
+      const d = this.domain(c);
+      if (row.kind === 'ACCOMMODATION') d.accommodation = 'CONFIRMED';
+      if (row.kind === 'TRANSPORT') d.transport = 'SCHEDULED';
+      await this.persist(tx, c.id, {}, d);
+      await this.audit(tx, u, 'surgical.travel_confirmed', c.id, { reservationId });
+    });
+    return this.travelRow(reservationId);
+  }
+
+  async extendAccommodation(u: AuthUser, reservationId: string, newCheckOut: string) {
+    const row = await this.travelRow(reservationId);
+    await this.travelAccess(u, row);
+    if (row.kind !== 'ACCOMMODATION') throw badRequest('NOT_ACCOMMODATION', 'only accommodation can be extended');
+    const out = parseTime(newCheckOut, 'newCheckOut');
+    if (!row.endsAt || out <= row.endsAt) throw badRequest('TRAVEL_INTERVAL_INVALID', 'newCheckOut must be after the current check-out');
+    return this.prisma.$transaction(async (tx) => {
+      if (row.resourceKey && row.startsAt) {
+        await this.lockKey(tx, `travel:${row.partnerId}:${row.resourceKey}`);
+        const clash = await tx.surgicalTravelReservation.count({ where: { id: { not: row.id }, partnerId: row.partnerId, resourceKey: row.resourceKey, startsAt: { lt: out }, endsAt: { gt: row.startsAt }, OR: [{ status: 'CONFIRMED' }, { status: 'HOLD', holdExpiresAt: { gt: new Date() } }] } });
+        if (clash) throw conflict('TRAVEL_RESOURCE_CONFLICT', 'the partner resource is not available for the extension');
+      }
+      const payload = { ...((row.payloadJson as object) ?? {}), checkOut: newCheckOut, extended: true };
+      const r = await tx.surgicalTravelReservation.update({ where: { id: reservationId }, data: { payloadJson: payload as Prisma.InputJsonValue, endsAt: out } });
+      await tx.$queryRaw`SELECT id FROM "SurgicalCase" WHERE id = ${row.caseId} FOR UPDATE`;
+      const c = await tx.surgicalCase.findUniqueOrThrow({ where: { id: row.caseId } });
+      const d = this.domain(c); d.accommodation = 'EXTENDED'; await this.persist(tx, c.id, {}, d);
+      await this.audit(tx, u, 'surgical.travel_extended', c.id, { reservationId });
+      return r;
+    });
+  }
+
+  async planDisruptionFor(u: AuthUser, kind: travel.DisruptionEvent['kind'], caseRef: string) {
+    await this.caseFor(u, caseRef, 'ASSIGNED_COORDINATOR');
+    return engine(() => travel.planDisruption({ kind, caseRef }));
   }
 
   registerCompanion(input: { caseId: string; companionRef: string; accessToClinical: boolean }) {
-    if (input.accessToClinical) {
-      throw badRequest('COMPANION_NO_AUTO_CLINICAL', 'companions do not automatically receive clinical access');
-    }
+    if (input.accessToClinical) throw badRequest('COMPANION_NO_AUTO_CLINICAL', 'companions do not automatically receive clinical access');
     return { caseId: input.caseId, companionRef: input.companionRef, clinicalAccess: false };
   }
 
-  travelClearance(input: { clinicianApproved: boolean; actor: journey.ActorRole }) {
-    return journey.assertTravelClearance(input);
-  }
+  // ── Partner portals ───────────────────────────────────────────────────────
 
-  // ── Partner portals / remaining domain gaps ───────────────────────────────
-
-  /** Hospital partner queue — cases for a facility only (no cross-facility leak). */
-  async hospitalPartnerCases(facilityRef: string, limit = 50) {
-    const cases = await this.listCases({ facilityRef, limit });
+  /** Hospital partner queue: facility scope granted by ops (or ops itself). No intake, no evidence, no patient identity. */
+  async hospitalPartnerCases(u: AuthUser, facilityRef: string, limit = 50) {
+    if (!isOps(u) && !(await this.scopesOf(u.sub, 'FACILITY')).includes(facilityRef)) throw forbidden('SURGICAL_PARTNER_SCOPE', 'No scope for this facility');
+    const cases = await this.prisma.surgicalCase.findMany({ where: { facilityRef }, orderBy: { updatedAt: 'desc' }, take: Math.min(limit, 200) });
     return {
       facilityRef,
-      cases: cases.map((c) => ({
-        id: c.id,
-        market: c.market,
-        journeyStatus: c.journeyStatus,
-        procedureId: c.procedureId,
-        medicalReadiness: c.medicalReadiness,
-        clinicalConsentRecorded: c.clinicalConsentRecorded,
-        interpreterStatus: c.interpreterStatus,
-        interpreterLanguage: c.interpreterLanguage,
-        clinicOperationExternalRef: c.clinicOperationExternalRef,
-        updatedAt: c.updatedAt,
-      })),
+      cases: cases.map((c) => ({ id: c.id, market: c.market, journeyStatus: c.journeyStatus, procedureId: c.procedureId, medicalReadiness: c.medicalReadiness, clinicalConsentRecorded: c.clinicalConsentRecorded, interpreterStatus: c.interpreterStatus, interpreterLanguage: c.interpreterLanguage, clinicOperationExternalRef: c.clinicOperationExternalRef, updatedAt: c.updatedAt })),
       note: 'Hospital portal scaffold — clinical SoR remains Clinic Operation / facility EHR.',
     };
   }
 
-  /** Travel partner queue — logistics only; no diagnosis / clinical notes. */
-  async travelPartnerReservations(partnerId: string, limit = 50) {
-    const rows = await this.prisma.surgicalTravelReservation.findMany({
-      where: { partnerId },
-      orderBy: { updatedAt: 'desc' },
-      take: Math.min(limit, 200),
-    });
+  /** Travel partner queue: logistics only. The case id and patient identity are not exposed; nested clinical keys are stripped (defence in depth over write-time refusal). */
+  async travelPartnerReservations(u: AuthUser, partnerId: string, limit = 50) {
+    if (!isOps(u) && !(await this.scopesOf(u.sub, 'TRAVEL_PARTNER')).includes(partnerId)) throw forbidden('SURGICAL_PARTNER_SCOPE', 'No scope for this partner');
+    const rows = await this.prisma.surgicalTravelReservation.findMany({ where: { partnerId }, orderBy: { updatedAt: 'desc' }, take: Math.min(limit, 200) });
     return {
       partnerId,
-      reservations: rows.map((r) => ({
-        id: r.id,
-        caseId: r.caseId,
-        kind: r.kind,
-        status: r.status,
-        mode: r.mode,
-        resourceKey: r.resourceKey,
-        holdExpiresAt: r.holdExpiresAt,
-        confirmationRef: r.confirmationRef,
-        // payload may include logistics fields only — strip clinical keys defensively
-        logistics: this.stripClinicalFromTravelPayload(r.payloadJson as Record<string, unknown>),
-        updatedAt: r.updatedAt,
-      })),
+      reservations: rows.map((r) => ({ id: r.id, kind: r.kind, status: r.status, mode: r.mode, resourceKey: r.resourceKey, holdExpiresAt: r.holdExpiresAt, startsAt: r.startsAt, endsAt: r.endsAt, confirmationRef: r.confirmationRef, logistics: stripKeys(r.payloadJson, CLINICAL_KEYS), updatedAt: r.updatedAt })),
       note: 'Travel partners must not receive diagnosis or clinical documents.',
     };
   }
 
-  private stripClinicalFromTravelPayload(payload: Record<string, unknown>) {
-    const blocked = new Set([
-      'diagnosis',
-      'diagnoses',
-      'clinicalNotes',
-      'soap',
-      'procedureNotes',
-      'labResults',
-      'imaging',
-      'phi',
-    ]);
-    const out: Record<string, unknown> = {};
-    for (const [k, v] of Object.entries(payload ?? {})) {
-      if (blocked.has(k)) continue;
-      out[k] = v;
-    }
-    return out;
-  }
+  // ── Remaining case operations (actors always derived) ─────────────────────
 
-  async placeFacilityHold(caseId: string, expiresAt: string, resourceKey: string) {
-    if (!resourceKey || resourceKey.length > 128) throw badRequest('INVALID_RESOURCE_KEY', 'resourceKey required');
-    const now = new Date().toISOString();
-    const next = hold.expireHoldIfDue(
-      { holdId: caseId, status: 'HOLD', expiresAt, resourceKey },
-      now,
-    );
-    if (next.status === 'EXPIRED') throw conflict('HOLD_EXPIRED', 'hold already past expiresAt');
-
-    // Serializable transaction: re-read peers under the same lock scope before writing.
-    return this.prisma.$transaction(async (tx) => {
-      const row = await tx.surgicalCase.findUnique({ where: { id: caseId } });
-      if (!row) throw notFound('CASE_NOT_FOUND', 'Surgical case not found');
-      if (!row.facilityRef) throw badRequest('FACILITY_REQUIRED', 'Assign a facility before placing a hold');
-      const peers = await tx.surgicalCase.findMany({
-        where: { facilityRef: row.facilityRef, id: { not: caseId } },
+  async requestSecondOpinion(u: AuthUser, sourceCaseId: string) {
+    const source = await this.caseFor(u, sourceCaseId);
+    const clin = isClinician(u) && source.clinicianRef === u.sub;
+    const coord = hasRole(u, ['coordinator']) && source.coordinatorRef === u.sub;
+    if (!clin && !coord) throw forbidden('SECOND_OPINION_UNAUTHORIZED', 'only the assigned clinician or coordinator may request a second opinion');
+    return this.withCase(sourceCaseId, async (tx, row) => {
+      const d = this.domain(row);
+      d.clinicalAssessment = 'SECOND_OPINION_PENDING';
+      await this.persist(tx, sourceCaseId, {}, d);
+      const nd = { ...journey.emptyDomainStates(), clinicalAssessment: 'PENDING' } as DomainStates;
+      const linked = await tx.surgicalCase.create({
+        data: { market: row.market, orgRef: row.orgRef, patientSub: row.patientSub, procedureId: row.procedureId, operatingModel: row.operatingModel, preferredLanguage: row.preferredLanguage, facilityRef: row.facilityRef, secondOpinionOfCaseId: sourceCaseId, domainStates: nd as unknown as Prisma.InputJsonValue, journeyStatus: 'UNDER_MEDICAL_REVIEW' },
       });
-      const peerHolds = peers
-        .filter((p) => this.domain(p).facilityReservation === 'HOLD')
-        .filter((p) => String((p.intakeJson as any)?.facilityResourceKey ?? '') === resourceKey)
-        .filter((p) => {
-          const exp = String((p.intakeJson as any)?.facilityHoldExpiresAt ?? '');
-          return hold.expireHoldIfDue(
-            { holdId: p.id, status: 'HOLD', expiresAt: exp, resourceKey },
-            now,
-          ).status === 'HOLD';
-        });
-      if (peerHolds.length > 0) {
-        throw conflict('HOLD_CONFLICT', 'another active hold owns this facility resource', {
-          conflictingCaseId: peerHolds[0]!.id,
-        });
-      }
-      const domain = this.domain(row);
-      domain.facilityReservation = 'HOLD';
-      return tx.surgicalCase.update({
-        where: { id: caseId },
-        data: {
-          intakeJson: {
-            ...((row.intakeJson as object) ?? {}),
-            facilityHoldExpiresAt: expiresAt,
-            facilityResourceKey: resourceKey,
-          },
-          domainStates: domain as object,
-          journeyStatus: journey.deriveJourneyStatus(domain),
-        } as any,
-      });
-    }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
-  }
-
-  async expireFacilityHoldIfDue(caseId: string, nowIso?: string) {
-    const row = await this.getCase(caseId);
-    const domain = this.domain(row);
-    if (domain.facilityReservation !== 'HOLD') return row;
-    const expiresAt = String((row.intakeJson as any)?.facilityHoldExpiresAt ?? '');
-    const resourceKey = String((row.intakeJson as any)?.facilityResourceKey ?? caseId);
-    const next = hold.expireHoldIfDue(
-      { holdId: caseId, status: 'HOLD', expiresAt, resourceKey },
-      nowIso ?? new Date().toISOString(),
-    );
-    if (next.status !== 'EXPIRED') return row;
-    domain.facilityReservation = 'EXPIRED';
-    return this.saveCase(caseId, {}, domain);
-  }
-
-  async expireTravelReservationIfDue(reservationId: string, nowIso?: string) {
-    const row = await this.prisma.surgicalTravelReservation.findUnique({ where: { id: reservationId } });
-    if (!row) throw notFound('TRAVEL_RESERVATION_NOT_FOUND', 'Reservation not found');
-    const next = hold.expireHoldIfDue(
-      {
-        holdId: row.id,
-        status: row.status as hold.HoldStatus,
-        expiresAt: row.holdExpiresAt?.toISOString(),
-        resourceKey: row.resourceKey ?? row.id,
-      },
-      nowIso ?? new Date().toISOString(),
-    );
-    if (next.status === row.status) return row;
-    return this.prisma.surgicalTravelReservation.update({
-      where: { id: reservationId },
-      data: { status: next.status },
+      await this.audit(tx, u, 'surgical.second_opinion_requested', sourceCaseId, { linkedCaseId: linked.id });
+      return this.project(linked, u);
     });
   }
 
-  async confirmTravelReservation(reservationId: string, confirmationRef: string, nowIso?: string) {
-    const row = await this.prisma.surgicalTravelReservation.findUnique({ where: { id: reservationId } });
-    if (!row) throw notFound('TRAVEL_RESERVATION_NOT_FOUND', 'Reservation not found');
-    try {
-      hold.assertConfirmHold(
-        {
-          holdId: row.id,
-          status: row.status as hold.HoldStatus,
-          expiresAt: row.holdExpiresAt?.toISOString(),
-          resourceKey: row.resourceKey ?? row.id,
-        },
-        nowIso ?? new Date().toISOString(),
-      );
-    } catch (e: any) {
-      if (e?.code) throw conflict(e.code, e.message);
-      throw e;
-    }
-    const updated = await this.prisma.surgicalTravelReservation.update({
-      where: { id: reservationId },
-      data: { status: 'CONFIRMED', confirmationRef },
-    });
-    const c = await this.getCase(row.caseId);
-    const domain = this.domain(c);
-    if (row.kind === 'ACCOMMODATION') domain.accommodation = 'CONFIRMED';
-    if (row.kind === 'TRANSPORT') domain.transport = 'SCHEDULED';
-    await this.saveCase(row.caseId, {}, domain);
-    return updated;
+  async setInterpreter(u: AuthUser, caseId: string, input: { language: string; status: journey.InterpreterStatus }) {
+    await this.caseFor(u, caseId);
+    const r = await this.prisma.surgicalCase.update({ where: { id: caseId }, data: { interpreterLanguage: input.language, interpreterStatus: input.status } });
+    await this.audit(this.prisma, u, 'surgical.interpreter_set', caseId, { status: input.status });
+    return this.project(r, u);
   }
 
-  async extendAccommodation(reservationId: string, newCheckOut: string) {
-    const row = await this.prisma.surgicalTravelReservation.findUnique({ where: { id: reservationId } });
-    if (!row) throw notFound('TRAVEL_RESERVATION_NOT_FOUND', 'Reservation not found');
-    if (row.kind !== 'ACCOMMODATION') throw badRequest('NOT_ACCOMMODATION', 'only accommodation can be extended');
-    const payload = { ...((row.payloadJson as object) ?? {}), checkOut: newCheckOut, extended: true };
-    const updated = await this.prisma.surgicalTravelReservation.update({
-      where: { id: reservationId },
-      data: { payloadJson: payload as Prisma.InputJsonValue, status: row.status === 'CONFIRMED' ? 'CONFIRMED' : row.status },
-    });
-    const c = await this.getCase(row.caseId);
-    const domain = this.domain(c);
-    domain.accommodation = 'EXTENDED';
-    await this.saveCase(row.caseId, {}, domain);
-    return updated;
+  async linkClinicOperation(u: AuthUser, caseId: string, ref: string) {
+    await this.caseFor(u, caseId, 'ASSIGNED_COORDINATOR');
+    const r = await this.prisma.surgicalCase.update({ where: { id: caseId }, data: { clinicOperationExternalRef: ref } });
+    await this.audit(this.prisma, u, 'surgical.operation_linked', caseId, { ref });
+    return this.project(r, u);
   }
 
-  async requestSecondOpinion(sourceCaseId: string, actor: journey.ActorRole) {
-    if (actor !== 'CLINICIAN' && actor !== 'COORDINATOR' && actor !== 'SYSTEM') {
-      throw badRequest('SECOND_OPINION_UNAUTHORIZED', 'only clinician/coordinator may request second opinion');
-    }
-    const source = await this.getCase(sourceCaseId);
-    const domain = this.domain(source);
-    domain.clinicalAssessment = 'SECOND_OPINION_PENDING';
-    await this.saveCase(sourceCaseId, {}, domain);
-    const linked = await this.createInquiry({
-      market: source.market,
-      orgRef: source.orgRef ?? undefined,
-      patientSub: source.patientSub ?? undefined,
-      procedureId: source.procedureId ?? undefined,
-      operatingModel: source.operatingModel,
-      preferredLanguage: source.preferredLanguage,
-      facilityRef: source.facilityRef ?? undefined,
-      intakeJson: { secondOpinionOf: sourceCaseId, purpose: 'SECOND_OPINION' },
-    });
-    return this.prisma.surgicalCase.update({
-      where: { id: linked.id },
-      data: {
-        secondOpinionOfCaseId: sourceCaseId,
-        domainStates: { ...journey.emptyDomainStates(), clinicalAssessment: 'PENDING' } as unknown as Prisma.InputJsonValue,
-        journeyStatus: 'UNDER_MEDICAL_REVIEW',
-      },
+  async advanceProcedurePhase(u: AuthUser, caseId: string, phase: journey.ProcedurePhase) {
+    await this.caseFor(u, caseId, 'ASSIGNED_CLINICIAN');
+    return this.withCase(caseId, async (tx, row) => {
+      this.assertAssigned(row, u);
+      const d = this.domain(row);
+      const toMap: Record<Exclude<journey.ProcedurePhase, 'NONE'>, journey.JourneyStatus> = { PRE_OPERATIVE: 'PRE_OPERATIVE_PHASE', IN_PROGRESS: 'PROCEDURE_IN_PROGRESS', COMPLETED: 'PROCEDURE_COMPLETED' };
+      if (phase === 'NONE') throw badRequest('PROCEDURE_PHASE_INVALID', 'phase cannot be NONE');
+      engine(() => journey.assertJourneyTransition({ from: row.journeyStatus as journey.JourneyStatus, to: toMap[phase], actor: 'CLINICIAN', medicalReadiness: d.medicalReadiness, clinicalConsentRecorded: row.clinicalConsentRecorded }), 409);
+      d.procedurePhase = phase;
+      if (phase === 'COMPLETED') d.recovery = 'IN_PROGRESS';
+      const r = await this.persist(tx, caseId, {}, d);
+      await this.audit(tx, u, 'surgical.procedure_phase', caseId, { phase });
+      return this.project(r, u);
     });
   }
 
-  async setInterpreter(
-    caseId: string,
-    input: { language: string; status: journey.InterpreterStatus },
-  ) {
-    await this.getCase(caseId);
-    return this.prisma.surgicalCase.update({
-      where: { id: caseId },
-      data: { interpreterLanguage: input.language, interpreterStatus: input.status },
+  async setDischargeCarePlan(u: AuthUser, caseId: string, plan: Record<string, unknown>) {
+    await this.caseFor(u, caseId, 'ASSIGNED_CLINICIAN');
+    return this.withCase(caseId, async (tx, row) => {
+      this.assertAssigned(row, u);
+      const d = this.domain(row);
+      d.recovery = d.recovery === 'NOT_STARTED' ? 'IN_PROGRESS' : d.recovery;
+      const r = await this.persist(tx, caseId, { dischargeCarePlanJson: plan as Prisma.InputJsonValue }, d);
+      await this.audit(tx, u, 'surgical.discharge_plan_set', caseId);
+      return this.project(r, u);
     });
   }
 
-  async linkClinicOperation(caseId: string, clinicOperationExternalRef: string) {
-    await this.getCase(caseId);
-    return this.prisma.surgicalCase.update({
-      where: { id: caseId },
-      data: { clinicOperationExternalRef },
+  /** The boolean is the decision of the authenticated assigned clinician (approve / decline), not a claim about someone else. No day-count rule. */
+  async markReturnHomeClearance(u: AuthUser, caseId: string, approve: boolean) {
+    await this.caseFor(u, caseId, 'ASSIGNED_CLINICIAN');
+    return this.withCase(caseId, async (tx, row) => {
+      this.assertAssigned(row, u);
+      const clearance = engine(() => journey.assertTravelClearance({ clinicianApproved: approve, actor: 'CLINICIAN' }));
+      const d = this.domain(row);
+      d.travelClearance = clearance;
+      d.recovery = clearance === 'APPROVED' ? 'CLEARED' : 'TRAVEL_CLEARANCE_PENDING';
+      const r = await this.persist(tx, caseId, {}, d);
+      await this.audit(tx, u, 'surgical.travel_clearance', caseId, { clearance });
+      return this.project(r, u);
     });
   }
 
-  async advanceProcedurePhase(
-    caseId: string,
-    phase: journey.ProcedurePhase,
-    actor: journey.ActorRole,
-  ) {
-    const row = await this.getCase(caseId);
-    const domain = this.domain(row);
-    const from = row.journeyStatus as journey.JourneyStatus;
-    const toMap: Record<Exclude<journey.ProcedurePhase, 'NONE'>, journey.JourneyStatus> = {
-      PRE_OPERATIVE: 'PRE_OPERATIVE_PHASE',
-      IN_PROGRESS: 'PROCEDURE_IN_PROGRESS',
-      COMPLETED: 'PROCEDURE_COMPLETED',
-    };
-    if (phase === 'NONE') throw badRequest('PROCEDURE_PHASE_INVALID', 'phase cannot be NONE');
-    const to = toMap[phase];
-    journey.assertJourneyTransition({
-      from,
-      to,
-      actor,
-      medicalReadiness: domain.medicalReadiness,
-      clinicalConsentRecorded: row.clinicalConsentRecorded,
+  async travelClearance(u: AuthUser, caseId: string, approve: boolean) {
+    const r = await this.markReturnHomeClearance(u, caseId, approve);
+    return { caseId, clearance: (r.domainStates as J).travelClearance };
+  }
+
+  startFollowUp(u: AuthUser, caseId: string) { return this.followUp(u, caseId, 'FOLLOW_UP_IN_PROGRESS'); }
+  markFollowUpComplete(u: AuthUser, caseId: string) { return this.followUp(u, caseId, 'FOLLOW_UP_COMPLETE'); }
+  private async followUp(u: AuthUser, caseId: string, to: journey.RecoveryState) {
+    await this.caseFor(u, caseId);
+    return this.withCase(caseId, async (tx, row) => {
+      const clin = isClinician(u) && row.clinicianRef === u.sub;
+      const coord = hasRole(u, ['coordinator']) && row.coordinatorRef === u.sub;
+      if (!clin && !coord) throw forbidden('FOLLOW_UP_UNAUTHORIZED', 'only the assigned clinician or coordinator may manage follow-up');
+      const d = this.domain(row);
+      d.recovery = to;
+      if (to === 'FOLLOW_UP_COMPLETE' && d.travelClearance === 'NOT_REQUIRED') d.travelClearance = 'APPROVED';
+      const r = await this.persist(tx, caseId, {}, d);
+      await this.audit(tx, u, `surgical.follow_up_${to === 'FOLLOW_UP_COMPLETE' ? 'completed' : 'started'}`, caseId);
+      return this.project(r, u);
     });
-    domain.procedurePhase = phase;
-    if (phase === 'COMPLETED') domain.recovery = 'IN_PROGRESS';
-    return this.saveCase(caseId, {}, domain);
   }
 
-  async setDischargeCarePlan(caseId: string, plan: Record<string, unknown>, actor: journey.ActorRole) {
-    if (actor !== 'CLINICIAN' && actor !== 'SYSTEM') {
-      throw badRequest('DISCHARGE_UNAUTHORIZED', 'only clinicians may set discharge care plans');
-    }
-    const row = await this.getCase(caseId);
-    const domain = this.domain(row);
-    domain.recovery = domain.recovery === 'NOT_STARTED' ? 'IN_PROGRESS' : domain.recovery;
-    return this.saveCase(caseId, { dischargeCarePlanJson: plan }, domain);
+  /** Clinical escalation is never blocked by a payment, insurance or quotation state. */
+  async reportComplication(u: AuthUser, caseId: string) {
+    await this.caseFor(u, caseId);
+    return this.withCase(caseId, async (tx, row) => {
+      const d = this.domain(row);
+      d.complicationEscalated = true;
+      d.recovery = 'ESCALATED';
+      const r = await this.persist(tx, caseId, {}, d);
+      await this.audit(tx, u, 'surgical.complication_escalated', caseId, { reporterRoles: u.roles });
+      return this.project(r, u);
+    });
   }
 
-  async markReturnHomeClearance(caseId: string, clinicianApproved: boolean, actor: journey.ActorRole) {
-    const clearance = journey.assertTravelClearance({ clinicianApproved, actor });
-    const row = await this.getCase(caseId);
-    const domain = this.domain(row);
-    domain.travelClearance = clearance;
-    domain.recovery = clearance === 'APPROVED' ? 'CLEARED' : 'TRAVEL_CLEARANCE_PENDING';
-    return this.saveCase(caseId, {}, domain);
-  }
-
-  async markFollowUpComplete(caseId: string, actor: journey.ActorRole) {
-    if (actor !== 'CLINICIAN' && actor !== 'COORDINATOR' && actor !== 'SYSTEM') {
-      throw badRequest('FOLLOW_UP_UNAUTHORIZED', 'only clinician/coordinator may complete follow-up');
-    }
-    const row = await this.getCase(caseId);
-    const domain = this.domain(row);
-    domain.recovery = 'FOLLOW_UP_COMPLETE';
-    if (domain.travelClearance === 'NOT_REQUIRED') domain.travelClearance = 'APPROVED';
-    return this.saveCase(caseId, {}, domain);
-  }
-
-  async startFollowUp(caseId: string, actor: journey.ActorRole) {
-    if (actor !== 'CLINICIAN' && actor !== 'COORDINATOR' && actor !== 'SYSTEM') {
-      throw badRequest('FOLLOW_UP_UNAUTHORIZED', 'only clinician/coordinator may start follow-up');
-    }
-    const row = await this.getCase(caseId);
-    const domain = this.domain(row);
-    domain.recovery = 'FOLLOW_UP_IN_PROGRESS';
-    return this.saveCase(caseId, {}, domain);
-  }
-
-  // ── Ops / AI / recovery ───────────────────────────────────────────────────
+  // ── Ops / AI ──────────────────────────────────────────────────────────────
 
   async opsControlCenter(market?: string) {
-    const cases = await this.listCases({ market, limit: 100 });
+    if (market && !/^[A-Z]{2}$/.test(market)) throw badRequest('INVALID_MARKET', 'market must be an ISO 3166 alpha-2 code');
+    const cases = await this.prisma.surgicalCase.findMany({ where: market ? { market } : {}, orderBy: { updatedAt: 'desc' }, take: 100 });
     const byStatus: Record<string, number> = {};
     for (const c of cases) byStatus[c.journeyStatus] = (byStatus[c.journeyStatus] ?? 0) + 1;
     return {
-      market: market ?? 'ALL',
-      totals: { cases: cases.length },
-      byStatus,
+      market: market ?? 'ALL', totals: { cases: cases.length }, byStatus,
       queues: {
         documentsPending: cases.filter((c) => c.journeyStatus === 'DOCUMENTS_PENDING').map((c) => c.id),
         assessmentPending: cases.filter((c) => c.journeyStatus.includes('ASSESSMENT') || c.journeyStatus === 'UNDER_MEDICAL_REVIEW').map((c) => c.id),
@@ -961,39 +1019,15 @@ export class SurgicalCareService {
     };
   }
 
-  evaluateAiAssist(body: { intent: string; role: string; untrustedText?: string; toolName?: string }) {
-    return aiGuard.decideAiAssist({
-      intent: body.intent,
-      role: body.role as 'PATIENT' | 'COORDINATOR' | 'TRAVEL_OPS' | 'CLINICIAN' | 'ANONYMOUS',
-      untrustedText: body.untrustedText,
-      toolName: body.toolName,
-    });
-  }
-
-  async reportComplication(caseId: string, reporter: journey.ActorRole) {
-    const row = await this.getCase(caseId);
-    const domain = this.domain(row);
-    domain.complicationEscalated = true;
-    domain.recovery = 'ESCALATED';
-    // Commercial disputes must not block escalation — we always allow the transition.
-    void reporter;
-    return this.saveCase(caseId, {}, domain);
+  evaluateAiAssist(u: AuthUser, body: { intent: string; untrustedText?: string; toolName?: string }) {
+    const role = isClinician(u) ? 'CLINICIAN' : hasRole(u, ['coordinator']) || isOps(u) ? 'COORDINATOR' : hasRole(u, ['patient']) ? 'PATIENT' : 'TRAVEL_OPS';
+    return aiGuard.decideAiAssist({ intent: body.intent, role, untrustedText: body.untrustedText, toolName: body.toolName });
   }
 
   assertPartnerDocumentAccess(partner: readiness.PartnerDataClass, docClass: string) {
-    try {
-      readiness.assertPartnerMayAccessDocument(partner, docClass);
-    } catch (e: any) {
+    try { readiness.assertPartnerMayAccessDocument(partner, docClass); } catch (e: any) {
       if (e?.code === 'PARTNER_DOCUMENT_DENIED') throw conflict(e.code, e.message);
       throw e;
     }
-  }
-
-  commercialScenario(input: Parameters<typeof finance.planCommercialScenario>[0]) {
-    return finance.planCommercialScenario(input);
-  }
-
-  refundPreview(lines: finance.RefundLine[], reason: finance.RefundReason) {
-    return finance.calculateComponentRefunds(lines, reason);
   }
 }

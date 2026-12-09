@@ -3219,6 +3219,16 @@
       "post": {
         "operationId": "SurgicalCareController_draftProc",
         "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProcedureDraftDto"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "",
@@ -3232,7 +3242,7 @@
             }
           }
         },
-        "summary": "Upsert a procedure catalogue draft (ops)",
+        "summary": "Maker: upsert a procedure catalogue draft (ops)",
         "tags": [
           "surgical-care"
         ]
@@ -3251,6 +3261,16 @@
             }
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublishProcedureDto"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "",
@@ -3264,7 +3284,7 @@
             }
           }
         },
-        "summary": "Publish a procedure for a market after clinical review",
+        "summary": "Checker: publish a procedure for a market; the clinical reviewer is the authenticated clinician (not the drafter)",
         "tags": [
           "surgical-care"
         ]
@@ -3306,6 +3326,16 @@
       "post": {
         "operationId": "SurgicalCareController_createPkg",
         "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PackageCreateDto"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "",
@@ -3319,7 +3349,7 @@
             }
           }
         },
-        "summary": "Create package template draft",
+        "summary": "Maker: create package template draft",
         "tags": [
           "surgical-care"
         ]
@@ -3351,16 +3381,26 @@
             }
           }
         },
-        "summary": "Publish package template (immutable version)",
+        "summary": "Checker: publish package template (immutable version; not the creator)",
         "tags": [
           "surgical-care"
         ]
       }
     },
-    "/api/v1/surgical-care/cases": {
+    "/api/v1/surgical-care/ops/scopes": {
       "post": {
-        "operationId": "SurgicalCareController_createCase",
+        "operationId": "SurgicalCareController_scope",
         "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScopeDto"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "",
@@ -3374,7 +3414,40 @@
             }
           }
         },
-        "summary": "Create surgical inquiry / case intake (no diagnosis)",
+        "summary": "Grant or revoke a facility / travel-partner scope (ops)",
+        "tags": [
+          "surgical-care"
+        ]
+      }
+    },
+    "/api/v1/surgical-care/cases": {
+      "post": {
+        "operationId": "SurgicalCareController_createCase",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCaseDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Patient creates own surgical inquiry / case intake (no diagnosis); subject bound to the principal",
         "tags": [
           "surgical-care"
         ]
@@ -3397,14 +3470,6 @@
             "schema": {
               "type": "string"
             }
-          },
-          {
-            "name": "coordinatorRef",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
           }
         ],
         "responses": {
@@ -3420,7 +3485,7 @@
             }
           }
         },
-        "summary": "List cases (ops / coordinator queues)",
+        "summary": "List the cases the principal participates in (relationship-scoped)",
         "tags": [
           "surgical-care"
         ]
@@ -3452,7 +3517,7 @@
             }
           }
         },
-        "summary": "Get surgical case",
+        "summary": "Get surgical case (role-specific projection)",
         "tags": [
           "surgical-care"
         ]
@@ -3503,6 +3568,16 @@
             }
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CoordinatorDto"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "",
@@ -3516,7 +3591,133 @@
             }
           }
         },
-        "summary": "Assign case coordinator",
+        "summary": "Assign case coordinator (ops)",
+        "tags": [
+          "surgical-care"
+        ]
+      }
+    },
+    "/api/v1/surgical-care/cases/{id}/clinician": {
+      "post": {
+        "operationId": "SurgicalCareController_assignClinician",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClinicianAssignDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Explicit clinician (re)assignment with reason (ops); consent and readiness are withdrawn for re-review",
+        "tags": [
+          "surgical-care"
+        ]
+      }
+    },
+    "/api/v1/surgical-care/cases/{id}/facility": {
+      "post": {
+        "operationId": "SurgicalCareController_assignFacility",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FacilityAssignDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Bind facility and organisation to the case (ops)",
+        "tags": [
+          "surgical-care"
+        ]
+      }
+    },
+    "/api/v1/surgical-care/cases/{id}/representatives": {
+      "post": {
+        "operationId": "SurgicalCareController_representative",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RepresentativeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Record a verified guardian / representative grant for one case (ops)",
         "tags": [
           "surgical-care"
         ]
@@ -3535,6 +3736,16 @@
             }
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssessmentDto"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "",
@@ -3548,7 +3759,91 @@
             }
           }
         },
-        "summary": "Set clinician assessment outcome",
+        "summary": "Assigned clinician records the assessment outcome",
+        "tags": [
+          "surgical-care"
+        ]
+      }
+    },
+    "/api/v1/surgical-care/cases/{id}/clinical-evidence": {
+      "post": {
+        "operationId": "SurgicalCareController_evidence",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EvidenceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Assigned clinician records authoritative clinical evidence (separate from patient intake)",
+        "tags": [
+          "surgical-care"
+        ]
+      }
+    },
+    "/api/v1/surgical-care/cases/{id}/clinical-evidence/verify": {
+      "post": {
+        "operationId": "SurgicalCareController_verifyEvidence",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerifyEvidenceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Checker (ops, not the recorder): verify identity + credentials of the recorded evidence version",
         "tags": [
           "surgical-care"
         ]
@@ -3567,6 +3862,16 @@
             }
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConsentDto"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "",
@@ -3580,7 +3885,49 @@
             }
           }
         },
-        "summary": "Record clinical consent (distinct from quotation acceptance)",
+        "summary": "Assigned clinician attests clinical consent for a document version (distinct from quotation acceptance)",
+        "tags": [
+          "surgical-care"
+        ]
+      }
+    },
+    "/api/v1/surgical-care/cases/{id}/clinical-consent/revoke": {
+      "post": {
+        "operationId": "SurgicalCareController_revokeConsent",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RevokeConsentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Patient or assigned clinician revokes clinical consent (withdraws readiness)",
         "tags": [
           "surgical-care"
         ]
@@ -3612,7 +3959,7 @@
             }
           }
         },
-        "summary": "Clinician-only medical readiness approval (evidence must be persisted on the case)",
+        "summary": "Assigned clinician approves medical readiness from verified authoritative evidence",
         "tags": [
           "surgical-care"
         ]
@@ -3644,7 +3991,7 @@
             }
           }
         },
-        "summary": "Record fixture deposit callback (idempotent; not live Pay; non-production only)",
+        "summary": "SYNTHETIC-ONLY fixture deposit (fails closed unless an explicitly synthetic environment; production settlement is Kiorly Pay signed events only)",
         "tags": [
           "surgical-care"
         ]
@@ -3663,6 +4010,16 @@
             }
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InsuranceDto"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "",
@@ -3676,7 +4033,7 @@
             }
           }
         },
-        "summary": "Set insurance domain state (UNKNOWN until verified)",
+        "summary": "Set insurance domain state (UNKNOWN until verified; AUTHORIZED needs an evidence reference)",
         "tags": [
           "surgical-care"
         ]
@@ -3695,6 +4052,16 @@
             }
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuoteIssueDto"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "",
@@ -3708,7 +4075,7 @@
             }
           }
         },
-        "summary": "Issue personalized quotation from published template",
+        "summary": "Issue personalized quotation from a published template (medical approval bound to the assessing clinician)",
         "tags": [
           "surgical-care"
         ]
@@ -3740,7 +4107,39 @@
             }
           }
         },
-        "summary": "Patient accepts quotation (not clinical consent)",
+        "summary": "Case patient (or verified representative) accepts a quotation; acting role is derived, not selected (not clinical consent)",
+        "tags": [
+          "surgical-care"
+        ]
+      }
+    },
+    "/api/v1/surgical-care/quotations/{quotationId}/expire": {
+      "post": {
+        "operationId": "SurgicalCareController_expireQuote",
+        "parameters": [
+          {
+            "name": "quotationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Expire a quotation past validUntil (server clock; idempotent)",
         "tags": [
           "surgical-care"
         ]
@@ -3791,6 +4190,16 @@
             }
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CompanionDto"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "",
@@ -3823,6 +4232,16 @@
             }
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClearanceDto"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "",
@@ -3836,7 +4255,7 @@
             }
           }
         },
-        "summary": "Clinician travel clearance (no day-count rules)",
+        "summary": "Assigned clinician travel clearance decision (no day-count rules)",
         "tags": [
           "surgical-care"
         ]
@@ -3878,6 +4297,16 @@
       "post": {
         "operationId": "SurgicalCareController_aiAssist",
         "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AiAssistDto"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "",
@@ -3891,7 +4320,7 @@
             }
           }
         },
-        "summary": "Evaluate AI admin-assist intent (never approves surgery)",
+        "summary": "Evaluate AI admin-assist intent (never approves surgery; role derived from the principal)",
         "tags": [
           "surgical-care"
         ]
@@ -3924,6 +4353,16 @@
       "post": {
         "operationId": "SurgicalCareController_refund",
         "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefundPreviewDto"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "",
@@ -3947,6 +4386,16 @@
       "post": {
         "operationId": "SurgicalCareController_economics",
         "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EconomicsDto"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "",
@@ -4024,7 +4473,7 @@
             }
           }
         },
-        "summary": "Hospital partner portal — facility-scoped case queue",
+        "summary": "Hospital partner portal — facility-scoped case queue (no intake, no evidence)",
         "tags": [
           "surgical-care"
         ]
@@ -4033,6 +4482,48 @@
     "/api/v1/surgical-care/cases/{id}/facility-hold": {
       "post": {
         "operationId": "SurgicalCareController_facilityHold",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FacilityHoldDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Place facility schedule hold on a real interval (server clock; overlap-checked)",
+        "tags": [
+          "surgical-care"
+        ]
+      }
+    },
+    "/api/v1/surgical-care/cases/{id}/facility-hold/confirm": {
+      "post": {
+        "operationId": "SurgicalCareController_facilityHoldConfirm",
         "parameters": [
           {
             "name": "id",
@@ -4056,7 +4547,7 @@
             }
           }
         },
-        "summary": "Place facility schedule hold with expiry",
+        "summary": "Confirm the facility hold (refuses lapsed holds; idempotent)",
         "tags": [
           "surgical-care"
         ]
@@ -4088,7 +4579,81 @@
             }
           }
         },
-        "summary": "Expire facility hold if past expiresAt",
+        "summary": "Expire the facility hold if past its server-side expiry (client time is ignored)",
+        "tags": [
+          "surgical-care"
+        ]
+      }
+    },
+    "/api/v1/surgical-care/cases/{id}/facility-hold/cancel": {
+      "post": {
+        "operationId": "SurgicalCareController_facilityHoldCancel",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Cancel the facility hold / booking",
+        "tags": [
+          "surgical-care"
+        ]
+      }
+    },
+    "/api/v1/surgical-care/cases/{id}/facility-hold/extend": {
+      "post": {
+        "operationId": "SurgicalCareController_facilityHoldExtend",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HoldExtendDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Extend an unexpired hold within bounds",
         "tags": [
           "surgical-care"
         ]
@@ -4139,6 +4704,16 @@
             }
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InterpreterDto"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "",
@@ -4171,6 +4746,16 @@
             }
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LinkOperationDto"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "",
@@ -4203,6 +4788,16 @@
             }
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PhaseDto"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "",
@@ -4216,7 +4811,7 @@
             }
           }
         },
-        "summary": "Advance procedure phase overlay (clinician)",
+        "summary": "Advance procedure phase overlay (assigned clinician)",
         "tags": [
           "surgical-care"
         ]
@@ -4235,6 +4830,16 @@
             }
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DischargeDto"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "",
@@ -4248,7 +4853,7 @@
             }
           }
         },
-        "summary": "Set discharge care plan JSON",
+        "summary": "Set discharge care plan JSON (assigned clinician)",
         "tags": [
           "surgical-care"
         ]
@@ -4267,6 +4872,16 @@
             }
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClearanceDto"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "",
@@ -4280,7 +4895,7 @@
             }
           }
         },
-        "summary": "Clinician return-home / travel clearance",
+        "summary": "Assigned clinician return-home / travel clearance decision",
         "tags": [
           "surgical-care"
         ]
@@ -4312,7 +4927,7 @@
             }
           }
         },
-        "summary": "Start post-journey follow-up",
+        "summary": "Start post-journey follow-up (assigned clinician or coordinator)",
         "tags": [
           "surgical-care"
         ]
@@ -4354,6 +4969,16 @@
       "post": {
         "operationId": "SurgicalTravelController_create",
         "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TravelCreateDto"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "",
@@ -4367,7 +4992,7 @@
             }
           }
         },
-        "summary": "MANUAL-mode accommodation or transport reservation",
+        "summary": "MANUAL-mode accommodation or transport reservation (prerequisites derived from case state)",
         "tags": [
           "surgical-care-travel"
         ]
@@ -4399,7 +5024,7 @@
             }
           }
         },
-        "summary": "Expire travel hold if past holdExpiresAt",
+        "summary": "Expire travel hold if past holdExpiresAt (server clock)",
         "tags": [
           "surgical-care-travel"
         ]
@@ -4418,6 +5043,16 @@
             }
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TravelConfirmDto"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "",
@@ -4431,7 +5066,7 @@
             }
           }
         },
-        "summary": "Confirm MANUAL reservation (refuses expired holds)",
+        "summary": "Confirm MANUAL reservation (refuses expired holds; server clock)",
         "tags": [
           "surgical-care-travel"
         ]
@@ -4450,6 +5085,16 @@
             }
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AccommodationExtendDto"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "",
@@ -4495,7 +5140,7 @@
             }
           }
         },
-        "summary": "Travel partner portal — logistics queue (no clinical PHI)",
+        "summary": "Travel partner portal — logistics queue (no clinical PHI; own scoped partner only)",
         "tags": [
           "surgical-care-travel"
         ]
@@ -4505,6 +5150,16 @@
       "post": {
         "operationId": "SurgicalTravelController_disrupt",
         "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DisruptionDto"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "",
@@ -41145,6 +41800,674 @@
             ]
           }
         }
+      },
+      "ProcedureDraftDto": {
+        "type": "object",
+        "properties": {
+          "procedureId": {
+            "type": "string",
+            "pattern": "^[a-z0-9_]{3,64}$"
+          },
+          "specialty": {
+            "type": "string",
+            "maxLength": 60
+          },
+          "nameEn": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "nameAr": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "descriptionEn": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "descriptionAr": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "complexity": {
+            "type": "string",
+            "enum": [
+              "LOW",
+              "MODERATE",
+              "HIGH",
+              "COMPLEX"
+            ]
+          },
+          "facilityRequirements": {
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "privilegeRequirements": {
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "procedureId",
+          "specialty",
+          "nameEn",
+          "nameAr"
+        ]
+      },
+      "PublishProcedureDto": {
+        "type": "object",
+        "properties": {
+          "market": {
+            "type": "string",
+            "pattern": "^[A-Z]{2}$"
+          }
+        },
+        "required": [
+          "market"
+        ]
+      },
+      "PackageCreateDto": {
+        "type": "object",
+        "properties": {
+          "templateId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.-]{3,64}$"
+          },
+          "operatingModel": {
+            "type": "string",
+            "enum": [
+              "MEDICAL_ONLY",
+              "COMPLETE_MEDICAL",
+              "DOMESTIC_ASSISTED",
+              "INTERNATIONAL_TRAVEL",
+              "ENTERPRISE_SPONSORED"
+            ]
+          },
+          "market": {
+            "type": "string",
+            "pattern": "^[A-Z]{2}$"
+          },
+          "procedureId": {
+            "type": "string",
+            "pattern": "^[a-z0-9_]{3,64}$"
+          },
+          "currency": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$"
+          },
+          "components": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          }
+        },
+        "required": [
+          "templateId",
+          "operatingModel",
+          "market",
+          "procedureId",
+          "currency",
+          "components"
+        ]
+      },
+      "ScopeDto": {
+        "type": "object",
+        "properties": {
+          "sub": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "FACILITY",
+              "TRAVEL_PARTNER"
+            ]
+          },
+          "ref": {
+            "type": "string"
+          },
+          "active": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "sub",
+          "kind",
+          "ref"
+        ]
+      },
+      "CreateCaseDto": {
+        "type": "object",
+        "properties": {
+          "market": {
+            "type": "string",
+            "pattern": "^[A-Z]{2}$"
+          },
+          "procedureId": {
+            "type": "string",
+            "pattern": "^[a-z0-9_]{3,64}$"
+          },
+          "operatingModel": {
+            "type": "string",
+            "enum": [
+              "MEDICAL_ONLY",
+              "COMPLETE_MEDICAL",
+              "DOMESTIC_ASSISTED",
+              "INTERNATIONAL_TRAVEL",
+              "ENTERPRISE_SPONSORED"
+            ]
+          },
+          "preferredLanguage": {
+            "type": "string",
+            "enum": [
+              "ar",
+              "en"
+            ]
+          },
+          "intakeJson": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        }
+      },
+      "CoordinatorDto": {
+        "type": "object",
+        "properties": {
+          "coordinatorRef": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "coordinatorRef"
+        ]
+      },
+      "ClinicianAssignDto": {
+        "type": "object",
+        "properties": {
+          "clinicianRef": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 5,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "clinicianRef",
+          "reason"
+        ]
+      },
+      "FacilityAssignDto": {
+        "type": "object",
+        "properties": {
+          "facilityRef": {
+            "type": "string"
+          },
+          "orgRef": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "facilityRef",
+          "orgRef"
+        ]
+      },
+      "RepresentativeDto": {
+        "type": "object",
+        "properties": {
+          "sub": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "GUARDIAN",
+              "REPRESENTATIVE"
+            ]
+          },
+          "scopes": {
+            "type": "array",
+            "maxItems": 10,
+            "items": {
+              "type": "string",
+              "enum": [
+                "QUOTE_ACCEPT",
+                "READ"
+              ]
+            }
+          },
+          "validUntil": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "sub",
+          "role"
+        ]
+      },
+      "AssessmentDto": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "ADDITIONAL_INFO_REQUIRED",
+              "PROPOSED",
+              "UNSUITABLE",
+              "REFERRED",
+              "COMPLETED"
+            ]
+          }
+        },
+        "required": [
+          "state"
+        ]
+      },
+      "EvidenceDto": {
+        "type": "object",
+        "properties": {
+          "credentials": {
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "privilegeRight": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "facilityPrivilege": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "facilityEligibility": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "checklist": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "emergencyArrangementConfirmed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "credentials",
+          "privilegeRight",
+          "facilityPrivilege",
+          "facilityEligibility",
+          "checklist",
+          "emergencyArrangementConfirmed"
+        ]
+      },
+      "VerifyEvidenceDto": {
+        "type": "object",
+        "properties": {
+          "identityVerified": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "identityVerified"
+        ]
+      },
+      "ConsentDto": {
+        "type": "object",
+        "properties": {
+          "docVersion": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.-]{1,40}$"
+          }
+        },
+        "required": [
+          "docVersion"
+        ]
+      },
+      "RevokeConsentDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "reason"
+        ]
+      },
+      "InsuranceDto": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "UNKNOWN",
+              "PENDING_VERIFICATION",
+              "AUTHORIZED",
+              "DENIED",
+              "NOT_APPLICABLE"
+            ]
+          },
+          "evidenceRef": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "state"
+        ]
+      },
+      "QuoteIssueDto": {
+        "type": "object",
+        "properties": {
+          "templateDbId": {
+            "type": "string",
+            "maxLength": 60
+          },
+          "depositRequiredMinor": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 2000000000
+          },
+          "validUntil": {
+            "type": "string",
+            "maxLength": 40
+          }
+        },
+        "required": [
+          "templateDbId",
+          "depositRequiredMinor",
+          "validUntil"
+        ]
+      },
+      "CompanionDto": {
+        "type": "object",
+        "properties": {
+          "companionRef": {
+            "type": "string"
+          },
+          "accessToClinical": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "companionRef"
+        ]
+      },
+      "ClearanceDto": {
+        "type": "object",
+        "properties": {
+          "approve": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "approve"
+        ]
+      },
+      "AiAssistDto": {
+        "type": "object",
+        "properties": {
+          "intent": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "untrustedText": {
+            "type": "string",
+            "maxLength": 8000
+          },
+          "toolName": {
+            "type": "string",
+            "maxLength": 80
+          }
+        },
+        "required": [
+          "intent"
+        ]
+      },
+      "RefundPreviewDto": {
+        "type": "object",
+        "properties": {
+          "lines": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 60
+          }
+        },
+        "required": [
+          "lines",
+          "reason"
+        ]
+      },
+      "EconomicsDto": {
+        "type": "object",
+        "properties": {
+          "snapshot": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "costs": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        },
+        "required": [
+          "snapshot"
+        ]
+      },
+      "FacilityHoldDto": {
+        "type": "object",
+        "properties": {
+          "resourceKey": {
+            "type": "string"
+          },
+          "startsAt": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "endsAt": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "ttlMinutes": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 1440
+          }
+        },
+        "required": [
+          "resourceKey",
+          "startsAt",
+          "endsAt",
+          "ttlMinutes"
+        ]
+      },
+      "HoldExtendDto": {
+        "type": "object",
+        "properties": {
+          "ttlMinutes": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 1440
+          }
+        },
+        "required": [
+          "ttlMinutes"
+        ]
+      },
+      "InterpreterDto": {
+        "type": "object",
+        "properties": {
+          "language": {
+            "type": "string",
+            "pattern": "^[a-z]{2,3}$"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "NONE",
+              "REQUESTED",
+              "ASSIGNED",
+              "COMPLETED",
+              "CANCELLED"
+            ]
+          }
+        },
+        "required": [
+          "language",
+          "status"
+        ]
+      },
+      "LinkOperationDto": {
+        "type": "object",
+        "properties": {
+          "clinicOperationExternalRef": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "clinicOperationExternalRef"
+        ]
+      },
+      "PhaseDto": {
+        "type": "object",
+        "properties": {
+          "phase": {
+            "type": "string",
+            "enum": [
+              "PRE_OPERATIVE",
+              "IN_PROGRESS",
+              "COMPLETED"
+            ]
+          }
+        },
+        "required": [
+          "phase"
+        ]
+      },
+      "DischargeDto": {
+        "type": "object",
+        "properties": {
+          "plan": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        },
+        "required": [
+          "plan"
+        ]
+      },
+      "TravelCreateDto": {
+        "type": "object",
+        "properties": {
+          "caseId": {
+            "type": "string",
+            "maxLength": 60
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "ACCOMMODATION",
+              "TRANSPORT"
+            ]
+          },
+          "partnerId": {
+            "type": "string"
+          },
+          "payload": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "resourceKey": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "REQUESTED",
+              "HOLD"
+            ]
+          },
+          "holdTtlMinutes": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 1440
+          }
+        },
+        "required": [
+          "caseId",
+          "kind",
+          "partnerId",
+          "payload"
+        ]
+      },
+      "TravelConfirmDto": {
+        "type": "object",
+        "properties": {
+          "confirmationRef": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "confirmationRef"
+        ]
+      },
+      "AccommodationExtendDto": {
+        "type": "object",
+        "properties": {
+          "newCheckOut": {
+            "type": "string",
+            "maxLength": 40
+          }
+        },
+        "required": [
+          "newCheckOut"
+        ]
+      },
+      "DisruptionDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "DELAYED_ARRIVAL",
+              "CANCELLED_TRAVEL",
+              "SURGERY_DATE_CHANGED",
+              "ACCOMMODATION_UNAVAILABLE",
+              "TRANSPORT_CANCELLED",
+              "EXTENDED_STAY",
+              "TRAVEL_NOT_CLEARED"
+            ]
+          },
+          "caseRef": {
+            "type": "string",
+            "maxLength": 60
+          }
+        },
+        "required": [
+          "kind",
+          "caseRef"
+        ]
       },
       "AddressDto": {
         "type": "object",
