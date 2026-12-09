@@ -85,16 +85,33 @@ export class SendGateService {
   }
 
   async send(r: SendRequest): Promise<SendResult> {
-    const { outcome, params } = await this.evaluate(r);
+    const evaluated = await this.evaluate(r);
+    const { params } = evaluated;
+    let outcome = evaluated.outcome;
     let messageId: string | null = null;
     if (outcome.decision === 'SEND') {
       const ids = await this.engagement.notify(r.sub, { kind: r.step.kind as NotifyKind, params, dedupeKey: this.dedupeKeyOf(r), channels: [r.channel], exact: true });
       messageId = ids[0] ?? null;
+      if (messageId) outcome = await this.asDelivered(r, messageId, outcome);
     }
     const decision = await this.prisma.lifecycleMessageDecision.create({
       data: { id: newId('kx_lmd'), sub: r.sub, market: (await this.patients.profileBySub(r.sub))?.market ?? DEFAULT_MARKET, journeyKey: r.def.key, step: r.step.step, messageClass: r.step.messageClass, channel: r.channel, templateKey: r.step.kind, decision: outcome.decision, reason: outcome.reason, messageLogId: messageId },
     });
     return { outcome, decisionId: decision.id, messageId, channel: r.channel };
+  }
+
+  /**
+   * The notification layer checks consent, opt-out and the frequency cap again, and may refuse what this gate allowed (two enrolments of one person
+   * running in the same tick both read the cap before either send was stored). The append-only decision then says SKIP: a refused message was not sent
+   * and must not count against the journey's send budget.
+   */
+  private async asDelivered(r: SendRequest, messageId: string, allowed: GateOutcome): Promise<GateOutcome> {
+    const status = (await this.prisma.message.findUnique({ where: { id: messageId }, select: { status: true } }))?.status;
+    if (status === 'SKIPPED_CONSENT') return { decision: 'SKIP', reason: 'NO_CONSENT' };
+    if (status === 'SKIPPED_OPTOUT') return { decision: 'SKIP', reason: 'CHANNEL_OPTED_OUT' };
+    if (status !== 'SKIPPED_FREQUENCY_CAP') return allowed;
+    const again = (await this.evaluate(r)).outcome; // the other send is stored by now, so the gate names the cap that is full
+    return { decision: 'SKIP', reason: again.reason === 'CAP_WEEK' ? 'CAP_WEEK' : 'CAP_DAY' };
   }
 
   /** Writes a decision without a send (stop conditions, enrolment skips, holdout). */
