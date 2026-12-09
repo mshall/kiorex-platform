@@ -3960,7 +3960,39 @@
             }
           }
         },
-        "summary": "Case unit economics (GMV ≠ platform revenue)",
+        "summary": "SIMULATION from a caller-supplied snapshot (basis CLIENT_SNAPSHOT_SIMULATION) — never an authoritative figure; use GET cases/:id/finance/economics",
+        "tags": [
+          "surgical-care"
+        ]
+      }
+    },
+    "/api/v1/surgical-care/cases/{id}/finance/economics": {
+      "get": {
+        "operationId": "SurgicalCareController_authoritativeEconomics",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Authoritative case economics from the accepted quotation + posted ledger facts; unknown values are labelled, not zero",
         "tags": [
           "surgical-care"
         ]

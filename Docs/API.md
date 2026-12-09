@@ -1426,7 +1426,8 @@
 | POST | `/api/v1/surgical-care/ai/assist` | Evaluate AI admin-assist intent (never approves surgery) |
 | POST | `/api/v1/surgical-care/finance/scenario` | Illustrative commercial scenario planner (not investor forecast) |
 | POST | `/api/v1/surgical-care/finance/refund-preview` | Component-level refund preview |
-| POST | `/api/v1/surgical-care/finance/economics` | Case unit economics (GMV ≠ platform revenue) |
+| POST | `/api/v1/surgical-care/finance/economics` | SIMULATION from a caller-supplied snapshot (basis CLIENT_SNAPSHOT_SIMULATION) — never an authoritative figure; use GET cases/:id/finance/economics |
+| GET | `/api/v1/surgical-care/cases/{id}/finance/economics` | Authoritative case economics from the accepted quotation + posted ledger facts; unknown values are labelled, not zero |
 | GET | `/api/v1/surgical-care/partners/hospital/{facilityRef}/cases` | Hospital partner portal — facility-scoped case queue |
 | POST | `/api/v1/surgical-care/cases/{id}/facility-hold` | Place facility schedule hold with expiry |
 | POST | `/api/v1/surgical-care/cases/{id}/facility-hold/expire` | Expire facility hold if past expiresAt |
