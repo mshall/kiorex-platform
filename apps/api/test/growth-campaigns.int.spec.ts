@@ -161,8 +161,11 @@ describe('growth campaigns (GRW-P2-A)', () => {
   describe('budgets and guardrails', () => {
     it('the monthly ceiling refuses scheduling a campaign that would exceed it (409 CAMPAIGN_CEILING_EXCEEDED) and counts only ACTIVE and SCHEDULED', async () => {
       await activateConfig(c, 'CAMPAIGN_POLICY', policy({ monthlyCeilingMinor: 1_500_000 }), { announcement: 'Marketing: lower monthly ceiling for the test.' }); c.get(CampaignService).policy; c.flags.invalidate();
-      const k1 = await create({ key: 'ceil-1', budgetTotalMinor: 1_000_000 }); await approveFlow(k1.id);
-      const k2 = await create({ key: 'ceil-2', budgetTotalMinor: 1_000_000 }); const a = (await c.http().post(`${BASE}/${k2.id}/approvals`).set(A).send({ kind: 'ACTIVATE' }).expect(201)).body;
+      // One calendar month for both campaigns, whatever day the suite runs: the ceiling is pro rata by month, so the default 30-day window (now to now+30d) splits the budget across two months
+      // and, from the 9th of a month, neither month reaches 1.5M (found 9 Dec 2026 when the run date moved past the 8th). Days 2 to 21 of next month are always inside one month.
+      const nm = new Date(); const window = { startsAt: new Date(Date.UTC(nm.getUTCFullYear(), nm.getUTCMonth() + 1, 2)).toISOString(), endsAt: new Date(Date.UTC(nm.getUTCFullYear(), nm.getUTCMonth() + 1, 22)).toISOString() };
+      const k1 = await create({ key: 'ceil-1', budgetTotalMinor: 1_000_000, ...window }); await approveFlow(k1.id);
+      const k2 = await create({ key: 'ceil-2', budgetTotalMinor: 1_000_000, ...window }); const a = (await c.http().post(`${BASE}/${k2.id}/approvals`).set(A).send({ kind: 'ACTIVATE' }).expect(201)).body;
       const r = await c.http().post(`${BASE}/approvals/${a.id}/decide`).set(B).send({ decision: 'APPROVED', snapshotHash: a.snapshotHash }); expect(r.status).toBe(409); expect(r.body.code).toBe('CAMPAIGN_CEILING_EXCEEDED');
       expect((await get(k2.id)).status).toBe('PENDING_APPROVAL'); // the whole decision rolled back
       await c.http().post(`${BASE}/${k1.id}/transition`).set(A).send({ to: 'DRAFT', reason: 'Free the ceiling for the next one' }).expect(200);
