@@ -956,6 +956,12 @@
 | GET | `/api/v1/admin/commissions/policy/{market}` | One market: counsel sign-off in force and pending, disclosure texts, every real-mode gate with its reason, history of both records |
 | POST | `/api/v1/admin/commissions/policy/{market}/propose` | Propose a new counsel sign-off or disclosure version for a market (maker). A different super admin must approve. |
 | POST | `/api/v1/admin/commissions/policy/versions/{id}/decide` | Approve or reject a proposal (checker: never its author). An approved change in force is pushed to the products. |
+| GET | `/api/v1/admin/commissions/marketplace` | List marketplace commission rules for a market (drafts + history). Edit path: Ops → Commissions → Marketplace. |
+| POST | `/api/v1/admin/commissions/marketplace/drafts` |  |
+| POST | `/api/v1/admin/commissions/marketplace/{id}/submit` |  |
+| POST | `/api/v1/admin/commissions/marketplace/{id}/decide` |  |
+| POST | `/api/v1/admin/commissions/marketplace/{id}/withdraw` |  |
+| POST | `/api/v1/admin/commissions/marketplace/preview` | Preview marketplace commission for an event (ACTIVE rules only; drafts never accrue). |
 | GET | `/api/v1/admin/reliability/config` |  |
 | PUT | `/api/v1/admin/reliability/config` | Thresholds, windows and AR/EN wording (audited with a reason) |
 | GET | `/api/v1/admin/reliability/disputes` |  |
@@ -1017,9 +1023,9 @@
 | POST | `/api/v1/admin/kiorly-plans/clinic/{planId}/prices` | Kept for the earlier console: previews a Clinic price ({ preview: true }) and refuses a direct publish with 409 PROPOSAL_REQUIRED (a price is proposed, then approved by a second super admin) |
 | POST | `/api/v1/admin/kiorly-plans/prices/preview` | Preview a price version for the Clinic, the Pharmacy or the Lab: impact on subscribers, the version it would create, and advisory warnings (annual against monthly, plan order, big change). Writes nothing |
 | GET | `/api/v1/admin/kiorly-plans/proposals` | Price proposals, newest first, optionally ?status=PENDING|APPROVED|REJECTED|WITHDRAWN and ?product=CLINIC|PHARMACY|LAB; rejected and withdrawn ones stay in the history |
-| POST | `/api/v1/admin/kiorly-plans/proposals` | Propose a price version (Kiorly ops or a super admin). Nothing is published until a different super admin approves it |
-| POST | `/api/v1/admin/kiorly-plans/proposals/{id}/approve` | A super admin other than the proposer approves and publishes the price through the product (effective-dated, append-only, audited) |
-| POST | `/api/v1/admin/kiorly-plans/proposals/{id}/reject` | A super admin other than the proposer rejects a proposal; it stays in the history |
+| POST | `/api/v1/admin/kiorly-plans/proposals` | Propose a price version (Kiorly ops, marketing, or a super admin). Nothing is published until a different publisher approves it |
+| POST | `/api/v1/admin/kiorly-plans/proposals/{id}/approve` | A publisher other than the proposer approves and publishes the price through the product (effective-dated, append-only, audited) |
+| POST | `/api/v1/admin/kiorly-plans/proposals/{id}/reject` | A publisher other than the proposer rejects a proposal; it stays in the history |
 | POST | `/api/v1/admin/kiorly-plans/proposals/{id}/withdraw` | The proposer withdraws a pending proposal; it stays in the history |
 | PUT | `/api/v1/admin/kiorly-plans/content` | Super admin: save the site text of the Pharmacy and Lab editions. Send { version, config }; 409 PLAN_CONTENT_STALE when someone saved first. Carries no price |
 | GET | `/api/v1/admin/seo-settings/{surface}` | Effective settings, pending approvals and the recent history of every section |
@@ -1390,6 +1396,59 @@
 | POST | `/api/v1/me/reliability/entries/{id}/dispute` | Dispute one entry; it is excluded while under review |
 | PUT | `/api/v1/me/reliability/badge` | Show or hide my valued-patient badge to providers I book with (kiorex.valued_patient_badge) |
 | POST | `/api/v1/me/account-sanctions/{id}/appeal` | Appeal a warning or suspension |
+
+## surgical-care
+
+| Method | Path | Summary |
+|---|---|---|
+| GET | `/api/v1/surgical-care/procedures` | List published surgical procedures for a market |
+| POST | `/api/v1/surgical-care/procedures/draft` | Upsert a procedure catalogue draft (ops) |
+| POST | `/api/v1/surgical-care/procedures/{procedureId}/publish` | Publish a procedure for a market after clinical review |
+| GET | `/api/v1/surgical-care/packages/compare` | Compare published package templates by templateId |
+| POST | `/api/v1/surgical-care/packages` | Create package template draft |
+| POST | `/api/v1/surgical-care/packages/{id}/publish` | Publish package template (immutable version) |
+| POST | `/api/v1/surgical-care/cases` | Create surgical inquiry / case intake (no diagnosis) |
+| GET | `/api/v1/surgical-care/cases` | List cases (ops / coordinator queues) |
+| GET | `/api/v1/surgical-care/cases/{id}` | Get surgical case |
+| GET | `/api/v1/surgical-care/cases/{id}/workspace` | Patient/coordinator case workspace payload |
+| POST | `/api/v1/surgical-care/cases/{id}/coordinator` | Assign case coordinator |
+| POST | `/api/v1/surgical-care/cases/{id}/assessment` | Set clinician assessment outcome |
+| POST | `/api/v1/surgical-care/cases/{id}/clinical-consent` | Record clinical consent (distinct from quotation acceptance) |
+| POST | `/api/v1/surgical-care/cases/{id}/readiness/approve` | Clinician-only medical readiness approval (evidence must be persisted on the case) |
+| POST | `/api/v1/surgical-care/cases/{id}/payment-fixture` | Record fixture deposit callback (idempotent; not live Pay; non-production only) |
+| POST | `/api/v1/surgical-care/cases/{id}/insurance` | Set insurance domain state (UNKNOWN until verified) |
+| POST | `/api/v1/surgical-care/cases/{id}/quotations` | Issue personalized quotation from published template |
+| POST | `/api/v1/surgical-care/quotations/{quotationId}/accept` | Patient accepts quotation (not clinical consent) |
+| POST | `/api/v1/surgical-care/cases/{id}/complication` | Escalate clinical complication (never blocked by payment disputes) |
+| POST | `/api/v1/surgical-care/cases/{id}/companions` | Register companion without clinical access |
+| POST | `/api/v1/surgical-care/cases/{id}/travel-clearance` | Clinician travel clearance (no day-count rules) |
+| GET | `/api/v1/surgical-care/ops/control-center` | Surgical operations control center queues |
+| POST | `/api/v1/surgical-care/ai/assist` | Evaluate AI admin-assist intent (never approves surgery) |
+| POST | `/api/v1/surgical-care/finance/scenario` | Illustrative commercial scenario planner (not investor forecast) |
+| POST | `/api/v1/surgical-care/finance/refund-preview` | Component-level refund preview |
+| POST | `/api/v1/surgical-care/finance/economics` | Case unit economics (GMV ≠ platform revenue) |
+| GET | `/api/v1/surgical-care/partners/hospital/{facilityRef}/cases` | Hospital partner portal — facility-scoped case queue |
+| POST | `/api/v1/surgical-care/cases/{id}/facility-hold` | Place facility schedule hold with expiry |
+| POST | `/api/v1/surgical-care/cases/{id}/facility-hold/expire` | Expire facility hold if past expiresAt |
+| POST | `/api/v1/surgical-care/cases/{id}/second-opinion` | Request linked second-opinion case (not AI suitability) |
+| POST | `/api/v1/surgical-care/cases/{id}/interpreter` | Request or update medical interpreter assignment |
+| POST | `/api/v1/surgical-care/cases/{id}/link-operation` | Link Clinic Operation external ref (Clinic remains SoR) |
+| POST | `/api/v1/surgical-care/cases/{id}/procedure-phase` | Advance procedure phase overlay (clinician) |
+| POST | `/api/v1/surgical-care/cases/{id}/discharge-plan` | Set discharge care plan JSON |
+| POST | `/api/v1/surgical-care/cases/{id}/return-home` | Clinician return-home / travel clearance |
+| POST | `/api/v1/surgical-care/cases/{id}/follow-up/start` | Start post-journey follow-up |
+| POST | `/api/v1/surgical-care/cases/{id}/follow-up/complete` | Mark follow-up complete → journey completed |
+
+## surgical-care-travel
+
+| Method | Path | Summary |
+|---|---|---|
+| POST | `/api/v1/surgical-care/travel/reservations` | MANUAL-mode accommodation or transport reservation |
+| POST | `/api/v1/surgical-care/travel/reservations/{id}/expire` | Expire travel hold if past holdExpiresAt |
+| POST | `/api/v1/surgical-care/travel/reservations/{id}/confirm` | Confirm MANUAL reservation (refuses expired holds) |
+| POST | `/api/v1/surgical-care/travel/reservations/{id}/extend` | Extend accommodation check-out (manual) |
+| GET | `/api/v1/surgical-care/travel/partners/{partnerId}/reservations` | Travel partner portal — logistics queue (no clinical PHI) |
+| POST | `/api/v1/surgical-care/travel/disruptions` | Plan journey disruption (no auto medical reschedule) |
 
 ## survey
 

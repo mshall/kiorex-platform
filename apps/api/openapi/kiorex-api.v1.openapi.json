@@ -3175,6 +3175,1323 @@
         ]
       }
     },
+    "/api/v1/surgical-care/procedures": {
+      "get": {
+        "operationId": "SurgicalCareController_procedures",
+        "parameters": [
+          {
+            "name": "market",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "specialty",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "List published surgical procedures for a market",
+        "tags": [
+          "surgical-care"
+        ]
+      }
+    },
+    "/api/v1/surgical-care/procedures/draft": {
+      "post": {
+        "operationId": "SurgicalCareController_draftProc",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Upsert a procedure catalogue draft (ops)",
+        "tags": [
+          "surgical-care"
+        ]
+      }
+    },
+    "/api/v1/surgical-care/procedures/{procedureId}/publish": {
+      "post": {
+        "operationId": "SurgicalCareController_publishProc",
+        "parameters": [
+          {
+            "name": "procedureId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Publish a procedure for a market after clinical review",
+        "tags": [
+          "surgical-care"
+        ]
+      }
+    },
+    "/api/v1/surgical-care/packages/compare": {
+      "get": {
+        "operationId": "SurgicalCareController_compare",
+        "parameters": [
+          {
+            "name": "ids",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Compare published package templates by templateId",
+        "tags": [
+          "surgical-care"
+        ]
+      }
+    },
+    "/api/v1/surgical-care/packages": {
+      "post": {
+        "operationId": "SurgicalCareController_createPkg",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Create package template draft",
+        "tags": [
+          "surgical-care"
+        ]
+      }
+    },
+    "/api/v1/surgical-care/packages/{id}/publish": {
+      "post": {
+        "operationId": "SurgicalCareController_publishPkg",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Publish package template (immutable version)",
+        "tags": [
+          "surgical-care"
+        ]
+      }
+    },
+    "/api/v1/surgical-care/cases": {
+      "post": {
+        "operationId": "SurgicalCareController_createCase",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Create surgical inquiry / case intake (no diagnosis)",
+        "tags": [
+          "surgical-care"
+        ]
+      },
+      "get": {
+        "operationId": "SurgicalCareController_listCases",
+        "parameters": [
+          {
+            "name": "market",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "journeyStatus",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "coordinatorRef",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "List cases (ops / coordinator queues)",
+        "tags": [
+          "surgical-care"
+        ]
+      }
+    },
+    "/api/v1/surgical-care/cases/{id}": {
+      "get": {
+        "operationId": "SurgicalCareController_getCase",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Get surgical case",
+        "tags": [
+          "surgical-care"
+        ]
+      }
+    },
+    "/api/v1/surgical-care/cases/{id}/workspace": {
+      "get": {
+        "operationId": "SurgicalCareController_workspace",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Patient/coordinator case workspace payload",
+        "tags": [
+          "surgical-care"
+        ]
+      }
+    },
+    "/api/v1/surgical-care/cases/{id}/coordinator": {
+      "post": {
+        "operationId": "SurgicalCareController_assign",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Assign case coordinator",
+        "tags": [
+          "surgical-care"
+        ]
+      }
+    },
+    "/api/v1/surgical-care/cases/{id}/assessment": {
+      "post": {
+        "operationId": "SurgicalCareController_assessment",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Set clinician assessment outcome",
+        "tags": [
+          "surgical-care"
+        ]
+      }
+    },
+    "/api/v1/surgical-care/cases/{id}/clinical-consent": {
+      "post": {
+        "operationId": "SurgicalCareController_consent",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Record clinical consent (distinct from quotation acceptance)",
+        "tags": [
+          "surgical-care"
+        ]
+      }
+    },
+    "/api/v1/surgical-care/cases/{id}/readiness/approve": {
+      "post": {
+        "operationId": "SurgicalCareController_readiness",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Clinician-only medical readiness approval (evidence must be persisted on the case)",
+        "tags": [
+          "surgical-care"
+        ]
+      }
+    },
+    "/api/v1/surgical-care/cases/{id}/payment-fixture": {
+      "post": {
+        "operationId": "SurgicalCareController_payFixture",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Record fixture deposit callback (idempotent; not live Pay; non-production only)",
+        "tags": [
+          "surgical-care"
+        ]
+      }
+    },
+    "/api/v1/surgical-care/cases/{id}/insurance": {
+      "post": {
+        "operationId": "SurgicalCareController_insurance",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Set insurance domain state (UNKNOWN until verified)",
+        "tags": [
+          "surgical-care"
+        ]
+      }
+    },
+    "/api/v1/surgical-care/cases/{id}/quotations": {
+      "post": {
+        "operationId": "SurgicalCareController_issueQuote",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Issue personalized quotation from published template",
+        "tags": [
+          "surgical-care"
+        ]
+      }
+    },
+    "/api/v1/surgical-care/quotations/{quotationId}/accept": {
+      "post": {
+        "operationId": "SurgicalCareController_acceptQuote",
+        "parameters": [
+          {
+            "name": "quotationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Patient accepts quotation (not clinical consent)",
+        "tags": [
+          "surgical-care"
+        ]
+      }
+    },
+    "/api/v1/surgical-care/cases/{id}/complication": {
+      "post": {
+        "operationId": "SurgicalCareController_complication",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Escalate clinical complication (never blocked by payment disputes)",
+        "tags": [
+          "surgical-care"
+        ]
+      }
+    },
+    "/api/v1/surgical-care/cases/{id}/companions": {
+      "post": {
+        "operationId": "SurgicalCareController_companion",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Register companion without clinical access",
+        "tags": [
+          "surgical-care"
+        ]
+      }
+    },
+    "/api/v1/surgical-care/cases/{id}/travel-clearance": {
+      "post": {
+        "operationId": "SurgicalCareController_clearance",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Clinician travel clearance (no day-count rules)",
+        "tags": [
+          "surgical-care"
+        ]
+      }
+    },
+    "/api/v1/surgical-care/ops/control-center": {
+      "get": {
+        "operationId": "SurgicalCareController_ops",
+        "parameters": [
+          {
+            "name": "market",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Surgical operations control center queues",
+        "tags": [
+          "surgical-care"
+        ]
+      }
+    },
+    "/api/v1/surgical-care/ai/assist": {
+      "post": {
+        "operationId": "SurgicalCareController_aiAssist",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Evaluate AI admin-assist intent (never approves surgery)",
+        "tags": [
+          "surgical-care"
+        ]
+      }
+    },
+    "/api/v1/surgical-care/finance/scenario": {
+      "post": {
+        "operationId": "SurgicalCareController_scenario",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Illustrative commercial scenario planner (not investor forecast)",
+        "tags": [
+          "surgical-care"
+        ]
+      }
+    },
+    "/api/v1/surgical-care/finance/refund-preview": {
+      "post": {
+        "operationId": "SurgicalCareController_refund",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Component-level refund preview",
+        "tags": [
+          "surgical-care"
+        ]
+      }
+    },
+    "/api/v1/surgical-care/finance/economics": {
+      "post": {
+        "operationId": "SurgicalCareController_economics",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Case unit economics (GMV ≠ platform revenue)",
+        "tags": [
+          "surgical-care"
+        ]
+      }
+    },
+    "/api/v1/surgical-care/partners/hospital/{facilityRef}/cases": {
+      "get": {
+        "operationId": "SurgicalCareController_hospitalCases",
+        "parameters": [
+          {
+            "name": "facilityRef",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Hospital partner portal — facility-scoped case queue",
+        "tags": [
+          "surgical-care"
+        ]
+      }
+    },
+    "/api/v1/surgical-care/cases/{id}/facility-hold": {
+      "post": {
+        "operationId": "SurgicalCareController_facilityHold",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Place facility schedule hold with expiry",
+        "tags": [
+          "surgical-care"
+        ]
+      }
+    },
+    "/api/v1/surgical-care/cases/{id}/facility-hold/expire": {
+      "post": {
+        "operationId": "SurgicalCareController_expireFacilityHold",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Expire facility hold if past expiresAt",
+        "tags": [
+          "surgical-care"
+        ]
+      }
+    },
+    "/api/v1/surgical-care/cases/{id}/second-opinion": {
+      "post": {
+        "operationId": "SurgicalCareController_secondOpinion",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Request linked second-opinion case (not AI suitability)",
+        "tags": [
+          "surgical-care"
+        ]
+      }
+    },
+    "/api/v1/surgical-care/cases/{id}/interpreter": {
+      "post": {
+        "operationId": "SurgicalCareController_interpreter",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Request or update medical interpreter assignment",
+        "tags": [
+          "surgical-care"
+        ]
+      }
+    },
+    "/api/v1/surgical-care/cases/{id}/link-operation": {
+      "post": {
+        "operationId": "SurgicalCareController_linkOp",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Link Clinic Operation external ref (Clinic remains SoR)",
+        "tags": [
+          "surgical-care"
+        ]
+      }
+    },
+    "/api/v1/surgical-care/cases/{id}/procedure-phase": {
+      "post": {
+        "operationId": "SurgicalCareController_procedurePhase",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Advance procedure phase overlay (clinician)",
+        "tags": [
+          "surgical-care"
+        ]
+      }
+    },
+    "/api/v1/surgical-care/cases/{id}/discharge-plan": {
+      "post": {
+        "operationId": "SurgicalCareController_discharge",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Set discharge care plan JSON",
+        "tags": [
+          "surgical-care"
+        ]
+      }
+    },
+    "/api/v1/surgical-care/cases/{id}/return-home": {
+      "post": {
+        "operationId": "SurgicalCareController_returnHome",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Clinician return-home / travel clearance",
+        "tags": [
+          "surgical-care"
+        ]
+      }
+    },
+    "/api/v1/surgical-care/cases/{id}/follow-up/start": {
+      "post": {
+        "operationId": "SurgicalCareController_followUpStart",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Start post-journey follow-up",
+        "tags": [
+          "surgical-care"
+        ]
+      }
+    },
+    "/api/v1/surgical-care/cases/{id}/follow-up/complete": {
+      "post": {
+        "operationId": "SurgicalCareController_followUpComplete",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Mark follow-up complete → journey completed",
+        "tags": [
+          "surgical-care"
+        ]
+      }
+    },
+    "/api/v1/surgical-care/travel/reservations": {
+      "post": {
+        "operationId": "SurgicalTravelController_create",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "MANUAL-mode accommodation or transport reservation",
+        "tags": [
+          "surgical-care-travel"
+        ]
+      }
+    },
+    "/api/v1/surgical-care/travel/reservations/{id}/expire": {
+      "post": {
+        "operationId": "SurgicalTravelController_expire",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Expire travel hold if past holdExpiresAt",
+        "tags": [
+          "surgical-care-travel"
+        ]
+      }
+    },
+    "/api/v1/surgical-care/travel/reservations/{id}/confirm": {
+      "post": {
+        "operationId": "SurgicalTravelController_confirm",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Confirm MANUAL reservation (refuses expired holds)",
+        "tags": [
+          "surgical-care-travel"
+        ]
+      }
+    },
+    "/api/v1/surgical-care/travel/reservations/{id}/extend": {
+      "post": {
+        "operationId": "SurgicalTravelController_extend",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Extend accommodation check-out (manual)",
+        "tags": [
+          "surgical-care-travel"
+        ]
+      }
+    },
+    "/api/v1/surgical-care/travel/partners/{partnerId}/reservations": {
+      "get": {
+        "operationId": "SurgicalTravelController_partnerReservations",
+        "parameters": [
+          {
+            "name": "partnerId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Travel partner portal — logistics queue (no clinical PHI)",
+        "tags": [
+          "surgical-care-travel"
+        ]
+      }
+    },
+    "/api/v1/surgical-care/travel/disruptions": {
+      "post": {
+        "operationId": "SurgicalTravelController_disrupt",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Plan journey disruption (no auto medical reschedule)",
+        "tags": [
+          "surgical-care-travel"
+        ]
+      }
+    },
     "/api/v1/me/addresses": {
       "get": {
         "operationId": "AddressController_list",
@@ -8796,6 +10113,206 @@
         "summary": "CSV of the same statement (audited)",
         "tags": [
           "partner"
+        ]
+      }
+    },
+    "/api/v1/admin/commissions/marketplace": {
+      "get": {
+        "operationId": "MarketplaceCommissionController_list",
+        "parameters": [
+          {
+            "name": "market",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "List marketplace commission rules for a market (drafts + history). Edit path: Ops → Commissions → Marketplace.",
+        "tags": [
+          "ops"
+        ]
+      }
+    },
+    "/api/v1/admin/commissions/marketplace/drafts": {
+      "post": {
+        "operationId": "MarketplaceCommissionController_upsert",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DraftBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "ops"
+        ]
+      }
+    },
+    "/api/v1/admin/commissions/marketplace/{id}/submit": {
+      "post": {
+        "operationId": "MarketplaceCommissionController_submit",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "ops"
+        ]
+      }
+    },
+    "/api/v1/admin/commissions/marketplace/{id}/decide": {
+      "post": {
+        "operationId": "MarketplaceCommissionController_decide",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MarketplaceCommissionDecideBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "ops"
+        ]
+      }
+    },
+    "/api/v1/admin/commissions/marketplace/{id}/withdraw": {
+      "post": {
+        "operationId": "MarketplaceCommissionController_withdraw",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "ops"
+        ]
+      }
+    },
+    "/api/v1/admin/commissions/marketplace/preview": {
+      "post": {
+        "operationId": "MarketplaceCommissionController_preview",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MarketplaceCommissionPreviewBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Preview marketplace commission for an event (ACTIVE rules only; drafts never accrue).",
+        "tags": [
+          "ops"
         ]
       }
     },
@@ -19818,7 +21335,7 @@
             }
           }
         },
-        "summary": "Propose a price version (Kiorly ops or a super admin). Nothing is published until a different super admin approves it",
+        "summary": "Propose a price version (Kiorly ops, marketing, or a super admin). Nothing is published until a different publisher approves it",
         "tags": [
           "ops"
         ]
@@ -19850,7 +21367,7 @@
             }
           }
         },
-        "summary": "A super admin other than the proposer approves and publishes the price through the product (effective-dated, append-only, audited)",
+        "summary": "A publisher other than the proposer approves and publishes the price through the product (effective-dated, append-only, audited)",
         "tags": [
           "ops"
         ]
@@ -19882,7 +21399,7 @@
             }
           }
         },
-        "summary": "A super admin other than the proposer rejects a proposal; it stays in the history",
+        "summary": "A publisher other than the proposer rejects a proposal; it stays in the history",
         "tags": [
           "ops"
         ]
@@ -36636,9 +38153,6 @@
           }
         },
         "responses": {
-          "201": {
-            "description": ""
-          },
           "200": {
             "description": "",
             "content": {
@@ -42213,6 +43727,126 @@
         },
         "required": [
           "approve"
+        ]
+      },
+      "DraftBody": {
+        "type": "object",
+        "properties": {
+          "market": {
+            "type": "string",
+            "maxLength": 2
+          },
+          "service": {
+            "type": "string"
+          },
+          "bookingSource": {
+            "type": "string"
+          },
+          "visitKind": {
+            "type": "string"
+          },
+          "scope": {
+            "type": "string"
+          },
+          "scopeRef": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "percentBps": {
+            "type": "number",
+            "minimum": 0
+          },
+          "capMinor": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0
+          },
+          "requiresPackageCap": {
+            "type": "boolean"
+          },
+          "eligibilityNote": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "effectiveFrom": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "effectiveTo": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 40
+          },
+          "ruleKey": {
+            "type": "string",
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "service",
+          "bookingSource",
+          "visitKind",
+          "percentBps",
+          "eligibilityNote"
+        ]
+      },
+      "MarketplaceCommissionDecideBody": {
+        "type": "object",
+        "properties": {
+          "approve": {
+            "type": "boolean"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 300
+          }
+        },
+        "required": [
+          "approve"
+        ]
+      },
+      "MarketplaceCommissionPreviewBody": {
+        "type": "object",
+        "properties": {
+          "market": {
+            "type": "string"
+          },
+          "service": {
+            "type": "string"
+          },
+          "bookingSource": {
+            "type": "string"
+          },
+          "patientKnownToFacility": {
+            "type": "boolean"
+          },
+          "collectedServiceMinor": {
+            "type": "number"
+          },
+          "event": {
+            "type": "string"
+          },
+          "facilityRef": {
+            "type": "string"
+          },
+          "packageRef": {
+            "type": "string"
+          },
+          "refundServiceMinor": {
+            "type": "number"
+          },
+          "priorAccruedMinor": {
+            "type": "number"
+          },
+          "priorBasisMinor": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "service",
+          "bookingSource",
+          "patientKnownToFacility",
+          "collectedServiceMinor"
         ]
       },
       "CreateBody": {
