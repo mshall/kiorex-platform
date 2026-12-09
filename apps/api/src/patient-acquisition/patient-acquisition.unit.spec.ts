@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { describe, expect, it } from '@jest/globals';
 import { patientMarketplaceAcquisition as pma } from '@kiorex/engines';
 import { PatientAcquisitionService } from './patient-acquisition.service';
@@ -52,6 +53,10 @@ function makePrisma(seed: { redemptions?: Array<{ jti: string; sub: string; orgR
   };
 }
 
+const PHONE = '+201000000001';
+/** Every claim names its recipient; this binds a fixture claim to the test user's verified phone. */
+const bind = (orgRef: string) => createHash('sha256').update(`acq-recipient:${orgRef}:${PHONE}`).digest('hex');
+
 describe('PatientAcquisitionService (ADR-110)', () => {
   const secret = 'unit-test-activation-secret!!';
   const consent = {
@@ -85,9 +90,10 @@ describe('PatientAcquisitionService (ADR-110)', () => {
       vertical: 'CLINIC',
       marketCode: 'EG',
       orgRef: 'org_hash_x',
+      recipientBind: bind('org_hash_x'),
     });
     await expect(svc.redeemPreview(token, undefined)).rejects.toMatchObject({ code: 'AUTH_REQUIRED' });
-    const r = await svc.redeemPreview(token, { sub: 'user_1', roles: [] });
+    const r = await svc.redeemPreview(token, { sub: 'user_1', roles: [], phone: PHONE });
     expect(r.next).toBe('LINK_EXISTING');
     expect(r.attribution).toBe('EXISTING_ACCOUNT_LINKED');
     expect(r.derived).toEqual({ signedIn: true, alreadyLinked: false, consentGranted: true });
@@ -103,8 +109,9 @@ describe('PatientAcquisitionService (ADR-110)', () => {
       vertical: 'CLINIC',
       marketCode: 'EG',
       orgRef: 'org_hash_x',
+      recipientBind: bind('org_hash_x'),
     });
-    await expect(noConsent.redeemPreview(token, { sub: 'user_2', roles: [] })).rejects.toMatchObject({
+    await expect(noConsent.redeemPreview(token, { sub: 'user_2', roles: [], phone: PHONE })).rejects.toMatchObject({
       code: 'CONSENT_REQUIRED',
     });
   });
@@ -125,13 +132,14 @@ describe('PatientAcquisitionService (ADR-110)', () => {
       vertical: 'CLINIC',
       marketCode: 'EG',
       orgRef: 'org_hash_y',
+      recipientBind: bind('org_hash_y'),
     });
-    const confirmed = await svc.redeemConfirm(token, { sub: 'user_3', roles: [] });
+    const confirmed = await svc.redeemConfirm(token, { sub: 'user_3', roles: [], phone: PHONE });
     expect(confirmed.redemptionId).toMatch(/^row_/);
     expect(confirmed.derived.alreadyLinked).toBe(true);
     expect(confirmed.clinicalAccessGranted).toBe(false);
-    await expect(svc.redeemPreview(token, { sub: 'user_3', roles: [] })).rejects.toMatchObject({ code: 'ALREADY_LINKED' });
-    await expect(svc.redeemConfirm(token, { sub: 'user_3', roles: [] })).rejects.toMatchObject({ code: 'ALREADY_LINKED' });
+    await expect(svc.redeemPreview(token, { sub: 'user_3', roles: [], phone: PHONE })).rejects.toMatchObject({ code: 'ALREADY_LINKED' });
+    await expect(svc.redeemConfirm(token, { sub: 'user_3', roles: [], phone: PHONE })).rejects.toMatchObject({ code: 'ALREADY_LINKED' });
   });
 
   it('stores opaque patientRef from the claim and refuses concurrent subject+org via unique race', async () => {
@@ -145,6 +153,7 @@ describe('PatientAcquisitionService (ADR-110)', () => {
       vertical: 'CLINIC',
       marketCode: 'EG',
       orgRef: 'org_hash_bind',
+      recipientBind: bind('org_hash_bind'),
       patientRef,
     });
     const tokenB = svc.mintFixture({
@@ -153,18 +162,20 @@ describe('PatientAcquisitionService (ADR-110)', () => {
       vertical: 'CLINIC',
       marketCode: 'EG',
       orgRef: 'org_hash_bind',
+      recipientBind: bind('org_hash_bind'),
       patientRef,
     });
-    const a = await svc.redeemConfirm(tokenA, { sub: 'user_bind', roles: [] });
+    const a = await svc.redeemConfirm(tokenA, { sub: 'user_bind', roles: [], phone: PHONE });
     expect(a.patientRef).toBe(patientRef);
     expect(a.identityBinding).toEqual({
       sub: 'user_bind',
       orgRef: 'org_hash_bind',
       patientRef,
-      recipientBound: false,
+      recipientBound: true,
+      dependantId: null,
     });
     expect(a.clinicalAccessGranted).toBe(false);
-    await expect(svc.redeemConfirm(tokenB, { sub: 'user_bind', roles: [] })).rejects.toMatchObject({
+    await expect(svc.redeemConfirm(tokenB, { sub: 'user_bind', roles: [], phone: PHONE })).rejects.toMatchObject({
       code: 'ALREADY_LINKED',
     });
   });
@@ -215,6 +226,7 @@ describe('PatientAcquisitionService (ADR-110)', () => {
       orgRef,
       patientRef,
       recipientBound: true,
+      dependantId: null,
     });
     expect(r.clinicalAccessGranted).toBe(false);
   });
@@ -229,10 +241,11 @@ describe('PatientAcquisitionService (ADR-110)', () => {
       vertical: 'CLINIC',
       marketCode: 'EG',
       orgRef: 'org_hash_rev',
+      recipientBind: bind('org_hash_rev'),
       patientRef: 'c'.repeat(64),
     });
     await svc.revokeJti('jti_revoked_1');
-    await expect(svc.redeemConfirm(token, { sub: 'user_rev', roles: [] })).rejects.toMatchObject({
+    await expect(svc.redeemConfirm(token, { sub: 'user_rev', roles: [], phone: PHONE })).rejects.toMatchObject({
       code: 'ACTIVATION_REVOKED',
     });
   });
@@ -249,8 +262,9 @@ describe('PatientAcquisitionService (ADR-110)', () => {
       vertical: 'CLINIC',
       marketCode: 'EG',
       orgRef: 'org_hash_z',
+      recipientBind: bind('org_hash_z'),
     });
-    await expect(svc.redeemPreview(token, { sub: 'user_4', roles: [] })).rejects.toMatchObject({ code: 'ALREADY_LINKED' });
+    await expect(svc.redeemPreview(token, { sub: 'user_4', roles: [], phone: PHONE })).rejects.toMatchObject({ code: 'ALREADY_LINKED' });
     expect(await svc.isAlreadyLinked('user_4', 'new_jti', 'org_hash_z')).toBe(true);
   });
 });
