@@ -512,6 +512,8 @@
     "committed": "Import committed",
     "commitDone": "{{n}} records written. Every record is tagged with this batch so it can be rolled back.",
     "rollbackReason": "Reason to roll back",
+    "errorReport": "Download error list",
+    "assuranceReport": "Download assurance report",
     "rollback": "Roll back batch",
     "rolledBack": "Batch rolled back",
     "purge": "Delete staged copies",

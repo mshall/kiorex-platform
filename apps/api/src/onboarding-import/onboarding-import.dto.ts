@@ -44,3 +44,16 @@ export class ImportAuditLineDto {
   @ApiProperty() id!: string; @ApiProperty() actor!: string; @ApiProperty() action!: string; @ApiProperty() resource!: string; @ApiPropertyOptional({ nullable: true }) resourceId?: string | null;
   @ApiProperty({ type: 'object', additionalProperties: true, nullable: true, description: 'Ids and counts only' }) metadata!: Record<string, unknown> | null; @ApiProperty() createdAt!: string;
 }
+export class ImportErrorReportDto { @ApiProperty() fileName!: string; @ApiProperty() rows!: number; @ApiProperty({ description: 'CSV (UTF-8 with BOM): ids and codes only, no row values' }) content!: string }
+export class ImportAssuranceReportDto {
+  @ApiProperty() batchId!: string; @ApiProperty() orgId!: string; @ApiProperty() status!: string; @ApiProperty() targetMode!: string;
+  @ApiPropertyOptional({ nullable: true }) reportHash?: string | null;
+  @ApiProperty({ type: 'object', additionalProperties: true }) approvals!: Record<string, unknown>;
+  @ApiPropertyOptional({ nullable: true }) committedAt?: string | null; @ApiPropertyOptional({ nullable: true }) rolledBackAt?: string | null;
+  @ApiProperty({ type: 'array', items: { type: 'object', additionalProperties: true }, description: 'Per entity: sourceRows, planned, excluded, committed, matchesPlan' }) entities!: Array<Record<string, unknown>>;
+  @ApiProperty({ type: 'object', additionalProperties: true, description: 'Billing control totals in minor units, from the analysed rows' }) controlTotals!: Record<string, unknown>;
+  @ApiProperty({ type: 'array', items: { type: 'object', additionalProperties: true } }) files!: Array<Record<string, unknown>>;
+  @ApiProperty({ type: 'array', items: { type: 'object', additionalProperties: true } }) decisions!: Array<Record<string, unknown>>;
+  @ApiProperty({ type: 'array', items: { type: 'object', additionalProperties: true } }) tasks!: Array<Record<string, unknown>>;
+  @ApiProperty() rolledBackItems!: number; @ApiProperty({ enum: ['COMMITTED_TO_PRODUCT', 'SIMULATED_TARGET'] }) productEvidence!: string;
+}

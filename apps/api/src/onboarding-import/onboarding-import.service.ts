@@ -8,6 +8,7 @@ import { parseCsv, type ParsedTable } from './lib/csv';
 import { decodeText } from './lib/encoding';
 import { MALWARE_SCANNER, scanUpload, type MalwareScanner } from './lib/file-scan';
 import { ENTITIES, type Entity } from './lib/mapper';
+import { errorCsv, reconcile, type ErrorRow } from './lib/reports';
 import { parseSqlDump } from './lib/sql-parser';
 import { parseXlsx } from './lib/xlsx';
 
@@ -261,6 +262,42 @@ export class OnboardingImportService {
     const b = await this.batch(batchId); if (!['COMMITTED', 'ROLLED_BACK'].includes(b.status)) throw err(ConflictException, 'NOT_PURGEABLE', { status: b.status });
     await this.store.deleteBatch(batchId); await this.prisma.importFile.updateMany({ where: { batchId }, data: { tables: null as any, storageKey: null } });
     await this.audit(u.sub, 'staging_purged', batchId); return { ok: true };
+  }
+
+  // ───────── reports (ids, counts and codes only; work after staging is purged) ─────────
+  async errorReport(u: AuthUser, batchId: string) {
+    await this.batch(batchId);
+    const rows = await this.prisma.importTask.findMany({ where: { batchId }, orderBy: [{ severity: 'asc' }, { key: 'asc' }] });
+    const out: ErrorRow[] = rows.map((r) => { const t = r.payload as unknown as Task; return { type: r.type, severity: r.severity, status: r.status, entity: t.entity, table: t.ref?.table, sourceRow: t.ref?.sourceKey, field: t.ref?.field, resolution: t.resolution?.action }; });
+    await this.audit(u.sub, 'error_report_downloaded', batchId, { rows: out.length });
+    return { fileName: `import-errors-${batchId}.csv`, rows: out.length, content: errorCsv(out) };
+  }
+
+  async assuranceReport(u: AuthUser, batchId: string) {
+    const b = await this.batch(batchId);
+    const summary = (b.summary ?? {}) as { classification?: Array<{ entity: string | null; rows: number }>; stats?: AnalysisResult['stats'] };
+    const [files, decisions, tasks, items] = await Promise.all([
+      this.prisma.importFile.findMany({ where: { batchId }, select: { id: true, kind: true, size: true, sha256: true, rejectReason: true }, orderBy: { createdAt: 'asc' } }),
+      this.prisma.importDecision.groupBy({ by: ['action'], where: { batchId }, _count: true }),
+      this.prisma.importTask.groupBy({ by: ['severity', 'status'], where: { batchId }, _count: true }),
+      this.prisma.importCommitItem.groupBy({ by: ['entity', 'status'], where: { batchId }, _count: true }),
+    ]);
+    const committed = Object.fromEntries(items.filter((x) => x.status === 'COMMITTED').map((x) => [x.entity, x._count]));
+    const entities = reconcile({ entities: ENTITIES, sourceRows: summary.classification ?? [], planned: summary.stats?.rows ?? {}, committed, status: b.status });
+    await this.audit(u.sub, 'assurance_report_viewed', batchId);
+    return {
+      batchId, orgId: b.orgId, status: b.status, targetMode: this.target.mode, reportHash: b.reportHash,
+      approvals: { createdBy: b.createdBy, requestedBy: b.requestedBy, approvedBy: b.approvedBy, approvedAt: b.approvedAt, twoPerson: !!b.approvedBy && b.approvedBy !== b.createdBy && b.approvedBy !== b.requestedBy },
+      committedAt: b.committedAt, rolledBackAt: b.rolledBackAt,
+      entities,
+      controlTotals: { billingAmountMinor: summary.stats?.billingAmountMinor ?? null, billingPaidMinor: summary.stats?.billingPaidMinor ?? null },
+      files: files.map((f) => ({ id: f.id, kind: f.kind, size: f.size, sha256: f.sha256, rejectReason: f.rejectReason })),
+      decisions: decisions.map((d) => ({ action: d.action, count: d._count })),
+      tasks: tasks.map((t) => ({ severity: t.severity, status: t.status, count: t._count })),
+      rolledBackItems: items.filter((x) => x.status === 'ROLLED_BACK').reduce((n, x) => n + x._count, 0),
+      // A real target (IMPORT_TARGET_MODE=kiorly) is the only evidence that rows reached a product; the mock proves the pipeline only.
+      productEvidence: this.target.mode === 'kiorly' ? 'COMMITTED_TO_PRODUCT' : 'SIMULATED_TARGET',
+    };
   }
 
   async auditTrail(batchId: string) { await this.batch(batchId); return this.prisma.auditLog.findMany({ where: { resource: 'ImportBatch', resourceId: batchId }, orderBy: { createdAt: 'asc' } }); }

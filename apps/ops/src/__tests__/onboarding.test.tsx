@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any -- loosely typed fixtures and the import console wire shape (resolution tasks carry arbitrary context) */
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
 import { Route, Routes } from "react-router-dom";
 import { server } from "@/test/mocks/server";
@@ -54,5 +54,27 @@ describe("organization onboarding console", () => {
     mount("ar"); await userEvent.click(await screen.findByTestId("tab-commit"));
     const btn = await screen.findByTestId("act-approve"); expect(btn).toBeEnabled(); expect(btn.textContent).toBe("موافقة");
     await userEvent.click(btn); await waitFor(() => expect(hit).toEqual({ reportHash: "h1" }));
+  });
+
+  it("downloads the error list and the assurance report from the commit tab", async () => {
+    const asked: string[] = []; const names: string[] = [];
+    URL.createObjectURL = () => "blob:x"; URL.revokeObjectURL = () => {};
+    const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) { names.push(this.download); });
+    server.use(
+      http.get(`${B}/b1`, () => HttpResponse.json(batch({ status: "COMMITTED" }))),
+      http.get(`${B}/b1/dry-run`, () => HttpResponse.json({ batchId: "b1", status: "COMMITTED" })),
+      http.get(`${B}/b1/tasks`, () => HttpResponse.json({ total: 0, page: 1, pageSize: 25, counts: [], items: [] })),
+      http.get(`${B}/b1/audit`, () => HttpResponse.json([])),
+      http.get(`${B}/b1/error-report`, () => { asked.push("e"); return HttpResponse.json({ fileName: "import-errors-b1.csv", rows: 1, content: "x" }); }),
+      http.get(`${B}/b1/assurance-report`, () => { asked.push("a"); return HttpResponse.json({ batchId: "b1" }); }),
+    );
+    mount();
+    await userEvent.click(await screen.findByTestId("tab-commit"));
+    await userEvent.click(screen.getByTestId("act-error-report"));
+    await waitFor(() => expect(names).toContain("import-errors-b1.csv"));
+    await userEvent.click(screen.getByTestId("act-assurance-report"));
+    await waitFor(() => expect(names).toContain("import-assurance-b1.json"));
+    expect(asked).toEqual(["e", "a"]);
+    click.mockRestore();
   });
 });

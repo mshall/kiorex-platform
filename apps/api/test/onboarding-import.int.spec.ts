@@ -142,4 +142,38 @@ describe('organization onboarding / data import (ops)', () => {
     await post(ops, `/${id}/tasks/${amb.id}/resolve`, { action: 'CHOOSE_DATE_FORMAT', params: { dayFirst: false } }).expect(200);
     const b = (await get(ops, `/${id}`)).body; expect(b.status).toBe('READY'); expect(b.requestedBy).toBeNull();
   });
+
+  it('error and assurance reports reconcile source rows to commits, carry no PHI, survive the purge, and are ops-only', async () => {
+    const { id } = await stageSample();
+    await resolveAll(ops, id);
+    await get(patient, `/${id}/error-report`).expect(403);
+    await get(patient, `/${id}/assurance-report`).expect(403);
+    await get(ops, '/does-not-exist/assurance-report').expect(404);
+
+    const before = (await get(ops, `/${id}/assurance-report`).expect(200)).body;
+    expect(before.entities.every((e: any) => e.matchesPlan === null)).toBe(true);
+    const h = (await post(ops, `/${id}/request-commit`).expect(200)).body.reportHash;
+    await post(sa2, `/${id}/approve`, { reportHash: h }).expect(200);
+    await post(sa2, `/${id}/commit`).expect(200);
+    await post(sa2, `/${id}/purge-staging`).expect(200);
+
+    const a = (await get(ops, `/${id}/assurance-report`).expect(200)).body;
+    expect(a).toMatchObject({ status: 'COMMITTED', targetMode: 'mock', productEvidence: 'SIMULATED_TARGET', reportHash: h });
+    expect(a.approvals.twoPerson).toBe(true);
+    const patients = a.entities.find((e: any) => e.entity === 'patients');
+    expect(patients.matchesPlan).toBe(true);
+    expect(patients.committed).toBe(patients.planned);
+    expect(patients.excluded).toBe(patients.sourceRows - patients.planned);
+    expect(a.entities.every((e: any) => e.matchesPlan)).toBe(true);
+    expect(a.controlTotals.billingAmountMinor).toBeGreaterThan(0);
+
+    const csv = (await get(ops, `/${id}/error-report`).expect(200)).body;
+    expect(csv.rows).toBeGreaterThan(0);
+    expect(csv.content).toContain('الخطورة');
+    // no names, phones or national ids from the source in either report
+    for (const text of [csv.content, JSON.stringify(a)]) {
+      expect(text).not.toMatch(/\+20\d{10}/);
+      expect(text).not.toMatch(/\b[23]\d{13}\b/);
+    }
+  });
 });

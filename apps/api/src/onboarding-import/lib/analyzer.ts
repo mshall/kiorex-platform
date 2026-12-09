@@ -21,7 +21,7 @@ export interface AnalysisResult {
   fileLinks: Array<{ fileId: string; patientSourceKey: string; via: 'TABLE' | 'NATIONAL_ID' | 'ID' | 'PHONE' | 'NAME' | 'MANUAL' }>;
   skippedFiles: string[];
   tasks: Task[];
-  stats: { rows: Record<Entity, number>; tasksOpen: number; blockers: number; warnings: number; filesMatched: number; filesTotal: number; mergedPatients: number };
+  stats: { rows: Record<Entity, number>; tasksOpen: number; blockers: number; warnings: number; filesMatched: number; filesTotal: number; mergedPatients: number; billingAmountMinor: number; billingPaidMinor: number };
 }
 
 export function analyze(inp: AnalyzeInput): AnalysisResult {
@@ -199,5 +199,5 @@ export function analyze(inp: AnalyzeInput): AnalysisResult {
   // Tasks that are RESOLVED by a dedicated action keep OPEN status unless a decision exists for their key: decisions on val:/skip: keys resolve the row task
   for (const t of tasks) if (t.status === 'OPEN' && t.ref?.sourceKey && t.entity && dec.get(`skip:${t.entity}:${t.ref.sourceKey}`)?.action === 'SKIP_ROW') { t.status = 'RESOLVED'; t.resolution = { action: 'SKIP_ROW' }; }
   const open = tasks.filter((t) => t.status === 'OPEN');
-  return { classification, mappings, records, fileLinks, skippedFiles, tasks, stats: { rows: Object.fromEntries(ENTITIES.map((e) => [e, records[e].length])) as Record<Entity, number>, tasksOpen: open.length, blockers: open.filter((t) => t.severity === 'BLOCKER').length, warnings: open.filter((t) => t.severity === 'WARNING').length, filesMatched: fileLinks.length, filesTotal: inp.files.length, mergedPatients } };
+  return { classification, mappings, records, fileLinks, skippedFiles, tasks, stats: { rows: Object.fromEntries(ENTITIES.map((e) => [e, records[e].length])) as Record<Entity, number>, tasksOpen: open.length, blockers: open.filter((t) => t.severity === 'BLOCKER').length, warnings: open.filter((t) => t.severity === 'WARNING').length, filesMatched: fileLinks.length, filesTotal: inp.files.length, mergedPatients, billingAmountMinor: records.billing.reduce((n, r) => n + (r.data.amountMinor ?? 0), 0), billingPaidMinor: records.billing.reduce((n, r) => n + (r.data.paidMinor ?? 0), 0) } };
 }
