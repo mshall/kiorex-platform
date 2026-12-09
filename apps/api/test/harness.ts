@@ -92,6 +92,10 @@ async function emptyDatabase() {
 
 export async function createCtx(opts: { devMarketGate?: boolean } = {}): Promise<TestCtx> {
   await emptyDatabase();
+  // Never the dev defaults (localhost:3100 / :3200): a partner server a developer happens to be running would answer the tests (WS5, 10 Dec 2026: a real lab refused the
+  // test's booking and it was refunded). Unreachable by default; a suite that needs a partner starts a FakePartner, which sets its own URL.
+  process.env.KIORLY_PHARMACY_BASE_URL ??= 'http://127.0.0.1:1';
+  process.env.KIORLY_LAB_BASE_URL ??= 'http://127.0.0.1:1';
   const kiorly = await new FakeKiorly().start();
   const { privateKey, jwk } = await getKeys();
   const verifier = new JoseTokenVerifier(createLocalJWKSet({ keys: [jwk] }) as any);

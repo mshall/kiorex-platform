@@ -1,4 +1,5 @@
 import { createCtx, TestCtx } from './harness';
+import { FakePartner } from './fake-partner';
 import { OutboxService } from '../src/outbox/outbox-public';
 import { PayService } from '../src/pay/pay-public';
 import { PharmacyService } from '../src/pharmacy/pharmacy.service';
@@ -15,9 +16,10 @@ import { activate, baseDoc } from './pay-orchestration-fixtures';
 describe('WS5 late success: closed orders and bookings are refunded, never fulfilled', () => {
   let c: TestCtx;
   const flush = async () => { for (let i = 0; i < 6; i++) await c.get(OutboxService).processBatch(200); };
-  beforeAll(async () => { c = await createCtx(); });
-  afterAll(async () => { await c.close(); });
-  beforeEach(async () => { await c.reset(); });
+  const lab = new FakePartner('lab'); // the paid booking is handed to this lab, never to whatever listens on the dev default port
+  beforeAll(async () => { await lab.start(); c = await createCtx(); });
+  afterAll(async () => { await c.close(); await lab.stop(); });
+  beforeEach(async () => { await c.reset(); lab.reset(); });
   const webhook = async (_type: 'payment.captured', id: string) => { await c.http().post(`/api/v1/pay/fake-checkout/${id}/complete`).send({ outcome: 'pay' }).expect(200); await flush(); };
 
   it('pharmacy: the order was cancelled while waiting for payment, then the provider charged: full refund once, the order stays cancelled and is never sent to the pharmacy', async () => {
@@ -39,7 +41,7 @@ describe('WS5 late success: closed orders and bookings are refunded, never fulfi
 
   it('lab: a payment captured for a booking already rejected is refunded in full once; a booking still waiting for payment is paid normally', async () => {
     const pay = c.get(PayService);
-    const mk = (id: string, status: string) => c.prisma.labBooking.create({ data: { id, sub: 'sub_amira', labId: 'lab_1', tests: [], collectionType: 'WALK_IN', slotStartsAt: new Date(Date.now() + 86400_000), slotEndsAt: new Date(Date.now() + 90000_000), status, subtotalMinor: 5000, totalMinor: 5000 } as never });
+    const mk = (id: string, status: string) => c.prisma.labBooking.create({ data: { id, sub: 'sub_amira', labId: 'lab_1', tests: [{ code: 'CBC', name: 'Complete blood count', priceMinor: 5000 }], collectionType: 'WALK_IN', slotStartsAt: new Date(Date.now() + 86400_000), slotEndsAt: new Date(Date.now() + 90000_000), status, subtotalMinor: 5000, totalMinor: 5000 } as never });
     await mk('kx_lb_late1', 'PENDING_PAYMENT'); await mk('kx_lb_ok1', 'PENDING_PAYMENT');
     const late = await pay.createOrderIntent({ orderRef: 'kx_lb_late1', purpose: 'LAB', sub: 'sub_amira', partnerId: 'lab:lab_1', amountMinor: 5000, currency: 'EGP' });
     const ok = await pay.createOrderIntent({ orderRef: 'kx_lb_ok1', purpose: 'LAB', sub: 'sub_amira', partnerId: 'lab:lab_1', amountMinor: 5000, currency: 'EGP' });
@@ -50,7 +52,9 @@ describe('WS5 late success: closed orders and bookings are refunded, never fulfi
     expect(await c.prisma.refund.count({ where: { paymentId: late.id } })).toBe(1);
     expect((await c.prisma.labBooking.findUniqueOrThrow({ where: { id: 'kx_lb_late1' } })).status).toBe('REJECTED');
     expect(await c.prisma.refund.count({ where: { paymentId: ok.id } })).toBe(0);
-    expect((await c.prisma.labBooking.findUniqueOrThrow({ where: { id: 'kx_lb_ok1' } })).status).not.toBe('PENDING_PAYMENT'); // paid, then handed on as before
+    expect(await c.prisma.labBooking.findUniqueOrThrow({ where: { id: 'kx_lb_ok1' } })).toMatchObject({ status: 'SUBMITTED', partnerOrderId: expect.any(String), rejectionReason: null }); // paid, then handed on as before
+    expect(lab.calls.filter((x) => x.method === 'POST' && x.path === '/orders').map((x) => x.body.sourceRef)).toEqual(['kx_lb_ok1']); // the rejected booking is never sent to the lab
+    expect(lab.contractViolations).toEqual([]);
   });
 
   it('pharmacy, orchestrated (bound, purpose kept): cancelled while open, then the synthetic provider charged: refunded in full once at the same provider', async () => {
