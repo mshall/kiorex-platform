@@ -321,7 +321,7 @@ export class PayService implements OnModuleInit, OnModuleDestroy {
     } catch (e) {
       if ((e as { code?: string }).code === 'P2002') {
         // E4: a replay that reuses an event id with a DIFFERENT payload is never applied (the first receipt wins) but is flagged for ops — it may be tampering or a PSP defect.
-        await this.flagConflictingReplay(eventId, psp, payload).catch(() => undefined);
+        await this.flagConflictingReplay(eventId, psp, payload).catch((err) => this.log.warn(`conflicting-replay flag failed: ${(err as Error).message}`));
         return { status: 'DUPLICATE' };
       }
       throw e;
@@ -335,11 +335,11 @@ export class PayService implements OnModuleInit, OnModuleDestroy {
   }
 
   private async flagConflictingReplay(eventId: string, psp: string, payload: unknown): Promise<void> {
-    const prev = await this.prisma.webhookReceipt.findUnique({ where: { eventId }, select: { id: true, payload: true } });
+    const prev = await this.prisma.webhookReceipt.findUnique({ where: { eventId }, select: { eventId: true, payload: true } });
     if (!prev) return;
     const a = canonicalPayloadHash(prev.payload), b = canonicalPayloadHash(payload);
     if (a === b) return;
-    await this.prisma.auditLog.create({ data: { actor: 'psp', action: 'pay.webhook_conflicting_replay', resource: 'WebhookReceipt', resourceId: prev.id, metadata: { psp, eventId, firstPayloadHash: a, replayPayloadHash: b } } });
+    await this.prisma.auditLog.create({ data: { actor: 'psp', action: 'pay.webhook_conflicting_replay', resource: 'WebhookReceipt', resourceId: prev.eventId, metadata: { psp, eventId, firstPayloadHash: a, replayPayloadHash: b } } });
   }
 
   /** A neutral event that did not arrive as a signed webhook (a bank IPN file row, a human-confirmed match): the same de-duplication (WebhookReceipt) and the same idempotent state machine as a webhook. */
