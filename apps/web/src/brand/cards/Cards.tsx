@@ -63,8 +63,8 @@ export function Card({ index = 0, size, wide, critical, className, style, ...p }
   return <section className={cardClass({ size, wide, critical }, className)} style={{ ...vars({ "--kc-i": Math.min(index, 8) }), ...style }} {...p} />;
 }
 /** A whole-card link. For a router link, put `cardClassName(...)` on the router's own component. */
-export function CardLink({ index = 0, size, wide, critical, className, style, ...p }: Shared & AnchorHTMLAttributes<HTMLAnchorElement>) {
-  return <a className={cardClass({ size, wide, critical }, className)} style={{ ...vars({ "--kc-i": Math.min(index, 8) }), ...style }} {...p} />;
+export function CardLink({ index = 0, size, wide, critical, className, style, children, ...p }: Shared & AnchorHTMLAttributes<HTMLAnchorElement>) {
+  return <a className={cardClass({ size, wide, critical }, className)} style={{ ...vars({ "--kc-i": Math.min(index, 8) }), ...style }} {...p}>{children}</a>;
 }
 export const cardClassName = (o: Shared & { className?: string } = {}) => cardClass(o, o.className);
 
