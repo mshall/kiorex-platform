@@ -6,6 +6,7 @@ import { Logo } from "@/components/Logo";
 import { LoadingState, UnavailableState } from "@/components/states";
 import { FeatureGate, useFeature } from "@/hooks/useFeature";
 import { useAuth } from "@/auth/AuthProvider";
+import ActivationRedeem from "@/components/ActivationRedeem";
 import { ApiError } from "@/api/errors";
 import { activationErrorKey, useActivationLanding } from "@/api/patientAcquisition";
 
@@ -95,24 +96,30 @@ function ActivationBody() {
                 ? t("acquisition.bodyBranch", { provider, branch })
                 : t("acquisition.body", { provider })}
             </p>
+            {status === "signedIn" ? (
+              <ActivationRedeem token={token} />
+            ) : (
+              <>
             <Button
-              size="lg"
-              className="w-full"
-              onClick={() => void login(`/activate/${encodeURIComponent(token)}`, { intent: "register" })}
-              data-testid="activation-signup"
-            >
-              {t("acquisition.signup")}
-            </Button>
-            <Button
-              size="lg"
-              variant="outline"
-              className="w-full"
-              onClick={() => void login(`/activate/${encodeURIComponent(token)}`)}
-              data-testid="activation-signin"
-            >
-              {t("acquisition.signin")}
-            </Button>
-            <p className="text-xs text-muted-foreground">{t("acquisition.consentHint")}</p>
+                size="lg"
+                className="w-full"
+                onClick={() => void login(`/activate/${encodeURIComponent(token)}`, { intent: "register" })}
+                data-testid="activation-signup"
+              >
+                {t("acquisition.signup")}
+              </Button>
+              <Button
+                size="lg"
+                variant="outline"
+                className="w-full"
+                onClick={() => void login(`/activate/${encodeURIComponent(token)}`)}
+                data-testid="activation-signin"
+              >
+                {t("acquisition.signin")}
+              </Button>
+              <p className="text-xs text-muted-foreground">{t("acquisition.consentHint")}</p>
+              </>
+            )}
             <p className="text-xs text-muted-foreground">{t("acquisition.privacy")}</p>
           </>
         )}

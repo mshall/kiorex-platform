@@ -292,6 +292,8 @@ model ActivationRedemption {
   orgRef      String
   /// Opaque provider-local patient binding from the claim (SHA-256 hex). Attribution only — never grants clinical access.
   patientRef  String?
+  /// Set when a guardian redeemed for a Dependant (delegation); null = the subject themselves.
+  dependantId String?
   vertical    String
   marketCode  String
   next        String // LINK_EXISTING | CREATE_ACCOUNT
