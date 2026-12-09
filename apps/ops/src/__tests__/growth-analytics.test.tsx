@@ -21,7 +21,7 @@ describe("Growth analytics page", () => {
   it("shows executive tiles, funnel, channel table and cohort table with every small cell masked as <10", async () => {
     mock(); mount();
     const tiles = await screen.findByTestId("ga-tiles");
-    expect(within(tiles).getByText("Confirmed bookings").closest(".kx-card")).toHaveTextContent("120");
+    expect(within(tiles).getByText("Confirmed bookings").closest(".kc-card")).toHaveTextContent("120");
     expect(within(tiles).getAllByTestId("masked").length).toBeGreaterThanOrEqual(2); // attended new patients and revenue are under k
     expect(screen.getByText("Gross booking value (not revenue)")).toBeInTheDocument();
     expect(screen.getByTestId("ga-gbv-note")).toHaveTextContent(/never Kiorex revenue/i);

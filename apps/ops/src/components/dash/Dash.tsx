@@ -6,6 +6,7 @@ import { rawApi } from "@/api/client";
 import { ApiError } from "@/api/errors";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { CountUp } from "@/brand/cards/Cards";
 
 /** Role dashboards (ADR-062): every card reads an EXISTING admin API with the person's own token, shows counts and links, and says honestly when it cannot (no access, error, nothing waiting). */
 export const useDash = <T,>(key: string, path: string, enabled = true): UseQueryResult<T> =>
@@ -37,9 +38,9 @@ export function Card({ id, title, hint, to, linkLabel, q, children, className }:
   const loading = !bad && q?.some((x) => x.isLoading);
   const forbidden = bad?.error instanceof ApiError && bad.error.status === 403;
   return (
-    <section className={cn("kx-card flex flex-col gap-3 p-4", className)} aria-labelledby={`dash-${id}-h`} data-testid={`card-${id}`}>
+    <section className={cn("kc-card kc-card--dense kc-enter", className)} aria-labelledby={`dash-${id}-h`} data-testid={`card-${id}`}>
       <div className="flex items-start justify-between gap-2">
-        <div><h2 id={`dash-${id}-h`} className="text-base font-semibold">{title}</h2>{hint && <p className="mt-0.5 text-xs text-muted-foreground">{hint}</p>}</div>
+        <div><h2 id={`dash-${id}-h`} className="kc-label">{title}</h2>{hint && <p className="kc-sub mt-0.5">{hint}</p>}</div>
         {to && <Link to={to} className="shrink-0 text-sm font-medium text-primary underline-offset-2 hover:underline" data-testid={`card-${id}-link`}>{linkLabel ?? t("roleHome.open")}</Link>}
       </div>
       {loading ? <p className="text-sm text-muted-foreground" role="status">{t("roleHome.loading")}</p>
@@ -51,11 +52,11 @@ export function Card({ id, title, hint, to, linkLabel, q, children, className }:
 
 export function Figures({ items }: { items: Array<{ label: string; value: ReactNode; tone?: "warn" | "ok" | "danger"; testid?: string }> }) {
   return (
-    <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+    <dl className="m-0 grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-3">
       {items.map((i) => (
-        <div key={i.label} className="rounded-lg border bg-background/50 p-2.5">
-          <dt className="text-xs text-muted-foreground">{i.label}</dt>
-          <dd className={cn("kx-label-num mt-1 text-xl font-semibold leading-none", i.tone === "warn" && "text-warning", i.tone === "ok" && "text-success", i.tone === "danger" && "text-destructive")} data-testid={i.testid}>{i.value}</dd>
+        <div key={i.label} className={cn("flex flex-col-reverse justify-end gap-1", i.tone === "danger" && "kc-static")}>
+          <dt className="kc-sub">{i.label}</dt>
+          <dd className={cn("kc-stat kc-stat--dense kx-label-num m-0", i.tone === "warn" && "text-warning", i.tone === "ok" && "text-success", i.tone === "danger" && "text-destructive")} data-testid={i.testid}>{typeof i.value === "string" && /^\d{1,3}(,\d{3})*$/.test(i.value) ? <span><CountUp value={Number(i.value.replace(/,/g, ""))} critical={i.tone === "danger"} /></span> : i.value}</dd>
         </div>
       ))}
     </dl>
@@ -65,11 +66,13 @@ export function Figures({ items }: { items: Array<{ label: string; value: ReactN
 export function Rows({ rows, empty, testid }: { rows: Array<{ key: string; primary: ReactNode; secondary?: ReactNode; end?: ReactNode }>; empty: string; testid?: string }) {
   if (!rows.length) return <p className="text-sm text-muted-foreground" data-testid={testid ? `${testid}-empty` : undefined}>{empty}</p>;
   return (
-    <ul className="divide-y text-sm" data-testid={testid}>
+    <ul className="kc-list" data-testid={testid}>
       {rows.map((r) => (
-        <li key={r.key} className="flex items-center justify-between gap-3 py-1.5">
-          <span className="min-w-0"><span className="block truncate font-medium">{r.primary}</span>{r.secondary && <span className="block truncate text-xs text-muted-foreground">{r.secondary}</span>}</span>
-          {r.end && <span className="kx-label-num shrink-0 text-xs text-muted-foreground">{r.end}</span>}
+        <li key={r.key}>
+          <div className="kc-row">
+            <span className="kc-row-main"><span className="kc-row-title truncate">{r.primary}</span>{r.secondary && <span className="kc-row-sub truncate">{r.secondary}</span>}</span>
+            {r.end && <span className="kc-tag kx-label-num shrink-0">{r.end}</span>}
+          </div>
         </li>
       ))}
     </ul>

@@ -2,6 +2,7 @@
 import { cloneElement, isValidElement, useId, type ReactElement, type ReactNode } from "react";
 import { Check } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { CountUp } from "@/brand/cards/Cards";
 import { MASTER } from "@/brand/kiorex-logo/geometry";
 
 export function PageHeader({ title, hint, icon, actions, badge, className, id }: { title: ReactNode; hint?: ReactNode; icon?: ReactNode; actions?: ReactNode; badge?: ReactNode; className?: string; id?: string }) {
@@ -41,11 +42,12 @@ export function StatusChip({ tone = "neutral", children, className, dot = true, 
 }
 
 export function StatCard({ label, value, hint, tone, icon, className }: { label: ReactNode; value: ReactNode; hint?: ReactNode; tone?: "ok" | "warn" | "danger"; icon?: ReactNode; className?: string }) {
+  const still = tone === "danger"; // safety content: no motion
   return (
-    <div className={cn("kx-card p-4", className)}>
-      <div className="flex items-center justify-between gap-2"><p className="text-xs font-medium text-muted-foreground">{label}</p>{icon && <span className="text-muted-foreground [&_svg]:h-4 [&_svg]:w-4" aria-hidden="true">{icon}</span>}</div>
-      <p className={cn("kx-label-num mt-1.5 text-2xl font-semibold leading-none", tone === "warn" && "text-warning", tone === "ok" && "text-success", tone === "danger" && "text-destructive")}>{value}</p>
-      {hint && <p className="mt-1.5 text-xs text-muted-foreground">{hint}</p>}
+    <div className={cn("kc-card kc-card--dense", still ? "kc-static" : "kc-enter", className)}>
+      <p className="kc-label">{label}{icon && <span className="kc-tag [&_svg]:h-4 [&_svg]:w-4" aria-hidden="true">{icon}</span>}</p>
+      <p className={cn("kc-stat kc-stat--dense kx-label-num", tone === "warn" && "text-warning", tone === "ok" && "text-success", tone === "danger" && "text-destructive")}>{typeof value === "number" ? <span><CountUp value={value} critical={still} /></span> : value}</p>
+      {hint && <p className="kc-sub">{hint}</p>}
     </div>
   );
 }

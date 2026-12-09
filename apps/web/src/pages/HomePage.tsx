@@ -6,7 +6,7 @@ import { useBookings, useMe } from "@/api/hooks";
 import { usePreferences } from "@/api/consent";
 import { useAuth } from "@/auth/AuthProvider";
 import { INTEREST_LINK, getInterests, isDeviceDone, sget, sset } from "@/lib/onboarding";
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import { HeroSearch } from "@/components/HeroSearch";
 import { SpecialtyChips } from "@/components/SearchBar";
 import { CareTypeTabs } from "@/components/CareTypeTabs";
@@ -58,7 +58,7 @@ export default function HomePage() {
       </section>
 
       {setupOpen && (
-        <section className="kx-card flex flex-wrap items-center justify-between gap-4 border-primary/30 p-5" aria-labelledby="setup-title" data-testid="finish-setup">
+        <section className="kc-card kc-enter !flex-row flex-wrap items-center justify-between" aria-labelledby="setup-title" data-testid="finish-setup">
           <div className="flex min-w-0 items-start gap-3"><span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent text-primary"><Sparkles className="h-5 w-5" aria-hidden="true" /></span>
             <div><h2 id="setup-title" className="text-lg">{t("home.finishSetup")}</h2><p className="text-sm text-muted-foreground">{t("home.finishSetupBody")}</p></div></div>
           <div className="flex items-center gap-2"><button type="button" className="inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-medium text-muted-foreground hover:text-foreground" onClick={() => { sset("kx-setup-dismissed", "1"); setDismissed(true); }}>{t("welcome.skip")}</button><Link to="/welcome?review=1" className={cn(buttonVariants())}>{t("home.finishSetupGo")}</Link></div>
@@ -87,9 +87,9 @@ export default function HomePage() {
 
         <section aria-labelledby="quick-title" className="space-y-3">
           <h2 id="quick-title" className="kx-section-title">{t("home.quick")}</h2>
-          <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-2">
-            {QUICK.map(({ to, icon: Icon, k }) => (
-              <li key={to}><Link to={to} className="kx-card kx-card-interactive flex min-h-14 items-center gap-3 p-3.5 text-sm font-semibold"><span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-accent text-primary"><Icon className="h-[18px] w-[18px]" aria-hidden="true" /></span>{t(k)}</Link></li>
+          <ul className="kc-board !grid-cols-2 sm:!grid-cols-3 lg:!grid-cols-2">
+            {QUICK.map(({ to, icon: Icon, k }, i) => (
+              <li key={to} className="grid"><Link to={to} className="kc-card kc-card--dense kc-enter !flex-row min-h-14 items-center text-sm font-semibold" style={{ "--kc-i": i } as CSSProperties}><span className="kc-well"><Icon className="h-[18px] w-[18px]" aria-hidden="true" /></span>{t(k)}</Link></li>
             ))}
           </ul>
         </section>
@@ -99,8 +99,8 @@ export default function HomePage() {
         <h2 id="recent-title" className="kx-section-title">{t("home.recent")}</h2>
         {recent.length === 0 ? <p className="text-sm text-muted-foreground">{t("home.recentEmpty")}</p> : (
           <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {recent.map((d) => (
-              <li key={d.id}><Link to={`/doctors/${d.id}`} className="kx-card kx-card-interactive flex min-h-16 items-center gap-3 p-3.5"><DoctorAvatar name={pick(d, "name", i18n.language)} size="sm" /><span className="flex-1 font-medium">{pick(d, "name", i18n.language)}</span><ChevronRight className="h-4 w-4 rtl-flip text-muted-foreground" aria-hidden="true" /></Link></li>
+            {recent.map((d, i) => (
+              <li key={d.id} className="grid"><Link to={`/doctors/${d.id}`} className="kc-card kc-card--dense kc-enter !flex-row min-h-16 items-center" style={{ "--kc-i": i } as CSSProperties}><DoctorAvatar name={pick(d, "name", i18n.language)} size="sm" /><span className="flex-1 font-medium">{pick(d, "name", i18n.language)}</span><ChevronRight className="h-4 w-4 rtl-flip text-muted-foreground" aria-hidden="true" /></Link></li>
             ))}
           </ul>
         )}
