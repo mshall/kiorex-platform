@@ -1,7 +1,7 @@
 {
-  "nav": "My care", "navHint": "Open steps, calendar, medicine reminders and what you paid",
+  "nav": "Care follow-up", "navHint": "Open steps, calendar, medicine reminders and what you paid",
   "casesNav": "Help and problem reports", "casesHint": "Report a problem and follow it until it is fixed",
-  "title": "My care", "hint": "What is still open, what is coming up, and what you paid through Kiorex.",
+  "title": "Care follow-up", "hint": "What is still open, what is coming up, and what you paid through Kiorex.",
   "emergency": "This may be an emergency. Call {{number}} (ambulance) now.",
   "guide": { "title": "Where do I go?", "label": "Say what you want to do", "send": "Show me", "note": "A simple guide to Kiorex screens. It is not an AI and gives no medical advice. What you type is not saved.", "go": "Open",
     "intent": { "CLINICAL_QUESTION": "Kiorex cannot answer medical questions. Ask your doctor or pharmacist; you can book a doctor here.", "REPORT_PROBLEM": "Report a problem and we will track it.", "PAYMENTS": "Your payments and refunds.", "INSURANCE": "Your insurance details.", "PRESCRIPTIONS": "Prescriptions are in your records.", "RESULTS": "Results are in your wallet.", "APPOINTMENTS": "Your appointments.", "FAMILY": "Your family members.", "FIND_CARE": "Search for a doctor or service.", "UNKNOWN": "I did not understand. Try words like results, refund or appointment." } },

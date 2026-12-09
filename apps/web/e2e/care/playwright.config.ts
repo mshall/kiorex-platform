@@ -3,7 +3,7 @@ import { defineConfig, devices } from "@playwright/test";
 /** The private "My care" stack (e2e/care/stack.mjs up): web :5193, API :4742 (mock vertical products), fake Passport :4741. No web server is started from here. */
 export default defineConfig({
   testDir: ".",
-  testMatch: /care\.spec\.ts/,
+  testMatch: /care(-hub)?\.spec\.ts/,
   timeout: 120_000,
   fullyParallel: false,
   workers: 1,

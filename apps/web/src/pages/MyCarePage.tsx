@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { CardSkeleton, ErrorState, UnavailableState } from "@/components/states";
 import { PageHeader, StatusBanner, StatusChip } from "@/components/kit";
-import { useCareCalendar, useExpenses, useGuide, useLoops, useReminderActions, useReminders, type CareLoop, type Reminder } from "@/api/careHub";
+import { useCareCalendar, useExpenses, useGuide, useLoops, useReminderActions, useReminders, type CalItem, type CareLoop, type Reminder } from "@/api/careHub";
 import { useFeature } from "@/hooks/useFeature";
 import { formatDate, formatTime } from "@/lib/format";
 import { downloadIcs } from "@/lib/ics";
@@ -20,6 +20,12 @@ const LOOP_LINK: Record<string, string> = { LAB_ORDER_UNSCHEDULED: "/lab/orders"
 function Section({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
   return <section className="kx-card space-y-3 p-4 sm:p-5" aria-labelledby={id} data-testid={id}><h2 id={id} className="text-lg font-semibold">{title}</h2>{children}</section>;
 }
+
+/** A daily medicine would bury the appointments: each medicine time is listed once, at its next occurrence. */
+const nextOnly = (items: CalItem[]) => {
+  const seen = new Set<string>();
+  return items.filter((x) => { if (x.kind !== "MEDICINE") return true; const k = `${x.title}|${x.at.slice(11)}`; if (seen.has(k)) return false; seen.add(k); return true; });
+};
 
 function GuideBox() {
   const { t } = useTranslation();
@@ -114,7 +120,7 @@ export default function MyCarePage() {
       <Section id="calendar" title={t("careHub.cal.title")}>
         {cal.data?.items.length === 0 && <p className="text-sm text-muted-foreground">{t("careHub.cal.empty")}</p>}
         <ul className="space-y-2">
-          {cal.data?.items.slice(0, 40).map((x, i) => (
+          {nextOnly(cal.data?.items ?? []).slice(0, 40).map((x, i) => (
             <li key={`${x.at}-${i}`} className="flex flex-wrap justify-between gap-2 text-sm"><Link to={x.link} className="underline-offset-2 hover:underline"><span className="font-medium">{t(`careHub.cal.kind.${x.kind}`)}</span>{x.title && <> · <bdi>{x.title}</bdi></>}</Link><span className="text-muted-foreground">{when(x.at)}</span></li>
           ))}
         </ul>
