@@ -18,6 +18,23 @@
 - **Consents** purposes: `MARKETPLACE_PROCESSING | REMINDERS | RECORD_SHARING | AI_PROCESSING`; record-share scopes: `VISIT_SUMMARY | PRESCRIPTIONS | LAB_RESULTS | SHARE_WITH_OTHER_CLINICS`.
 - **Emergency routing** is a safety control, never a flag: search/AI/WhatsApp/telemedicine matching return `emergency { number: "123", bookingBlocked: true }` for emergency language.
 
+## Empi
+
+| Method | Path | Summary |
+|---|---|---|
+| POST | `/api/v1/admin/empi/masters` |  |
+| GET | `/api/v1/admin/empi/masters/{kupid}/assurance` |  |
+| POST | `/api/v1/admin/empi/masters/{kupid}/evidence` |  |
+| POST | `/api/v1/admin/empi/evidence/{evidenceId}/revoke` |  |
+| POST | `/api/v1/admin/empi/masters/{kupid}/documents` |  |
+| POST | `/api/v1/admin/empi/mappings` |  |
+| POST | `/api/v1/admin/empi/mappings/{mappingId}/revoke` |  |
+| POST | `/api/v1/admin/empi/mappings/resolve` |  |
+| GET | `/api/v1/admin/empi/proposals` |  |
+| POST | `/api/v1/admin/empi/proposals` |  |
+| POST | `/api/v1/admin/empi/proposals/{proposalId}/approve` |  |
+| POST | `/api/v1/admin/empi/proposals/{proposalId}/reject` |  |
+
 ## address-book
 
 | Method | Path | Summary |

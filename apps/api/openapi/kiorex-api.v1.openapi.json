@@ -39053,6 +39053,244 @@
           "health"
         ]
       }
+    },
+    "/api/v1/admin/empi/masters": {
+      "post": {
+        "operationId": "EmpiController_create",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Empi"
+        ]
+      }
+    },
+    "/api/v1/admin/empi/masters/{kupid}/assurance": {
+      "get": {
+        "operationId": "EmpiController_assurance",
+        "parameters": [
+          {
+            "name": "kupid",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Empi"
+        ]
+      }
+    },
+    "/api/v1/admin/empi/masters/{kupid}/evidence": {
+      "post": {
+        "operationId": "EmpiController_evidence",
+        "parameters": [
+          {
+            "name": "kupid",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Empi"
+        ]
+      }
+    },
+    "/api/v1/admin/empi/evidence/{evidenceId}/revoke": {
+      "post": {
+        "operationId": "EmpiController_revoke",
+        "parameters": [
+          {
+            "name": "evidenceId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Empi"
+        ]
+      }
+    },
+    "/api/v1/admin/empi/masters/{kupid}/documents": {
+      "post": {
+        "operationId": "EmpiController_document",
+        "parameters": [
+          {
+            "name": "kupid",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Empi"
+        ]
+      }
+    },
+    "/api/v1/admin/empi/mappings": {
+      "post": {
+        "operationId": "EmpiController_link",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Empi"
+        ]
+      }
+    },
+    "/api/v1/admin/empi/mappings/{mappingId}/revoke": {
+      "post": {
+        "operationId": "EmpiController_unlink",
+        "parameters": [
+          {
+            "name": "mappingId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Empi"
+        ]
+      }
+    },
+    "/api/v1/admin/empi/mappings/resolve": {
+      "post": {
+        "operationId": "EmpiController_resolve",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Empi"
+        ]
+      }
+    },
+    "/api/v1/admin/empi/proposals": {
+      "get": {
+        "operationId": "EmpiController_proposals",
+        "parameters": [
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Empi"
+        ]
+      },
+      "post": {
+        "operationId": "EmpiController_propose",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Empi"
+        ]
+      }
+    },
+    "/api/v1/admin/empi/proposals/{proposalId}/approve": {
+      "post": {
+        "operationId": "EmpiController_approve",
+        "parameters": [
+          {
+            "name": "proposalId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Empi"
+        ]
+      }
+    },
+    "/api/v1/admin/empi/proposals/{proposalId}/reject": {
+      "post": {
+        "operationId": "EmpiController_reject",
+        "parameters": [
+          {
+            "name": "proposalId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Empi"
+        ]
+      }
     }
   },
   "info": {
