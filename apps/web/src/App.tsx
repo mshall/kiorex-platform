@@ -18,6 +18,8 @@ import { DeployVersionBanner } from "@/components/DeployVersionBanner";
 // every page is its own chunk (3 Dec 2026, phone LCP): the first screen downloads only its own page, not the landing, home and search pages as well
 const LandingPage = lazy(() => import("@/pages/LandingPage"));
 const HomePage = lazy(() => import("@/pages/HomePage"));
+const MyCarePage = lazy(() => import("@/pages/MyCarePage"));
+const HelpCasesPage = lazy(() => import("@/pages/HelpCasesPage"));
 const ResultsPage = lazy(() => import("@/pages/ResultsPage"));
 const DoctorProfilePage = lazy(() => import("@/pages/DoctorProfilePage"));
 const NotFoundPage = lazy(() => import("@/pages/NotFoundPage"));
@@ -165,6 +167,9 @@ export function AppRoutes() {
           <Route path="activate/:token" element={<ActivationLandingPage />} />
           <Route path=":cc/activate/:token" element={<ActivationLandingPage />} />
           <Route path="account/addresses" element={guard(<AddressesPage />)} />
+          <Route path="my-care" element={guard(<MyCarePage />)} />
+          <Route path="help/cases" element={guard(<HelpCasesPage />)} />
+          <Route path="help/cases/:id" element={guard(<HelpCasesPage />)} />
           <Route path="account/reliability" element={guard(<ReliabilityPage />)} />
           <Route path="care-plans" element={guard(<CarePlansPage />)} />
           <Route path="surgical-care" element={guard(<SurgicalCarePage />)} />

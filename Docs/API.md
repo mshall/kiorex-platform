@@ -122,6 +122,23 @@
 | DELETE | `/api/v1/me/care/family/{id}` | End family access (the owner revokes or the member leaves) |
 | GET | `/api/v1/me/care/family/{id}/view` | Follow a family member's home care: schedule, care plan, visit summaries, invoices |
 
+## care-hub
+
+| Method | Path | Summary |
+|---|---|---|
+| GET | `/api/v1/me/care/loops` | Care steps still open on my records (kiorex.patient_care_hub); never sends a message |
+| GET | `/api/v1/me/care/calendar` |  |
+| GET | `/api/v1/me/care/expenses` | Payments and refunds made through Kiorex only |
+| GET | `/api/v1/me/care/medicine-reminders` |  |
+| POST | `/api/v1/me/care/medicine-reminders` |  |
+| DELETE | `/api/v1/me/care/medicine-reminders/{id}` |  |
+| POST | `/api/v1/me/care/navigator` | Fixed-rule guide to the right screen (no AI, no clinical advice; text not stored) |
+| GET | `/api/v1/me/resolution/cases` |  |
+| POST | `/api/v1/me/resolution/cases` | Open a case; the server decides lane, severity and deadlines (kiorex.resolution_center) |
+| GET | `/api/v1/me/resolution/cases/{id}` |  |
+| POST | `/api/v1/me/resolution/cases/{id}/comment` |  |
+| POST | `/api/v1/me/resolution/cases/{id}/verify` | Confirm the outcome happened, or reopen |
+
 ## catalog
 
 | Method | Path | Summary |
@@ -878,6 +895,15 @@
 | PATCH | `/api/v1/admin/kiorly-markets/{id}/second-approver` | Turn the optional second-approver rule on or off |
 | POST | `/api/v1/admin/kiorly-markets/{id}/change-requests/{requestId}/approve` |  |
 | POST | `/api/v1/admin/kiorly-markets/{id}/change-requests/{requestId}/reject` |  |
+| GET | `/api/v1/admin/resolution/cases` | Queue by deadline, only the lanes of the role (ORDINARY, CLINICAL_SAFETY, PRIVACY, SECURITY, IDENTITY, FINANCIAL) |
+| GET | `/api/v1/admin/resolution/cases/{id}` |  |
+| POST | `/api/v1/admin/resolution/cases/{id}/take` |  |
+| POST | `/api/v1/admin/resolution/cases/{id}/notes` |  |
+| POST | `/api/v1/admin/resolution/cases/{id}/evidence` |  |
+| POST | `/api/v1/admin/resolution/cases/{id}/propose` |  |
+| POST | `/api/v1/admin/resolution/cases/{id}/decision` | Second person approves or rejects (step-up) |
+| GET | `/api/v1/admin/resolution/care-loops` |  |
+| POST | `/api/v1/admin/resolution/care-loops/scan` |  |
 | GET | `/api/v1/admin/payments/control-plane` | The payment configuration in force, its version and source (ACTIVE, PROPOSED_DEFAULT or LAST_KNOWN_GOOD), deployed adapters and active kill switches |
 | POST | `/api/v1/admin/payments/control-plane/dry-run` | Validate a proposed document against the one in force: schema, lifecycle transitions, retirement obligations, and a routing simulation of recent payments. Writes nothing |
 | POST | `/api/v1/admin/payments/control-plane/proposals` | Maker: propose a new version (validated, then submitted for a second super admin) |

@@ -1,0 +1,16 @@
+{
+  "en": {
+    "nav": { "resolution": "Resolution Center" },
+    "rc": { "title": "Customer Resolution Center", "hint": "Sorted by deadline. You see only the lanes your role may work. Safety, privacy, security, identity and money outcomes need evidence and a second person.",
+      "lane": { "ALL": "All my lanes", "ORDINARY": "Support", "CLINICAL_SAFETY": "Clinical safety", "PRIVACY": "Privacy", "SECURITY": "Security", "IDENTITY": "Identity", "FINANCIAL": "Money" },
+      "status": { "OPEN": "Open", "IN_PROGRESS": "In progress", "AWAITING_APPROVAL": "Awaiting approval", "RESOLVED": "Resolved", "VERIFIED": "Closed" },
+      "filter": "Lane", "empty": "No cases in your lanes.", "overdue": "Overdue", "due": "Due {{date}}", "open": "Open case {{id}}", "take": "Take case", "internal": "Internal note", "reply": "Reply to patient", "note": "Note or reply", "evidence": "Evidence reference", "addEvidence": "Add evidence", "outcome": "Outcome", "propose": "Propose outcome", "approve": "Approve", "reject": "Reject", "close": "Close panel", "history": "History", "failed": "The action was refused: {{code}}", "stepUp": "Confirm with MFA" }
+  },
+  "ar": {
+    "nav": { "resolution": "مركز حل المشكلات" },
+    "rc": { "title": "مركز حل مشكلات العملاء", "hint": "مرتبة حسب الموعد النهائي. ترى فقط المسارات المسموحة لدورك. نتائج السلامة والخصوصية والأمان والهوية والأموال تحتاج إلى دليل وشخص ثانٍ.",
+      "lane": { "ALL": "كل مساراتي", "ORDINARY": "الدعم", "CLINICAL_SAFETY": "السلامة الطبية", "PRIVACY": "الخصوصية", "SECURITY": "الأمان", "IDENTITY": "الهوية", "FINANCIAL": "الأموال" },
+      "status": { "OPEN": "مفتوح", "IN_PROGRESS": "قيد المعالجة", "AWAITING_APPROVAL": "في انتظار الموافقة", "RESOLVED": "تم الحل", "VERIFIED": "مغلق" },
+      "filter": "المسار", "empty": "لا توجد بلاغات في مساراتك.", "overdue": "متأخر", "due": "الموعد {{date}}", "open": "فتح البلاغ {{id}}", "take": "تولي البلاغ", "internal": "ملاحظة داخلية", "reply": "رد على المريض", "note": "ملاحظة أو رد", "evidence": "مرجع الدليل", "addEvidence": "إضافة دليل", "outcome": "النتيجة", "propose": "اقتراح النتيجة", "approve": "موافقة", "reject": "رفض", "close": "إغلاق اللوحة", "history": "السجل", "failed": "تم رفض الإجراء: {{code}}", "stepUp": "تأكيد بخطوة التحقق" }
+  }
+}

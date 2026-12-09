@@ -6091,3 +6091,104 @@ model SurgicalPaymentEntry {
 
   @@index([caseId])
 }
+// ───────────────────────── V4.2 patient experience (kiorex.resolution_center, kiorex.patient_care_hub; launch-locked) ─────────────────────────
+
+/// Customer Resolution Center case. Lane, severity and deadlines are server-decided. DB invariants (migration 20270523090000): closed enums, a resolved case has an outcome,
+/// a non-ordinary lane needs a second person's approval, one case per escalation source. Free text is encrypted.
+model ResolutionCase {
+  id              String    @id // kx_rc_<id>
+  sub             String
+  lane            String // ORDINARY | CLINICAL_SAFETY | PRIVACY | SECURITY | IDENTITY | FINANCIAL
+  severity        String // LOW | MEDIUM | HIGH | CRITICAL
+  category        String
+  status          String    @default("OPEN") // OPEN | IN_PROGRESS | AWAITING_APPROVAL | RESOLVED | VERIFIED
+  summaryEnc      String
+  subjectKind     String?
+  subjectRef      String?
+  ownerRole       String
+  ownerSub        String?
+  ackDueAt        DateTime
+  resolveDueAt    DateTime
+  acknowledgedAt  DateTime?
+  escalatedAt     DateTime?
+  outcomeEnc      String?
+  proposedBy      String?
+  approvedBy      String?
+  approvedAt      DateTime?
+  resolvedAt      DateTime?
+  verifiedAt      DateTime?
+  reopenCount     Int       @default(0)
+  sourceKey       String?   @unique // loop:<loopId> for an escalated care loop; client key for a replayed patient submit
+  version         Int       @default(0)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@index([sub, createdAt])
+  @@index([lane, status, resolveDueAt])
+}
+
+/// Append-only (DB trigger). `patientVisible` false = internal note.
+model ResolutionCaseEvent {
+  id             String   @id
+  caseId         String
+  type           String
+  actorKind      String // PATIENT | STAFF | SYSTEM
+  actorSub       String?
+  noteEnc        String?
+  patientVisible Boolean  @default(false)
+  createdAt      DateTime @default(now())
+
+  @@index([caseId, createdAt])
+}
+
+/// Append-only (DB trigger). A reference to evidence held elsewhere plus the hash of what the person looked at; never a file.
+model ResolutionEvidence {
+  id        String   @id
+  caseId    String
+  kind      String
+  ref       String
+  sha256    String?
+  addedBy   String
+  addedKind String // PATIENT | STAFF
+  createdAt DateTime @default(now())
+
+  @@index([caseId])
+}
+
+/// A care step that has not closed (unscheduled referral, unfulfilled prescription, delayed result, failed handoff, pending approval, missed follow-up).
+/// Detected from platform records; closes itself when the source shows the step done. Never sends a message.
+model PatientCareLoop {
+  id           String    @id // kx_cl_<id>
+  sub          String
+  dependantId  String?
+  kind         String
+  sourceId     String
+  owner        String // PATIENT | PROVIDER | KIOREX_OPS
+  dueAt        DateTime
+  escalateAt   DateTime?
+  status       String    @default("OPEN") // OPEN | ESCALATED | CLOSED
+  caseId       String?
+  firstSeenAt  DateTime  @default(now())
+  lastSeenAt   DateTime  @default(now())
+  closedAt     DateTime?
+  closedReason String?
+
+  @@unique([sub, kind, sourceId])
+  @@index([status, escalateAt])
+}
+
+/// A reminder the patient writes for themselves. Kiorex adds no dose advice and sends no message: it shows in the calendar and can be saved to the phone's calendar.
+model MedicationReminder {
+  id          String    @id // kx_mr_<id>
+  sub         String
+  dependantId String?
+  nameEnc     String
+  times       String[] // HH:MM, market local
+  startsOn    DateTime  @db.Date
+  endsOn      DateTime? @db.Date
+  active      Boolean   @default(true)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([sub, active])
+}
