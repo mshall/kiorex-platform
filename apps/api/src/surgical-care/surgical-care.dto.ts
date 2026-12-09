@@ -98,3 +98,5 @@ export class DisruptionDto { @IsIn(['DELAYED_ARRIVAL', 'CANCELLED_TRAVEL', 'SURG
 export class AiAssistDto { @IsString() @MaxLength(200) intent!: string; @IsOptional() @IsString() @MaxLength(8000) untrustedText?: string; @IsOptional() @IsString() @MaxLength(80) toolName?: string }
 export class RefundPreviewDto { @IsArray() @ArrayMaxSize(100) lines!: Array<Record<string, unknown>>; @IsString() @MaxLength(60) reason!: string }
 export class EconomicsDto { @IsObject() snapshot!: Record<string, unknown>; @IsOptional() @IsObject() costs?: Record<string, unknown> }
+export class FacilityResourceDto { @Matches(REF) facilityRef!: string; @Matches(REF) resourceKey!: string; @IsIn(['THEATRE', 'BED', 'ICU_BED', 'EQUIPMENT']) kind!: string; @IsOptional() @IsBoolean() active?: boolean }
+export class EvidenceInvalidateDto { @Matches(REF) clinicianRef!: string; @IsIn(['REVOKED', 'DOWNGRADED']) kind!: string; @IsString() @MinLength(5) @MaxLength(500) reason!: string }
