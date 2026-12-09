@@ -782,6 +782,8 @@
 | POST | `/api/v1/admin/internal/access-reviews` | Attest an access review (snapshot of role holders and findings; fresh MFA step-up) |
 | POST | `/api/v1/admin/internal/legal/seal-verify` | Legal: verify the audit-log seal chain (fresh MFA step-up; audited) |
 | GET | `/api/v1/admin/internal/support/lookup` | Support: masked status card for a booking, order, payment, join-request or partner reference; never a patient identifier; audited |
+| GET | `/api/v1/admin/dashboard-layouts/{dashboardId}` | The caller's saved arrangement of one dashboard (layout null when never saved) |
+| PUT | `/api/v1/admin/dashboard-layouts/{dashboardId}` | Save the caller's own arrangement; `revision` is the one that was edited (null for a first save) |
 
 ## kiorly-pay
 

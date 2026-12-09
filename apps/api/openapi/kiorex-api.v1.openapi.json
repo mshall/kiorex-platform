@@ -18967,6 +18967,94 @@
         ]
       }
     },
+    "/api/v1/admin/dashboard-layouts/{dashboardId}": {
+      "get": {
+        "operationId": "DashboardLayoutController_read",
+        "parameters": [
+          {
+            "name": "dashboardId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "context",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The caller's saved arrangement of one dashboard (layout null when never saved)",
+        "tags": [
+          "internal back office"
+        ]
+      },
+      "put": {
+        "operationId": "DashboardLayoutController_save",
+        "parameters": [
+          {
+            "name": "dashboardId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "context",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Save the caller's own arrangement; `revision` is the one that was edited (null for a first save)",
+        "tags": [
+          "internal back office"
+        ]
+      }
+    },
     "/api/v1/admin/onboarding/imports": {
       "post": {
         "operationId": "OnboardingImportController_create",
