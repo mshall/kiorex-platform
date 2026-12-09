@@ -1165,6 +1165,8 @@
 | POST | `/api/v1/admin/onboarding/imports/{id}/commit` | SA: commit the approved batch into the target clinic (idempotent items) |
 | POST | `/api/v1/admin/onboarding/imports/{id}/rollback` | SA: roll back a committed batch |
 | POST | `/api/v1/admin/onboarding/imports/{id}/purge-staging` | SA: delete the quarantined files and staging rows |
+| GET | `/api/v1/admin/onboarding/imports/{id}/error-report` | Downloadable CSV of every validation task: ids and codes only |
+| GET | `/api/v1/admin/onboarding/imports/{id}/assurance-report` | Reconciliation: source rows, planned, committed, control totals, approvals, files and decisions |
 | GET | `/api/v1/admin/onboarding/imports/{id}/audit` | Audit trail of the batch (ids and counts only) |
 | GET | `/api/v1/admin/partner-leads` | OP: partner leads (newest first), status derived from the onboarding request |
 | GET | `/api/v1/admin/partner-leads/funnel` | OP: interested -> started -> submitted -> live (distinct organisations) with conversion |
@@ -1245,7 +1247,9 @@
 | GET | `/api/v1/patient-acquisition/activate/{token}` | PHI-free activation landing payload for a signed claim token (presentation only) |
 | POST | `/api/v1/patient-acquisition/activate/{token}/redeem-preview` | Decide CREATE_ACCOUNT vs LINK_EXISTING from server identity + consent + ActivationRedemption ledger (no client trust body; does not write ledger) |
 | POST | `/api/v1/patient-acquisition/activate/{token}/redeem` | Confirm activation: CAS-insert ActivationRedemption by jti (verified link / redeem intent). Does not create Passport accounts. |
-| POST | `/api/v1/patient-acquisition/revoke-jti` | Revoke a minted activation jti after provider cancel (partner-authenticated) |
+| GET | `/api/v1/patient-acquisition/redemptions/mine` | Your own activation links (no clinical data) |
+| POST | `/api/v1/patient-acquisition/redemptions/{id}/revoke` | Withdraw one of your own activation links |
+| POST | `/api/v1/patient-acquisition/revoke-jti` | Revoke a minted activation jti after provider cancel (partner-signed) |
 
 ## patient-insurance
 

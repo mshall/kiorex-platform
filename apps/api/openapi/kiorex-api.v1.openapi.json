@@ -3092,6 +3092,16 @@
             }
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ActivationRedeemBody"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "",
@@ -3124,6 +3134,16 @@
             }
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ActivationRedeemBody"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "",
@@ -3143,14 +3163,37 @@
         ]
       }
     },
-    "/api/v1/patient-acquisition/revoke-jti": {
+    "/api/v1/patient-acquisition/redemptions/mine": {
+      "get": {
+        "operationId": "PatientAcquisitionController_mine",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Your own activation links (no clinical data)",
+        "tags": [
+          "patient-acquisition"
+        ]
+      }
+    },
+    "/api/v1/patient-acquisition/redemptions/{id}/revoke": {
       "post": {
-        "operationId": "PatientAcquisitionController_revokeJti",
+        "operationId": "PatientAcquisitionController_revokeMine",
         "parameters": [
           {
-            "name": "x-kiorly-client-secret",
+            "name": "id",
             "required": true,
-            "in": "header",
+            "in": "path",
             "schema": {
               "type": "string"
             }
@@ -3169,7 +3212,49 @@
             }
           }
         },
-        "summary": "Revoke a minted activation jti after provider cancel (partner-authenticated)",
+        "summary": "Withdraw one of your own activation links",
+        "tags": [
+          "patient-acquisition"
+        ]
+      }
+    },
+    "/api/v1/patient-acquisition/revoke-jti": {
+      "post": {
+        "operationId": "PatientAcquisitionController_revokeJti",
+        "parameters": [
+          {
+            "name": "x-kiorly-revoke-signature",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ActivationRevokeBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Revoke a minted activation jti after provider cancel (partner-signed)",
         "tags": [
           "patient-acquisition"
         ]
@@ -19568,6 +19653,68 @@
           }
         },
         "summary": "SA: delete the quarantined files and staging rows",
+        "tags": [
+          "ops-onboarding"
+        ]
+      }
+    },
+    "/api/v1/admin/onboarding/imports/{id}/error-report": {
+      "get": {
+        "operationId": "OnboardingImportController_errorReport",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportErrorReportDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Downloadable CSV of every validation task: ids and codes only",
+        "tags": [
+          "ops-onboarding"
+        ]
+      }
+    },
+    "/api/v1/admin/onboarding/imports/{id}/assurance-report": {
+      "get": {
+        "operationId": "OnboardingImportController_assurance",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportAssuranceReportDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Reconciliation: source rows, planned, committed, control totals, approvals, files and decisions",
         "tags": [
           "ops-onboarding"
         ]
@@ -42676,6 +42823,31 @@
           }
         }
       },
+      "ActivationRedeemBody": {
+        "type": "object",
+        "properties": {
+          "dependantId": {
+            "type": "string",
+            "maxLength": 64
+          }
+        }
+      },
+      "ActivationRevokeBody": {
+        "type": "object",
+        "properties": {
+          "jti": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 64
+          }
+        },
+        "required": [
+          "jti"
+        ]
+      },
       "ProcedureDraftDto": {
         "type": "object",
         "properties": {
@@ -51538,6 +51710,117 @@
         },
         "required": [
           "reason"
+        ]
+      },
+      "ImportErrorReportDto": {
+        "type": "object",
+        "properties": {
+          "fileName": {
+            "type": "string"
+          },
+          "rows": {
+            "type": "number"
+          },
+          "content": {
+            "type": "string",
+            "description": "CSV (UTF-8 with BOM): ids and codes only, no row values"
+          }
+        },
+        "required": [
+          "fileName",
+          "rows",
+          "content"
+        ]
+      },
+      "ImportAssuranceReportDto": {
+        "type": "object",
+        "properties": {
+          "batchId": {
+            "type": "string"
+          },
+          "orgId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "targetMode": {
+            "type": "string"
+          },
+          "reportHash": {
+            "type": "string",
+            "nullable": true
+          },
+          "approvals": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "committedAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "rolledBackAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "entities": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            },
+            "description": "Per entity: sourceRows, planned, excluded, committed, matchesPlan"
+          },
+          "controlTotals": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "Billing control totals in minor units, from the analysed rows"
+          },
+          "files": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            }
+          },
+          "decisions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            }
+          },
+          "tasks": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            }
+          },
+          "rolledBackItems": {
+            "type": "number"
+          },
+          "productEvidence": {
+            "type": "string",
+            "enum": [
+              "COMMITTED_TO_PRODUCT",
+              "SIMULATED_TARGET"
+            ]
+          }
+        },
+        "required": [
+          "batchId",
+          "orgId",
+          "status",
+          "targetMode",
+          "approvals",
+          "entities",
+          "controlTotals",
+          "files",
+          "decisions",
+          "tasks",
+          "rolledBackItems",
+          "productEvidence"
         ]
       },
       "ImportAuditLineDto": {
