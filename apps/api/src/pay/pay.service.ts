@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { Inject, Injectable, Logger, OnModuleDestroy, OnModuleInit, Optional } from '@nestjs/common';
 import { PayLink, PaymentIntent, Prisma } from '../prisma/generated/client';
 import { cfg } from '../common/config';
@@ -43,6 +44,12 @@ export function assertPayableAmount(amountMinor: unknown): asserts amountMinor i
 }
 export function assertPayableCurrency(currency: unknown): asserts currency is string {
   if (typeof currency !== 'string' || !PAYABLE_CURRENCIES.includes(currency)) throw badRequest('UNSUPPORTED_CURRENCY', `currency must be one of ${PAYABLE_CURRENCIES.join(', ')} (uppercase ISO 4217)`);
+}
+
+/** Key-order-independent hash of a JSON payload (JSONB storage reorders keys); only hashes are audited, never the payload. */
+export function canonicalPayloadHash(v: unknown): string {
+  const canon = (x: unknown): unknown => Array.isArray(x) ? x.map(canon) : x && typeof x === 'object' ? Object.fromEntries(Object.entries(x as Record<string, unknown>).sort(([p], [q]) => (p < q ? -1 : p > q ? 1 : 0)).map(([k, y]) => [k, canon(y)])) : x;
+  return createHash('sha256').update(JSON.stringify(canon(v))).digest('hex');
 }
 
 @Injectable()
@@ -312,7 +319,11 @@ export class PayService implements OnModuleInit, OnModuleDestroy {
     try {
       await this.prisma.webhookReceipt.create({ data: { eventId, source: `${source}:${psp}`, type: ev.type, aggregateId: ev.paymentId ?? ev.pspRef, payload: payload as never, status: 'PROCESSED', processedAt: new Date() } });
     } catch (e) {
-      if ((e as { code?: string }).code === 'P2002') return { status: 'DUPLICATE' };
+      if ((e as { code?: string }).code === 'P2002') {
+        // E4: a replay that reuses an event id with a DIFFERENT payload is never applied (the first receipt wins) but is flagged for ops — it may be tampering or a PSP defect.
+        await this.flagConflictingReplay(eventId, psp, payload).catch(() => undefined);
+        return { status: 'DUPLICATE' };
+      }
       throw e;
     }
     try {
@@ -321,6 +332,14 @@ export class PayService implements OnModuleInit, OnModuleDestroy {
       await this.prisma.webhookReceipt.delete({ where: { eventId } }).catch(() => undefined); // keep the event retryable
       throw e;
     }
+  }
+
+  private async flagConflictingReplay(eventId: string, psp: string, payload: unknown): Promise<void> {
+    const prev = await this.prisma.webhookReceipt.findUnique({ where: { eventId }, select: { id: true, payload: true } });
+    if (!prev) return;
+    const a = canonicalPayloadHash(prev.payload), b = canonicalPayloadHash(payload);
+    if (a === b) return;
+    await this.prisma.auditLog.create({ data: { actor: 'psp', action: 'pay.webhook_conflicting_replay', resource: 'WebhookReceipt', resourceId: prev.id, metadata: { psp, eventId, firstPayloadHash: a, replayPayloadHash: b } } });
   }
 
   /** A neutral event that did not arrive as a signed webhook (a bank IPN file row, a human-confirmed match): the same de-duplication (WebhookReceipt) and the same idempotent state machine as a webhook. */

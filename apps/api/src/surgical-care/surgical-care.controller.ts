@@ -218,11 +218,20 @@ export class SurgicalCareController {
     return this.svc.refundPreview(body.lines as any, body.reason as any);
   }
 
+  @Roles('ops_admin', 'super_admin')
   @Post('finance/economics')
-  @ApiOperation({ summary: 'Case unit economics (GMV ≠ platform revenue)' })
+  @ApiOperation({ summary: 'SIMULATION from a caller-supplied snapshot (basis CLIENT_SNAPSHOT_SIMULATION) — never an authoritative figure; use GET cases/:id/finance/economics' })
   @ApiOkResponse(OBJ)
   economics(@Body() body: { snapshot: Record<string, unknown>; costs?: Record<string, unknown> }) {
     return this.svc.caseEconomics(body.snapshot as any, (body.costs ?? {}) as any);
+  }
+
+  @Roles('ops_admin', 'super_admin')
+  @Get('cases/:id/finance/economics')
+  @ApiOperation({ summary: 'Authoritative case economics from the accepted quotation + posted ledger facts; unknown values are labelled, not zero' })
+  @ApiOkResponse(OBJ)
+  authoritativeEconomics(@Param('id') id: string) {
+    return this.svc.authoritativeCaseEconomics(id);
   }
 
   @Get('partners/hospital/:facilityRef/cases')

@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { authoritativeEconomics } from './authoritative-economics';
 import { randomUUID } from 'node:crypto';
 import {
   surgicalJourney as journey,
@@ -539,6 +540,14 @@ export class SurgicalCareService {
       });
       return { quotation: accepted, allocation: pkg.allocateByProvider(accepted) };
     });
+  }
+
+  /** E3: the quotation is read from the database (accepted + frozen); no client figure is trusted. Contract fee and ledger facts are not yet sourced for surgical cases, so they surface as UNKNOWN. */
+  async authoritativeCaseEconomics(caseId: string) {
+    await this.getCase(caseId);
+    const q = await this.prisma.surgicalQuotation.findFirst({ where: { caseId, status: 'ACCEPTED', frozen: true }, orderBy: { acceptedAt: 'desc' } });
+    if (!q) throw conflict('NO_ACCEPTED_QUOTATION', 'The case has no accepted quotation; economics are not available');
+    return authoritativeEconomics(q);
   }
 
   caseEconomics(input: finance.CaseFinancialSnapshot, costs: Parameters<typeof finance.buildUnitEconomics>[1]) {

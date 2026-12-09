@@ -68,6 +68,24 @@ describe('Kiorex Pay (KXM-PAY-01..05)', () => {
     expect((await c.prisma.paymentIntent.findUniqueOrThrow({ where: { id: p.id } })).status).toBe('FAILED');
   });
 
+  it('E4: a signed replay reusing an event id with a different payload is DUPLICATE, never applied, and flagged for ops', async () => {
+    const id = await book();
+    const co = await checkout(id);
+    const p = await c.prisma.paymentIntent.findUniqueOrThrow({ where: { id: co.paymentId } });
+    const ev = { eventId: 'pe-conflict', type: 'payment.captured', pspRef: p.pspRef, paymentId: p.id, amountMinor: p.amountMinor, occurredAt: new Date().toISOString() };
+    const first = JSON.stringify(ev);
+    await c.http().post('/api/v1/pay/webhooks/paymob').set('content-type', 'application/json').set('x-psp-signature', FakePspAdapter.sign(first)).send(first).expect(200);
+    const before = await c.prisma.ledgerEntry.count();
+    const tampered = JSON.stringify({ ...ev, amountMinor: p.amountMinor + 100 });
+    const r = await c.http().post('/api/v1/pay/webhooks/paymob').set('content-type', 'application/json').set('x-psp-signature', FakePspAdapter.sign(tampered)).send(tampered).expect(200);
+    expect(r.body.status).toBe('DUPLICATE');
+    expect(await c.prisma.ledgerEntry.count()).toBe(before);
+    expect(await c.prisma.auditLog.count({ where: { action: 'pay.webhook_conflicting_replay' } })).toBe(1);
+    // an identical replay is a plain duplicate: no flag
+    await c.http().post('/api/v1/pay/webhooks/paymob').set('content-type', 'application/json').set('x-psp-signature', FakePspAdapter.sign(first)).send(first).expect(200);
+    expect(await c.prisma.auditLog.count({ where: { action: 'pay.webhook_conflicting_replay' } })).toBe(1);
+  });
+
   it('KX-09 §05 payment captured but booking failed → automatic refund', async () => {
     const id = await book();
     const co = await checkout(id);
