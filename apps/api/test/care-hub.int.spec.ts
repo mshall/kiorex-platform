@@ -1,3 +1,4 @@
+import { CareLoopService } from '../src/care-hub/care-loop.service';
 import { createCtx, TestCtx } from './harness';
 
 /** V4.2 patient experience on a real database: flags, lane authorization, maker-checker, DB invariants, concurrency, care loops and consent boundaries. */
@@ -141,6 +142,17 @@ describe('care hub: resolution center, care loops, calendar, reminders, expenses
     expect((await http().get('/api/v1/me/care/loops').set(a).expect(200)).body).toEqual([]);
     expect(await c.prisma.patientCareLoop.count({ where: { status: 'CLOSED' } })).toBe(2);
     expect(await c.prisma.message.count()).toBe(messages);
+  });
+
+  it('a capped scan never closes a step it did not read', async () => {
+    await seedLate('sub_a');
+    await seedLate('sub_b');
+    const svc = c.get(CareLoopService);
+    await svc.scanAll();
+    const open = () => c.prisma.patientCareLoop.count({ where: { status: { not: 'CLOSED' } } });
+    const before = await open();
+    svc.scanLimit = 1;
+    try { await svc.scanAll(); expect(await open()).toBe(before); } finally { svc.scanLimit = 2000; }
   });
 
   it('overdue cases are escalated once by the scan', async () => {

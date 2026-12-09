@@ -29,6 +29,8 @@ export const ESCALATION: Record<string, { lane: Lane; severity: Severity; summar
 export class CareLoopService implements OnModuleInit, OnModuleDestroy {
   private readonly log = new Logger('care-loop');
   private timer?: NodeJS.Timeout;
+  /** Rows read per kind in one pass. */
+  scanLimit = 2000;
   constructor(private readonly prisma: PrismaService, private readonly flags: FlagsService, private readonly cases: ResolutionService, private readonly patients: PatientService) {}
 
   onModuleInit() {
@@ -41,49 +43,50 @@ export class CareLoopService implements OnModuleInit, OnModuleDestroy {
   onModuleDestroy() { if (this.timer) clearInterval(this.timer); }
 
   /** Every step open right now for these accounts (all accounts when `sub` is undefined). */
-  async candidates(sub: string | undefined, now: Date): Promise<Candidate[]> {
+  async candidates(sub: string | undefined, now: Date, take = this.scanLimit): Promise<{ found: Candidate[]; truncated: boolean }> {
     const p = this.prisma;
     const who = sub ? { sub } : {};
     const ago = (ms: number) => new Date(now.getTime() - ms);
     const at = (d: Date, ms: number) => new Date(d.getTime() + ms);
-    const take = 2000;
     const out: Candidate[] = [];
+    let truncated = false;
+    const capped = <T>(rows: T[]) => { if (rows.length >= take) truncated = true; return rows; };
 
-    for (const o of await p.labOrder.findMany({ where: { ...who, status: 'ISSUED', issuedAt: { lt: ago(7 * D) }, OR: [{ validUntil: null }, { validUntil: { gt: now } }] }, take })) {
+    for (const o of capped(await p.labOrder.findMany({ where: { ...who, status: 'ISSUED', issuedAt: { lt: ago(7 * D) }, OR: [{ validUntil: null }, { validUntil: { gt: now } }] }, take }))) {
       const booked = o.labBookingId ? await p.labBooking.findFirst({ where: { id: o.labBookingId, status: { notIn: ['REJECTED', 'CANCELLED'] } }, select: { id: true } }) : null;
       if (!booked) out.push({ sub: o.sub, dependantId: o.dependantId, kind: 'LAB_ORDER_UNSCHEDULED', sourceId: o.labOrderId, owner: 'PATIENT', dueAt: at(o.issuedAt, 7 * D) });
     }
-    for (const r of await p.imagingReferral.findMany({ where: { ...who, status: 'ISSUED', bookingId: null, issuedAt: { lt: ago(7 * D) }, validUntil: { gt: now } }, take }))
+    for (const r of capped(await p.imagingReferral.findMany({ where: { ...who, status: 'ISSUED', bookingId: null, issuedAt: { lt: ago(7 * D) }, validUntil: { gt: now } }, take })))
       out.push({ sub: r.sub, kind: 'IMAGING_REFERRAL_UNSCHEDULED', sourceId: r.referralId, owner: 'PATIENT', dueAt: at(r.issuedAt, 7 * D) });
 
-    for (const b of await p.labBooking.findMany({ where: { ...who, status: { in: ['SUBMITTED', 'COLLECTED'] }, resultRecordId: null, slotEndsAt: { lt: ago(3 * D) } }, take }))
+    for (const b of capped(await p.labBooking.findMany({ where: { ...who, status: { in: ['SUBMITTED', 'COLLECTED'] }, resultRecordId: null, slotEndsAt: { lt: ago(3 * D) } }, take })))
       out.push({ sub: b.sub, kind: 'RESULT_DELAYED', sourceId: b.id, owner: 'KIOREX_OPS', dueAt: at(b.slotEndsAt, 3 * D), escalateAt: at(b.slotEndsAt, 5 * D) });
-    for (const h of await p.labResultHold.findMany({ where: { ...(sub ? { ownerSub: sub } : {}), status: 'HELD', createdAt: { lt: ago(D) } }, take }))
+    for (const h of capped(await p.labResultHold.findMany({ where: { ...(sub ? { ownerSub: sub } : {}), status: 'HELD', createdAt: { lt: ago(D) } }, take })))
       out.push({ sub: h.ownerSub, kind: 'RESULT_HELD', sourceId: h.id, owner: 'KIOREX_OPS', dueAt: at(h.createdAt, D), escalateAt: at(h.createdAt, D) });
 
-    for (const b of await p.labBooking.findMany({ where: { ...who, status: 'PAID', updatedAt: { lt: ago(D) } }, take }))
+    for (const b of capped(await p.labBooking.findMany({ where: { ...who, status: 'PAID', updatedAt: { lt: ago(D) } }, take })))
       out.push({ sub: b.sub, kind: 'HANDOFF_FAILED', sourceId: b.id, owner: 'KIOREX_OPS', dueAt: at(b.updatedAt, D), escalateAt: at(b.updatedAt, D) });
-    for (const o of await p.pharmacyOrder.findMany({ where: { ...who, status: 'PAID', updatedAt: { lt: ago(D) } }, take }))
+    for (const o of capped(await p.pharmacyOrder.findMany({ where: { ...who, status: 'PAID', updatedAt: { lt: ago(D) } }, take })))
       out.push({ sub: o.sub, kind: 'HANDOFF_FAILED', sourceId: o.id, owner: 'KIOREX_OPS', dueAt: at(o.updatedAt, D), escalateAt: at(o.updatedAt, D) });
 
-    for (const r of await p.sharedRecord.findMany({ where: { ...who, kind: 'PRESCRIPTION', status: 'ACTIVE', rxState: null, withdrawnAt: null, createdAt: { lt: ago(7 * D), gt: ago(30 * D) } }, take })) {
+    for (const r of capped(await p.sharedRecord.findMany({ where: { ...who, kind: 'PRESCRIPTION', status: 'ACTIVE', rxState: null, withdrawnAt: null, createdAt: { lt: ago(7 * D), gt: ago(30 * D) } }, take }))) {
       const ordered = await p.pharmacyOrder.findFirst({ where: { prescriptionRecordId: r.id, status: { notIn: ['REJECTED', 'CANCELLED'] } }, select: { id: true } });
       if (!ordered) out.push({ sub: r.sub, dependantId: r.dependantId, kind: 'PRESCRIPTION_NOT_ORDERED', sourceId: r.id, owner: 'PATIENT', dueAt: at(r.createdAt, 7 * D) });
     }
-    for (const f of await p.followUpReminder.findMany({ where: { ...who, status: { not: 'CANCELLED' }, dueAt: { lt: ago(2 * D), gt: ago(30 * D) } }, take })) {
+    for (const f of capped(await p.followUpReminder.findMany({ where: { ...who, status: { not: 'CANCELLED' }, dueAt: { lt: ago(2 * D), gt: ago(30 * D) } }, take }))) {
       const booked = f.clinicId ? await p.bookingIntent.findFirst({ where: { sub: f.sub, clinicId: f.clinicId, createdAt: { gt: f.createdAt }, status: { in: ['HELD', 'PENDING_CLINIC', 'CONFIRMED', 'CHECKED_IN', 'COMPLETED'] } }, select: { id: true } }) : null;
       if (!booked) out.push({ sub: f.sub, kind: 'FOLLOWUP_MISSED', sourceId: f.id, owner: 'PATIENT', dueAt: at(f.dueAt, 2 * D) });
     }
-    for (const a of await p.passportApproval.findMany({ where: { ...(sub ? { subjectSub: sub } : {}), status: 'PENDING', expiresAt: { gt: now } }, take }))
+    for (const a of capped(await p.passportApproval.findMany({ where: { ...(sub ? { subjectSub: sub } : {}), status: 'PENDING', expiresAt: { gt: now } }, take })))
       out.push({ sub: a.subjectSub, dependantId: a.dependantId, kind: 'APPROVAL_PENDING', sourceId: a.id, owner: 'PATIENT', dueAt: a.expiresAt });
-    for (const c of await p.carePlanBooking.findMany({ where: { ...who, status: 'REQUESTED', createdAt: { lt: ago(3 * D) } }, take }))
+    for (const c of capped(await p.carePlanBooking.findMany({ where: { ...who, status: 'REQUESTED', createdAt: { lt: ago(3 * D) } }, take })))
       out.push({ sub: c.sub, kind: 'CARE_PLAN_UNCONFIRMED', sourceId: c.id, owner: 'PROVIDER', dueAt: at(c.createdAt, 3 * D) });
-    return out;
+    return { found: out, truncated };
   }
 
   /** Reconciles stored loops with the candidates: open new ones, close the ones whose source moved on, escalate the overdue safety and handoff ones. */
   async detect(sub: string | undefined, now = new Date()) {
-    const found = await this.candidates(sub, now);
+    const { found, truncated } = await this.candidates(sub, now);
     const key = (x: { sub: string; kind: string; sourceId: string }) => `${x.sub}|${x.kind}|${x.sourceId}`;
     const stored = await this.prisma.patientCareLoop.findMany({ where: sub ? { sub } : {} });
     const byKey = new Map(stored.map((s) => [key(s), s]));
@@ -105,7 +108,8 @@ export class CareLoopService implements OnModuleInit, OnModuleDestroy {
         escalated++;
       }
     }
-    for (const s of stored) {
+    // a capped read does not show every open step, so absence proves nothing: close only from a complete read (each patient's own view still closes theirs)
+    for (const s of truncated ? [] : stored) {
       if (s.status === 'CLOSED' || live.has(key(s))) continue;
       await this.prisma.patientCareLoop.update({ where: { id: s.id }, data: { status: 'CLOSED', closedAt: now, closedReason: 'SOURCE_RESOLVED' } });
       closed++;
