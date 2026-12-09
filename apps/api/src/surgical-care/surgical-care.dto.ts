@@ -69,6 +69,7 @@ export class QuoteIssueDto {
   @IsString() @MaxLength(60) templateDbId!: string;
   @Type(() => Number) @IsInt() @Min(0) @Max(2_000_000_000) depositRequiredMinor!: number;
   @IsString() @MaxLength(40) validUntil!: string;
+  @IsOptional() @IsString() @MinLength(5) @MaxLength(500) amendmentReason?: string;
 }
 export class ClearanceDto { @IsBoolean() approve!: boolean }
 export class PhaseDto { @IsIn(['PRE_OPERATIVE', 'IN_PROGRESS', 'COMPLETED']) phase!: string }

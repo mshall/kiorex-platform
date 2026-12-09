@@ -1,5 +1,5 @@
 import { allocationDelta, splitByWeight } from './surgical-care.ledger';
-import { WORKSPACE_LABELS } from './surgical-care.i18n';
+import { WORKSPACE_LABELS, WORKSPACE_STATES } from './surgical-care.i18n';
 
 describe('surgical ledger allocation', () => {
   it('always sums exactly and a full reversal returns every provider to zero', () => {
@@ -16,6 +16,8 @@ describe('surgical ledger allocation', () => {
 describe('surgical workspace labels', () => {
   it('Arabic and English carry the same keys, and Arabic is Arabic', () => {
     expect(Object.keys(WORKSPACE_LABELS.ar).sort()).toEqual(Object.keys(WORKSPACE_LABELS.en).sort());
+    expect(Object.keys(WORKSPACE_STATES.ar)).toEqual(Object.keys(WORKSPACE_STATES.en));
+    for (const v of Object.values(WORKSPACE_STATES.ar)) expect(v).toMatch(/[\u0600-\u06FF]/);
     for (const v of Object.values(WORKSPACE_LABELS.ar)) expect(v).toMatch(/[؀-ۿ]/);
   });
 });

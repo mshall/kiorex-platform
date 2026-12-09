@@ -192,6 +192,22 @@ describe('surgical-care V4.2 closure', () => {
     });
   });
 
+  describe('amending an accepted quotation', () => {
+    it('needs a reason and the patient’s acceptance; the old one stays in force until then and settlement is re-measured', async () => {
+      const q = await accepted();
+      await pay();
+      expect((await issue()).status).toBe(409);
+      await c.prisma.surgicalPackageTemplate.update({ where: { id: pkgId }, data: { componentsJson: [{ componentId: 'surg', kind: 'MEDICAL', description: 'Surgeon fee', responsibleProviderRef: 'h1', quantity: 1, unitPriceMinor: 60_000, currency: 'EGP', inclusion: 'INCLUDED', clinicallyNecessary: true, mandatory: true, settlementRecipientRef: 'h1', availability: 'AVAILABLE' }] } });
+      const next = (await issue({ amendmentReason: 'implant changed' }).then((r) => { expect(r.status).toBe(201); return r; })).body;
+      expect((await c.prisma.surgicalQuotation.findUniqueOrThrow({ where: { quotationId: q.quotationId } })).status).toBe('ACCEPTED');
+      await post(p1, `/quotations/${next.quotationId}/accept`, {}).expect(201);
+      expect((await c.prisma.surgicalQuotation.findUniqueOrThrow({ where: { quotationId: q.quotationId } })).status).toBe('SUPERSEDED');
+      expect(await payState()).toBe('PARTIAL');
+      await pay({ paymentId: 'pay_diff', amountMinor: 10_000 });
+      expect(await payState()).toBe('SETTLED');
+    });
+  });
+
   describe('Kiorly Pay lifecycle with ledger allocation', () => {
     it('pending and failed never settle; partial then balance settle; duplicates post once', async () => {
       const q = await accepted();

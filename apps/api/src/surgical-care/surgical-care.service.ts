@@ -18,7 +18,7 @@ import { PayOrchestratorService } from '../pay/pay-public';
 import { hasRole, isClinician, isOps } from './surgical-care.policy';
 import { authoritativeEconomics } from './authoritative-economics';
 import { allocationDelta } from './surgical-care.ledger';
-import { WORKSPACE_LABELS } from './surgical-care.i18n';
+import { WORKSPACE_LABELS, WORKSPACE_STATES } from './surgical-care.i18n';
 
 export const SURGICAL_CARE_FLAG = 'kiorex.surgical_care';
 export const SURGICAL_TRAVEL_FLAG = 'kiorex.surgical_travel';
@@ -279,7 +279,7 @@ export class SurgicalCareService implements OnModuleInit {
     if (!financeOnly) c = await this.caseFor(u, caseId);
     const role = viewerRole ?? (isClinician(u) && c.clinicianRef === u.sub ? 'clinician' : hasRole(u, ['coordinator']) && c.coordinatorRef === u.sub ? 'coordinator' : financeOnly ? 'finance' : 'patient');
     const labels = WORKSPACE_LABELS;
-    const common = { viewerRole: role, labels };
+    const common = { viewerRole: role, labels, states: WORKSPACE_STATES };
     const money = ['patient', 'ops', 'finance', 'coordinator'].includes(role);
     const payments = money ? await this.ledgerOf(caseId) : undefined;
     if (role === 'finance') return { ...common, case: { id: c.id, market: c.market, journeyStatus: c.journeyStatus }, payments };
@@ -708,7 +708,7 @@ export class SurgicalCareService implements OnModuleInit {
     return sha256({ caseId: q.caseId, templateId: q.templateId, templateVersion: q.templateVersion, currency: q.currency, lines: q.linesJson, patientPayableMinor: q.patientPayableMinor, depositRequiredMinor: q.depositRequiredMinor, validUntil: q.validUntil ? iso(q.validUntil) : null, medicalApprovalBy: q.medicalApprovalBy });
   }
 
-  async issueQuotation(u: AuthUser, caseId: string, input: { templateDbId: string; depositRequiredMinor: number; validUntil: string }) {
+  async issueQuotation(u: AuthUser, caseId: string, input: { templateDbId: string; depositRequiredMinor: number; validUntil: string; amendmentReason?: string }) {
     await this.caseFor(u, caseId, 'ASSIGNED_COORDINATOR');
     const now = new Date();
     const validUntil = parseTime(input.validUntil, 'validUntil');
@@ -717,7 +717,9 @@ export class SurgicalCareService implements OnModuleInit {
       const d = this.domain(c);
       const assessment = (c.clinicalEvidenceJson as J).assessment as J | undefined;
       if (!ASSESSED.has(d.clinicalAssessment) || !assessment?.by) throw conflict('QUOTATION_NEEDS_CLINICAL_ASSESSMENT', 'A quotation needs a completed clinician assessment to bind its medical approval');
-      if (d.quotation === 'ACCEPTED') throw conflict('QUOTATION_ALREADY_ACCEPTED', 'An accepted quotation is immutable; amend through a new, consented version');
+      // An accepted quotation never changes. An amendment is a NEW revision with a reason; the accepted one stays in force until the patient accepts the new one.
+      const inForce = await tx.surgicalQuotation.findFirst({ where: { caseId, status: 'ACCEPTED' } });
+      if (inForce && !input.amendmentReason) throw conflict('QUOTATION_ALREADY_ACCEPTED', 'An accepted quotation is immutable; amend through a new, consented version');
       const row = await tx.surgicalPackageTemplate.findUnique({ where: { id: input.templateDbId } });
       if (!row || row.status !== 'PUBLISHED') throw badRequest('QUOTATION_TEMPLATE_NOT_PUBLISHED', 'template must be PUBLISHED');
       if (row.market !== c.market || (c.procedureId && row.procedureId !== c.procedureId)) throw badRequest('QUOTATION_TEMPLATE_MISMATCH', 'template does not match the case market and procedure');
@@ -725,14 +727,15 @@ export class SurgicalCareService implements OnModuleInit {
       const medicalApprovalBy = String(assessment.by);
       const issued = engine(() => pkg.issueQuotation({ quotationId: `q_${randomUUID()}`, caseRef: c.id, template, depositRequiredMinor: input.depositRequiredMinor, validUntil: iso(validUntil), issuedAt: iso(now), medicalApprovalBy }));
       if (issued.depositRequiredMinor > issued.patientPayableMinor) throw badRequest('QUOTATION_DEPOSIT_EXCEEDS_TOTAL', 'deposit cannot exceed the payable total');
+      if (inForce && issued.patientPayableMinor < (await this.netPaid(tx, c.id))) throw conflict('QUOTATION_BELOW_PAID', 'the amended total is below what was already paid; refund first');
       // replace atomically: earlier open quotations are withdrawn, never silently edited
       const previous = await tx.surgicalQuotation.findFirst({ where: { caseId }, orderBy: { revision: 'desc' } });
       await tx.surgicalQuotation.updateMany({ where: { caseId, status: 'ISSUED' }, data: { status: 'WITHDRAWN' } });
       const base = { caseId: c.id, templateId: issued.templateId, templateVersion: issued.templateVersion, currency: issued.currency, linesJson: issued.lines as unknown as Prisma.InputJsonValue, patientPayableMinor: issued.patientPayableMinor, depositRequiredMinor: issued.depositRequiredMinor, validUntil, medicalApprovalBy };
       const q = await tx.surgicalQuotation.create({ data: { ...base, quotationId: issued.quotationId, status: 'ISSUED', frozen: true, issuedAt: now, revision: (previous?.revision ?? 0) + 1, supersedesQuotationId: previous?.quotationId ?? null, issuedBySub: u.sub, quoteHash: this.quoteHashOf(base) } });
-      d.quotation = 'ISSUED';
+      if (!inForce) d.quotation = 'ISSUED';
       await this.persist(tx, c.id, {}, d);
-      await this.audit(tx, u, 'surgical.quotation_issued', c.id, { quotationId: q.quotationId });
+      await this.audit(tx, u, inForce ? 'surgical.quotation_amendment_issued' : 'surgical.quotation_issued', c.id, { quotationId: q.quotationId, ...(inForce ? { amends: inForce.quotationId, reason: input.amendmentReason } : {}) });
       return q;
     });
   }
@@ -741,7 +744,7 @@ export class SurgicalCareService implements OnModuleInit {
   async expireQuotation(u: AuthUser, quotationId: string) {
     const q = await this.prisma.surgicalQuotation.findUnique({ where: { quotationId } });
     if (!q) throw notFound('QUOTATION_NOT_FOUND', 'Quotation not found');
-    await this.caseFor(u, q.caseId, 'ASSIGNED_COORDINATOR');
+    await this.locked(u, q.caseId, 'ASSIGNED_COORDINATOR', async () => undefined);
     return this.expireDue(quotationId, u.sub);
   }
 
@@ -790,7 +793,12 @@ export class SurgicalCareService implements OnModuleInit {
       const res = await tx.surgicalQuotation.updateMany({ where: { quotationId, status: 'ISSUED', frozen: true, validUntil: { gt: now } }, data: { status: 'ACCEPTED', acceptedAt: now, acceptedBySub: u.sub, acceptedAs: actor, acceptedHash: q.quoteHash } });
       if (!res.count) throw conflict('QUOTATION_STATE_CHANGED', 'Quotation changed concurrently; retry');
       const d = this.domain(c);
+      const replaced = await tx.surgicalQuotation.updateMany({ where: { caseId: c.id, status: 'ACCEPTED', quotationId: { not: quotationId } }, data: { status: 'SUPERSEDED' } });
       d.quotation = 'ACCEPTED';
+      if (replaced.count) { // settlement is re-measured against the amended total
+        const paid = await this.netPaid(tx, c.id);
+        if (paid > 0) d.payment = paid >= q.patientPayableMinor ? 'SETTLED' : 'PARTIAL';
+      }
       await this.persist(tx, c.id, {}, d);
       await this.audit(tx, u, 'surgical.quotation_accepted', quotationId, { caseId: c.id, acceptedAs: actor, hash: q.quoteHash });
       return { quotation: accepted, acceptedAs: actor, acceptedAt: now, idempotent: false, allocation: pkg.allocateByProvider(accepted) };
