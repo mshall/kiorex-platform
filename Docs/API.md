@@ -868,6 +868,85 @@
 |---|---|---|
 | GET | `/api/v1/markets` | Markets (countries) that are LIVE; use for the sign-up country picker. ?all=true also lists gated markets with their state |
 
+## medical-travel-agency
+
+| Method | Path | Summary |
+|---|---|---|
+| GET | `/api/v1/medical-travel/agencies/{agencyId}` | Agency profile and my role |
+| PATCH | `/api/v1/medical-travel/agencies/{agencyId}` | Update profile |
+| POST | `/api/v1/medical-travel/agencies/{agencyId}/submit` | Submit for qualification review |
+| GET | `/api/v1/medical-travel/agencies/{agencyId}/members` | Members |
+| PUT | `/api/v1/medical-travel/agencies/{agencyId}/members` | Add or change a member |
+| GET | `/api/v1/medical-travel/agencies/{agencyId}/agreements` | Clinical partner agreements |
+| POST | `/api/v1/medical-travel/agencies/{agencyId}/agreements` | Propose an agreement or a new version |
+| POST | `/api/v1/medical-travel/agencies/{agencyId}/agreements/{id}/terminate` | Terminate an agreement (existing care continues) |
+| GET | `/api/v1/medical-travel/agencies/{agencyId}/packages` | My packages |
+| POST | `/api/v1/medical-travel/agencies/{agencyId}/packages` | Create a draft package |
+| PATCH | `/api/v1/medical-travel/agencies/{agencyId}/packages/{id}` | Edit a draft |
+| GET | `/api/v1/medical-travel/agencies/{agencyId}/packages/{id}/problems` | What blocks publication |
+| POST | `/api/v1/medical-travel/agencies/{agencyId}/packages/{id}/submit` | Send for publication review |
+| POST | `/api/v1/medical-travel/agencies/{agencyId}/packages/{id}/new-version` | Start the next version |
+| POST | `/api/v1/medical-travel/agencies/{agencyId}/packages/{id}/withdraw` | Withdraw from the marketplace |
+| GET | `/api/v1/medical-travel/agencies/{agencyId}/inquiries` | Requests received |
+| POST | `/api/v1/medical-travel/agencies/{agencyId}/inquiries/{id}/coordinator` | Assign a coordinator |
+| POST | `/api/v1/medical-travel/agencies/{agencyId}/inquiries/{id}/quotations` | Issue a quotation (new revision) |
+| GET | `/api/v1/medical-travel/agencies/{agencyId}/leads` | Private leads and funnel |
+| POST | `/api/v1/medical-travel/agencies/{agencyId}/leads` | Add a lead |
+| GET | `/api/v1/medical-travel/agencies/{agencyId}/leads/{id}` | Lead history |
+| PATCH | `/api/v1/medical-travel/agencies/{agencyId}/leads/{id}` | Update a lead |
+| POST | `/api/v1/medical-travel/agencies/{agencyId}/leads/{id}/activities` | Log contact or a follow-up task |
+| POST | `/api/v1/medical-travel/agencies/{agencyId}/activities/{id}/done` | Close a follow-up task |
+| GET | `/api/v1/medical-travel/agencies/{agencyId}/suppliers` | Private suppliers and contracts |
+| POST | `/api/v1/medical-travel/agencies/{agencyId}/suppliers` | Add a supplier |
+| PATCH | `/api/v1/medical-travel/agencies/{agencyId}/suppliers/{id}` | Suspend or restore a supplier |
+| POST | `/api/v1/medical-travel/agencies/{agencyId}/suppliers/{id}/contracts` | New supplier contract version |
+| PATCH | `/api/v1/medical-travel/agencies/{agencyId}/supplier-contracts/{id}` | Suspend, restore or terminate a contract |
+| GET | `/api/v1/medical-travel/agencies/{agencyId}/workspace` | Coordinator day: today, at risk, follow-ups, workload |
+| GET | `/api/v1/medical-travel/agencies/{agencyId}/trips` | Trips |
+| POST | `/api/v1/medical-travel/agencies/{agencyId}/trips` | Open a trip for a direct customer |
+| GET | `/api/v1/medical-travel/agencies/{agencyId}/trips/{id}` | Trip with itinerary, stays and transfers |
+| PATCH | `/api/v1/medical-travel/agencies/{agencyId}/trips/{id}` | Update status, coordinator or handover |
+| POST | `/api/v1/medical-travel/agencies/{agencyId}/trips/{id}/items` | Add an itinerary item |
+| PATCH | `/api/v1/medical-travel/agencies/{agencyId}/items/{id}` | Change an item; dependents are flagged at risk |
+| POST | `/api/v1/medical-travel/agencies/{agencyId}/trips/{id}/accommodation` | Record an accommodation request |
+| PATCH | `/api/v1/medical-travel/agencies/{agencyId}/accommodation/{id}` | Confirm, check in/out, cancel, invoice |
+| GET | `/api/v1/medical-travel/agencies/{agencyId}/fleet` | Vehicles and drivers |
+| POST | `/api/v1/medical-travel/agencies/{agencyId}/vehicles` | Add a vehicle |
+| PATCH | `/api/v1/medical-travel/agencies/{agencyId}/vehicles/{id}` | Status, documents, maintenance |
+| POST | `/api/v1/medical-travel/agencies/{agencyId}/drivers` | Add a driver |
+| GET | `/api/v1/medical-travel/agencies/{agencyId}/dispatch` | Dispatch board |
+| POST | `/api/v1/medical-travel/agencies/{agencyId}/trips/{id}/dispatch` | Assign a transfer (own fleet or supplier) |
+| PATCH | `/api/v1/medical-travel/agencies/{agencyId}/dispatch/{id}` | Change a transfer |
+| GET | `/api/v1/medical-travel/agencies/{agencyId}/my-tasks` | Driver: my transfers only |
+| POST | `/api/v1/medical-travel/agencies/{agencyId}/my-tasks/{id}` | Driver: progress or incident |
+
+## medical-travel-marketplace
+
+| Method | Path | Summary |
+|---|---|---|
+| GET | `/api/v1/medical-travel/packages` | Published agency packages (eligibility re-checked) |
+| GET | `/api/v1/medical-travel/packages/compare` | Compare packages side by side |
+| POST | `/api/v1/medical-travel/inquiries` | Ask one or more companies for an offer |
+| GET | `/api/v1/medical-travel/inquiries` | My requests and their quotations |
+| POST | `/api/v1/medical-travel/inquiries/{id}/cancel` | Withdraw a request |
+| POST | `/api/v1/medical-travel/quotations/{id}/accept` | Accept a quotation (opens the surgical case; the hospital still confirms) |
+| GET | `/api/v1/medical-travel/trips` | My travel itinerary |
+
+## medical-travel-partners
+
+| Method | Path | Summary |
+|---|---|---|
+| GET | `/api/v1/medical-travel/facilities/{facilityId}/agreements` | Facility: agreements proposed by agencies |
+| POST | `/api/v1/medical-travel/facilities/{facilityId}/agreements/{id}/decision` | Facility accepts or rejects an agreement |
+| GET | `/api/v1/medical-travel/practitioner/agreements` | Surgeon: my agency agreements |
+| POST | `/api/v1/medical-travel/practitioner/agreements/{id}/decision` | Surgeon accepts or rejects an agreement |
+| GET | `/api/v1/medical-travel/review/agencies` | Operations: agencies awaiting review |
+| POST | `/api/v1/medical-travel/review/agencies/{id}` | Operations: approve, reject or suspend an agency |
+| GET | `/api/v1/medical-travel/review/packages` | Operations: packages awaiting publication |
+| POST | `/api/v1/medical-travel/review/packages/{id}` | Operations: publish or return a package |
+| POST | `/api/v1/medical-travel/agencies` | Register a medical tourism company (approval is separate) |
+| GET | `/api/v1/medical-travel/agencies` | Companies I belong to |
+
 ## ops
 
 | Method | Path | Summary |
@@ -1558,6 +1637,22 @@
 | POST | `/api/v1/surgical-care/travel/reservations/{id}/extend` | Extend accommodation check-out (manual) |
 | GET | `/api/v1/surgical-care/travel/partners/{partnerId}/reservations` | Travel partner portal — logistics queue (no clinical PHI; own scoped partner only) |
 | POST | `/api/v1/surgical-care/travel/disruptions` | Plan journey disruption (no auto medical reschedule) |
+
+## surgical-discovery
+
+| Method | Path | Summary |
+|---|---|---|
+| GET | `/api/v1/surgical-care/discovery/procedures/{procedureId}` | Procedure first: eligible surgeon and facility combinations |
+| GET | `/api/v1/surgical-care/discovery/surgeons` | Verified surgeons |
+| GET | `/api/v1/surgical-care/discovery/surgeons/{id}` | Surgeon first: bookable procedures and authorised facilities only |
+| GET | `/api/v1/surgical-care/discovery/hospitals` | Verified hospitals and branches |
+| GET | `/api/v1/surgical-care/discovery/hospitals/{id}` | Hospital first: bookable procedures and authorised surgeons only |
+| POST | `/api/v1/surgical-care/discovery/bookings` | Patient asks for a surgeon at a facility (opens a case; the facility confirms) |
+| GET | `/api/v1/surgical-care/discovery/bookings` | My booking requests |
+| GET | `/api/v1/surgical-care/discovery/facilities/{facilityId}/bookings` | Facility: booking requests |
+| POST | `/api/v1/surgical-care/discovery/facilities/{facilityId}/bookings/{id}/decision` | Facility confirms or declines a booking request |
+| GET | `/api/v1/surgical-care/discovery/facilities/{facilityId}/offers` | Facility: its indicative offers |
+| PUT | `/api/v1/surgical-care/discovery/facilities/{facilityId}/offers` | Facility publishes or withdraws an indicative offer |
 
 ## survey
 
