@@ -9,14 +9,18 @@
     "page": "On this page",
     "promises": "Why Kiorex",
     "care": "Care types",
-    "trust": "Trust"
+    "trust": "Trust",
+    "surgical": "Surgical care",
+    "twin": "Health Twin",
+    "assistant": "Assistant",
+    "connected": "Connected care"
   },
   "hero": {
     "badgeLive": "Booking is open in Egypt",
     "badgeSoon": "Pilot: booking opens when Egypt launches. Browsing is open now.",
     "eyebrow": "Kiorex for patients",
-    "title": "Book a verified doctor you can trust — before you leave home.",
-    "subtitle": "Verified doctors, real clinic schedules, and the fee shown upfront. Search specialty or area, pick a free slot, and confirm in minutes — on phone or desktop.",
+    "title": "Your health. Intelligently connected.",
+    "subtitle": "One place to find verified doctors, see real clinic schedules and the fee upfront, keep your health information and reach the healthcare services available to you.",
     "findCare": "Find care",
     "joinUs": "Join with your phone",
     "haveAccount": "Already have an account?",
@@ -43,51 +47,57 @@
       "body": "The visit fee and any deposit appear before you confirm — no surprise at the desk."
     }
   },
-  "story": {
-    "kicker": "A clearer care journey",
-    "title": "From first search to the day of your visit",
-    "lead": "Most booking apps bury the details that matter. Kiorex puts them where you can see them — so you choose with confidence, not hope.",
-    "body": "Browse without an account. Sign in with your phone only when you are ready to book. Your medical history is never required to join.",
-    "items": {
-      "s1": {
-        "title": "Search the way you think",
-        "body": "Specialty, doctor, clinic or area — then filter by fee and the next free times that fit your day."
-      },
-      "s2": {
-        "title": "Hold a real appointment",
-        "body": "Open slots come from the clinic schedule. We hold yours for five minutes while you finish booking."
-      },
-      "s3": {
-        "title": "Confirm with the full picture",
-        "body": "See the fee, deposit and cancellation policy before you tap confirm. Reminders arrive before you go."
-      },
-      "s4": {
-        "title": "Keep care in one place",
-        "body": "Doctors, labs, pharmacies and video visits share one patient account — so your next step is never a new app."
-      }
-    }
-  },
   "care": {
-    "eyebrow": "Care in one place",
-    "title": "Doctors, clinics, labs and pharmacies",
-    "lead": "One patient account for the care journey you need today — in clinic or on video. Start where you are; Kiorex keeps the path readable.",
+    "eyebrow": "Discover care",
+    "title": "Find the care you need",
+    "lead": "What you can use today is open. What is still being prepared says so.",
     "doctors": {
       "title": "Doctors and clinics",
-      "body": "Search by specialty, area, fee and availability, then pick a time that fits your day."
+      "body": "Search by specialty, area, fee and free times, then pick a slot."
     },
     "labs": {
-      "title": "Labs",
-      "body": "Book lab tests with a collection slot, and follow results where your lab shares them."
+      "title": "Laboratory tests",
+      "body": "Book tests with a collection slot and follow results your lab shares."
     },
     "pharmacies": {
-      "title": "Pharmacies",
-      "body": "Order from a pharmacy you choose. A prescription goes only to that pharmacy."
+      "title": "Pharmacy",
+      "body": "Order from a pharmacy you choose, for pickup or delivery where offered."
     },
     "tele": {
       "title": "Video visits",
       "body": "See a doctor from home when the provider offers video care."
     },
-    "open": "Explore"
+    "open": "Explore",
+    "soon": "Coming soon",
+    "status": "See availability",
+    "imaging": {
+      "title": "Imaging",
+      "body": "Book a scan against a referral where an imaging centre offers it."
+    },
+    "dental": {
+      "title": "Dentistry",
+      "body": "Follow your dental visits and plans where your practice shares them."
+    },
+    "nursing": {
+      "title": "Home nursing",
+      "body": "Nursing visits at home from providers who offer them."
+    },
+    "physio": {
+      "title": "Physiotherapy",
+      "body": "Physiotherapy sessions and home exercise follow-up where offered."
+    },
+    "surgical": {
+      "title": "Surgical care",
+      "body": "Assessment first: ask, get assessed by a provider, then receive a quotation."
+    },
+    "records": {
+      "title": "Health records",
+      "body": "Keep records you are given in your own vault and decide who sees them."
+    },
+    "passport": {
+      "title": "Health passport",
+      "body": "A summary of your health information that you control."
+    }
   },
   "how": {
     "eyebrow": "Simple by design",
@@ -128,25 +138,6 @@
     },
     "prefs": "Privacy and message choices"
   },
-  "promise": {
-    "eyebrow": "Designed for patients",
-    "title": "Less guessing. More control.",
-    "lead": "Whether you book from a phone in a café or a laptop at home, the same calm flow — Arabic or English — keeps every step readable.",
-    "items": {
-      "p1": {
-        "title": "Clarity before you commit",
-        "body": "See who is verified, when they are free, and what the visit costs — then decide."
-      },
-      "p2": {
-        "title": "Works on every screen",
-        "body": "The same calm booking flow on a phone in a café or a laptop at home."
-      },
-      "p3": {
-        "title": "Arabic and English",
-        "body": "Switch language any time. Layout, forms and reminders follow right-to-left and left-to-right correctly."
-      }
-    }
-  },
   "kiorly": {
     "eyebrow": "Kiorex and Kiorly",
     "title": "Kiorex for patients. Kiorly for providers.",
@@ -183,6 +174,10 @@
       "f6": {
         "q": "I run a clinic, a pharmacy or a lab. How do I join?",
         "a": "Providers join through Kiorly. Use the provider link on this page to reach the Kiorly website and its join form."
+      },
+      "f7": {
+        "q": "Can I book surgery on Kiorex?",
+        "a": "No procedure is booked directly. Surgical care starts with an inquiry and a provider’s assessment, followed by a quotation. The service is not open yet, and medical travel is not offered today."
       }
     }
   },
@@ -198,5 +193,150 @@
     "providers": "For providers",
     "product": "Kiorex",
     "emergency": "In an emergency call 123."
+  },
+  "scene": {
+    "label": "Animation controls",
+    "shape": "Change shape",
+    "burst": "Colour burst",
+    "pause": "Pause",
+    "play": "Play",
+    "replay": "Replay",
+    "skip": "Show all"
+  },
+  "surgical": {
+    "eyebrow": "Surgical care",
+    "title": "Your surgical journey. Intelligently connected.",
+    "lead": "One clear path from your first question to follow-up, with the provider responsible for every clinical decision.",
+    "preview": "Preview: not yet open",
+    "owner": {
+      "you": "You",
+      "kiorex": "Kiorex",
+      "provider": "Your provider"
+    },
+    "steps": {
+      "discover": {
+        "title": "Explore",
+        "body": "Look at procedure categories and the providers who take part."
+      },
+      "inquiry": {
+        "title": "Send an inquiry",
+        "body": "Request a consultation after signing in. No medical details on public pages."
+      },
+      "assessment": {
+        "title": "Assessment",
+        "body": "The provider reviews your case, documents and tests."
+      },
+      "quote": {
+        "title": "Quotation",
+        "body": "A written quotation or package from the provider: what is included, what is not, and how long it is valid."
+      },
+      "consent": {
+        "title": "Consent and scheduling",
+        "body": "The provider confirms clearance, takes your consent and schedules."
+      },
+      "travel": {
+        "title": "Travel coordination",
+        "body": "Only where medical travel is offered."
+      },
+      "procedure": {
+        "title": "Procedure",
+        "body": "Performed by the provider in their facility."
+      },
+      "followup": {
+        "title": "Follow-up",
+        "body": "Check-ups, nursing or rehabilitation where available."
+      }
+    },
+    "note": "Steps differ between cases. A quotation is an estimate until a clinician confirms it. Kiorex does not decide whether a procedure suits you and promises no price, date or result. For an emergency, call 123.",
+    "cta": "Request a consultation",
+    "unavailable": "Surgical care requests are not open yet. Search for a doctor to ask for an opinion in the meantime."
+  },
+  "twin": {
+    "eyebrow": "Health Twin",
+    "title": "See health in a clearer way",
+    "lead": "We are building an educational 3D anatomy view to help you understand what your provider explains.",
+    "preview": "Preview: not yet available",
+    "disclaimer": "The figure is a generic illustration. It is not your body, your data or a diagnosis."
+  },
+  "iris": {
+    "title": "Looking closer",
+    "body": "A visual concept of how detail can come into focus. It is drawn by your browser: it is not a medical image, and nothing is analysed or measured.",
+    "closer": "Move closer"
+  },
+  "assistant": {
+    "eyebrow": "AI health assistant",
+    "title": "Help getting ready, not a diagnosis",
+    "lead": "An assistant for questions around your care. It is being prepared and is not generally available.",
+    "demo": "Scripted example",
+    "you": "Help me prepare for my consultation next week.",
+    "working": "Preparing a list of questions…",
+    "reply": "You could ask: What do you think is going on? What are my options? Which tests do I need, and why? What should I watch for before the follow-up?",
+    "disclaimer": "This example is written in advance. It records nothing, listens to nothing and gives no medical advice."
+  },
+  "eco": {
+    "eyebrow": "Connected care",
+    "title": "You at the centre of care",
+    "lead": "Booking, results, prescriptions and follow-up can connect when you allow it and your provider takes part.",
+    "list": "Care partners",
+    "open": "See services",
+    "providers": "Providers run their day on",
+    "nodes": {
+      "clinics": {
+        "name": "Clinics",
+        "body": "Appointments booked from the clinic’s own schedule, with the fee shown first."
+      },
+      "dental": {
+        "name": "Dental",
+        "body": "Dental practices can share visits and treatment plans with you."
+      },
+      "labs": {
+        "name": "Labs",
+        "body": "Test bookings, and results where the lab shares them with you."
+      },
+      "radiology": {
+        "name": "Radiology",
+        "body": "Imaging bookings against a referral where a centre offers them."
+      },
+      "pharmacy": {
+        "name": "Pharmacy",
+        "body": "A prescription goes only to the pharmacy you choose."
+      },
+      "nursing": {
+        "name": "Home nursing",
+        "body": "Home visits from nursing providers, where offered."
+      },
+      "surgical": {
+        "name": "Surgical partners",
+        "body": "Surgeons, centres and hospitals take part in surgical care once verified. Not yet open."
+      }
+    }
+  },
+  "overview": {
+    "eyebrow": "Your overview",
+    "title": "Your care, in one view",
+    "lead": "This is how appointments, reports and follow-ups can sit together.",
+    "demo": "Demo with made-up data",
+    "cards": {
+      "visit": {
+        "label": "Next appointment",
+        "value": "Tuesday, 10:30",
+        "sub": "Example Clinic"
+      },
+      "report": {
+        "label": "Lab report",
+        "value": "Ready to read",
+        "sub": "Shared by Example Lab"
+      },
+      "medicine": {
+        "label": "Medicine reminder",
+        "value": "Evening dose",
+        "sub": "As written by your doctor"
+      },
+      "surgical": {
+        "label": "Surgical case (preview)",
+        "value": "Waiting for assessment",
+        "sub": "With the provider"
+      }
+    }
   }
 }

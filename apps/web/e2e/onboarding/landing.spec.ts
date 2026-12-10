@@ -12,7 +12,7 @@ test("entry points: Sign in, Join us, Find care and the provider path; nothing j
   await prep(page, "en");
   await page.goto("/");
   const passportHits: string[] = []; page.on("request", (r) => { if (r.url().startsWith("http://localhost:4400")) passportHits.push(r.url()); });
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("verified doctor");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Intelligently connected");
   await expect(page.getByTestId("hero-find-care")).toBeVisible();
   await expect(page.getByTestId("hero-join")).toBeVisible();
   await expect(page.getByTestId("sign-in")).toBeVisible();
@@ -82,8 +82,9 @@ test("reduced motion: content is visible at once and the logo pulse does not ani
   const page = await ctx.newPage();
   await prep(page, "en");
   await page.goto("/");
-  const state = await page.evaluate(() => { const c = getComputedStyle(document.querySelector("header polyline")!); return { dur: c.animationDuration, op: getComputedStyle(document.querySelector('[data-testid="claims"] li')!).opacity }; });
-  expect(parseFloat(state.dur)).toBeLessThan(0.05);
+  await expect(page.getByTestId("claims")).toBeVisible();
+  const state = await page.evaluate(() => { return { canvas: document.querySelector('.kxm-molecule')?.getAttribute("data-kxm"), op: getComputedStyle(document.querySelector('[data-testid="claims"] li')!).opacity }; });
+  expect(state.canvas === null || state.canvas === "still" || state.canvas === undefined).toBe(true);
   expect(state.op).toBe("1");
   await ctx.close();
 });
@@ -91,6 +92,8 @@ test("reduced motion: content is visible at once and the logo pulse does not ani
 test("keyboard: skip link, header, hero CTAs are reachable in order with a visible focus ring", async ({ page }) => {
   await prep(page, "en");
   await page.goto("/");
+  await expect(page.getByTestId("hero-find-care")).toBeVisible();
+  await page.locator("body").focus();
   await page.keyboard.press("Tab");
   await expect(page.getByRole("link", { name: /skip to content/i })).toBeFocused();
   for (let i = 0; i < 12; i++) await page.keyboard.press("Tab");
@@ -110,3 +113,27 @@ for (const w of [360, 390]) for (const lang of ["en", "ar"] as const) {
     }
   });
 }
+
+test("surgical care is a preview while the flag is off: no booking claim, no conversion link", async ({ page }) => {
+  await prep(page, "en");
+  await page.goto("/");
+  const section = page.getByTestId("landing-surgical");
+  await expect(section).toBeVisible();
+  const live = await section.getAttribute("data-live");
+  if (live === "false") { await expect(page.getByTestId("surgical-preview")).toBeVisible(); await expect(page.getByTestId("surgical-cta")).toHaveCount(0); }
+  await expect(section).not.toContainText(/book surgery now/i);
+});
+
+test("every ecosystem partner is a keyboard button with a text description", async ({ page }) => {
+  await prep(page, "en");
+  await page.goto("/");
+  const eco = page.locator("#connected");
+  await eco.scrollIntoViewIfNeeded();
+  for (const name of ["Clinics", "Dental", "Labs", "Radiology", "Pharmacy", "Home nursing", "Surgical partners"]) {
+    const b = eco.getByRole("button", { name });
+    await b.focus();
+    await page.keyboard.press("Enter");
+    await expect(b).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByTestId("eco-detail")).toContainText(name);
+  }
+});

@@ -6,24 +6,21 @@ import {
   CalendarClock,
   ChevronDown,
   ExternalLink,
-  FlaskConical,
-  Languages,
   Lock,
   MessageSquareText,
-  MonitorSmartphone,
-  Pill,
   Search,
   Shield,
   ShieldCheck,
-  Sparkles,
-  Stethoscope,
   UserRoundCheck,
-  Video,
   Wallet,
   type LucideIcon,
 } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { PhoneMockup } from "@/components/landing/PhoneMockup";
+import { CareDirectory } from "@/components/landing/CareDirectory";
+import { Assistant, Ecosystem, HealthStory, HeroMolecule, Overview, Surgical } from "@/components/landing/Chapters";
+import { Scene } from "@/components/landing/Scene";
+import { SurgicalIcon } from "@/components/icons/care";
 import { Logo } from "@/components/Logo";
 import { useMarkets } from "@/api/services";
 import { useMarket } from "@/components/MarketSelector";
@@ -36,23 +33,11 @@ const CLAIMS: { icon: LucideIcon; k: "verified" | "slots" | "fees" }[] = [
   { icon: CalendarClock, k: "slots" },
   { icon: Wallet, k: "fees" },
 ];
-const CARE: { icon: LucideIcon; k: "doctors" | "labs" | "pharmacies" | "tele"; to: string }[] = [
-  { icon: Stethoscope, k: "doctors", to: "/search" },
-  { icon: FlaskConical, k: "labs", to: "/services" },
-  { icon: Pill, k: "pharmacies", to: "/services" },
-  { icon: Video, k: "tele", to: "/services" },
-];
 const STEPS: { icon: LucideIcon; k: "find" | "pick" | "confirm" }[] = [
   { icon: Search, k: "find" },
   { icon: CalendarClock, k: "pick" },
   { icon: ShieldCheck, k: "confirm" },
 ];
-const PROMISE: { icon: LucideIcon; k: "p1" | "p2" | "p3" }[] = [
-  { icon: Sparkles, k: "p1" },
-  { icon: MonitorSmartphone, k: "p2" },
-  { icon: Languages, k: "p3" },
-];
-
 function Reveal({
   children,
   i = 0,
@@ -90,8 +75,6 @@ export default function LandingPage() {
       <section aria-labelledby="hero-title" className="kx-lp-hero relative isolate overflow-hidden">
         <div className="kx-lp-hero-bg pointer-events-none absolute inset-0 -z-10" aria-hidden="true">
           <div className="kx-lp-hero-grid absolute inset-0" />
-          <div className="kx-lp-orb kx-lp-orb-a absolute -start-[12%] top-[8%] h-[28rem] w-[28rem] rounded-full bg-ocean/25 blur-3xl" />
-          <div className="kx-lp-orb kx-lp-orb-b absolute -end-[8%] top-[18%] h-[32rem] w-[32rem] rounded-full bg-primary/20 blur-3xl" />
           <div className="kx-lp-hero-fade absolute inset-x-0 bottom-0 h-32" />
         </div>
 
@@ -128,6 +111,10 @@ export default function LandingPage() {
                 <Search aria-hidden="true" />
                 {t("lp.hero.findCare")}
               </Link>
+              <a href="#surgical" className={btnLg("outline")} data-testid="hero-surgical">
+                <SurgicalIcon aria-hidden="true" />
+                {t("lp.nav.surgical")}
+              </a>
               <Link to="/join" className={btnLg("outline")} data-testid="hero-join">
                 {t("lp.hero.joinUs")}
                 <ArrowRight className="rtl-flip" aria-hidden="true" />
@@ -157,19 +144,20 @@ export default function LandingPage() {
             </p>
           </div>
 
-          <div className="kx-rise relative mx-auto w-full max-w-md lg:max-w-none" style={{ ["--i" as string]: 1 }}>
-            <PhoneMockup className="kx-float kx-lp-phone" />
-          </div>
+          <HeroMolecule />
         </div>
       </section>
 
       {/* In-page navigation — scanability without crowding the hero */}
-      <nav aria-label={t("lp.nav.page")} className="kx-lp-toc sticky top-16 z-30 -mx-4 mb-14 border-y bg-background/90 px-4 py-2 backdrop-blur-md md:-mx-0 md:rounded-2xl md:border md:px-3">
-        <ul className="flex gap-1 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <nav aria-label={t("lp.nav.page")} className="kx-lp-toc top-16 z-30 md:sticky -mx-4 mb-14 border-y bg-background/90 px-4 py-2 backdrop-blur-md md:-mx-0 md:rounded-2xl md:border md:px-3">
+        <ul className="flex flex-wrap justify-center gap-1">
           {(
             [
-              ["#promises", "promises"],
               ["#care", "care"],
+              ["#surgical", "surgical"],
+              ["#twin", "twin"],
+              ["#assistant", "assistant"],
+              ["#connected", "connected"],
               ["#how", "how"],
               ["#trust", "trust"],
               ["#faq", "faq"],
@@ -209,34 +197,6 @@ export default function LandingPage() {
           </ul>
         </section>
 
-        {/* Patient story — content-rich editorial band */}
-        <section aria-labelledby="story-title" className="kx-lp-story scroll-mt-28">
-          <div className="kx-lp-story-inner grid gap-10 lg:grid-cols-[0.95fr_1.05fr] lg:items-start">
-            <Reveal className="space-y-4">
-              <p className="kx-lp-kicker">{t("lp.story.kicker")}</p>
-              <h2 id="story-title" className="kx-lp-section-title">
-                {t("lp.story.title")}
-              </h2>
-              <p className="text-base leading-relaxed text-muted-foreground sm:text-lg">{t("lp.story.lead")}</p>
-              <p className="text-base leading-relaxed text-foreground/90">{t("lp.story.body")}</p>
-            </Reveal>
-            <Reveal i={1} as="ul" className="kx-lp-story-list space-y-0">
-              {(["s1", "s2", "s3", "s4"] as const).map((k, i) => (
-                <li key={k} className="kx-lp-story-row" style={{ ["--i" as string]: i }}>
-                  <span className="kx-lp-story-num kx-label-num" aria-hidden="true">
-                    {String(i + 1).padStart(2, "0")}
-                  </span>
-                  <div className="space-y-1.5">
-                    <h3 className="text-base font-semibold sm:text-lg">{t(`lp.story.items.${k}.title`)}</h3>
-                    <p className="text-sm leading-relaxed text-muted-foreground sm:text-[0.95rem]">{t(`lp.story.items.${k}.body`)}</p>
-                  </div>
-                </li>
-              ))}
-            </Reveal>
-          </div>
-        </section>
-
-        {/* Care mosaic */}
         <section id="care" aria-labelledby="care-title" className="scroll-mt-28 space-y-8">
           <Reveal className="max-w-2xl space-y-3">
             <p className="kx-lp-kicker">{t("lp.care.eyebrow")}</p>
@@ -245,24 +205,14 @@ export default function LandingPage() {
             </h2>
             <p className="text-base leading-relaxed text-muted-foreground sm:text-lg">{t("lp.care.lead")}</p>
           </Reveal>
-          <ul className="kx-lp-care-grid">
-            {CARE.map(({ icon: Icon, k, to }, i) => (
-              <Reveal as="li" key={k} i={i}>
-                <Link to={to} className="kx-lp-care-tile group" data-testid={`care-${k}`}>
-                  <span className="kx-lp-icon-well kx-lp-icon-well-lg transition-transform duration-300 group-hover:scale-105 motion-reduce:transition-none">
-                    <Icon className="h-6 w-6" aria-hidden="true" />
-                  </span>
-                  <h3 className="text-lg font-semibold tracking-tight">{t(`lp.care.${k}.title`)}</h3>
-                  <p className="flex-1 text-sm leading-relaxed text-muted-foreground">{t(`lp.care.${k}.body`)}</p>
-                  <span className="inline-flex items-center gap-1 text-sm font-semibold text-primary">
-                    {t("lp.care.open")}
-                    <ArrowRight className="rtl-flip h-4 w-4 transition-transform group-hover:translate-x-0.5 rtl:group-hover:-translate-x-0.5" aria-hidden="true" />
-                  </span>
-                </Link>
-              </Reveal>
-            ))}
-          </ul>
+          <CareDirectory />
         </section>
+
+        <Surgical />
+        <HealthStory />
+        <Assistant />
+        <Ecosystem />
+        <Overview />
 
         {/* How it works */}
         <section aria-labelledby="how-title" className="scroll-mt-28 space-y-8" id="how">
@@ -273,6 +223,9 @@ export default function LandingPage() {
             </h2>
             <p className="text-base leading-relaxed text-muted-foreground sm:text-lg">{t("lp.how.lead")}</p>
           </Reveal>
+          <div className="mx-auto w-full max-w-xs">
+            <PhoneMockup className="kx-lp-phone" />
+          </div>
           <ol className="kx-lp-steps relative" data-testid="how-it-works">
             <div className="kx-lp-how-line pointer-events-none absolute start-[16.5%] end-[16.5%] top-11 hidden h-px md:block" aria-hidden="true" />
             {STEPS.map(({ icon: Icon, k }, i) => (
@@ -288,31 +241,8 @@ export default function LandingPage() {
           </ol>
         </section>
 
-        {/* Designed for patients */}
-        <section aria-labelledby="promise-title" className="scroll-mt-28 space-y-8">
-          <Reveal className="max-w-2xl space-y-3">
-            <p className="kx-lp-kicker">{t("lp.promise.eyebrow")}</p>
-            <h2 id="promise-title" className="kx-lp-section-title">
-              {t("lp.promise.title")}
-            </h2>
-            <p className="text-base leading-relaxed text-muted-foreground sm:text-lg">{t("lp.promise.lead")}</p>
-          </Reveal>
-          <ul className="grid gap-5 md:grid-cols-3">
-            {PROMISE.map(({ icon: Icon, k }, i) => (
-              <Reveal as="li" key={k} i={i} className="kx-lp-glass space-y-3 p-6">
-                <span className="kx-lp-icon-well">
-                  <Icon className="h-5 w-5" aria-hidden="true" />
-                </span>
-                <h3 className="text-lg font-semibold">{t(`lp.promise.items.${k}.title`)}</h3>
-                <p className="text-sm leading-relaxed text-muted-foreground">{t(`lp.promise.items.${k}.body`)}</p>
-              </Reveal>
-            ))}
-          </ul>
-        </section>
-
         {/* Trust */}
         <section id="trust" aria-labelledby="trust-title" className="kx-lp-trust scroll-mt-28 relative overflow-hidden">
-          <div className="kx-lp-orb absolute -end-10 -top-10 h-44 w-44 rounded-full bg-ocean/20 blur-2xl" aria-hidden="true" />
           <Reveal className="relative max-w-2xl space-y-3">
             <p className="kx-lp-kicker">{t("lp.trust.eyebrow")}</p>
             <h2 id="trust-title" className="kx-lp-section-title">
@@ -388,7 +318,7 @@ export default function LandingPage() {
             <p className="text-base leading-relaxed text-muted-foreground">{t("lp.faq.lead")}</p>
           </Reveal>
           <div className="kx-lp-faq divide-y overflow-hidden" data-testid="faq">
-            {(["f1", "f2", "f3", "f4", "f5", "f6"] as const).map((f) => (
+            {(["f1", "f2", "f3", "f7", "f4", "f5", "f6"] as const).map((f) => (
               <details key={f} className="group px-5 transition-colors open:bg-accent/25">
                 <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 rounded-lg py-4 text-start text-base font-semibold focus-visible:outline-hidden focus-visible:ring-[3px] focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
                   {t(`lp.faq.items.${f}.q`)}
@@ -402,14 +332,14 @@ export default function LandingPage() {
 
         {/* Closing CTA */}
         <section className="kx-gradient-brand kx-lp-cta relative overflow-hidden rounded-[1.75rem] px-6 py-16 text-center text-white shadow-float md:py-20" aria-labelledby="cta-title">
-          <div className="kx-lp-shimmer pointer-events-none absolute inset-0 opacity-35" aria-hidden="true" />
+          <Scene name="beam" className="kxm-backdrop kxm-on-dark" />
           <div className="relative space-y-5">
             <h2 id="cta-title" className="text-balance text-3xl font-semibold tracking-tight text-white md:text-4xl">
               {t("lp.cta.title")}
             </h2>
             <p className="mx-auto max-w-xl text-base leading-relaxed text-white/90 sm:text-lg">{t("lp.cta.body")}</p>
             <div className="flex flex-col items-stretch justify-center gap-3 pt-2 sm:flex-row sm:items-center">
-              <Link to="/join" className={cn(buttonVariants({ size: "lg", variant: "pulse" }), "sm:w-auto")} data-testid="cta-join">
+              <Link to="/join" className={cn(buttonVariants({ size: "lg", variant: "pulse" }), "kxm-glow sm:w-auto")} data-testid="cta-join">
                 {t("lp.hero.joinUs")}
               </Link>
               <Link
