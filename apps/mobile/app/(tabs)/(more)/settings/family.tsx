@@ -10,6 +10,8 @@ import { pick } from "@/lib/format";
 import { RequireAuth } from "@/components/feature";
 
 const RELS = ["CHILD", "PARENT", "SPOUSE", "OTHER"] as const;
+// The server refuses placeholder names and impossible dates: say which field to fix.
+const FIELD_ERRORS: Record<string, string> = { PERSON_NAME_INVALID: "family.nameInvalid", INVALID_DOB: "family.dobInvalid" };
 
 function FamilyBody() {
   const { t, i18n } = useTranslation();
@@ -22,12 +24,17 @@ function FamilyBody() {
   const [dob, setDob] = useState("");
   const [rel, setRel] = useState<(typeof RELS)[number]>("CHILD");
   const [msg, setMsg] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
   const valid = name.trim().length > 1 && /^\d{4}-\d{2}-\d{2}$/.test(dob);
 
-  const save = () => add.mutate({ nameEn: name.trim(), dateOfBirth: dob, relationship: rel }, {
+  const save = () => { setError(null); add.mutate({ nameEn: name.trim(), dateOfBirth: dob, relationship: rel }, {
     onSuccess: () => { setOpen(false); setName(""); setDob(""); setMsg(t("family.added")); },
-    onError: (e) => setMsg(e instanceof ApiError && e.isFeatureDisabled ? t("unavailable.title") : t("family.addFailed")),
-  });
+    onError: (e) => {
+      const field = e instanceof ApiError ? FIELD_ERRORS[e.code] : undefined;
+      if (field) setError(t(field));
+      else setMsg(e instanceof ApiError && e.isFeatureDisabled ? t("unavailable.title") : t("family.addFailed"));
+    },
+  }); };
   return (
     <>
       <Screen testID="family" style={{ gap: 12 }}>
@@ -41,6 +48,7 @@ function FamilyBody() {
         {flag.enabled ? <Button testID="add-family" title={t("family.add")} icon="userPlus" onPress={() => setOpen(true)} /> : <UnavailableState featureKey="kiorex.family_accounts" />}
       </Screen>
       <Sheet visible={open} onClose={() => setOpen(false)} title={t("family.add")} footer={<Button testID="save-family" disabled={!valid} loading={add.isPending} title={t("common.save")} onPress={save} />}>
+        {error ? <Banner tone="danger" body={error} /> : null}
         <Field testID="family-name" label={t("family.name")} value={name} onChangeText={setName} />
         <Field testID="family-dob" label={`${t("family.dob")} (YYYY-MM-DD)`} value={dob} onChangeText={setDob} keyboardType="numbers-and-punctuation" placeholder="2018-04-02" style={{ writingDirection: "ltr" }} />
         <T variant="label">{t("family.relationship")}</T>
