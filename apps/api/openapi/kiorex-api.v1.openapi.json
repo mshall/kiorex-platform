@@ -43327,18 +43327,26 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/CreatePractitionerDto"
+                "$ref": "#/components/schemas/IdentityCreatePractitionerDto"
               }
             }
           }
         },
         "responses": {
           "201": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
           }
         },
         "tags": [
-          "Identity"
+          "identity"
         ]
       }
     },
@@ -43351,18 +43359,26 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/CreateFacilityDto"
+                "$ref": "#/components/schemas/IdentityCreateFacilityDto"
               }
             }
           }
         },
         "responses": {
           "201": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
           }
         },
         "tags": [
-          "Identity"
+          "identity"
         ]
       }
     },
@@ -43375,18 +43391,26 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/CreateOrganizationDto"
+                "$ref": "#/components/schemas/IdentityCreateOrganizationDto"
               }
             }
           }
         },
         "responses": {
           "201": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
           }
         },
         "tags": [
-          "Identity"
+          "identity"
         ]
       }
     },
@@ -43399,18 +43423,26 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/CreateBranchDto"
+                "$ref": "#/components/schemas/IdentityCreateBranchDto"
               }
             }
           }
         },
         "responses": {
           "201": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
           }
         },
         "tags": [
-          "Identity"
+          "identity"
         ]
       }
     },
@@ -43423,18 +43455,26 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/CreateWorkforceDto"
+                "$ref": "#/components/schemas/IdentityCreateWorkforceDto"
               }
             }
           }
         },
         "responses": {
           "201": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
           }
         },
         "tags": [
-          "Identity"
+          "identity"
         ]
       }
     },
@@ -43456,18 +43496,26 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/OperatorDto"
+                "$ref": "#/components/schemas/IdentityOperatorDto"
               }
             }
           }
         },
         "responses": {
           "201": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
           }
         },
         "tags": [
-          "Identity"
+          "identity"
         ]
       }
     },
@@ -43494,11 +43542,19 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
           }
         },
         "tags": [
-          "Identity"
+          "identity"
         ]
       }
     },
@@ -43528,18 +43584,26 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/StatusDto"
+                "$ref": "#/components/schemas/IdentityStatusDto"
               }
             }
           }
         },
         "responses": {
           "201": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
           }
         },
         "tags": [
-          "Identity"
+          "identity"
         ]
       }
     },
@@ -43552,18 +43616,26 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/ResolveDto"
+                "$ref": "#/components/schemas/IdentityResolveDto"
               }
             }
           }
         },
         "responses": {
           "201": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
           }
         },
         "tags": [
-          "Identity"
+          "identity"
         ]
       }
     },
@@ -43576,18 +43648,26 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/RegistrationDto"
+                "$ref": "#/components/schemas/IdentityRegistrationDto"
               }
             }
           }
         },
         "responses": {
           "201": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
           }
         },
         "tags": [
-          "Identity"
+          "identity"
         ]
       }
     },
@@ -43609,18 +43689,26 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/RevokeDto"
+                "$ref": "#/components/schemas/IdentityRevokeDto"
               }
             }
           }
         },
         "responses": {
           "201": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
           }
         },
         "tags": [
-          "Identity"
+          "identity"
         ]
       }
     },
@@ -43633,18 +43721,26 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/MappingDto"
+                "$ref": "#/components/schemas/IdentityMappingDto"
               }
             }
           }
         },
         "responses": {
           "201": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
           }
         },
         "tags": [
-          "Identity"
+          "identity"
         ]
       }
     },
@@ -43666,18 +43762,26 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/MappingStatusDto"
+                "$ref": "#/components/schemas/IdentityMappingStatusDto"
               }
             }
           }
         },
         "responses": {
           "201": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
           }
         },
         "tags": [
-          "Identity"
+          "identity"
         ]
       }
     },
@@ -43687,11 +43791,19 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
           }
         },
         "tags": [
-          "Identity"
+          "identity"
         ]
       }
     },
@@ -43704,18 +43816,26 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/ScanDto"
+                "$ref": "#/components/schemas/IdentityScanDto"
               }
             }
           }
         },
         "responses": {
           "201": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
           }
         },
         "tags": [
-          "Identity"
+          "identity"
         ]
       }
     },
@@ -43742,11 +43862,22 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": true
+                  }
+                }
+              }
+            }
           }
         },
         "tags": [
-          "Identity"
+          "identity"
         ]
       }
     },
@@ -43768,18 +43899,26 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/DismissDto"
+                "$ref": "#/components/schemas/IdentityDismissDto"
               }
             }
           }
         },
         "responses": {
           "201": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
           }
         },
         "tags": [
-          "Identity"
+          "identity"
         ]
       }
     },
@@ -43792,18 +43931,26 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/MergeProposalDto"
+                "$ref": "#/components/schemas/IdentityMergeProposalDto"
               }
             }
           }
         },
         "responses": {
           "201": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
           }
         },
         "tags": [
-          "Identity"
+          "identity"
         ]
       }
     },
@@ -43816,18 +43963,26 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/UnmergeProposalDto"
+                "$ref": "#/components/schemas/IdentityUnmergeProposalDto"
               }
             }
           }
         },
         "responses": {
           "201": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
           }
         },
         "tags": [
-          "Identity"
+          "identity"
         ]
       }
     },
@@ -43840,18 +43995,26 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/CorrectionProposalDto"
+                "$ref": "#/components/schemas/IdentityCorrectionProposalDto"
               }
             }
           }
         },
         "responses": {
           "201": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
           }
         },
         "tags": [
-          "Identity"
+          "identity"
         ]
       }
     },
@@ -43870,11 +44033,19 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
           }
         },
         "tags": [
-          "Identity"
+          "identity"
         ]
       }
     },
@@ -43896,18 +44067,26 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/ApproveDto"
+                "$ref": "#/components/schemas/IdentityApproveDto"
               }
             }
           }
         },
         "responses": {
           "201": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
           }
         },
         "tags": [
-          "Identity"
+          "identity"
         ]
       }
     },
@@ -43929,18 +44108,26 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/RejectDto"
+                "$ref": "#/components/schemas/IdentityRejectDto"
               }
             }
           }
         },
         "responses": {
           "201": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
           }
         },
         "tags": [
-          "Identity"
+          "identity"
         ]
       }
     },
@@ -43953,18 +44140,26 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/DryRunDto"
+                "$ref": "#/components/schemas/IdentityDryRunDto"
               }
             }
           }
         },
         "responses": {
           "201": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
           }
         },
         "tags": [
-          "Identity"
+          "identity"
         ]
       }
     },
@@ -43991,11 +44186,19 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
           }
         },
         "tags": [
-          "Identity"
+          "identity"
         ]
       }
     },
@@ -44017,18 +44220,26 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/MigrationProposalDto"
+                "$ref": "#/components/schemas/IdentityMigrationProposalDto"
               }
             }
           }
         },
         "responses": {
           "201": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
           }
         },
         "tags": [
-          "Identity"
+          "identity"
         ]
       }
     },
@@ -44050,18 +44261,26 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/ApproveDto"
+                "$ref": "#/components/schemas/IdentityApproveDto"
               }
             }
           }
         },
         "responses": {
           "201": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
           }
         },
         "tags": [
-          "Identity"
+          "identity"
         ]
       }
     },
@@ -44074,18 +44293,37 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/LocalIdentityRecordDto"
+                "$ref": "#/components/schemas/IdentityLocalIdentityRecordDto"
               }
             }
           }
         },
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "matches"
+                  ],
+                  "properties": {
+                    "matches": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": true
+                      }
+                    }
+                  }
+                }
+              }
+            }
           }
         },
         "tags": [
-          "IdentityResolver"
+          "identity"
         ]
       }
     }
@@ -61127,14 +61365,13 @@
       "RejectDto": {
         "type": "object",
         "properties": {
-          "note": {
+          "reason": {
             "type": "string",
-            "minLength": 3,
-            "maxLength": 500
+            "maxLength": 300
           }
         },
         "required": [
-          "note"
+          "reason"
         ]
       },
       "WithdrawDto": {
@@ -62614,7 +62851,7 @@
           "evidenceRef"
         ]
       },
-      "CreatePractitionerDto": {
+      "IdentityCreatePractitionerDto": {
         "type": "object",
         "properties": {
           "market": {
@@ -62689,7 +62926,7 @@
           "licenceNumber"
         ]
       },
-      "CreateFacilityDto": {
+      "IdentityCreateFacilityDto": {
         "type": "object",
         "properties": {
           "market": {
@@ -62737,7 +62974,7 @@
           "licenceNumber"
         ]
       },
-      "CreateOrganizationDto": {
+      "IdentityCreateOrganizationDto": {
         "type": "object",
         "properties": {
           "market": {
@@ -62803,7 +63040,7 @@
           "registrationNumber"
         ]
       },
-      "CreateBranchDto": {
+      "IdentityCreateBranchDto": {
         "type": "object",
         "properties": {
           "organizationId": {
@@ -62841,7 +63078,7 @@
           "nameAr"
         ]
       },
-      "CreateWorkforceDto": {
+      "IdentityCreateWorkforceDto": {
         "type": "object",
         "properties": {
           "market": {
@@ -62886,7 +63123,7 @@
           "category"
         ]
       },
-      "OperatorDto": {
+      "IdentityOperatorDto": {
         "type": "object",
         "properties": {
           "organizationId": {
@@ -62897,7 +63134,7 @@
           "organizationId"
         ]
       },
-      "StatusDto": {
+      "IdentityStatusDto": {
         "type": "object",
         "properties": {
           "status": {
@@ -62919,7 +63156,7 @@
           "reason"
         ]
       },
-      "ResolveDto": {
+      "IdentityResolveDto": {
         "type": "object",
         "properties": {
           "entityType": {
@@ -62951,7 +63188,7 @@
           "value"
         ]
       },
-      "RegistrationDto": {
+      "IdentityRegistrationDto": {
         "type": "object",
         "properties": {
           "entityType": {
@@ -62995,7 +63232,7 @@
           "value"
         ]
       },
-      "RevokeDto": {
+      "IdentityRevokeDto": {
         "type": "object",
         "properties": {
           "reason": {
@@ -63008,7 +63245,7 @@
           "reason"
         ]
       },
-      "MappingDto": {
+      "IdentityMappingDto": {
         "type": "object",
         "properties": {
           "entityType": {
@@ -63055,7 +63292,7 @@
           "localId"
         ]
       },
-      "MappingStatusDto": {
+      "IdentityMappingStatusDto": {
         "type": "object",
         "properties": {
           "status": {
@@ -63077,7 +63314,7 @@
           "reason"
         ]
       },
-      "ScanDto": {
+      "IdentityScanDto": {
         "type": "object",
         "properties": {
           "entityType": {
@@ -63095,7 +63332,7 @@
           "entityType"
         ]
       },
-      "DismissDto": {
+      "IdentityDismissDto": {
         "type": "object",
         "properties": {
           "note": {
@@ -63108,7 +63345,7 @@
           "note"
         ]
       },
-      "MergeProposalDto": {
+      "IdentityMergeProposalDto": {
         "type": "object",
         "properties": {
           "entityType": {
@@ -63149,7 +63386,7 @@
           "reason"
         ]
       },
-      "UnmergeProposalDto": {
+      "IdentityUnmergeProposalDto": {
         "type": "object",
         "properties": {
           "mergeRecordId": {
@@ -63175,7 +63412,7 @@
           "reason"
         ]
       },
-      "CorrectionProposalDto": {
+      "IdentityCorrectionProposalDto": {
         "type": "object",
         "properties": {
           "entityType": {
@@ -63217,7 +63454,7 @@
           "reason"
         ]
       },
-      "ApproveDto": {
+      "IdentityApproveDto": {
         "type": "object",
         "properties": {
           "contentHash": {
@@ -63229,7 +63466,20 @@
           "contentHash"
         ]
       },
-      "SourceRecordDto": {
+      "IdentityRejectDto": {
+        "type": "object",
+        "properties": {
+          "note": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "note"
+        ]
+      },
+      "IdentitySourceRecordDto": {
         "type": "object",
         "properties": {
           "entityType": {
@@ -63286,7 +63536,7 @@
           "localId"
         ]
       },
-      "DryRunDto": {
+      "IdentityDryRunDto": {
         "type": "object",
         "properties": {
           "platformSource": {
@@ -63301,12 +63551,12 @@
             "maxItems": 5000,
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/SourceRecordDto"
+              "$ref": "#/components/schemas/IdentitySourceRecordDto"
             }
           }
         }
       },
-      "MigrationProposalDto": {
+      "IdentityMigrationProposalDto": {
         "type": "object",
         "properties": {
           "kind": {
@@ -63336,7 +63586,7 @@
           "reason"
         ]
       },
-      "LicenceDto": {
+      "IdentityLicenceDto": {
         "type": "object",
         "properties": {
           "authority": {
@@ -63357,7 +63607,7 @@
           "number"
         ]
       },
-      "AccountDto": {
+      "IdentityAccountDto": {
         "type": "object",
         "properties": {
           "issuer": {
@@ -63374,7 +63624,7 @@
           "subject"
         ]
       },
-      "LocalIdentityRecordDto": {
+      "IdentityLocalIdentityRecordDto": {
         "type": "object",
         "properties": {
           "contractVersion": {
@@ -63426,11 +63676,11 @@
             "maxItems": 10,
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/LicenceDto"
+              "$ref": "#/components/schemas/IdentityLicenceDto"
             }
           },
           "account": {
-            "$ref": "#/components/schemas/AccountDto"
+            "$ref": "#/components/schemas/IdentityAccountDto"
           },
           "parentLocalId": {
             "type": "string",
