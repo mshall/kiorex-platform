@@ -1,7 +1,8 @@
 import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
-import { Activity, CalendarCheck2, Check, ChevronRight, ClipboardList, Dumbbell, FileSignature, HeartPulse, House, ScanLine, Smile, TriangleAlert } from "lucide-react";
+import { Activity, CalendarCheck2, Check, ChevronRight, ClipboardList, Dumbbell, FileSignature, HeartPulse, House, ScanLine, TriangleAlert } from "lucide-react";
+import { ToothIcon } from "@/components/icons/care";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { IconTile, StatusBanner, StatusChip, type Tone } from "@/components/kit";
@@ -10,7 +11,7 @@ import { adherenceTone, careErrorKey, CARE_PRODUCTS, loc, sessionsText, useAccep
 import { formatDate, formatDayLong, formatMinor, formatTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
-export const PRODUCT_ICON: Record<CareProduct, ReactNode> = { DENTAL: <Smile />, RADIOLOGY: <ScanLine />, NURSE: <HeartPulse />, PHYSIO: <Activity /> };
+export const PRODUCT_ICON: Record<CareProduct, ReactNode> = { DENTAL: <ToothIcon />, RADIOLOGY: <ScanLine />, NURSE: <HeartPulse />, PHYSIO: <Activity /> };
 
 /** The error a provider (or a Kiorex gate) answered, in the patient's words. */
 export function CareError({ error, testId = "care-error" }: { error: unknown; testId?: string }) {

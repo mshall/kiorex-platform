@@ -1,0 +1,60 @@
+/* Shared marketing motion styles. Each product maps --kxm-a (brand purple), --kxm-b, --kxm-c, --kxm-ink, --kxm-paper to its own tokens.
+   --kxm-* values must be hex or rgb() so the canvases can read them. */
+:root { --kxm-a: #3730a3; --kxm-b: #0369a1; --kxm-c: #e8735e; --kxm-ink: #141416; --kxm-paper: #f4f6fc; --kxm-line: rgba(55, 48, 163, 0.16); }
+
+/* a scene host shows a soft poster until its canvas draws, and keeps it without JS or WebGL */
+.kxm-scene { position: relative; isolation: isolate; min-height: 14rem; }
+.kxm-scene > .kxm-canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; }
+.kxm-scene:not([data-kxm="live"]):not([data-kxm="still"]) {
+  background-image: radial-gradient(45% 40% at 38% 50%, color-mix(in srgb, var(--kxm-a) 24%, transparent), transparent 70%),
+    radial-gradient(35% 35% at 66% 48%, color-mix(in srgb, var(--kxm-b) 20%, transparent), transparent 70%);
+}
+.kxm-molecule { height: clamp(20rem, 52vw, 34rem); touch-action: pan-y; }
+.kxm-orb { width: min(100%, 24rem); aspect-ratio: 1; margin-inline: auto; }
+.kxm-grain { height: clamp(22rem, 55vw, 34rem); }
+.kxm-iris { height: clamp(18rem, 44vw, 28rem); }
+.kxm-backdrop { position: absolute; inset: 0; z-index: -1; min-height: 0; pointer-events: auto; }
+
+.kxm-controls { display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: center; }
+.kxm-ctl { min-height: 2.75rem; padding: 0.4rem 0.95rem; border: 1px solid var(--kxm-line); border-radius: 999px; background: color-mix(in srgb, var(--kxm-paper) 80%, transparent); color: inherit; font: inherit; font-size: 0.875rem; font-weight: 600; cursor: pointer; }
+.kxm-ctl:hover { border-color: var(--kxm-a); }
+.kxm-ctl:focus-visible { outline: 3px solid var(--kxm-a); outline-offset: 2px; }
+
+/* glow call to action: light travels round the border once every five seconds */
+@property --kxm-turn { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+.kxm-glow { position: relative; }
+.kxm-glow::before { content: ""; position: absolute; inset: -2px; border-radius: inherit; padding: 2px; pointer-events: none;
+  background: conic-gradient(from var(--kxm-turn), transparent 0 62%, #c4b5fd 74%, #fff 80%, var(--kxm-c) 88%, transparent 96%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
+@media (prefers-reduced-motion: no-preference) { .kxm-glow::before { animation: kxm-turn 5s linear infinite; } }
+@keyframes kxm-turn { to { --kxm-turn: 360deg; } }
+
+/* ecosystem: without a running scene the nodes are a plain wrapping list */
+.kxm-eco { min-height: 0; }
+.kxm-eco-nodes { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.625rem; margin: 0; padding: 0; list-style: none; }
+.kxm-node { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; padding: 0.4rem 0.9rem; border: 1px solid var(--kxm-line); border-radius: 999px; background: var(--kxm-paper); color: var(--kxm-ink); font: inherit; font-size: 0.875rem; font-weight: 600; cursor: pointer; box-shadow: 0 10px 24px -18px rgba(30, 27, 75, 0.55); }
+.kxm-node[aria-pressed="true"] { border-color: var(--kxm-a); background: var(--kxm-a); color: #fff; }
+.kxm-node:focus-visible { outline: 3px solid var(--kxm-a); outline-offset: 2px; }
+.kxm-node svg { width: 1.125rem; height: 1.125rem; flex: none; }
+@media (min-width: 48rem) {
+  .kxm-eco:is([data-kxm="pending"], [data-kxm="live"], [data-kxm="still"]) { height: 30rem; }
+  .kxm-eco:is([data-kxm="pending"], [data-kxm="live"], [data-kxm="still"]) .kxm-eco-nodes { display: block; position: absolute; inset: 0; }
+  .kxm-eco:is([data-kxm="pending"], [data-kxm="live"], [data-kxm="still"]) .kxm-eco-nodes li { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; }
+  .kxm-eco:is([data-kxm="pending"], [data-kxm="live"], [data-kxm="still"]) .kxm-node { pointer-events: auto; white-space: nowrap; }
+  .kxm-eco[data-kxm="pending"] .kxm-eco-nodes { opacity: 0; }
+}
+@media (max-width: 47.99rem) { .kxm-eco > .kxm-canvas { display: none; } }
+
+/* scripted assistant */
+.kxm-chat { display: flex; flex-direction: column; gap: 0.625rem; margin: 0; padding: 0; list-style: none; }
+.kxm-chat li { max-width: 34ch; padding: 0.7rem 0.95rem; border-radius: 18px; border: 1px solid var(--kxm-line); background: var(--kxm-paper); color: var(--kxm-ink); font-size: 0.9375rem; line-height: 1.55; transition: opacity 400ms ease, translate 400ms ease; }
+.kxm-chat li[data-kxm-line="listen"] { align-self: flex-end; border-color: transparent; background: var(--kxm-a); color: #fff; }
+.kxm-chat li[data-pending] { opacity: 0; translate: 0 8px; }
+
+/* demo workflow board */
+.kxm-board { display: grid; gap: 0.75rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr)); }
+.kxm-col { padding: 0.75rem; border-radius: 18px; border: 1px solid var(--kxm-line); background: color-mix(in srgb, var(--kxm-a) 4%, transparent); }
+.kxm-col > h4 { margin: 0 0 0.5rem; font-size: 0.8125rem; font-weight: 600; }
+.kxm-col > ul { display: grid; gap: 0.5rem; min-height: 3rem; margin: 0; padding: 0; list-style: none; align-content: start; }
+.kxm-col [data-kxm-card] { padding: 0.55rem 0.7rem; border-radius: 12px; background: var(--kxm-paper); color: var(--kxm-ink); border: 1px solid var(--kxm-line); font-size: 0.8125rem; }
+.kxm-demo-tag { display: inline-flex; align-items: center; padding: 0.15rem 0.6rem; border-radius: 999px; border: 1px dashed var(--kxm-a); font-size: 0.75rem; font-weight: 600; }

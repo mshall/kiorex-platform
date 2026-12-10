@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { BellRing, FlaskConical, Hospital, MessageCircle, Pill, ScanLine, ShieldCheck, Smile, Stethoscope, Video, type LucideIcon } from "lucide-react";
+import { BellRing, FlaskConical, MessageCircle, Pill, ScanLine, ShieldCheck, Stethoscope, Video, type LucideIcon } from "lucide-react";
+import { SurgicalIcon, ToothIcon } from "@/components/icons/care";
 import { Badge } from "@/components/ui/badge";
 import { useFeature } from "@/hooks/useFeature";
 import { track } from "@/lib/analytics";
@@ -52,8 +53,8 @@ export default function ServicesPage() {
         <Card to="/lab" icon={FlaskConical} title={t("lab.title")} body={t("services.lab")} flag="kiorex.lab_bookings" testId="svc-lab" />
         <Card to="/imaging" icon={ScanLine} title={t("imaging.title")} body={t("services.imaging")} flag="kiorex.radiology_bookings" testId="svc-imaging" />
         <Card to="/care" icon={Stethoscope} title={t("care.title")} body={t("care.hint")} testId="svc-care" />
-        <Card to="/surgical-care" icon={Hospital} title={t("surgical.title")} body={t("services.surgical")} flag="kiorex.surgical_care" testId="svc-surgical" />
-        <Card to="/dental" icon={Smile} title={t("dentalCare.title")} body={t("services.dental")} flag="dental.patient_app" testId="svc-dental" />
+        <Card to="/surgical-care" icon={SurgicalIcon} title={t("surgical.title")} body={t("services.surgical")} flag="kiorex.surgical_care" testId="svc-surgical" />
+        <Card to="/dental" icon={ToothIcon} title={t("dentalCare.title")} body={t("services.dental")} flag="dental.patient_app" testId="svc-dental" />
         <Card to="/telemedicine" icon={Video} title={t("tele.title")} body={t("services.tele")} flag="kiorex.telemedicine" testId="svc-tele" />
         <Card to="/records" icon={ShieldCheck} title={t("records.title")} body={t("services.records")} flag="kiorex.record_vault" testId="svc-records" />
         <Card to="/waitlist" icon={BellRing} title={t("waitlist.title")} body={t("services.waitlist")} testId="svc-waitlist" />

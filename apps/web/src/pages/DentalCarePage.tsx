@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { CalendarClock, CalendarPlus, Link2, Plus, ShieldCheck, Smile, TriangleAlert } from "lucide-react";
+import { CalendarClock, CalendarPlus, Link2, Plus, ShieldCheck, TriangleAlert } from "lucide-react";
+import { ToothIcon } from "@/components/icons/care";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -47,7 +48,7 @@ function ClinicCard({ h, onUnlink }: { h: DentalClinicHome; onUnlink: (h: Dental
   const headingId = `dental-clinic-${h.linkId}`;
   return (
     <section className="kx-card space-y-4 p-5" aria-labelledby={headingId} data-testid="dental-clinic">
-      <header className="flex items-center gap-3"><IconTile><Smile /></IconTile><h2 id={headingId} className="min-w-0 flex-1 text-xl"><bdi>{h.clinic.name}</bdi></h2></header>
+      <header className="flex items-center gap-3"><IconTile><ToothIcon /></IconTile><h2 id={headingId} className="min-w-0 flex-1 text-xl"><bdi>{h.clinic.name}</bdi></h2></header>
       {h.unavailable && <StatusBanner tone="warning" icon={<TriangleAlert />} data-testid="dental-clinic-down"><p>{t("dentalCare.clinicDown")}</p></StatusBanner>}
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="rounded-xl bg-muted/60 p-4"><p className="text-sm text-muted-foreground">{t("dentalCare.nextVisit")}</p>
@@ -81,7 +82,7 @@ export default function DentalCarePage() {
   const save = () => link.mutate({ orgRef, code }, { onSuccess: () => { setOpen(false); setOrgRef(""); setCode(""); } });
   return (
     <div className="mx-auto max-w-3xl space-y-6" data-testid="dental-care">
-      <PageHeader title={t("dentalCare.title")} hint={t("dentalCare.hint")} icon={<Smile />} />
+      <PageHeader title={t("dentalCare.title")} hint={t("dentalCare.hint")} icon={<ToothIcon />} />
       <StatusBanner tone="neutral" icon={<ShieldCheck />} data-testid="dental-privacy"><p>{t("dentalCare.privacy")}</p></StatusBanner>
       {q.isLoading ? <CardSkeleton rows={2} /> : q.error ? <ErrorState error={q.error} onRetry={() => void q.refetch()} /> : (
         <>
