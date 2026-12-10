@@ -108,6 +108,7 @@ export function createScene(host: HTMLElement, factory: SceneFactory, opts: Scen
     wake();
   };
 
+  host.dataset.kxm = "pending"; // lets styles reserve a scene's layout before it mounts: no shift when it does
   if (typeof IntersectionObserver === "function") {
     const near = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { near.disconnect(); start(); } }, { rootMargin: opts.margin ?? "200px 0px" });
     near.observe(host); cleanups.push(() => near.disconnect());

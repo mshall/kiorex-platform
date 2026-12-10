@@ -37,10 +37,11 @@
 .kxm-node:focus-visible { outline: 3px solid var(--kxm-a); outline-offset: 2px; }
 .kxm-node svg { width: 1.125rem; height: 1.125rem; flex: none; }
 @media (min-width: 48rem) {
-  .kxm-eco[data-kxm="live"], .kxm-eco[data-kxm="still"] { height: 30rem; }
-  .kxm-eco[data-kxm="live"] .kxm-eco-nodes, .kxm-eco[data-kxm="still"] .kxm-eco-nodes { display: block; position: absolute; inset: 0; }
-  .kxm-eco[data-kxm="live"] .kxm-eco-nodes li, .kxm-eco[data-kxm="still"] .kxm-eco-nodes li { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; }
-  .kxm-eco[data-kxm="live"] .kxm-node, .kxm-eco[data-kxm="still"] .kxm-node { pointer-events: auto; white-space: nowrap; }
+  .kxm-eco:is([data-kxm="pending"], [data-kxm="live"], [data-kxm="still"]) { height: 30rem; }
+  .kxm-eco:is([data-kxm="pending"], [data-kxm="live"], [data-kxm="still"]) .kxm-eco-nodes { display: block; position: absolute; inset: 0; }
+  .kxm-eco:is([data-kxm="pending"], [data-kxm="live"], [data-kxm="still"]) .kxm-eco-nodes li { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; }
+  .kxm-eco:is([data-kxm="pending"], [data-kxm="live"], [data-kxm="still"]) .kxm-node { pointer-events: auto; white-space: nowrap; }
+  .kxm-eco[data-kxm="pending"] .kxm-eco-nodes { opacity: 0; }
 }
 @media (max-width: 47.99rem) { .kxm-eco > .kxm-canvas { display: none; } }
 

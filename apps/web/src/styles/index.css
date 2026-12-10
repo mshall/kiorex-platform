@@ -420,6 +420,8 @@ html.kx-from-prerender .kx-page { animation: none; }
     linear-gradient(180deg, hsl(var(--card)), hsl(var(--card) / 0.94));
 }
 
+/* 320px reflow: the large wordmark scales down instead of widening the page */
+.kx-lp-brand-mark { max-width: 100%; height: auto; }
 .kx-lp-split-card {
   border-radius: var(--kx-lp-radius);
   border: 1px solid hsl(var(--border));

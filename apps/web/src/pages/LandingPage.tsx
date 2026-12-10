@@ -286,7 +286,7 @@ export default function LandingPage() {
             </h2>
             <p className="max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg">{t("lp.kiorly.body")}</p>
           </Reveal>
-          <Reveal i={1} className="kx-lp-split-card space-y-5 p-6">
+          <Reveal i={1} className="kx-lp-split-card min-w-0 space-y-5 p-6">
             <p className="flex items-center gap-2 text-sm font-semibold">
               <span className="h-2.5 w-2.5 rounded-full bg-primary" aria-hidden="true" />
               Kiorex <span className="font-normal text-muted-foreground">{t("lp.kiorly.patient")}</span>
@@ -299,7 +299,7 @@ export default function LandingPage() {
               href={kiorlyJoinUrl(i18n.language)}
               target="_blank"
               rel="noopener noreferrer"
-              className={cn(buttonVariants({ variant: "outline", size: "lg" }), "w-full")}
+              className={cn(buttonVariants({ variant: "outline", size: "lg" }), "h-auto min-h-12 w-full whitespace-normal py-3 text-center")}
               data-testid="landing-providers"
             >
               {t("lp.kiorly.cta")}
