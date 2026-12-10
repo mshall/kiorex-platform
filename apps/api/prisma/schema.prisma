@@ -6255,3 +6255,77 @@ model QualificationEvidence {
 
   @@index([subjectKind, subjectRef])
 }
+
+/// Canonical professional identity (Surgical V2 wave 1). Identity only: it grants no access to any organisation or record.
+model RegistryPractitioner {
+  id               String    @id @default(cuid())
+  /// The authentication subject linked to this professional, when one is linked.
+  accountSub       String?   @unique
+  market           String    @default("EG")
+  nameEn           String
+  nameAr           String
+  specialty        String
+  licenceAuthority String
+  licenceNumber    String
+  licenceValidTo   DateTime?
+  status           String    @default("DRAFT")
+  createdBy        String
+  verifiedBy       String?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  @@unique([market, licenceAuthority, licenceNumber])
+}
+
+/// One row per bookable site; a branch points at its group with parentId and inherits nothing.
+model RegistryFacility {
+  id                    String    @id @default(cuid())
+  parentId              String?
+  market                String    @default("EG")
+  kind                  String
+  nameEn                String
+  nameAr                String
+  licenceAuthority      String
+  licenceNumber         String
+  licenceValidTo        DateTime?
+  procedureCapabilities String[]  @default([])
+  status                String    @default("DRAFT")
+  createdBy             String
+  verifiedBy            String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@unique([market, licenceAuthority, licenceNumber])
+}
+
+model RegistryAffiliation {
+  id             String    @id @default(cuid())
+  practitionerId String
+  facilityId     String
+  status         String    @default("REQUESTED")
+  validFrom      DateTime  @default(now())
+  validTo        DateTime?
+  requestedBy    String
+  decidedBy      String?
+  reason         String?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@index([practitionerId, facilityId])
+}
+
+model RegistryPrivilege {
+  id            String    @id @default(cuid())
+  affiliationId String
+  procedureId   String
+  status        String    @default("ACTIVE")
+  validFrom     DateTime  @default(now())
+  validTo       DateTime?
+  grantedBy     String
+  evidenceRef   String
+  reason        String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@index([affiliationId, procedureId])
+}

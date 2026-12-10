@@ -4,6 +4,7 @@ import { CurrentUser, type AuthUser } from '../common/auth';
 import { RequiresFlag } from '../control-plane/control-plane-public';
 import { SURGICAL_CARE_FLAG, SURGICAL_TRAVEL_FLAG, SurgicalCareService } from './surgical-care.service';
 import { SurgicalOp, SurgicalPolicyGuard } from './surgical-care.policy';
+import { ProviderRegistryService } from '../provider-registry/provider-registry-public';
 import * as D from './surgical-care.dto';
 
 const OBJ = { schema: { type: 'object', additionalProperties: true } } as const;
@@ -17,7 +18,52 @@ const OBJ = { schema: { type: 'object', additionalProperties: true } } as const;
 @RequiresFlag(SURGICAL_CARE_FLAG)
 @UseGuards(SurgicalPolicyGuard)
 export class SurgicalCareController {
-  constructor(private readonly svc: SurgicalCareService) {}
+  constructor(private readonly svc: SurgicalCareService, private readonly registry: ProviderRegistryService) {}
+
+  @Post('registry/practitioners') @SurgicalOp('registry.register')
+  @ApiOperation({ summary: 'Maker: register a practitioner (identity only; grants no access)' }) @ApiOkResponse(OBJ)
+  regPractitioner(@CurrentUser() u: AuthUser, @Body() body: D.RegistryPractitionerDto) { return this.registry.registerPractitioner(u, body); }
+
+  @Post('registry/facilities') @SurgicalOp('registry.register')
+  @ApiOperation({ summary: 'Maker: register a facility or branch' }) @ApiOkResponse(OBJ)
+  regFacility(@CurrentUser() u: AuthUser, @Body() body: D.RegistryFacilityDto) { return this.registry.registerFacility(u, body); }
+
+  @Post('registry/practitioners/:id/status') @SurgicalOp('registry.status')
+  @ApiOperation({ summary: 'Checker: verify or suspend a practitioner' }) @ApiOkResponse(OBJ)
+  practitionerStatus(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body() body: D.RegistryStatusDto) { return this.registry.setStatus(u, 'practitioner', id, body.status, body.reason); }
+
+  @Post('registry/facilities/:id/status') @SurgicalOp('registry.status')
+  @ApiOperation({ summary: 'Checker: verify or suspend a facility' }) @ApiOkResponse(OBJ)
+  facilityStatus(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body() body: D.RegistryStatusDto) { return this.registry.setStatus(u, 'facility', id, body.status, body.reason); }
+
+  @Post('registry/affiliations') @SurgicalOp('registry.affiliationRequest')
+  @ApiOperation({ summary: 'Record an affiliation request' }) @ApiOkResponse(OBJ)
+  requestAffiliation(@CurrentUser() u: AuthUser, @Body() body: D.AffiliationRequestDto) { return this.registry.requestAffiliation(u, body.practitionerId, body.facilityId, body.validTo); }
+
+  @Post('registry/affiliations/:id/end') @SurgicalOp('registry.affiliationEnd')
+  @ApiOperation({ summary: 'Suspend or revoke an affiliation' }) @ApiOkResponse(OBJ)
+  endAffiliation(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body() body: D.AffiliationEndDto) { return this.registry.endAffiliation(u, id, body.status, body.reason); }
+
+  @Post('partners/hospital/:facilityRef/affiliations/:affiliationId/decision') @SurgicalOp('registry.affiliationDecide')
+  @ApiOperation({ summary: 'Facility confirms or rejects an affiliation' }) @ApiOkResponse(OBJ)
+  async decideAffiliation(@CurrentUser() u: AuthUser, @Param('facilityRef') facilityRef: string, @Param('affiliationId') affiliationId: string, @Body() body: D.AffiliationDecisionDto) {
+    await this.svc.assertFacilityPartner(u.sub, facilityRef);
+    return this.registry.decideAffiliation(u, facilityRef, affiliationId, body.decision);
+  }
+
+  @Post('partners/hospital/:facilityRef/affiliations/:affiliationId/privileges') @SurgicalOp('registry.privilegeGrant')
+  @ApiOperation({ summary: 'Facility grants a procedure privilege' }) @ApiOkResponse(OBJ)
+  async grantPrivilege(@CurrentUser() u: AuthUser, @Param('facilityRef') facilityRef: string, @Param('affiliationId') affiliationId: string, @Body() body: D.PrivilegeGrantDto) {
+    await this.svc.assertFacilityPartner(u.sub, facilityRef);
+    return this.registry.grantPrivilege(u, facilityRef, affiliationId, body);
+  }
+
+  @Get('registry/eligibility') @SurgicalOp('registry.eligibility')
+  @ApiOperation({ summary: 'Eligibility with reason codes' }) @ApiOkResponse(OBJ)
+  eligibility(@Query('practitionerId') practitionerId: string, @Query('facilityId') facilityId: string, @Query('procedureId') procedureId: string, @Query('market') market?: string) {
+    return this.registry.check({ practitionerId: String(practitionerId ?? ''), facilityId: String(facilityId ?? ''), procedureId: procedureId ? String(procedureId) : null, market: market ?? 'EG' }, new Date());
+  }
+
 
   @Get('procedures') @SurgicalOp('catalogue.read')
   @ApiOperation({ summary: 'List published surgical procedures for a market' }) @ApiOkResponse(OBJ)
