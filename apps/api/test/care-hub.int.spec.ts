@@ -99,7 +99,7 @@ describe('care hub: resolution center, care loops, calendar, reminders, expenses
 
   it('a replayed submit with the same request key opens one case, also under concurrency', async () => {
     const a = await tok('sub_a');
-    const send = () => http().post('/api/v1/me/resolution/cases').set(a).send({ category: 'OTHER', summary: 'The same report twice', requestKey: 'req-12345678' });
+    const send = () => http().post('/api/v1/me/resolution/cases').set(a).send({ category: 'OTHER', summary: 'The same report twice', requestKey: 'aaaa-aaaa' });
     const r = await Promise.all([send(), send(), send()]);
     expect(new Set(r.map((x) => x.body.id)).size).toBe(1);
     expect(await c.prisma.resolutionCase.count()).toBe(1);
