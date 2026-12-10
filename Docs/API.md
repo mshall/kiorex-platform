@@ -752,6 +752,23 @@
 | POST | `/api/v1/care-plans/availability` | Visit plans: the provider's free times for a plan (one visit, 1-3 weeks, monthly subscription, sessions) and a suggested selection |
 | GET | `/api/v1/care-plans/{id}` |  |
 
+## identity
+
+| Method | Path | Summary |
+|---|---|---|
+| POST | `/api/v1/identity/relationships` | Request a relationship for yourself or an organisation you manage |
+| GET | `/api/v1/identity/relationships` | Relationships of the caller, or of an entity the caller manages |
+| GET | `/api/v1/identity/relationships/{id}` | One relationship with its history (parties and operations only) |
+| POST | `/api/v1/identity/relationships/{id}/decision` | Counterparty or operations approve or reject |
+| POST | `/api/v1/identity/relationships/{id}/status` | Suspend, reinstate, revoke or terminate |
+| POST | `/api/v1/identity/authorize` | May the caller do this in this organisation, facility or branch now? |
+| POST | `/api/v1/identity/credentials` | Submit a credential (not valid until verified) |
+| GET | `/api/v1/identity/credentials` | Credentials of the caller or a managed entity |
+| POST | `/api/v1/identity/credentials/{id}/status` | Operations verify, reject, suspend or revoke |
+| POST | `/api/v1/identity/claims` | Issue a single-use claim for a professional record |
+| POST | `/api/v1/identity/claims/redeem` | Claim a professional record with identity evidence |
+| POST | `/api/v1/identity/claims/{id}/decision` | Operations approve, reject or revoke a claim |
+
 ## imaging
 
 | Method | Path | Summary |

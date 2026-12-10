@@ -281,7 +281,7 @@ export class DriverUpdateDto {
   @IsOptional() @IsIn(['EN_ROUTE','ON_BOARD','COMPLETED']) status?: 'EN_ROUTE' | 'ON_BOARD' | 'COMPLETED';
   @IsOptional() @IsString() @MaxLength(1000) incident?: string;
 }
-export class BookingDto {
+export class DirectBookingDto {
   @Matches(REF) practitionerId!: string;
   @Matches(REF) facilityId!: string;
   @Matches(/^[a-z0-9_]{3,64}$/) procedureId!: string;

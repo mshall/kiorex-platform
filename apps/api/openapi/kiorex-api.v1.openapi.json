@@ -7769,6 +7769,513 @@
         ]
       }
     },
+    "/api/v1/identity/relationships": {
+      "post": {
+        "operationId": "RelationshipsController_request",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RelationshipRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Request a relationship for yourself or an organisation you manage",
+        "tags": [
+          "identity"
+        ]
+      },
+      "get": {
+        "operationId": "RelationshipsController_list",
+        "parameters": [
+          {
+            "name": "kind",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": true
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Relationships of the caller, or of an entity the caller manages",
+        "tags": [
+          "identity"
+        ]
+      }
+    },
+    "/api/v1/identity/relationships/{id}": {
+      "get": {
+        "operationId": "RelationshipsController_get",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "One relationship with its history (parties and operations only)",
+        "tags": [
+          "identity"
+        ]
+      }
+    },
+    "/api/v1/identity/relationships/{id}/decision": {
+      "post": {
+        "operationId": "RelationshipsController_decide",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RelationshipDecisionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Counterparty or operations approve or reject",
+        "tags": [
+          "identity"
+        ]
+      }
+    },
+    "/api/v1/identity/relationships/{id}/status": {
+      "post": {
+        "operationId": "RelationshipsController_status",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RelationshipStatusDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Suspend, reinstate, revoke or terminate",
+        "tags": [
+          "identity"
+        ]
+      }
+    },
+    "/api/v1/identity/authorize": {
+      "post": {
+        "operationId": "RelationshipsController_authorize",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AuthorizeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "May the caller do this in this organisation, facility or branch now?",
+        "tags": [
+          "identity"
+        ]
+      }
+    },
+    "/api/v1/identity/credentials": {
+      "post": {
+        "operationId": "RelationshipsController_submitCredential",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CredentialSubmitDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Submit a credential (not valid until verified)",
+        "tags": [
+          "identity"
+        ]
+      },
+      "get": {
+        "operationId": "RelationshipsController_listCredentials",
+        "parameters": [
+          {
+            "name": "kind",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": true
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Credentials of the caller or a managed entity",
+        "tags": [
+          "identity"
+        ]
+      }
+    },
+    "/api/v1/identity/credentials/{id}/status": {
+      "post": {
+        "operationId": "RelationshipsController_credentialStatus",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CredentialStatusDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Operations verify, reject, suspend or revoke",
+        "tags": [
+          "identity"
+        ]
+      }
+    },
+    "/api/v1/identity/claims": {
+      "post": {
+        "operationId": "RelationshipsController_issueClaim",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClaimIssueDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Issue a single-use claim for a professional record",
+        "tags": [
+          "identity"
+        ]
+      }
+    },
+    "/api/v1/identity/claims/redeem": {
+      "post": {
+        "operationId": "RelationshipsController_redeemClaim",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClaimRedeemDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Claim a professional record with identity evidence",
+        "tags": [
+          "identity"
+        ]
+      }
+    },
+    "/api/v1/identity/claims/{id}/decision": {
+      "post": {
+        "operationId": "RelationshipsController_decideClaim",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClaimDecisionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Operations approve, reject or revoke a claim",
+        "tags": [
+          "identity"
+        ]
+      }
+    },
     "/api/v1/surgical-care/discovery/procedures/{procedureId}": {
       "get": {
         "operationId": "SurgicalDiscoveryController_byProcedure",
@@ -7986,7 +8493,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/BookingDto"
+                "$ref": "#/components/schemas/DirectBookingDto"
               }
             }
           }
@@ -49959,234 +50466,397 @@
           }
         }
       },
-      "BookingDto": {
+      "RefDto": {
         "type": "object",
         "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "ACCOUNT",
+              "PRACTITIONER",
+              "ORGANIZATION",
+              "FACILITY",
+              "BRANCH",
+              "PRODUCT"
+            ]
+          },
           "id": {
             "type": "string",
-            "description": "Kiorex booking id; also the Kiorly Idempotency-Key / externalReference"
-          },
-          "status": {
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "kind",
+          "id"
+        ]
+      },
+      "RelationshipRequestDto": {
+        "type": "object",
+        "properties": {
+          "type": {
             "type": "string",
             "enum": [
-              "INTENT",
-              "HELD",
-              "PENDING_CLINIC",
-              "CONFIRMED",
-              "CHECKED_IN",
-              "COMPLETED",
-              "NO_SHOW",
-              "CANCELLED",
-              "EXPIRED"
+              "OWNS",
+              "OPERATES",
+              "REPRESENTS",
+              "MEMBER_OF",
+              "EMPLOYED_BY",
+              "WORKS_AT",
+              "CONTRACTS_WITH",
+              "COORDINATES_WITH",
+              "SUBSCRIBES_TO",
+              "DELEGATED_ACCESS"
             ]
           },
-          "startsAt": {
-            "type": "string",
-            "format": "date-time"
+          "source": {
+            "$ref": "#/components/schemas/RefDto"
           },
-          "endsAt": {
-            "type": "string",
-            "format": "date-time"
+          "target": {
+            "$ref": "#/components/schemas/RefDto"
           },
-          "dependantId": {
+          "branchId": {
             "type": "string",
-            "nullable": true
+            "minLength": 1,
+            "maxLength": 128
           },
-          "channel": {
+          "allBranches": {
+            "type": "boolean"
+          },
+          "market": {
             "type": "string",
             "enum": [
-              "MARKETPLACE",
-              "CLINIC_LINK",
-              "WHATSAPP"
+              "EG",
+              "SA",
+              "AE"
             ]
           },
-          "holdExpiresAt": {
-            "type": "string",
-            "nullable": true,
-            "format": "date-time",
-            "description": "Only while HELD (5-minute hold)"
-          },
-          "confirmationDueAt": {
-            "type": "string",
-            "nullable": true,
-            "format": "date-time"
-          },
-          "cancelledBy": {
-            "type": "string",
-            "nullable": true
-          },
-          "cancellationReason": {
-            "type": "string",
-            "nullable": true
-          },
-          "failureCode": {
-            "type": "string",
-            "nullable": true
-          },
-          "callState": {
-            "type": "string",
-            "enum": [
-              "NONE",
-              "IN_FLIGHT",
-              "UNCERTAIN"
-            ]
-          },
-          "depositStatus": {
-            "type": "string",
-            "enum": [
-              "NONE",
-              "REQUIRED",
-              "PAID",
-              "REFUNDED",
-              "FORFEITED",
-              "RELEASED",
-              "HOLD_FOR_REVIEW"
-            ]
-          },
-          "depositRefundable": {
-            "type": "boolean",
-            "nullable": true
-          },
-          "deposit": {
-            "nullable": true,
-            "type": "object",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/BookingDepositDto"
-              }
-            ]
-          },
-          "doctor": {
-            "nullable": true,
-            "type": "object",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/BookingDoctorDto"
-              }
-            ]
-          },
-          "clinic": {
-            "nullable": true,
-            "type": "object",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/BookingClinicDto"
-              }
-            ]
-          },
-          "cancellationPolicy": {
-            "nullable": true,
-            "description": "Kiorly cancellation policy as published on the listing",
-            "type": "object",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/CancellationPolicyDto"
-              }
-            ]
-          },
-          "timeline": {
+          "permissions": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/BookingTimelineDto"
+              "type": "string",
+              "enum": [
+                "VIEW_ORG",
+                "MANAGE_RELATIONSHIPS",
+                "MANAGE_STAFF",
+                "SCHEDULE",
+                "PRACTISE",
+                "VIEW_FINANCE",
+                "COORDINATE_CASES"
+              ]
             }
           },
-          "createdAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "serviceLocation": {
-            "type": "string",
-            "enum": [
-              "IN_CLINIC",
-              "HOME"
-            ]
-          },
-          "careType": {
-            "type": "string",
-            "enum": [
-              "DOCTORS",
-              "PHYSIOTHERAPY",
-              "HOME_NURSING"
-            ]
-          },
-          "visitDistrict": {
-            "type": "string",
-            "nullable": true,
-            "description": "District code only (KXMHV03: the address itself is under the patient)"
-          },
-          "feeMinor": {
-            "type": "number",
-            "nullable": true,
-            "description": "Visit fee (home surcharge is separate, see home.fee)"
-          },
-          "home": {
-            "nullable": true,
-            "description": "Present for HOME bookings",
+          "restrictions": {
             "type": "object",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/HomeBookingDto"
-              }
-            ]
+            "additionalProperties": true
           },
-          "telehealth": {
-            "nullable": true,
-            "description": "Present for Clinic-owned video visits (kiorex.telemedicine)",
-            "type": "object",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/BookingTelehealthDto"
-              }
-            ]
+          "agreementRef": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
           },
-          "providerId": {
+          "evidenceRef": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "validFrom": {
             "type": "string"
           },
-          "clinicId": {
-            "type": "string"
-          },
-          "typeId": {
-            "type": "string"
-          },
-          "depositAmountMinor": {
-            "type": "number"
-          },
-          "currency": {
+          "validTo": {
             "type": "string"
           }
         },
         "required": [
-          "id",
+          "type",
+          "source",
+          "target"
+        ]
+      },
+      "RelationshipDecisionDto": {
+        "type": "object",
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "APPROVE",
+              "REJECT"
+            ]
+          },
+          "version": {
+            "type": "number",
+            "minimum": 1
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          }
+        },
+        "required": [
+          "decision",
+          "version"
+        ]
+      },
+      "RelationshipStatusDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "SUSPENDED",
+              "ACTIVE",
+              "REVOKED",
+              "TERMINATED"
+            ]
+          },
+          "version": {
+            "type": "number",
+            "minimum": 1
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          }
+        },
+        "required": [
           "status",
-          "startsAt",
-          "endsAt",
-          "dependantId",
-          "channel",
-          "holdExpiresAt",
-          "confirmationDueAt",
-          "cancelledBy",
-          "cancellationReason",
-          "failureCode",
-          "callState",
-          "depositStatus",
-          "depositRefundable",
-          "deposit",
-          "doctor",
-          "clinic",
-          "cancellationPolicy",
-          "timeline",
-          "createdAt",
-          "serviceLocation",
-          "careType",
-          "visitDistrict",
-          "feeMinor",
-          "home",
-          "telehealth",
-          "providerId",
-          "clinicId",
-          "typeId",
-          "depositAmountMinor",
-          "currency"
+          "version",
+          "reason"
+        ]
+      },
+      "AuthorizeDto": {
+        "type": "object",
+        "properties": {
+          "permission": {
+            "type": "string",
+            "enum": [
+              "VIEW_ORG",
+              "MANAGE_RELATIONSHIPS",
+              "MANAGE_STAFF",
+              "SCHEDULE",
+              "PRACTISE",
+              "VIEW_FINANCE",
+              "COORDINATE_CASES"
+            ]
+          },
+          "organizationId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "facilityId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "branchId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "permission"
+        ]
+      },
+      "CredentialSubmitDto": {
+        "type": "object",
+        "properties": {
+          "subject": {
+            "$ref": "#/components/schemas/RefDto"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "PROFESSIONAL_LICENCE",
+              "SPECIALTY_CERTIFICATE",
+              "TRAINING",
+              "REGISTRATION",
+              "FACILITY_LICENCE",
+              "AGENCY_LICENCE",
+              "WORKFORCE_QUALIFICATION",
+              "OPERATIONAL_CERTIFICATE"
+            ]
+          },
+          "issuer": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "number": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "market": {
+            "type": "string",
+            "enum": [
+              "EG",
+              "SA",
+              "AE"
+            ]
+          },
+          "scope": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "effectiveFrom": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": "string"
+          },
+          "evidenceRef": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          }
+        },
+        "required": [
+          "subject",
+          "type",
+          "issuer",
+          "number",
+          "effectiveFrom",
+          "evidenceRef"
+        ]
+      },
+      "CredentialStatusDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "VERIFIED",
+              "REJECTED",
+              "SUSPENDED",
+              "REVOKED"
+            ]
+          },
+          "version": {
+            "type": "number",
+            "minimum": 1
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "verificationMethod": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "verificationSource": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "status",
+          "version",
+          "reason"
+        ]
+      },
+      "ClaimIssueDto": {
+        "type": "object",
+        "properties": {
+          "practitionerId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "intendedSub": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "intendedPhone": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 20
+          }
+        },
+        "required": [
+          "practitionerId"
+        ]
+      },
+      "ClaimRedeemDto": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "minLength": 20,
+            "maxLength": 64
+          },
+          "evidenceRef": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          }
+        },
+        "required": [
+          "token",
+          "evidenceRef"
+        ]
+      },
+      "ClaimDecisionDto": {
+        "type": "object",
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "APPROVE",
+              "REJECT",
+              "REVOKE"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          }
+        },
+        "required": [
+          "decision",
+          "reason"
+        ]
+      },
+      "DirectBookingDto": {
+        "type": "object",
+        "properties": {
+          "practitionerId": {
+            "type": "string"
+          },
+          "facilityId": {
+            "type": "string"
+          },
+          "procedureId": {
+            "type": "string",
+            "pattern": "^[a-z0-9_]{3,64}$"
+          },
+          "market": {
+            "type": "string",
+            "pattern": "^[A-Z]{2}$"
+          },
+          "preferredLanguage": {
+            "type": "string",
+            "enum": [
+              "ar",
+              "en"
+            ]
+          }
+        },
+        "required": [
+          "practitionerId",
+          "facilityId",
+          "procedureId",
+          "market"
         ]
       },
       "BookingDecisionDto": {
@@ -55048,6 +55718,236 @@
           "opensAt",
           "closesAt",
           "movedFrom"
+        ]
+      },
+      "BookingDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Kiorex booking id; also the Kiorly Idempotency-Key / externalReference"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "INTENT",
+              "HELD",
+              "PENDING_CLINIC",
+              "CONFIRMED",
+              "CHECKED_IN",
+              "COMPLETED",
+              "NO_SHOW",
+              "CANCELLED",
+              "EXPIRED"
+            ]
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "dependantId": {
+            "type": "string",
+            "nullable": true
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "MARKETPLACE",
+              "CLINIC_LINK",
+              "WHATSAPP"
+            ]
+          },
+          "holdExpiresAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time",
+            "description": "Only while HELD (5-minute hold)"
+          },
+          "confirmationDueAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
+          },
+          "cancelledBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "cancellationReason": {
+            "type": "string",
+            "nullable": true
+          },
+          "failureCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "callState": {
+            "type": "string",
+            "enum": [
+              "NONE",
+              "IN_FLIGHT",
+              "UNCERTAIN"
+            ]
+          },
+          "depositStatus": {
+            "type": "string",
+            "enum": [
+              "NONE",
+              "REQUIRED",
+              "PAID",
+              "REFUNDED",
+              "FORFEITED",
+              "RELEASED",
+              "HOLD_FOR_REVIEW"
+            ]
+          },
+          "depositRefundable": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "deposit": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BookingDepositDto"
+              }
+            ]
+          },
+          "doctor": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BookingDoctorDto"
+              }
+            ]
+          },
+          "clinic": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BookingClinicDto"
+              }
+            ]
+          },
+          "cancellationPolicy": {
+            "nullable": true,
+            "description": "Kiorly cancellation policy as published on the listing",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CancellationPolicyDto"
+              }
+            ]
+          },
+          "timeline": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BookingTimelineDto"
+            }
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "serviceLocation": {
+            "type": "string",
+            "enum": [
+              "IN_CLINIC",
+              "HOME"
+            ]
+          },
+          "careType": {
+            "type": "string",
+            "enum": [
+              "DOCTORS",
+              "PHYSIOTHERAPY",
+              "HOME_NURSING"
+            ]
+          },
+          "visitDistrict": {
+            "type": "string",
+            "nullable": true,
+            "description": "District code only (KXMHV03: the address itself is under the patient)"
+          },
+          "feeMinor": {
+            "type": "number",
+            "nullable": true,
+            "description": "Visit fee (home surcharge is separate, see home.fee)"
+          },
+          "home": {
+            "nullable": true,
+            "description": "Present for HOME bookings",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/HomeBookingDto"
+              }
+            ]
+          },
+          "telehealth": {
+            "nullable": true,
+            "description": "Present for Clinic-owned video visits (kiorex.telemedicine)",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BookingTelehealthDto"
+              }
+            ]
+          },
+          "providerId": {
+            "type": "string"
+          },
+          "clinicId": {
+            "type": "string"
+          },
+          "typeId": {
+            "type": "string"
+          },
+          "depositAmountMinor": {
+            "type": "number"
+          },
+          "currency": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "startsAt",
+          "endsAt",
+          "dependantId",
+          "channel",
+          "holdExpiresAt",
+          "confirmationDueAt",
+          "cancelledBy",
+          "cancellationReason",
+          "failureCode",
+          "callState",
+          "depositStatus",
+          "depositRefundable",
+          "deposit",
+          "doctor",
+          "clinic",
+          "cancellationPolicy",
+          "timeline",
+          "createdAt",
+          "serviceLocation",
+          "careType",
+          "visitDistrict",
+          "feeMinor",
+          "home",
+          "telehealth",
+          "providerId",
+          "clinicId",
+          "typeId",
+          "depositAmountMinor",
+          "currency"
         ]
       },
       "ConfirmBody": {

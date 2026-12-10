@@ -47,7 +47,7 @@ export class SurgicalDiscoveryController {
   hospital(@Param('id') id: string, @Query('market') market?: string) { return this.svc.hospital(id, market ?? 'EG'); }
 
   @Post('bookings') @Roles('patient') @ApiOperation({ summary: 'Patient asks for a surgeon at a facility (opens a case; the facility confirms)' }) @ApiOkResponse(OBJ)
-  book(@CurrentUser() u: AuthUser, @Body() body: D.BookingDto) { return this.svc.requestBooking(u, body); }
+  book(@CurrentUser() u: AuthUser, @Body() body: D.DirectBookingDto) { return this.svc.requestBooking(u, body); }
 
   @Get('bookings') @Roles('patient') @ApiOperation({ summary: 'My booking requests' }) @ApiOkResponse(OBJ)
   mine(@CurrentUser() u: AuthUser) { return this.svc.myBookings(u); }
