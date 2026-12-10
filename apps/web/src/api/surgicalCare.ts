@@ -56,8 +56,22 @@ export function useCreateSurgicalInquiry() {
       preferredLanguage?: string;
       intakeJson?: Record<string, unknown>;
     }) => unwrap(raw.POST<SurgicalCase>(`${BASE}/cases`, { body })),
-    onSuccess: () => void qc.invalidateQueries({ queryKey: ["surgical-procedures"] }),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: ["surgical-cases"] }),
   });
+}
+
+/** The server returns only the cases the signed-in person takes part in. */
+export function useSurgicalCases() {
+  return useQuery({ queryKey: ["surgical-cases"], queryFn: () => unwrap(raw.GET<SurgicalCase[]>(`${BASE}/cases`)) });
+}
+
+export function useSurgicalPatientActions(caseId: string | undefined) {
+  const qc = useQueryClient();
+  const refresh = () => void qc.invalidateQueries({ queryKey: ["surgical-case-workspace", caseId] });
+  return {
+    accept: useMutation({ mutationFn: (quotationId: string) => unwrap(raw.POST(`${BASE}/quotations/${encodeURIComponent(quotationId)}/accept`, { body: {} })), onSettled: refresh }),
+    complication: useMutation({ mutationFn: () => unwrap(raw.POST(`${BASE}/cases/${encodeURIComponent(caseId!)}/complication`, { body: {} })), onSuccess: refresh }),
+  };
 }
 
 export function useSurgicalOpsCenter(market?: string) {

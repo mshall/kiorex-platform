@@ -1731,7 +1731,16 @@
     "travelPortalHint": "Manual logistics reservations only. Live booking partners stay OFF.",
     "partnerId": "Travel partner id",
     "travelEmpty": "No reservations for this partner yet.",
-    "travelNoClinical": "Travel partners never receive diagnosis or clinical documents."
+    "travelNoClinical": "Travel partners never receive diagnosis or clinical documents.",
+    "myCases": "My cases",
+    "completeProfile": "Add your name, date of birth and sex to your profile before opening a case.",
+    "openProfile": "Open my profile",
+    "inquiryFailed": "We could not open the case. Try again.",
+    "acceptQuote": "Accept quotation",
+    "acceptFailed": "We could not accept this quotation. It may have expired or been replaced.",
+    "reportComplication": "Report a problem after my procedure",
+    "complicationSent": "Reported. If this is urgent, call 123 now; do not wait for a reply.",
+    "complicationFailed": "We could not send this. If this is urgent, call 123 now."
   },
   "insuranceProfile": {
     "title": "My insurance",

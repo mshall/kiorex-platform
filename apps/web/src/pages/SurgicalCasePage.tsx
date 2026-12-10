@@ -4,7 +4,8 @@ import { ClipboardList, ShieldAlert } from "lucide-react";
 import { FeatureGate } from "@/hooks/useFeature";
 import { PageHeader, StatusBanner } from "@/components/kit";
 import { CardSkeleton } from "@/components/states";
-import { useSurgicalCaseWorkspace } from "@/api/surgicalCare";
+import { useSurgicalCaseWorkspace, useSurgicalPatientActions } from "@/api/surgicalCare";
+import { Button } from "@/components/ui/button";
 
 const FLAG = "kiorex.surgical_care";
 
@@ -12,6 +13,7 @@ function CaseBody() {
   const { t, i18n } = useTranslation();
   const { id } = useParams();
   const ws = useSurgicalCaseWorkspace(id);
+  const act = useSurgicalPatientActions(id);
 
   if (ws.isLoading) return <CardSkeleton rows={3} />;
   if (ws.error || !ws.data) {
@@ -35,6 +37,7 @@ function CaseBody() {
   const facility = ws.data.facility as { facilityRef: string | null; hold: { resourceKey: string; status: string; startsAt: string } | null } | undefined;
   const evidence = ws.data.evidence as { version: number | null; events: Array<{ version: number; kind: string; at: string }> } | undefined;
   const states = (ws.data.states as Record<"ar" | "en", Record<string, string>> | undefined)?.[i18n.language?.startsWith("ar") ? "ar" : "en"];
+  const patient = ws.data.viewerRole === "patient";
   const show = (code: string) => states?.[code] ?? code;
   const money = (minor: number | null) => (minor === null || !payments?.currency ? "—" : `${(minor / 100).toFixed(2)} ${payments.currency}`);
 
@@ -63,10 +66,16 @@ function CaseBody() {
             {quotes.map((q) => (
               <li key={q.quotationId} className="kx-card p-3 text-sm">
                 <span className="font-medium">{q.quotationId}</span> · {show(q.status)} · {(q.patientPayableMinor / 100).toFixed(2)} {q.currency}
+                {patient && q.status === "ISSUED" ? (
+                  <Button size="sm" className="ms-3" disabled={act.accept.isPending} onClick={() => act.accept.mutate(q.quotationId)} data-testid={`surgical-accept-${q.quotationId}`}>
+                    {t("surgical.acceptQuote")}
+                  </Button>
+                ) : null}
               </li>
             ))}
           </ul>
         )}
+        {act.accept.error ? <p role="alert" className="mt-2 text-sm font-medium text-destructive">{t("surgical.acceptFailed")}</p> : null}
       </section>
 
       <section aria-labelledby="surgical-travel-h">
@@ -98,6 +107,15 @@ function CaseBody() {
         <section className="kx-card p-4 text-sm" data-testid="surgical-evidence">
           <h2 className="mb-2 text-lg font-semibold">{labels.evidence}</h2>
           <ul>{evidence.events.map((e) => <li key={`${e.version}-${e.kind}-${e.at}`}>v{e.version} · {show(e.kind)}</li>)}</ul>
+        </section>
+      ) : null}
+      {patient ? (
+        <section className="space-y-2">
+          <Button variant="outline" disabled={act.complication.isPending || act.complication.isSuccess} onClick={() => act.complication.mutate()} data-testid="surgical-complication">
+            {t("surgical.reportComplication")}
+          </Button>
+          {act.complication.isSuccess ? <p role="status" className="text-sm">{t("surgical.complicationSent")}</p> : null}
+          {act.complication.error ? <p role="alert" className="text-sm font-medium text-destructive">{t("surgical.complicationFailed")}</p> : null}
         </section>
       ) : null}
       <p className="text-xs text-muted-foreground">{t("surgical.quoteNotConsent")}</p>

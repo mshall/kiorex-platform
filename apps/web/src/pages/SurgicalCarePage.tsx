@@ -6,7 +6,8 @@ import { FeatureGate } from "@/hooks/useFeature";
 import { PageHeader, StatusBanner } from "@/components/kit";
 import { Button } from "@/components/ui/button";
 import { CardSkeleton } from "@/components/states";
-import { useCreateSurgicalInquiry, useSurgicalProcedures } from "@/api/surgicalCare";
+import { useCreateSurgicalInquiry, useSurgicalCases, useSurgicalProcedures } from "@/api/surgicalCare";
+import { ApiError } from "@/api/errors";
 import { useMarket } from "@/components/MarketSelector";
 
 const FLAG = "kiorex.surgical_care";
@@ -22,6 +23,8 @@ function SurgicalCareBody() {
   const market = useMarket() || "EG";
   const procs = useSurgicalProcedures(market);
   const create = useCreateSurgicalInquiry();
+  const mine = useSurgicalCases();
+  const incomplete = create.error instanceof ApiError && create.error.code === "REGISTRATION_INCOMPLETE";
   const [selected, setSelected] = useState<string>("");
   const [createdId, setCreatedId] = useState<string | null>(null);
 
@@ -34,6 +37,24 @@ function SurgicalCareBody() {
         <p>{t("surgical.trust")}</p>
         <p className="mt-1 text-sm">{t("surgical.emergency")}</p>
       </StatusBanner>
+
+      {mine.data?.length ? (
+        <section className="space-y-2" aria-labelledby="surgical-mine-h">
+          <h2 id="surgical-mine-h" className="text-lg font-semibold">{t("surgical.myCases")}</h2>
+          <ul className="space-y-2">
+            {mine.data.map((c) => {
+              const p = list.find((x) => x.procedureId === c.procedureId);
+              return (
+                <li key={c.id}>
+                  <Link to={`/surgical-care/cases/${c.id}`} className="kx-card kx-card-interactive block p-3 text-sm" data-testid={`surgical-mine-${c.id}`}>
+                    <bdi className="font-medium">{p ? (ar ? p.nameAr : p.nameEn) : (c.procedureId ?? c.id)}</bdi>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ) : null}
 
       <section className="space-y-3" aria-labelledby="surgical-proc-h">
         <h2 id="surgical-proc-h" className="text-lg font-semibold">{t("surgical.procedures")}</h2>
@@ -70,12 +91,17 @@ function SurgicalCareBody() {
         )}
       </section>
 
+      {create.error ? (
+        <p role="alert" className="text-sm font-medium text-destructive" data-testid="surgical-inquiry-error">
+          {incomplete ? <>{t("surgical.completeProfile")} <Link className="underline" to="/account">{t("surgical.openProfile")}</Link></> : t("surgical.inquiryFailed")}
+        </p>
+      ) : null}
       <div className="flex flex-wrap gap-3">
         <Button
           disabled={!selected || create.isPending}
           data-testid="surgical-start-inquiry"
           onClick={() => {
-            void create.mutateAsync({ market, procedureId: selected, preferredLanguage: ar ? "ar" : "en" }).then((c) => setCreatedId(c.id));
+            create.mutate({ market, procedureId: selected, preferredLanguage: ar ? "ar" : "en" }, { onSuccess: (c) => setCreatedId(c.id) });
           }}
         >
           {t("surgical.startInquiry")}
