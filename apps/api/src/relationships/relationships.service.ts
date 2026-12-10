@@ -149,9 +149,20 @@ export class RelationshipsService {
     return this.move(u, row, input.decision === 'APPROVE' ? 'ACTIVE' : 'REJECTED', input.version, input.reason ?? null, { decidedBy: u.sub, decidedAt: new Date() });
   }
 
+  /**
+   * Ownership, representation, operation and anything carrying management or finance access is not a delegated manager's to switch off:
+   * only operations, the person it is about, or an owner or representative of the organisation.
+   */
+  private async assertMayChange(u: AuthUser, row: Row, isSource: boolean) {
+    const protectedRow = typeRule(row.type)?.approval === 'OPS' || row.permissions.some((p) => DELEGATING.includes(p));
+    if (!protectedRow || isOps(u) || (isSource && row.sourceKind !== 'ORGANIZATION')) return;
+    await this.assertMayDelegate(u, row.targetKind === 'ORGANIZATION' ? tgt(row) : src(row));
+  }
+
   /** Either party or operations may suspend or end. Lifting a suspension is reserved to whoever imposed it, or operations. */
   async change(u: AuthUser, id: string, input: { status: 'SUSPENDED' | 'ACTIVE' | 'REVOKED' | 'TERMINATED'; version: number; reason: string }) {
     const { row, isSource } = await this.visible(u, id);
+    await this.assertMayChange(u, row, isSource);
     if (input.status === 'ACTIVE') {
       if (row.status !== 'SUSPENDED') throw conflict('RELATIONSHIP_TRANSITION_INVALID', 'Only a suspended relationship can be reinstated');
       if (row.suspendedBy !== u.sub && !(isOps(u) && !isSource)) throw forbidden('RELATIONSHIP_REINSTATE_DENIED', 'Only whoever suspended it, or operations, can reinstate it');

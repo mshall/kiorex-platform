@@ -81,8 +81,10 @@ describe('identity relationships, credentials and claims', () => {
   });
 
   it('does not let a delegated manager hand out management or finance access, nor ownership be self-verified', async () => {
-    await representative('sub_owner_a', ownerA, 'orgA');
+    const owner = await representative('sub_owner_a', ownerA, 'orgA');
     await member('orgA', ownerA, 'sub_doc', doctor, ['MANAGE_RELATIONSHIPS']);
+    await post(doctor, `/relationships/${owner.id}/status`, { status: 'REVOKED', version: owner.version, reason: 'take over' }).expect(403);
+    await post(doctor, `/relationships/${owner.id}/status`, { status: 'SUSPENDED', version: owner.version, reason: 'take over' }).expect(403);
     await post(doctor, '/relationships', { type: 'MEMBER_OF', source: { kind: 'ACCOUNT', id: 'sub_stranger' }, target: { kind: 'ORGANIZATION', id: 'orgA' }, permissions: ['VIEW_FINANCE'] }).expect(403);
     const own = (await post(ops, '/relationships', { type: 'OWNS', source: { kind: 'ACCOUNT', id: 'adm1' }, target: { kind: 'ORGANIZATION', id: 'orgZ' }, evidenceRef: 'e' }).expect(201)).body;
     await post(ops, `/relationships/${own.id}/decision`, { decision: 'APPROVE', version: 1 }).expect(403);

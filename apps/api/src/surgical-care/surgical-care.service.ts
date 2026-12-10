@@ -739,7 +739,7 @@ export class SurgicalCareService implements OnModuleInit {
     const proc = await this.prisma.surgicalProcedure.findUnique({ where: { procedureId: row.procedureId } });
     if (!proc || proc.publicationStatus !== 'PUBLISHED' || !proc.marketsEnabled.includes(row.market)) throw conflict('PACKAGE_PROCEDURE_NOT_PUBLISHED', 'The procedure is not published in this market');
     const now = new Date();
-    const privileges = await this.prisma.registryPrivilege.findMany({ where: { procedureId: row.procedureId, status: 'ACTIVE' }, take: 200 });
+    const privileges = await this.prisma.registryPrivilege.findMany({ where: { procedureId: row.procedureId, status: 'ACTIVE' } });
     const affiliations = await this.prisma.registryAffiliation.findMany({ where: { id: { in: privileges.map((x) => x.affiliationId) }, status: 'ACTIVE' } });
     for (const a of affiliations) {
       const q = { practitionerId: a.practitionerId, facilityId: a.facilityId, procedureId: row.procedureId, market: row.market };
