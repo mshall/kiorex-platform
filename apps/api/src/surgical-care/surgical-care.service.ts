@@ -14,6 +14,7 @@ import type { AuthUser } from '../common/auth';
 import { badRequest, conflict, forbidden, notFound } from '../common/errors';
 import { EmpiService } from '../empi/empi-public';
 import { ProviderRegistryService } from '../provider-registry/provider-registry-public';
+import { CredentialsService } from '../relationships/relationships-public';
 import { PrismaService } from '../prisma/prisma.service';
 import { FlagsService } from '../control-plane/control-plane-public';
 import { PayOrchestratorService } from '../pay/pay-public';
@@ -79,7 +80,7 @@ const parseTime = (s: string, field: string): Date => {
  */
 @Injectable()
 export class SurgicalCareService implements OnModuleInit {
-  constructor(private readonly prisma: PrismaService, private readonly registry: ProviderRegistryService, @Optional() private readonly flags?: FlagsService, @Optional() private readonly pay?: PayOrchestratorService, @Optional() private readonly empi?: EmpiService) {}
+  constructor(private readonly prisma: PrismaService, private readonly registry: ProviderRegistryService, private readonly credentials: CredentialsService, @Optional() private readonly flags?: FlagsService, @Optional() private readonly pay?: PayOrchestratorService, @Optional() private readonly empi?: EmpiService) {}
 
   onModuleInit() {
     // D5: the ONLY settlement path. Kiorly Pay verifies the provider signature and delivers each state change once through its outbox.
@@ -352,6 +353,7 @@ export class SurgicalCareService implements OnModuleInit {
   async assignClinician(u: AuthUser, caseId: string, clinicianRef: string, reason: string) {
     return this.withCase(caseId, async (tx, row) => {
       if (row.clinicianRef === clinicianRef) return this.project(row, u);
+      await this.assertCombination(tx, { ...row, clinicianRef }, await this.combinationDate(tx, caseId));
       const d = this.domain(row);
       const data: J = { clinicianRef };
       if (row.clinicianRef) {
@@ -378,6 +380,7 @@ export class SurgicalCareService implements OnModuleInit {
         const live = await tx.surgicalFacilityHold.count({ where: { caseId, status: { in: ['HOLD', 'CONFIRMED'] } } });
         if (live) throw conflict('FACILITY_HOLD_ACTIVE', 'Cancel the facility hold before changing the facility');
       }
+      await this.assertCombination(tx, { ...row, facilityRef }, await this.combinationDate(tx, caseId));
       const r = await tx.surgicalCase.update({ where: { id: caseId }, data: { facilityRef, orgRef } });
       await this.audit(tx, u, 'surgical.facility_assigned', caseId, { facilityRef, orgRef });
       return this.project(r, u);
@@ -390,9 +393,18 @@ export class SurgicalCareService implements OnModuleInit {
   }
 
   /** Where a clinician and a facility are both bound to the case, the registry must still allow the combination on that date. */
-  private async assertCombination(tx: Tx, row: CaseRow, at: Date) {
+  private async assertCombination(tx: Tx, row: Pick<CaseRow, 'clinicianRef' | 'facilityRef' | 'procedureId' | 'market'>, at: Date) {
+    // A revoked or suspended credential blocks whichever side is already bound.
+    await this.credentials.assertCredentialsAllow(tx, { accountSub: row.clinicianRef ?? undefined, facilityId: row.facilityRef ?? undefined }, at);
     if (!row.clinicianRef || !row.facilityRef) return;
     await this.registry.assertEligible(tx, { accountSub: row.clinicianRef, facilityId: row.facilityRef, procedureId: row.procedureId, market: row.market }, at);
+  }
+
+  /** The date a (re)assignment has to be valid on: the booked date when one is held, otherwise today. */
+  private async combinationDate(tx: Tx, caseId: string): Promise<Date> {
+    const h = await tx.surgicalFacilityHold.findFirst({ where: { caseId, status: { in: ['HOLD', 'CONFIRMED'] } }, orderBy: { startsAt: 'desc' } });
+    const now = new Date();
+    return h && h.startsAt > now ? h.startsAt : now;
   }
 
   async grantScope(u: AuthUser, input: { sub: string; kind: string; ref: string; active?: boolean }) {
@@ -715,10 +727,27 @@ export class SurgicalCareService implements OnModuleInit {
     if (row.status === 'PUBLISHED') throw conflict('PACKAGE_ALREADY_PUBLISHED', 'Published package versions are immutable');
     if (row.createdBy && row.createdBy === u.sub) throw forbidden('MAKER_CHECKER_SAME_PRINCIPAL', 'The creator cannot publish their own package');
     const components = row.componentsJson as unknown as pkg.PackageComponent[];
+    await this.assertPackagePublishable(row);
     const published = engine(() => pkg.publishTemplate({ templateId: row.templateId, version: row.version, operatingModel: row.operatingModel as pkg.OperatingModel, market: row.market, procedureRef: row.procedureId, status: 'COMMERCIAL_APPROVED', components, currency: row.currency, validFrom: row.validFrom.toISOString().slice(0, 10), immutable: false }));
     const r = await this.prisma.surgicalPackageTemplate.update({ where: { id }, data: { status: 'PUBLISHED', immutable: true, publishedBy: u.sub, componentsJson: published.components as unknown as Prisma.InputJsonValue } });
     await this.prisma.auditLog.create({ data: { actor: u.sub, action: 'surgical.package_published', resource: 'SurgicalPackageTemplate', resourceId: id } });
     return r;
+  }
+
+  /** A package may only be sold if the procedure is published in its market and somebody can lawfully perform it today. */
+  private async assertPackagePublishable(row: { market: string; procedureId: string }) {
+    const proc = await this.prisma.surgicalProcedure.findUnique({ where: { procedureId: row.procedureId } });
+    if (!proc || proc.publicationStatus !== 'PUBLISHED' || !proc.marketsEnabled.includes(row.market)) throw conflict('PACKAGE_PROCEDURE_NOT_PUBLISHED', 'The procedure is not published in this market');
+    const now = new Date();
+    const privileges = await this.prisma.registryPrivilege.findMany({ where: { procedureId: row.procedureId, status: 'ACTIVE' }, take: 200 });
+    const affiliations = await this.prisma.registryAffiliation.findMany({ where: { id: { in: privileges.map((x) => x.affiliationId) }, status: 'ACTIVE' } });
+    for (const a of affiliations) {
+      const q = { practitionerId: a.practitionerId, facilityId: a.facilityId, procedureId: row.procedureId, market: row.market };
+      if (!(await this.registry.check(q, now)).eligible) continue;
+      const blocked = await this.credentials.blockingReasonsFor(this.prisma, [{ kind: 'PRACTITIONER', id: a.practitionerId }, { kind: 'FACILITY', id: a.facilityId }], now);
+      if (!blocked.length) return;
+    }
+    throw conflict('PACKAGE_NO_ELIGIBLE_PROVIDER', 'No verified facility and practitioner can currently perform this procedure');
   }
 
   /** Quote content that acceptance binds to. */
