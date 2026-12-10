@@ -4,6 +4,7 @@ import {
   assessAssuranceNow,
   EmpiInvariantError,
   EmpiRegistry,
+  meetsOperationAssurance,
   type AssuranceAssessment,
   type AssuranceEvidenceKind,
   type AssuranceEvidenceRecord,
@@ -97,6 +98,19 @@ export class EmpiService {
   async assess(kupid: string): Promise<AssuranceAssessment> {
     await this.requireMaster(kupid);
     return this.assessWith(this.db, kupid);
+  }
+
+  /**
+   * V4.3 section 75: true when this person's master identity is suspended, or they had verification evidence that no longer carries IA3 (revoked or
+   * expired). A person with no master identity, or who was never verified, is not "downgraded".
+   */
+  async identityDowngraded(db: Tx | PrismaService, subjectSub: string): Promise<boolean> {
+    const [who] = await db.$queryRaw<{ kupid: string; status: string }[]>(Prisma.sql`SELECT m."kupid", m."status" FROM "EmpiSubject" s JOIN "EmpiMaster" m ON m."kupid" = s."kupid" WHERE s."subjectSub" = ${subjectSub} AND s."dependantId" IS NULL`);
+    if (!who) return false;
+    if (who.status === 'SUSPENDED') return true;
+    const [had] = await db.$queryRaw<{ n: number }[]>(Prisma.sql`SELECT count(*)::int AS n FROM "EmpiEvidence" WHERE "kupid" = ${who.kupid}`);
+    if (!had?.n) return false;
+    return !meetsOperationAssurance((await this.assessWith(db, who.kupid)).level, 'surgical_coordination');
   }
 
   async assessWith(db: Tx | PrismaService, kupid: string): Promise<AssuranceAssessment> {

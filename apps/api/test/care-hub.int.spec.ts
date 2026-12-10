@@ -177,7 +177,7 @@ describe('care hub: resolution center, care loops, calendar, reminders, expenses
     const cal = (await http().get(`/api/v1/me/care/calendar?from=${today}&to=${today}`).set(a).expect(200)).body;
     expect(cal.items.filter((i: any) => i.kind === 'MEDICINE').map((i: any) => i.at)).toEqual([`${today}T09:00:00`, `${today}T21:00:00`]);
     expect((await http().get(`/api/v1/me/care/calendar?from=${today}&to=2099-01-01`).set(a)).status).toBe(400);
-    await http().put('/api/v1/me/profile').set(a).send({ nameEn: 'A' }).expect(200);
+    await http().put('/api/v1/me/profile').set(a).send({ nameEn: 'Amira Synthetic' }).expect(200);
     const exp = (await http().post('/api/v1/me/export').set(a).expect(200)).body;
     expect(exp.medicationReminders).toHaveLength(1);
   });

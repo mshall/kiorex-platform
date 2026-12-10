@@ -4,7 +4,7 @@ import { AuditIntegrityController } from './audit-integrity.controller';
 import { AuditIntegrityService } from './audit-integrity.service';
 import { InternalDashboardsController } from './internal-dashboards.controller';
 import { InternalDashboardsService } from './internal-dashboards.service';
-import { DashboardLayoutController } from './dashboard-layout.controller';
+import { DashboardLayoutController, PatientDashboardLayoutController } from './dashboard-layout.controller';
 
-@Module({ controllers: [OpsController, AuditIntegrityController, InternalDashboardsController, DashboardLayoutController], providers: [AuditIntegrityService, InternalDashboardsService], exports: [AuditIntegrityService] })
+@Module({ controllers: [OpsController, AuditIntegrityController, InternalDashboardsController, DashboardLayoutController, PatientDashboardLayoutController], providers: [AuditIntegrityService, InternalDashboardsService], exports: [AuditIntegrityService] })
 export class OpsModule {}

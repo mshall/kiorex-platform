@@ -6,6 +6,7 @@ import { ApiError, forbidden } from '../common/errors';
 import { AuthSessionService } from './auth-session.service';
 import { TOKEN_VERIFIER, TokenVerifier } from './token-verifier';
 import { hasKiorlyRole, kiorlyDecision, routeKeyOf } from './kiorly-roles';
+import { mfaClaims } from './mfa-claims';
 
 @Injectable()
 export class JwtAuthGuard implements CanActivate {
@@ -38,8 +39,7 @@ export class JwtAuthGuard implements CanActivate {
       locale: payload.locale as string | undefined,
       sid: (payload.sid as string | undefined) ?? undefined,
       clientId: (payload.azp as string | undefined) ?? (payload.client_id as string | undefined),
-      acr: typeof payload.acr === 'string' ? payload.acr : undefined,
-      amr: Array.isArray(payload.amr) ? payload.amr.filter((x): x is string => typeof x === 'string') : undefined,
+      ...mfaClaims(payload),
       authTime: typeof payload.auth_time === 'number' ? payload.auth_time : undefined,
     };
     if (user.sid) {

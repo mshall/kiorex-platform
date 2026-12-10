@@ -21,7 +21,7 @@ describe('G-P0-02 Kiorex acts on the Clinic PatientConsentRevoked', () => {
   beforeEach(async () => {
     await c.reset();
     await seedProvider(c); // tenant tn_1 owns clinic cl_1
-    await c.http().put('/api/v1/me/profile').set(await c.as('sub_a')).send({ nameEn: 'A' }).expect(200);
+    await c.http().put('/api/v1/me/profile').set(await c.as('sub_a')).send({ nameEn: 'Amira Synthetic' }).expect(200);
     await c.prisma.kiorlyPatientLink.create({ data: { sub: 'sub_a', clinicId: 'cl_1', kiorlyPatientId: 'pat_1', evidence: 'PHONE' } });
     process.env.QUIET_HOURS_START = '0'; process.env.QUIET_HOURS_END = '0';
   });

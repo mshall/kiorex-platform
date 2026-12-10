@@ -143,6 +143,19 @@ describe('surgical-care V4.2 closure', () => {
       expect((await dbCase()).medicalReadiness).not.toBe('APPROVED');
       expect((await post(cl1, `/cases/${caseId}/readiness/approve`, {})).body.code).toBe('READINESS_EVIDENCE_UNVERIFIED');
     });
+    it('a patient whose master identity was suspended after verification cannot be approved as ready (V4.3 section 75)', async () => {
+      await assignAll(); await assess();
+      await post(cl1, `/cases/${caseId}/clinical-evidence`, EVIDENCE()).expect(201);
+      await post(ops2, `/cases/${caseId}/clinical-evidence/verify`, { identityVerified: true }).expect(201);
+      await post(cl1, `/cases/${caseId}/clinical-consent`, { docVersion: 'v1' }).expect(201);
+      const kupid = 'kupid_surgicaltest1';
+      await c.prisma.$executeRaw`INSERT INTO "EmpiMaster" ("kupid","status","createdAt") VALUES (${kupid},'SUSPENDED','2026-01-01T00:00:00.000Z')`;
+      await c.prisma.$executeRaw`INSERT INTO "EmpiSubject" ("subjectKey","subjectSub","kupid","createdAt") VALUES ('sub_p1','sub_p1',${kupid},'2026-01-01T00:00:00.000Z')`;
+      const r = await post(cl1, `/cases/${caseId}/readiness/approve`, {});
+      expect(r.status).toBeGreaterThanOrEqual(400);
+      expect(JSON.stringify(r.body)).toMatch(/identity/i);
+      expect((await dbCase()).medicalReadiness).not.toBe('APPROVED');
+    });
     it('downgrade / revocation withdraws readiness on every case of that clinician and blocks re-approval', async () => {
       await ready();
       expect((await post(cl1, '/clinical-evidence/invalidate', { clinicianRef: 'sub_cl1', kind: 'REVOKED', reason: 'licence suspended' })).status).toBe(403);

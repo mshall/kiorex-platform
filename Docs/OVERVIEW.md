@@ -203,6 +203,7 @@ Full list in [`apps/api/.env.example`](../apps/api/.env.example) (values are dev
 |---|---|---|
 | `PORT`, `DATABASE_URL` | API port and Postgres | `4000`, workspace cluster |
 | `OIDC_ISSUER`, `OIDC_AUDIENCE` | Passport issuer and expected audience | local Passport, `kiorex-api` |
+| `OIDC_PRIVILEGED_ISSUER` | Staff pool where MFA is required; its `kiorex:acr`/`kiorex:amr` claims satisfy step-up | empty |
 | `KIORLY_BASE_URL`, `KIORLY_CLIENT_KEY/SECRET`, `KIORLY_WEBHOOK_SECRET` | Kiorly marketplace client and webhook secret | dev values from workspace `INTEGRATION.md` |
 | `PSP_MODE` | `sandbox-fake` locally; real PSPs need onboarding | `sandbox-fake` |
 | `MESSAGING_MODE`, `STORAGE_MODE`, `AI_PROVIDER` | Provider adapters | `mock` / `fake` |

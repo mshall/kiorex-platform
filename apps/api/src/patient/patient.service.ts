@@ -8,6 +8,7 @@ import { MarketService } from '../market/market-public';
 import { OutboxService } from '../outbox/outbox-public';
 import { GROWTH_FACTS, type GrowthFactsPort } from '../growth/growth-ports-public';
 import { subRefOf } from '../common/privacy-hash';
+import { birthDate, personName } from '../common/person-fields';
 import { PrismaService } from '../prisma/prisma.service';
 import { ProvidersService } from '../providers/providers-public';
 import { ALL_CONSENT_PURPOSES, ConsentService, CORE_CONSENT_PURPOSES, type SetConsentOpts } from './consent/consent.service';
@@ -95,7 +96,9 @@ export class PatientService implements OnModuleInit {
     const data: Record<string, unknown> = {};
     if (i.market) data.market = i.market.toUpperCase();
     for (const k of ['nameEn', 'nameAr', 'gender', 'preferredLocale', 'email', 'phone'] as const) if (i[k] !== undefined) data[k] = i[k];
-    if (i.dateOfBirth !== undefined) data.dateOfBirth = i.dateOfBirth ? new Date(i.dateOfBirth) : null;
+    // Empty clears an optional script of the name; anything entered must be a real name.
+    for (const k of ['nameEn', 'nameAr'] as const) if (i[k]) data[k] = personName(i[k]);
+    if (i.dateOfBirth !== undefined) data.dateOfBirth = i.dateOfBirth ? birthDate(i.dateOfBirth) : null;
     if (i.nationalId !== undefined) {
       const v = i.nationalId?.trim();
       data.nationalIdEnc = v ? encryptField(v) : null; // encrypted at rest
@@ -130,19 +133,23 @@ export class PatientService implements OnModuleInit {
   // ── dependants (KXM-AC-03) ──
   async addDependant(u: AuthUser, i: { nameEn: string; nameAr?: string; dateOfBirth: string; gender?: string; relationship: string; evidence?: string }) {
     await this.ensureProfile(u);
-    const dob = new Date(i.dateOfBirth);
-    if (Number.isNaN(dob.getTime()) || dob > new Date()) throw badRequest('INVALID_DOB', 'Invalid date of birth');
+    const dob = birthDate(i.dateOfBirth);
+    const nameEn = personName(i.nameEn);
+    const nameAr = i.nameAr ? personName(i.nameAr) : i.nameAr;
     const expiresAt = new Date(dob);
     expiresAt.setUTCFullYear(expiresAt.getUTCFullYear() + AGE_OF_MAJORITY);
     if (expiresAt <= new Date()) throw badRequest('DEPENDANT_ADULT', 'Dependants must be under 18; adults create their own account (KA06)');
-    return this.prisma.dependant.create({ data: { guardianSub: u.sub, nameEn: i.nameEn, nameAr: i.nameAr, dateOfBirth: dob, gender: i.gender, relationship: i.relationship, evidence: i.evidence, expiresAt } });
+    return this.prisma.dependant.create({ data: { guardianSub: u.sub, nameEn, nameAr, dateOfBirth: dob, gender: i.gender, relationship: i.relationship, evidence: i.evidence, expiresAt } });
   }
   async listDependants(sub: string) {
     const rows = await this.prisma.dependant.findMany({ where: { guardianSub: sub, deletedAt: null }, orderBy: { createdAt: 'asc' } });
     return rows.map((d) => ({ ...d, guardianAccessExpired: !!d.expiresAt && d.expiresAt <= new Date() }));
   }
   async updateDependant(sub: string, id: string, i: { nameEn?: string; nameAr?: string; gender?: string; relationship?: string }) {
-    const r = await this.prisma.dependant.updateMany({ where: { id, guardianSub: sub, deletedAt: null }, data: i });
+    const data = { ...i };
+    if (data.nameEn !== undefined) data.nameEn = personName(data.nameEn);
+    if (data.nameAr) data.nameAr = personName(data.nameAr);
+    const r = await this.prisma.dependant.updateMany({ where: { id, guardianSub: sub, deletedAt: null }, data });
     if (!r.count) throw notFound('DEPENDANT_NOT_FOUND', 'Dependant not found');
     return this.prisma.dependant.findUnique({ where: { id } });
   }
@@ -226,6 +233,7 @@ export class PatientService implements OnModuleInit {
       this.prisma.patientProfile.updateMany({ where: { sub }, data: { phone: null, email: null, nameEn: null, nameAr: null, dateOfBirth: null, gender: null, nationalIdEnc: null, nationalIdHash: null, deletedAt: new Date() } }),
       this.prisma.dependant.updateMany({ where: { guardianSub: sub }, data: { nameEn: 'deleted', nameAr: null, deletedAt: new Date() } }),
       this.prisma.kiorlyPatientLink.deleteMany({ where: { sub } }),
+      this.prisma.dashboardLayout.deleteMany({ where: { sub } }),
       this.prisma.dataRequest.update({ where: { id: req.id }, data: { status: 'COMPLETED', completedAt: new Date() } }),
     ]);
     await this.sessions.revokeAllForSub(sub);

@@ -46,4 +46,15 @@ describe('dashboard layouts', () => {
     await c.http().get(url).set(await as('patient_1', ['patient'])).expect(403);
     await c.http().get(url).set(await as('hr_1', ['hr'])).expect(403);
   });
+
+  it('gives every signed-in person their own screen arrangement, apart from the console one', async () => {
+    const mine = '/api/v1/me/preferences/dashboards/ops-admin?context=patient-app';
+    const a = await as('person_a', ['patient']);
+    await c.http().get(mine).expect(401);
+    expect((await c.http().put(mine).set(a).send({ layout: layout(), revision: null }).expect(200)).body).toEqual({ ok: true, revision: '1' });
+    expect((await c.http().get(mine).set(await as('person_b', ['patient'])).expect(200)).body).toEqual({ layout: null, revision: null });
+    const staff = await as('person_a', ['ops_admin']);
+    expect((await c.http().get(url.replace('console', 'patient-app')).set(staff).expect(200)).body.layout).toBeNull();
+    expect((await c.http().put(mine).set(a).send({ layout: layout(), revision: null }).expect(200)).body).toMatchObject({ ok: false, conflict: true, revision: '1' });
+  });
 });

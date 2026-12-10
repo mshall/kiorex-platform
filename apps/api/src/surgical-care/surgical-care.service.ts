@@ -12,6 +12,7 @@ import {
 import { Prisma } from '../prisma/generated/client';
 import type { AuthUser } from '../common/auth';
 import { badRequest, conflict, forbidden, notFound } from '../common/errors';
+import { EmpiService } from '../empi/empi-public';
 import { PrismaService } from '../prisma/prisma.service';
 import { FlagsService } from '../control-plane/control-plane-public';
 import { PayOrchestratorService } from '../pay/pay-public';
@@ -76,7 +77,7 @@ const parseTime = (s: string, field: string): Date => {
  */
 @Injectable()
 export class SurgicalCareService implements OnModuleInit {
-  constructor(private readonly prisma: PrismaService, @Optional() private readonly flags?: FlagsService, @Optional() private readonly pay?: PayOrchestratorService) {}
+  constructor(private readonly prisma: PrismaService, @Optional() private readonly flags?: FlagsService, @Optional() private readonly pay?: PayOrchestratorService, @Optional() private readonly empi?: EmpiService) {}
 
   onModuleInit() {
     // D5: the ONLY settlement path. Kiorly Pay verifies the provider signature and delivers each state change once through its outbox.
@@ -522,7 +523,8 @@ export class SurgicalCareService implements OnModuleInit {
     try {
       decision = readiness.decideMedicalReadiness({
         on: iso(new Date()).slice(0, 10), // the engine compares credential validity by calendar day (UTC, server clock)
-        patientIdentityVerified: ver.identityVerified === true,
+        // The verifier's confirmation at the time, unless the patient's identity has since been suspended or its evidence withdrawn or expired.
+        patientIdentityVerified: ver.identityVerified === true && !(row.patientSub && (await this.empi?.identityDowngraded(tx, row.patientSub))),
         clinicalAssessmentComplete: ASSESSED.has(d.clinicalAssessment),
         clinicalConsentRecorded: row.clinicalConsentRecorded,
         quotationAccepted: d.quotation === 'ACCEPTED',
