@@ -1461,6 +1461,38 @@
 | PUT | `/api/v1/admin/policy/{key}` | SA, or ops for the eRx policies: set a policy override at GLOBAL, MARKET or ORG scope (validated, audited) |
 | DELETE | `/api/v1/admin/policy/{key}` | SA, or ops for the eRx policies: remove an override (falls back to the next level / PROPOSED_DEFAULT) |
 
+## professional
+
+| Method | Path | Summary |
+|---|---|---|
+| GET | `/api/v1/professional/me/home` | Professional home: relationships, upcoming commitments, tasks, money totals |
+| GET | `/api/v1/professional/me/tasks` | Task inbox, derived from the source records |
+| GET | `/api/v1/professional/me/surgeon` | Surgeon workspace: sites, privileges, assigned cases, surgical reservations |
+| GET | `/api/v1/professional/me/calendar` | Own calendar: commitments, working hours, free/busy and conflicts |
+| PUT | `/api/v1/professional/me/calendar/hours` | Replace working hours |
+| POST | `/api/v1/professional/me/calendar/blocks` | Block personal time (shown to others as busy only) |
+| DELETE | `/api/v1/professional/me/calendar/blocks/{id}` | Remove an own personal block |
+| GET | `/api/v1/professional/me/finance` | Own professional money across organisations (never organisation revenue) |
+| GET | `/api/v1/professional/me/profile` | Own public profile settings |
+| PUT | `/api/v1/professional/me/profile` | Choose what the public profile shows and publish it |
+| GET | `/api/v1/professional/organizations` | Facilities this account may open |
+| GET | `/api/v1/professional/organizations/{facilityRef}` | Organization home |
+| GET | `/api/v1/professional/organizations/{facilityRef}/finance` | This organisation's professional payments (separate financial grant) |
+| GET | `/api/v1/professional/organizations/{facilityRef}/practitioners/{practitionerId}/availability` | Free/busy of an affiliated practitioner: windows and status only |
+| POST | `/api/v1/professional/organizations/{facilityRef}/holds` | Atomic hold on an affiliated practitioner (idempotent per reference; same reference reschedules) |
+| POST | `/api/v1/professional/organizations/{facilityRef}/holds/{reference}/confirm` | Confirm a hold |
+| DELETE | `/api/v1/professional/organizations/{facilityRef}/holds/{reference}` | Cancel a hold or commitment |
+| POST | `/api/v1/professional/product/holds` | Atomic hold; the same reference with new times reschedules |
+| POST | `/api/v1/professional/product/records` | Report a booking already made (offline reconcile); a collision is flagged, never dropped |
+| POST | `/api/v1/professional/product/holds/confirm` | Confirm a hold |
+| POST | `/api/v1/professional/product/holds/cancel` | Cancel (safe to repeat) |
+| POST | `/api/v1/professional/product/availability` | Free/busy of a linked practitioner: windows and status only |
+| GET | `/api/v1/professional/public/practitioners` | Public directory: one result per verified practitioner |
+| GET | `/api/v1/professional/public/practitioners/{id}` | Public practitioner profile with source-attributed reviews |
+| POST | `/api/v1/professional/ops/links` | Confirm that a product record is this practitioner |
+| DELETE | `/api/v1/professional/ops/links/{id}` | Remove a link |
+| POST | `/api/v1/professional/ops/finance-grants` | Grant or revoke sight of one organisation's professional payments |
+
 ## provider-applications
 
 | Method | Path | Summary |

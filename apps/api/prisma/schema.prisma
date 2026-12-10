@@ -6330,6 +6330,114 @@ model RegistryPrivilege {
   @@index([affiliationId, procedureId])
 }
 
+// ───────────────────────── Professional OS (identity waves 4 and 5) ─────────────────────────
+
+/// One commitment, hold or block on a practitioner's time, whatever product it came from. Overlap of enforced active rows is refused by an exclusion constraint (see the migration).
+model ProfessionalCalendarEntry {
+  id             String    @id @default(cuid())
+  practitionerId String
+  /// KIOREX | CLINIC | DENTAL | HOSPITAL | SURGICAL | NURSE | TELEMEDICINE | MEDICAL_TRAVEL | EXTERNAL | PERSONAL
+  source         String
+  sourceRef      String
+  /// APPOINTMENT | SURGERY | TELEMEDICINE | TRAVEL_CASE | NURSING | ON_CALL | EXTERNAL | PERSONAL_BLOCK
+  category       String
+  orgRef         String?
+  facilityId     String?
+  startsAt       DateTime
+  endsAt         DateTime
+  /// The blocked window: the service window plus preparation and recovery buffers.
+  blockedFrom    DateTime
+  blockedTo      DateTime
+  /// HELD | CONFIRMED | CANCELLED | EXPIRED
+  state          String    @default("HELD")
+  /// False for a reported fact that already overlapped another one: it still shows busy and is listed as a conflict for a person to resolve.
+  enforced       Boolean   @default(true)
+  holdExpiresAt  DateTime?
+  /// Visible to the practitioner only. Never returned to organisations or products.
+  privateTitle   String?
+  createdBy      String
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@unique([source, sourceRef])
+  @@index([practitionerId, blockedFrom])
+  @@index([facilityId, blockedFrom])
+}
+
+model ProfessionalWorkingHours {
+  id             String  @id @default(cuid())
+  practitionerId String
+  facilityId     String?
+  /// 0 = Sunday
+  weekday        Int
+  startMinute    Int
+  endMinute      Int
+  /// IANA zone; offsets are never stored
+  timezone       String
+
+  @@index([practitionerId])
+}
+
+/// A practitioner's record inside a product, confirmed by operations. `requiresSync` marks a source whose silence makes availability UNKNOWN.
+model ProfessionalLink {
+  id             String    @id @default(cuid())
+  practitionerId String
+  /// KIOREX_PROVIDER or a product source name
+  product        String
+  orgRef         String    @default("")
+  externalRef    String
+  requiresSync   Boolean   @default(false)
+  lastSyncAt     DateTime?
+  createdBy      String
+  createdAt      DateTime  @default(now())
+
+  @@unique([product, orgRef, externalRef])
+  @@index([practitionerId])
+}
+
+/// What the practitioner chose to publish. No row, or published = false, means no public profile.
+model ProfessionalProfile {
+  practitionerId   String   @id
+  published        Boolean  @default(false)
+  bioEn            String?
+  bioAr            String?
+  languages        String[] @default([])
+  consultationTypes String[] @default([])
+  showAffiliations Boolean  @default(true)
+  updatedAt        DateTime @updatedAt
+}
+
+/// Money owed or paid to a practitioner, written by the source domain. Signed minor units; adjustments and refunds are negative rows.
+model ProfessionalEarning {
+  id             String    @id @default(cuid())
+  practitionerId String
+  orgRef         String
+  source         String
+  sourceRef      String
+  kind           String
+  amountMinor    Int
+  currency       String
+  /// EXPECTED | SETTLED
+  status         String    @default("EXPECTED")
+  occurredAt     DateTime
+  settledAt      DateTime?
+  createdAt      DateTime  @default(now())
+
+  @@unique([source, sourceRef, kind])
+  @@index([practitionerId, occurredAt])
+  @@index([orgRef, occurredAt])
+}
+
+/// Operations-granted permission to see one organisation's professional payments. Facility partnership alone does not give it.
+model ProfessionalFinanceGrant {
+  sub       String
+  orgRef    String
+  grantedBy String
+  createdAt DateTime @default(now())
+
+  @@id([sub, orgRef])
+}
+
 // ---- identity-access: relationship registry, credentials, account claiming (Identity framework waves 2 and 3) ----
 
 /// Typed, directional, effective-dated relationship between two canonical references. Affiliations and privileges live in the provider registry.

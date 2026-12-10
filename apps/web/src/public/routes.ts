@@ -72,6 +72,8 @@ export const PRIVATE_SPA_ROUTES = [
   "/surgical-care", "/surgical-care/cases/:id", "/surgical-care/ops",
   "/surgical-care/partners/hospital", "/surgical-care/partners/travel",
   "/surgical-care/discover", "/medical-travel", "/medical-travel/agency", "/medical-travel/review",
+  // Professional OS: signed-in pages, plus a public directory that stays unindexed while kiorex.professional_profiles is launch-locked
+  "/pro", "/pro/calendar", "/pro/surgeon", "/pro/finance", "/pro/profile", "/pro/organizations/:ref", "/professionals", "/professionals/:id",
 ] as const;
 
 /** Pages under /{locale}/{cc}/ that the SPA renders itself (mirrors SPA_PASSTHROUGH_PAGES in the API). */
