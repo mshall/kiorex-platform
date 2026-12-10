@@ -5,6 +5,7 @@ import { FeatureGate } from "@/hooks/useFeature";
 import { PageHeader } from "@/components/kit";
 import { CardSkeleton } from "@/components/states";
 import { useHospitalPartnerCases } from "@/api/surgicalCare";
+import { FacilityPanel } from "./medical-travel/FacilityPanel";
 
 const FLAG = "kiorex.surgical_care";
 
@@ -47,6 +48,7 @@ function HospitalBody() {
           ))}
         </ul>
       )}
+      <FacilityPanel facilityId={facilityRef} />
     </div>
   );
 }
