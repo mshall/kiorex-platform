@@ -1,0 +1,235 @@
+import { Injectable } from '@nestjs/common';
+import type { Prisma } from '../prisma/generated/client';
+import { PrismaService } from '../prisma/prisma.service';
+import type { AuthUser } from '../common/auth';
+import { badRequest, conflict, forbidden, notFound } from '../common/errors';
+import { EVIDENCE_CATEGORIES, FeeTerms, FeeType, SOURCE_KINDS, assertTerms, assessCompletion, liveEvidence, selectPolicy } from './ra-rules';
+import { Db, assertSecondPerson, audit, coveredCaseIds, ensureRaCase, isStaff, lock, parseDate, partyRefs, record, requireParty, rule, surgicalCase } from './ra.shared';
+import type * as D from './revenue-assurance.dto';
+
+/** Layers 1, 2, 3, 6: attribution, case identity, contractual rights and multi-party completion evidence. */
+@Injectable()
+export class RaCoreService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  // ── Layer 2: case identity ──────────────────────────────────────────────
+  async openCase(u: AuthUser, caseId: string, agencyRef?: string) {
+    const r = await ensureRaCase(this.prisma, caseId, u.sub, agencyRef);
+    await audit(this.prisma, u.sub, 'ra.case_opened', 'RaCase', caseId, { agencyRef: r.agencyRef });
+    return r;
+  }
+
+  // ── Layer 1: attribution ────────────────────────────────────────────────
+  current(db: Db, caseId: string) {
+    return db.raAttribution.findFirst({ where: { caseId }, orderBy: { version: 'desc' } });
+  }
+
+  private async window(db: Db, c: { market: string }, source: string, orgRef: string | null, agreementKey: string | null, at: Date) {
+    const rows = await db.raAttributionPolicy.findMany({ where: { market: c.market, status: 'APPROVED' } });
+    const p = selectPolicy(rows, { market: c.market, partnerRef: orgRef, source, agreementKey, at });
+    return p ? { policyId: p.id, windowDays: p.windowDays, windowEndsAt: new Date(at.getTime() + p.windowDays * 86_400_000) } : { policyId: null, windowDays: null, windowEndsAt: null };
+  }
+
+  async recordAttribution(u: AuthUser, caseId: string, input: D.AttributionDto) {
+    const at = input.authoritativeAt ? parseDate(input.authoritativeAt, 'authoritativeAt') : new Date();
+    if (at.getTime() > Date.now() + 60_000) throw badRequest('RA_FUTURE_ACQUISITION', 'authoritativeAt is in the future');
+    return this.prisma.$transaction(async (tx) => {
+      await lock(tx, `ra:attr:${caseId}`);
+      const c = await surgicalCase(tx, caseId);
+      if (await this.current(tx, caseId)) throw conflict('RA_ATTRIBUTION_EXISTS', 'Attribution exists; use a correction request');
+      if (input.source === 'AGENCY_DIRECT' && !input.originatingOrgRef) throw badRequest('RA_ORG_REQUIRED', 'agency attribution needs the agency organisation');
+      await ensureRaCase(tx, caseId, u.sub, input.source === 'AGENCY_DIRECT' ? input.originatingOrgRef : undefined);
+      const win = await this.window(tx, c, input.source, input.originatingOrgRef ?? null, input.agreementKey ?? null, at);
+      const row = await tx.raAttribution.create({
+        data: { caseId, version: 1, source: input.source, originatingOrgRef: input.originatingOrgRef, channel: input.channel, campaignRef: input.campaignRef, authoritativeAt: at, evidenceSource: input.evidenceSource, evidenceRef: input.evidenceRef, agreementKey: input.agreementKey, status: 'RECORDED', recordedBy: u.sub, ...win },
+      });
+      await audit(tx, u.sub, 'surgical.attribution.recorded', 'RaAttribution', caseId, { source: row.source, version: 1 });
+      await record(tx, 'SurgicalAttributionRecorded', 'SurgicalCase', caseId, { caseId, version: 1 }, `${caseId}:1`);
+      return row;
+    });
+  }
+
+  async requestCorrection(u: AuthUser, caseId: string, input: D.CorrectionDto) {
+    if (!isStaff(u)) await this.assertPartnerCase(u, caseId);
+    const cur = await this.current(this.prisma, caseId);
+    if (!cur) throw notFound('RA_NO_ATTRIBUTION', 'No attribution to correct');
+    if (await this.prisma.raAttributionCorrection.findFirst({ where: { caseId, state: 'PENDING' } })) throw conflict('RA_CORRECTION_PENDING', 'A correction is already pending');
+    const r = await this.prisma.raAttributionCorrection.create({ data: { caseId, fromVersion: cur.version, proposedSource: input.proposedSource, proposedOrgRef: input.proposedOrgRef, reason: input.reason, evidenceRef: input.evidenceRef, requestedBy: u.sub } });
+    await audit(this.prisma, u.sub, 'surgical.attribution.disputed', 'RaAttributionCorrection', r.id, { caseId, from: cur.source, to: input.proposedSource });
+    return r;
+  }
+
+  async decideCorrection(u: AuthUser, id: string, approve: boolean) {
+    return this.prisma.$transaction(async (tx) => {
+      const req = await tx.raAttributionCorrection.findUnique({ where: { id } });
+      if (!req) throw notFound('RA_CORRECTION_NOT_FOUND', 'Not found');
+      await lock(tx, `ra:attr:${req.caseId}`);
+      assertSecondPerson(req.requestedBy, u.sub);
+      const done = await tx.raAttributionCorrection.updateMany({ where: { id, state: 'PENDING' }, data: { state: approve ? 'APPROVED' : 'REJECTED', decidedBy: u.sub, decidedAt: new Date() } });
+      if (!done.count) throw conflict('RA_NOT_PENDING', 'Already decided');
+      await audit(tx, u.sub, approve ? 'surgical.attribution.corrected' : 'ra.attribution_correction_rejected', 'RaAttributionCorrection', id, { caseId: req.caseId });
+      if (!approve) return { state: 'REJECTED' as const };
+      const cur = (await this.current(tx, req.caseId))!;
+      if (cur.version !== req.fromVersion) throw conflict('RA_STALE_CORRECTION', 'The attribution changed since this request');
+      const c = await surgicalCase(tx, req.caseId);
+      const win = await this.window(tx, c, req.proposedSource, req.proposedOrgRef, cur.agreementKey, cur.authoritativeAt);
+      const next = await tx.raAttribution.create({
+        data: { caseId: req.caseId, version: cur.version + 1, source: req.proposedSource, originatingOrgRef: req.proposedOrgRef, channel: cur.channel, campaignRef: cur.campaignRef, authoritativeAt: cur.authoritativeAt, evidenceSource: 'CORRECTION', evidenceRef: req.evidenceRef, agreementKey: cur.agreementKey, status: 'CORRECTED', reason: req.reason, recordedBy: req.requestedBy, approvedBy: u.sub, ...win },
+      });
+      if (req.proposedSource === 'AGENCY_DIRECT') await tx.raCase.update({ where: { caseId: req.caseId }, data: { agencyRef: req.proposedOrgRef } });
+      await record(tx, 'SurgicalAttributionCorrected', 'SurgicalCase', req.caseId, { caseId: req.caseId, version: next.version }, `${req.caseId}:${next.version}`);
+      return next;
+    });
+  }
+
+  attributionHistory(caseId: string) {
+    return this.prisma.raAttribution.findMany({ where: { caseId }, orderBy: { version: 'asc' } });
+  }
+  corrections(state?: string) {
+    return this.prisma.raAttributionCorrection.findMany({ where: state ? { state } : {}, orderBy: { createdAt: 'desc' } });
+  }
+
+  async draftPolicy(u: AuthUser, input: D.PolicyDto) {
+    const r = await this.prisma.raAttributionPolicy.create({
+      data: { market: input.market, partnerRef: input.partnerRef, serviceCategory: input.serviceCategory, caseType: input.caseType, source: input.source, agreementKey: input.agreementKey, windowDays: input.windowDays, effectiveFrom: parseDate(input.effectiveFrom, 'effectiveFrom'), effectiveTo: input.effectiveTo ? parseDate(input.effectiveTo, 'effectiveTo') : null, createdBy: u.sub },
+    });
+    await audit(this.prisma, u.sub, 'ra.policy_drafted', 'RaAttributionPolicy', r.id, { windowDays: r.windowDays });
+    return r;
+  }
+  async approvePolicy(u: AuthUser, id: string, legalApprovalRef: string) {
+    const r = await this.prisma.raAttributionPolicy.findUnique({ where: { id } });
+    if (!r) throw notFound('RA_POLICY_NOT_FOUND', 'Not found');
+    assertSecondPerson(r.createdBy, u.sub);
+    const done = await this.prisma.raAttributionPolicy.updateMany({ where: { id, status: 'DRAFT' }, data: { status: 'APPROVED', approvedBy: u.sub, legalApprovalRef } });
+    if (!done.count) throw conflict('RA_NOT_PENDING', 'Not a draft');
+    await audit(this.prisma, u.sub, 'ra.policy_approved', 'RaAttributionPolicy', id, { legalApprovalRef });
+    return this.prisma.raAttributionPolicy.findUniqueOrThrow({ where: { id } });
+  }
+  policies() {
+    return this.prisma.raAttributionPolicy.findMany({ orderBy: { createdAt: 'desc' } });
+  }
+
+  // ── Existing patient exclusion (minimum evidence) ───────────────────────
+  async claimExistingPatient(u: AuthUser, caseId: string, input: D.ExistingPatientDto) {
+    await requireParty(this.prisma, u, input.claimantOrgRef);
+    await this.assertPartnerCase(u, caseId);
+    const r = await this.prisma.raExistingPatientClaim.create({ data: { caseId, claimantOrgRef: input.claimantOrgRef, relationshipSince: parseDate(input.relationshipSince, 'relationshipSince'), evidenceKind: input.evidenceKind, evidenceRef: input.evidenceRef, requestedBy: u.sub } });
+    await audit(this.prisma, u.sub, 'ra.existing_patient_claimed', 'RaExistingPatientClaim', r.id, { caseId });
+    return r;
+  }
+  async decideExistingPatient(u: AuthUser, id: string, approve: boolean) {
+    const r = await this.prisma.raExistingPatientClaim.findUnique({ where: { id } });
+    if (!r) throw notFound('RA_CLAIM_NOT_FOUND', 'Not found');
+    assertSecondPerson(r.requestedBy, u.sub);
+    const cur = await this.current(this.prisma, r.caseId);
+    if (approve && cur && r.relationshipSince >= cur.authoritativeAt) throw badRequest('RA_RELATIONSHIP_NOT_PRIOR', 'The relationship does not predate the acquisition');
+    const done = await this.prisma.raExistingPatientClaim.updateMany({ where: { id, state: 'PENDING' }, data: { state: approve ? 'APPROVED' : 'REJECTED', decidedBy: u.sub, decidedAt: new Date() } });
+    if (!done.count) throw conflict('RA_NOT_PENDING', 'Already decided');
+    await audit(this.prisma, u.sub, 'ra.existing_patient_decided', 'RaExistingPatientClaim', id, { approve });
+    return this.prisma.raExistingPatientClaim.findUniqueOrThrow({ where: { id } });
+  }
+
+  // ── Layer 3: agreements ─────────────────────────────────────────────────
+  async draftAgreement(u: AuthUser, input: D.AgreementDto) {
+    const terms = input.terms as FeeTerms;
+    rule(() => assertTerms(input.feeType as FeeType, terms, input.coveredSources, input.providerPartyRef, input.basisComponents ?? [], input.legalApprovalRef));
+    if (input.providerPartyRef === input.payerPartyRef) throw badRequest('RA_SAME_PARTY', 'an agreement needs two parties');
+    return this.prisma.$transaction(async (tx) => {
+      await lock(tx, `ra:agr:${input.agreementKey}`);
+      const last = await tx.raAgreement.findFirst({ where: { agreementKey: input.agreementKey }, orderBy: { version: 'desc' } });
+      if (last && (last.payerPartyRef !== input.payerPartyRef || last.providerPartyRef !== input.providerPartyRef)) throw badRequest('RA_PARTIES_FIXED', 'a new version keeps the same parties');
+      const row = await tx.raAgreement.create({
+        data: { agreementKey: input.agreementKey, version: (last?.version ?? 0) + 1, providerPartyRef: input.providerPartyRef, payerPartyRef: input.payerPartyRef, partnerKind: input.partnerKind, market: input.market, currency: input.currency, feeType: input.feeType, coveredSources: input.coveredSources, coveredProcedures: input.coveredProcedures ?? [], basisComponents: input.basisComponents ?? [], terms: input.terms as Prisma.InputJsonValue, signedDocumentRef: input.signedDocumentRef, signedDocumentHash: input.signedDocumentHash, legalApprovalRef: input.legalApprovalRef, effectiveFrom: parseDate(input.effectiveFrom, 'effectiveFrom'), effectiveTo: input.effectiveTo ? parseDate(input.effectiveTo, 'effectiveTo') : null, createdBy: u.sub },
+      });
+      await audit(tx, u.sub, 'ra.agreement_drafted', 'RaAgreement', row.id, { agreementKey: row.agreementKey, version: row.version });
+      return row;
+    });
+  }
+  async approveAgreement(u: AuthUser, id: string) {
+    const a = await this.prisma.raAgreement.findUnique({ where: { id } });
+    if (!a) throw notFound('RA_AGREEMENT_NOT_FOUND', 'Not found');
+    assertSecondPerson(a.createdBy, u.sub);
+    // a revision can never reach back over obligations already formed under the earlier version
+    if (a.version > 1 && a.effectiveFrom.getTime() < Date.now() - 60_000) throw badRequest('RA_BACKDATED_REVISION', 'a revised agreement cannot take effect in the past');
+    const done = await this.prisma.raAgreement.updateMany({ where: { id, status: 'DRAFT' }, data: { status: 'APPROVED', approvedBy: u.sub } });
+    if (!done.count) throw conflict('RA_NOT_PENDING', 'Not a draft');
+    await audit(this.prisma, u.sub, 'ra.agreement_approved', 'RaAgreement', id, { agreementKey: a.agreementKey, version: a.version });
+    return this.prisma.raAgreement.findUniqueOrThrow({ where: { id } });
+  }
+  async terminateAgreement(u: AuthUser, id: string, reason: string) {
+    const done = await this.prisma.raAgreement.updateMany({ where: { id, status: 'APPROVED' }, data: { status: 'TERMINATED', effectiveTo: new Date() } });
+    if (!done.count) throw conflict('RA_NOT_ACTIVE', 'Not an approved agreement');
+    await audit(this.prisma, u.sub, 'ra.agreement_terminated', 'RaAgreement', id, { reason });
+    return { id, status: 'TERMINATED' };
+  }
+  agreements(partyRef?: string) {
+    return this.prisma.raAgreement.findMany({ where: partyRef ? { OR: [{ payerPartyRef: partyRef }, { providerPartyRef: partyRef }] } : {}, orderBy: [{ agreementKey: 'asc' }, { version: 'desc' }] });
+  }
+
+  // ── Layer 6: completion evidence ────────────────────────────────────────
+  private async assertPartnerCase(u: AuthUser, caseId: string): Promise<{ partyRef: string; kind: 'HOSPITAL' | 'AGENCY' }> {
+    const refs = await partyRefs(this.prisma, u.sub);
+    for (const [list, kind] of [[refs.facility, 'HOSPITAL'], [refs.agency, 'AGENCY']] as const) {
+      for (const partyRef of list) if ((await coveredCaseIds(this.prisma, partyRef, kind)).includes(caseId)) return { partyRef, kind };
+    }
+    // one answer for "not yours" and "does not exist": a partner cannot probe for cases
+    throw forbidden('RA_CASE_SCOPE', 'No scope for this case');
+  }
+
+  private async addEvidence(actorSub: string, caseId: string, input: D.RaEvidenceDto, sourceKind: string, sourceOrgRef: string | null) {
+    if (!(EVIDENCE_CATEGORIES as readonly string[]).includes(input.category) || !(SOURCE_KINDS as readonly string[]).includes(sourceKind)) throw badRequest('RA_EVIDENCE_INVALID', 'unknown category or source');
+    const occurredAt = parseDate(input.occurredAt, 'occurredAt');
+    if (input.supersedesId) {
+      const prev = await this.prisma.raEvidence.findUnique({ where: { id: input.supersedesId } });
+      if (!prev || prev.caseId !== caseId || prev.sourceOrgRef !== sourceOrgRef || prev.sourceKind !== sourceKind) throw forbidden('RA_EVIDENCE_NOT_YOURS', 'only the same source can supersede its own evidence');
+    }
+    await ensureRaCase(this.prisma, caseId, actorSub);
+    const row = await this.prisma.raEvidence.create({ data: { caseId, category: input.category, sourceKind, sourceOrgRef, originRef: input.originRef, claim: input.claim ?? 'OCCURRED', occurredAt, evidenceRef: input.evidenceRef, supersedesId: input.supersedesId, revoked: input.revoked ?? false, actorSub } });
+    await audit(this.prisma, actorSub, 'surgical.completion.reported', 'RaEvidence', row.id, { caseId, category: row.category, sourceKind, claim: row.claim });
+    return row;
+  }
+
+  /** Staff record evidence from a system source (booking system, HIS export, financial record, payment event). */
+  staffEvidence(u: AuthUser, caseId: string, input: D.RaEvidenceDto) {
+    return this.addEvidence(u.sub, caseId, input, input.sourceKind ?? 'FINANCIAL_RECORD', input.sourceOrgRef ?? null);
+  }
+  async partnerEvidence(u: AuthUser, caseId: string, input: D.RaEvidenceDto) {
+    const { partyRef, kind } = await this.assertPartnerCase(u, caseId);
+    return this.addEvidence(u.sub, caseId, input, kind === 'HOSPITAL' ? 'HOSPITAL' : 'AGENCY', partyRef);
+  }
+  async clinicianEvidence(u: AuthUser, caseId: string, input: D.RaEvidenceDto) {
+    const c = await surgicalCase(this.prisma, caseId);
+    if (c.clinicianRef !== u.sub) throw forbidden('RA_CASE_SCOPE', 'No scope for this case');
+    return this.addEvidence(u.sub, caseId, input, 'SURGEON', c.facilityRef);
+  }
+  /** Layer 12: optional, never required for care. A patient answer is a report: on its own it creates no liability. */
+  async patientConfirmation(u: AuthUser, caseId: string, input: D.PatientConfirmationDto) {
+    const c = await surgicalCase(this.prisma, caseId);
+    if (c.patientSub !== u.sub) throw forbidden('RA_CASE_SCOPE', 'No scope for this case');
+    const row = await this.addEvidence(u.sub, caseId, { category: input.category, occurredAt: new Date().toISOString(), originRef: `patient:${caseId}`, evidenceRef: `patient-answer:${caseId}`, claim: input.provided ? 'OCCURRED' : 'DID_NOT_OCCUR' }, 'PATIENT', null);
+    return { id: row.id, recorded: true, needsAssistance: input.needsAssistance ?? false };
+  }
+
+  /** The patient's own view of their payments on this case. No commercial terms, no partner data. */
+  async patientPaymentRecord(u: AuthUser, caseId: string) {
+    const c = await surgicalCase(this.prisma, caseId);
+    if (c.patientSub !== u.sub) throw forbidden('RA_CASE_SCOPE', 'No scope for this case');
+    const [entries, q] = await Promise.all([
+      this.prisma.surgicalPaymentEntry.findMany({ where: { caseId }, orderBy: { at: 'asc' }, select: { kind: true, amountMinor: true, currency: true, at: true } }),
+      this.prisma.surgicalQuotation.findFirst({ where: { caseId, status: 'ACCEPTED' }, orderBy: { revision: 'desc' }, select: { patientPayableMinor: true, currency: true, quotationId: true } }),
+    ]);
+    return { caseId, acceptedQuotation: q, payments: entries };
+  }
+
+  async caseEvidence(caseId: string) {
+    const rows = await this.prisma.raEvidence.findMany({ where: { caseId }, orderBy: { createdAt: 'asc' } });
+    return { items: rows, live: liveEvidence(rows).map((r) => r.id), procedure: assessCompletion(rows) };
+  }
+
+  // ── Partner access (ops) ────────────────────────────────────────────────
+  async grantAgencyAccess(u: AuthUser, input: D.AccessDto) {
+    const r = await this.prisma.surgicalActorScope.upsert({ where: { sub_kind_ref: { sub: input.sub, kind: 'AGENCY', ref: input.agencyRef } }, create: { sub: input.sub, kind: 'AGENCY', ref: input.agencyRef, grantedBy: u.sub, active: input.active ?? true }, update: { active: input.active ?? true, grantedBy: u.sub } });
+    await audit(this.prisma, u.sub, 'ra.agency_access_granted', 'SurgicalActorScope', r.id, { agencyRef: input.agencyRef, active: r.active });
+    return r;
+  }
+}

@@ -11249,6 +11249,2328 @@
         ]
       }
     },
+    "/api/v1/revenue-assurance/workspace": {
+      "get": {
+        "operationId": "RevenueAssuranceController_workspace",
+        "parameters": [
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+              "type": "string"
+            }
+          },
+          {
+            "name": "market",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "pattern": "^[A-Z]{2}$",
+              "type": "string"
+            }
+          },
+          {
+            "name": "agencyRef",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "facilityRef",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "clinicianRef",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "procedureId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "source",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "feeState",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "investigationState",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Revenue assurance workspace",
+        "tags": [
+          "revenue-assurance"
+        ]
+      }
+    },
+    "/api/v1/revenue-assurance/cases/{caseId}": {
+      "post": {
+        "operationId": "RevenueAssuranceController_openCase",
+        "parameters": [
+          {
+            "name": "caseId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OpenCaseDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Open the commercial face of a case",
+        "tags": [
+          "revenue-assurance"
+        ]
+      }
+    },
+    "/api/v1/revenue-assurance/cases/{caseId}/trace": {
+      "get": {
+        "operationId": "RevenueAssuranceController_trace",
+        "parameters": [
+          {
+            "name": "caseId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Drill-down: every figure of one case",
+        "tags": [
+          "revenue-assurance"
+        ]
+      }
+    },
+    "/api/v1/revenue-assurance/cases/{caseId}/summary": {
+      "get": {
+        "operationId": "RevenueAssuranceController_summary",
+        "parameters": [
+          {
+            "name": "caseId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Rule-based evidence summary",
+        "tags": [
+          "revenue-assurance"
+        ]
+      }
+    },
+    "/api/v1/revenue-assurance/cases/{caseId}/attribution": {
+      "post": {
+        "operationId": "RevenueAssuranceController_attribution",
+        "parameters": [
+          {
+            "name": "caseId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AttributionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Record acquisition attribution",
+        "tags": [
+          "revenue-assurance"
+        ]
+      },
+      "get": {
+        "operationId": "RevenueAssuranceController_attributionHistory",
+        "parameters": [
+          {
+            "name": "caseId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Attribution history",
+        "tags": [
+          "revenue-assurance"
+        ]
+      }
+    },
+    "/api/v1/revenue-assurance/cases/{caseId}/attribution/corrections": {
+      "post": {
+        "operationId": "RevenueAssuranceController_correct",
+        "parameters": [
+          {
+            "name": "caseId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CorrectionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Maker: request an attribution correction",
+        "tags": [
+          "revenue-assurance"
+        ]
+      }
+    },
+    "/api/v1/revenue-assurance/attribution/corrections": {
+      "get": {
+        "operationId": "RevenueAssuranceController_corrections",
+        "parameters": [
+          {
+            "name": "state",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Attribution corrections",
+        "tags": [
+          "revenue-assurance"
+        ]
+      }
+    },
+    "/api/v1/revenue-assurance/attribution/corrections/{id}/decision": {
+      "post": {
+        "operationId": "RevenueAssuranceController_decideCorrection",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecideDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Checker: decide a correction",
+        "tags": [
+          "revenue-assurance"
+        ]
+      }
+    },
+    "/api/v1/revenue-assurance/attribution/policies": {
+      "post": {
+        "operationId": "RevenueAssuranceController_draftPolicy",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PolicyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Maker: draft an attribution window policy",
+        "tags": [
+          "revenue-assurance"
+        ]
+      },
+      "get": {
+        "operationId": "RevenueAssuranceController_policies",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Window policies",
+        "tags": [
+          "revenue-assurance"
+        ]
+      }
+    },
+    "/api/v1/revenue-assurance/attribution/policies/{id}/approve": {
+      "post": {
+        "operationId": "RevenueAssuranceController_approvePolicy",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PolicyApproveDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Checker: approve a window policy",
+        "tags": [
+          "revenue-assurance"
+        ]
+      }
+    },
+    "/api/v1/revenue-assurance/existing-patient/{id}/decision": {
+      "post": {
+        "operationId": "RevenueAssuranceController_decideExisting",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecideDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Checker: decide an existing-patient claim",
+        "tags": [
+          "revenue-assurance"
+        ]
+      }
+    },
+    "/api/v1/revenue-assurance/agreements": {
+      "post": {
+        "operationId": "RevenueAssuranceController_draftAgreement",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgreementDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Maker: draft a commercial agreement version",
+        "tags": [
+          "revenue-assurance"
+        ]
+      },
+      "get": {
+        "operationId": "RevenueAssuranceController_agreements",
+        "parameters": [
+          {
+            "name": "partyRef",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Agreements",
+        "tags": [
+          "revenue-assurance"
+        ]
+      }
+    },
+    "/api/v1/revenue-assurance/agreements/{id}/approve": {
+      "post": {
+        "operationId": "RevenueAssuranceController_approveAgreement",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Checker: approve an agreement version",
+        "tags": [
+          "revenue-assurance"
+        ]
+      }
+    },
+    "/api/v1/revenue-assurance/agreements/{id}/terminate": {
+      "post": {
+        "operationId": "RevenueAssuranceController_terminate",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReasonDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Terminate an agreement",
+        "tags": [
+          "revenue-assurance"
+        ]
+      }
+    },
+    "/api/v1/revenue-assurance/cases/{caseId}/evidence": {
+      "post": {
+        "operationId": "RevenueAssuranceController_evidence",
+        "parameters": [
+          {
+            "name": "caseId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RaEvidenceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Record completion evidence from a system source",
+        "tags": [
+          "revenue-assurance"
+        ]
+      },
+      "get": {
+        "operationId": "RevenueAssuranceController_caseEvidence",
+        "parameters": [
+          {
+            "name": "caseId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Evidence and confidence",
+        "tags": [
+          "revenue-assurance"
+        ]
+      }
+    },
+    "/api/v1/revenue-assurance/cases/{caseId}/entitlement": {
+      "get": {
+        "operationId": "RevenueAssuranceController_entitlement",
+        "parameters": [
+          {
+            "name": "caseId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Entitlement preview (not revenue)",
+        "tags": [
+          "revenue-assurance"
+        ]
+      }
+    },
+    "/api/v1/revenue-assurance/cases/{caseId}/fees": {
+      "post": {
+        "operationId": "RevenueAssuranceController_postFee",
+        "parameters": [
+          {
+            "name": "caseId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PostFeeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Maker: post the fee obligation and snapshot the terms",
+        "tags": [
+          "revenue-assurance"
+        ]
+      }
+    },
+    "/api/v1/revenue-assurance/fees": {
+      "get": {
+        "operationId": "RevenueAssuranceController_fees",
+        "parameters": [
+          {
+            "name": "state",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "payerPartyRef",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "caseId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Fee obligations",
+        "tags": [
+          "revenue-assurance"
+        ]
+      }
+    },
+    "/api/v1/revenue-assurance/fees/{id}/events": {
+      "get": {
+        "operationId": "RevenueAssuranceController_feeEvents",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Fee history",
+        "tags": [
+          "revenue-assurance"
+        ]
+      }
+    },
+    "/api/v1/revenue-assurance/fees/{id}/invoice": {
+      "post": {
+        "operationId": "RevenueAssuranceController_invoice",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InvoiceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Maker: propose the invoice",
+        "tags": [
+          "revenue-assurance"
+        ]
+      }
+    },
+    "/api/v1/revenue-assurance/fees/{id}/invoice/approve": {
+      "post": {
+        "operationId": "RevenueAssuranceController_approveInvoice",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Checker: approve the invoice",
+        "tags": [
+          "revenue-assurance"
+        ]
+      }
+    },
+    "/api/v1/revenue-assurance/fees/{id}/collections": {
+      "post": {
+        "operationId": "RevenueAssuranceController_collect",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CollectDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Record a collection",
+        "tags": [
+          "revenue-assurance"
+        ]
+      }
+    },
+    "/api/v1/revenue-assurance/fees/{id}/adjustments": {
+      "post": {
+        "operationId": "RevenueAssuranceController_adjust",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdjustDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Maker: propose a waiver, reversal or write-off",
+        "tags": [
+          "revenue-assurance"
+        ]
+      }
+    },
+    "/api/v1/revenue-assurance/fees/{id}/adjustments/approve": {
+      "post": {
+        "operationId": "RevenueAssuranceController_approveAdjust",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Checker: approve the adjustment",
+        "tags": [
+          "revenue-assurance"
+        ]
+      }
+    },
+    "/api/v1/revenue-assurance/statements": {
+      "get": {
+        "operationId": "RevenueAssuranceController_statements",
+        "parameters": [
+          {
+            "name": "partnerRef",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Partner statements",
+        "tags": [
+          "revenue-assurance"
+        ]
+      }
+    },
+    "/api/v1/revenue-assurance/statements/{id}/decision": {
+      "post": {
+        "operationId": "RevenueAssuranceController_decideStatement",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecideDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Checker: approve and reconcile a statement",
+        "tags": [
+          "revenue-assurance"
+        ]
+      }
+    },
+    "/api/v1/revenue-assurance/scan": {
+      "post": {
+        "operationId": "RevenueAssuranceController_scan",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Run the deterministic detection rules",
+        "tags": [
+          "revenue-assurance"
+        ]
+      }
+    },
+    "/api/v1/revenue-assurance/alerts": {
+      "get": {
+        "operationId": "RevenueAssuranceController_alerts",
+        "parameters": [
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "severity",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "caseId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "partnerRef",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Exceptions with evidence",
+        "tags": [
+          "revenue-assurance"
+        ]
+      }
+    },
+    "/api/v1/revenue-assurance/alerts/{id}/investigation": {
+      "post": {
+        "operationId": "RevenueAssuranceController_openInvestigation",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NoteDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Open an investigation",
+        "tags": [
+          "revenue-assurance"
+        ]
+      }
+    },
+    "/api/v1/revenue-assurance/investigations": {
+      "get": {
+        "operationId": "RevenueAssuranceController_investigations",
+        "parameters": [
+          {
+            "name": "state",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Investigation queue",
+        "tags": [
+          "revenue-assurance"
+        ]
+      }
+    },
+    "/api/v1/revenue-assurance/investigations/{id}/advance": {
+      "post": {
+        "operationId": "RevenueAssuranceController_advance",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdvanceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Advance one step (not approval)",
+        "tags": [
+          "revenue-assurance"
+        ]
+      }
+    },
+    "/api/v1/revenue-assurance/investigations/{id}/approve": {
+      "post": {
+        "operationId": "RevenueAssuranceController_approveResolution",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NoteDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Checker: approve the proposed resolution",
+        "tags": [
+          "revenue-assurance"
+        ]
+      }
+    },
+    "/api/v1/revenue-assurance/investigations/{id}/history": {
+      "get": {
+        "operationId": "RevenueAssuranceController_investigationHistory",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Investigation history",
+        "tags": [
+          "revenue-assurance"
+        ]
+      }
+    },
+    "/api/v1/revenue-assurance/disputes": {
+      "get": {
+        "operationId": "RevenueAssuranceController_disputes",
+        "parameters": [
+          {
+            "name": "state",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Commercial disputes",
+        "tags": [
+          "revenue-assurance"
+        ]
+      }
+    },
+    "/api/v1/revenue-assurance/disputes/{id}/decision": {
+      "post": {
+        "operationId": "RevenueAssuranceController_decideDispute",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DisputeDecisionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Progress or decide a dispute",
+        "tags": [
+          "revenue-assurance"
+        ]
+      }
+    },
+    "/api/v1/revenue-assurance/disputes/{id}/history": {
+      "get": {
+        "operationId": "RevenueAssuranceController_disputeHistory",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Dispute history",
+        "tags": [
+          "revenue-assurance"
+        ]
+      }
+    },
+    "/api/v1/revenue-assurance/remedies": {
+      "post": {
+        "operationId": "RevenueAssuranceController_proposeRemedy",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RemedyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Maker: propose a contractual remedy",
+        "tags": [
+          "revenue-assurance"
+        ]
+      },
+      "get": {
+        "operationId": "RevenueAssuranceController_remedies",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Remedies",
+        "tags": [
+          "revenue-assurance"
+        ]
+      }
+    },
+    "/api/v1/revenue-assurance/remedies/{id}/decision": {
+      "post": {
+        "operationId": "RevenueAssuranceController_decideRemedy",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecideDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Checker: decide a remedy (nothing is executed)",
+        "tags": [
+          "revenue-assurance"
+        ]
+      }
+    },
+    "/api/v1/revenue-assurance/partners/{partnerRef}/indicators": {
+      "get": {
+        "operationId": "RevenueAssuranceController_indicators",
+        "parameters": [
+          {
+            "name": "partnerRef",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "kind",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Explainable partner indicators",
+        "tags": [
+          "revenue-assurance"
+        ]
+      }
+    },
+    "/api/v1/revenue-assurance/access/agency": {
+      "post": {
+        "operationId": "RevenueAssuranceController_grantAccess",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AccessDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Grant or revoke agency portal access",
+        "tags": [
+          "revenue-assurance"
+        ]
+      }
+    },
+    "/api/v1/revenue-assurance/partner/{partyRef}/overview": {
+      "get": {
+        "operationId": "RevenueAssurancePartnerController_overview",
+        "parameters": [
+          {
+            "name": "partyRef",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Own cases, fees, agreements and disputes",
+        "tags": [
+          "revenue-assurance"
+        ]
+      }
+    },
+    "/api/v1/revenue-assurance/partner/cases/{caseId}/evidence": {
+      "post": {
+        "operationId": "RevenueAssurancePartnerController_partnerEvidence",
+        "parameters": [
+          {
+            "name": "caseId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RaEvidenceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Hospital or agency completion report",
+        "tags": [
+          "revenue-assurance"
+        ]
+      }
+    },
+    "/api/v1/revenue-assurance/partner/cases/{caseId}/attribution/corrections": {
+      "post": {
+        "operationId": "RevenueAssurancePartnerController_partnerCorrection",
+        "parameters": [
+          {
+            "name": "caseId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CorrectionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Partner requests an attribution correction",
+        "tags": [
+          "revenue-assurance"
+        ]
+      }
+    },
+    "/api/v1/revenue-assurance/partner/cases/{caseId}/existing-patient": {
+      "post": {
+        "operationId": "RevenueAssurancePartnerController_existingPatient",
+        "parameters": [
+          {
+            "name": "caseId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExistingPatientDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Existing-patient claim with minimum evidence",
+        "tags": [
+          "revenue-assurance"
+        ]
+      }
+    },
+    "/api/v1/revenue-assurance/partner/statements": {
+      "post": {
+        "operationId": "RevenueAssurancePartnerController_submitStatement",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StatementDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Submit a statement",
+        "tags": [
+          "revenue-assurance"
+        ]
+      }
+    },
+    "/api/v1/revenue-assurance/partner/{partyRef}/statements": {
+      "get": {
+        "operationId": "RevenueAssurancePartnerController_partnerStatements",
+        "parameters": [
+          {
+            "name": "partyRef",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Own statements",
+        "tags": [
+          "revenue-assurance"
+        ]
+      }
+    },
+    "/api/v1/revenue-assurance/partner/disputes": {
+      "post": {
+        "operationId": "RevenueAssurancePartnerController_raiseDispute",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DisputeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Raise a dispute with evidence",
+        "tags": [
+          "revenue-assurance"
+        ]
+      }
+    },
+    "/api/v1/revenue-assurance/agency/{orgRef}/command-center": {
+      "get": {
+        "operationId": "RevenueAssurancePartnerController_commandCenter",
+        "parameters": [
+          {
+            "name": "orgRef",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Agency executive command center",
+        "tags": [
+          "revenue-assurance"
+        ]
+      }
+    },
+    "/api/v1/revenue-assurance/agency/{orgRef}/costs": {
+      "post": {
+        "operationId": "RevenueAssurancePartnerController_addCost",
+        "parameters": [
+          {
+            "name": "orgRef",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CostDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Record a private case cost",
+        "tags": [
+          "revenue-assurance"
+        ]
+      }
+    },
+    "/api/v1/revenue-assurance/agency/{orgRef}/actions/refresh": {
+      "post": {
+        "operationId": "RevenueAssurancePartnerController_refreshActions",
+        "parameters": [
+          {
+            "name": "orgRef",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefreshDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Detect action center items",
+        "tags": [
+          "revenue-assurance"
+        ]
+      }
+    },
+    "/api/v1/revenue-assurance/agency/{orgRef}/actions": {
+      "get": {
+        "operationId": "RevenueAssurancePartnerController_actions",
+        "parameters": [
+          {
+            "name": "orgRef",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Action center",
+        "tags": [
+          "revenue-assurance"
+        ]
+      }
+    },
+    "/api/v1/revenue-assurance/agency/{orgRef}/actions/{id}/transition": {
+      "post": {
+        "operationId": "RevenueAssurancePartnerController_transition",
+        "parameters": [
+          {
+            "name": "orgRef",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ActionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Move an action through its lifecycle",
+        "tags": [
+          "revenue-assurance"
+        ]
+      }
+    },
+    "/api/v1/revenue-assurance/agency/{orgRef}/twin": {
+      "post": {
+        "operationId": "RevenueAssurancePartnerController_twin",
+        "parameters": [
+          {
+            "name": "orgRef",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TwinDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Business twin simulation",
+        "tags": [
+          "revenue-assurance"
+        ]
+      }
+    },
+    "/api/v1/revenue-assurance/clinician/cases/{caseId}/evidence": {
+      "post": {
+        "operationId": "RevenueAssurancePartnerController_clinicianEvidence",
+        "parameters": [
+          {
+            "name": "caseId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RaEvidenceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Assigned surgeon completion report",
+        "tags": [
+          "revenue-assurance"
+        ]
+      }
+    },
+    "/api/v1/revenue-assurance/my/cases/{caseId}/confirmation": {
+      "post": {
+        "operationId": "RevenueAssurancePartnerController_confirm",
+        "parameters": [
+          {
+            "name": "caseId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PatientConfirmationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Optional patient confirmation",
+        "tags": [
+          "revenue-assurance"
+        ]
+      }
+    },
+    "/api/v1/revenue-assurance/my/cases/{caseId}/payments": {
+      "get": {
+        "operationId": "RevenueAssurancePartnerController_myPayments",
+        "parameters": [
+          {
+            "name": "caseId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "The patient own payment record",
+        "tags": [
+          "revenue-assurance"
+        ]
+      }
+    },
     "/api/v1/me/care/loops": {
       "get": {
         "operationId": "CareHubPatientController_myLoops",
@@ -51271,57 +53593,99 @@
       "AgreementDto": {
         "type": "object",
         "properties": {
-          "counterpartyKind": {
-            "type": "string",
-            "enum": [
-              "PRACTITIONER",
-              "FACILITY",
-              "FACILITY_GROUP"
-            ]
-          },
-          "counterpartyId": {
+          "agreementKey": {
             "type": "string"
           },
-          "coversPractitionerServices": {
-            "type": "boolean"
+          "providerPartyRef": {
+            "type": "string"
           },
-          "exclusive": {
-            "type": "boolean"
+          "payerPartyRef": {
+            "type": "string"
           },
-          "procedureIds": {
-            "maxItems": 100,
+          "partnerKind": {
+            "type": "string",
+            "enum": [
+              "HOSPITAL",
+              "AGENCY",
+              "PRACTITIONER",
+              "PARTNER"
+            ]
+          },
+          "market": {
+            "type": "string",
+            "pattern": "^[A-Z]{2}$"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "feeType": {
+            "type": "string",
+            "enum": [
+              "NONE",
+              "FIXED",
+              "PER_CASE",
+              "PERCENT",
+              "TIERED",
+              "SUBSCRIPTION"
+            ]
+          },
+          "coveredSources": {
+            "maxItems": 12,
             "type": "array",
             "items": {
-              "type": "string",
-              "maxLength": 120
+              "type": "string"
             }
           },
-          "priceTerms": {
+          "coveredProcedures": {
+            "maxItems": 200,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "basisComponents": {
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "terms": {
             "type": "object",
             "additionalProperties": true
           },
-          "settlementSchedule": {
+          "signedDocumentRef": {
             "type": "string",
-            "maxLength": 500
+            "minLength": 2,
+            "maxLength": 200
           },
-          "cancellationPolicy": {
-            "type": "string",
-            "maxLength": 2000
-          },
-          "validFrom": {
+          "signedDocumentHash": {
             "type": "string"
           },
-          "validTo": {
+          "legalApprovalRef": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "effectiveFrom": {
             "type": "string"
           },
-          "agreementRef": {
+          "effectiveTo": {
             "type": "string"
           }
         },
         "required": [
-          "counterpartyKind",
-          "counterpartyId",
-          "validFrom"
+          "agreementKey",
+          "providerPartyRef",
+          "payerPartyRef",
+          "partnerKind",
+          "market",
+          "currency",
+          "feeType",
+          "coveredSources",
+          "terms",
+          "signedDocumentRef",
+          "signedDocumentHash",
+          "effectiveFrom"
         ]
       },
       "ReasonDto": {
@@ -51329,7 +53693,7 @@
         "properties": {
           "reason": {
             "type": "string",
-            "minLength": 3,
+            "minLength": 5,
             "maxLength": 500
           }
         },
@@ -52292,6 +54656,854 @@
             "maxLength": 1000
           }
         }
+      },
+      "OpenCaseDto": {
+        "type": "object",
+        "properties": {
+          "agencyRef": {
+            "type": "string"
+          }
+        }
+      },
+      "AttributionDto": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "type": "string",
+            "enum": [
+              "KIOREX_MARKETPLACE",
+              "AGENCY_DIRECT",
+              "HOSPITAL_DIRECT",
+              "PRACTITIONER_DIRECT",
+              "KIORLY_PROVIDER_CHANNEL",
+              "AUTHORIZED_PARTNER_REFERRAL",
+              "CORPORATE_SPONSOR",
+              "OTHER_APPROVED_CHANNEL",
+              "UNKNOWN"
+            ]
+          },
+          "originatingOrgRef": {
+            "type": "string"
+          },
+          "channel": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "campaignRef": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "authoritativeAt": {
+            "type": "string"
+          },
+          "evidenceSource": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 80
+          },
+          "evidenceRef": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 200
+          },
+          "agreementKey": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "source",
+          "evidenceSource",
+          "evidenceRef"
+        ]
+      },
+      "CorrectionDto": {
+        "type": "object",
+        "properties": {
+          "proposedSource": {
+            "type": "string",
+            "enum": [
+              "KIOREX_MARKETPLACE",
+              "AGENCY_DIRECT",
+              "HOSPITAL_DIRECT",
+              "PRACTITIONER_DIRECT",
+              "KIORLY_PROVIDER_CHANNEL",
+              "AUTHORIZED_PARTNER_REFERRAL",
+              "CORPORATE_SPONSOR",
+              "OTHER_APPROVED_CHANNEL",
+              "UNKNOWN"
+            ]
+          },
+          "proposedOrgRef": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 5,
+            "maxLength": 500
+          },
+          "evidenceRef": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "proposedSource",
+          "reason",
+          "evidenceRef"
+        ]
+      },
+      "DecideDto": {
+        "type": "object",
+        "properties": {
+          "approve": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "approve"
+        ]
+      },
+      "PolicyDto": {
+        "type": "object",
+        "properties": {
+          "market": {
+            "type": "string",
+            "pattern": "^[A-Z]{2}$"
+          },
+          "partnerRef": {
+            "type": "string"
+          },
+          "serviceCategory": {
+            "type": "string",
+            "maxLength": 60
+          },
+          "caseType": {
+            "type": "string",
+            "maxLength": 60
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "KIOREX_MARKETPLACE",
+              "AGENCY_DIRECT",
+              "HOSPITAL_DIRECT",
+              "PRACTITIONER_DIRECT",
+              "KIORLY_PROVIDER_CHANNEL",
+              "AUTHORIZED_PARTNER_REFERRAL",
+              "CORPORATE_SPONSOR",
+              "OTHER_APPROVED_CHANNEL",
+              "UNKNOWN",
+              "DISPUTED"
+            ]
+          },
+          "agreementKey": {
+            "type": "string"
+          },
+          "windowDays": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 3650
+          },
+          "effectiveFrom": {
+            "type": "string"
+          },
+          "effectiveTo": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "market",
+          "windowDays",
+          "effectiveFrom"
+        ]
+      },
+      "PolicyApproveDto": {
+        "type": "object",
+        "properties": {
+          "legalApprovalRef": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "legalApprovalRef"
+        ]
+      },
+      "RaEvidenceDto": {
+        "type": "object",
+        "properties": {
+          "category": {
+            "type": "string",
+            "enum": [
+              "CONSULTATION_COMPLETED",
+              "ASSESSMENT_COMPLETED",
+              "QUOTATION_ACCEPTED",
+              "FACILITY_RESERVATION",
+              "HOSPITAL_ADMISSION",
+              "PROCEDURE_COMPLETED",
+              "DISCHARGE_RECORDED",
+              "INVOICE_ISSUED",
+              "PAYMENT_RECEIVED",
+              "AGENCY_SERVICE_FULFILLED",
+              "REFUND_RECORDED",
+              "HOTEL_STAY",
+              "AIRPORT_TRANSFER"
+            ]
+          },
+          "sourceKind": {
+            "type": "string",
+            "enum": [
+              "PATIENT",
+              "SURGEON",
+              "HOSPITAL",
+              "SURGICAL_CENTER",
+              "AGENCY",
+              "BOOKING_SYSTEM",
+              "HIS",
+              "FINANCIAL_RECORD",
+              "PAYMENT_EVENT"
+            ]
+          },
+          "sourceOrgRef": {
+            "type": "string"
+          },
+          "originRef": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 120
+          },
+          "claim": {
+            "type": "string",
+            "enum": [
+              "OCCURRED",
+              "DID_NOT_OCCUR"
+            ]
+          },
+          "occurredAt": {
+            "type": "string"
+          },
+          "evidenceRef": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 200
+          },
+          "supersedesId": {
+            "type": "string"
+          },
+          "revoked": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "category",
+          "originRef",
+          "occurredAt",
+          "evidenceRef"
+        ]
+      },
+      "PostFeeDto": {
+        "type": "object",
+        "properties": {
+          "agreementKey": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "agreementKey"
+        ]
+      },
+      "InvoiceDto": {
+        "type": "object",
+        "properties": {
+          "invoiceRef": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "invoiceRef"
+        ]
+      },
+      "CollectDto": {
+        "type": "object",
+        "properties": {
+          "amountMinor": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 2000000000
+          },
+          "evidenceRef": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 200
+          },
+          "paymentId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "amountMinor",
+          "evidenceRef"
+        ]
+      },
+      "AdjustDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "WAIVE",
+              "REVERSE",
+              "WRITE_OFF"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 5,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "kind",
+          "reason"
+        ]
+      },
+      "NoteDto": {
+        "type": "object",
+        "properties": {
+          "note": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 1000
+          }
+        },
+        "required": [
+          "note"
+        ]
+      },
+      "AdvanceDto": {
+        "type": "object",
+        "properties": {
+          "to": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "note": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 1000
+          },
+          "evidenceRef": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "assigneeSub": {
+            "type": "string"
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "CONFIRMED",
+              "DISMISSED"
+            ]
+          },
+          "category": {
+            "type": "string",
+            "maxLength": 60
+          },
+          "recoveryMinor": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 2000000000
+          },
+          "recoveryCostMinor": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 2000000000
+          }
+        },
+        "required": [
+          "to",
+          "note"
+        ]
+      },
+      "DisputeDecisionDto": {
+        "type": "object",
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "UNDER_REVIEW",
+              "ESCALATED",
+              "UPHELD",
+              "REJECTED"
+            ]
+          },
+          "note": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 1000
+          }
+        },
+        "required": [
+          "decision",
+          "note"
+        ]
+      },
+      "RemedyDto": {
+        "type": "object",
+        "properties": {
+          "agreementKey": {
+            "type": "string"
+          },
+          "partnerRef": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "PAYMENT_REMINDER",
+              "CORRECTIVE_INVOICE",
+              "CONTRACT_ADJUSTMENT",
+              "PAYMENT_PLAN",
+              "SETTLEMENT_OFFSET",
+              "COMMERCIAL_WARNING",
+              "SUSPEND_NEW_CASES",
+              "TERMINATION"
+            ]
+          },
+          "investigationId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "agreementKey",
+          "partnerRef",
+          "kind",
+          "investigationId"
+        ]
+      },
+      "AccessDto": {
+        "type": "object",
+        "properties": {
+          "sub": {
+            "type": "string"
+          },
+          "agencyRef": {
+            "type": "string"
+          },
+          "active": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "sub",
+          "agencyRef"
+        ]
+      },
+      "ExistingPatientDto": {
+        "type": "object",
+        "properties": {
+          "claimantOrgRef": {
+            "type": "string"
+          },
+          "relationshipSince": {
+            "type": "string"
+          },
+          "evidenceKind": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 80
+          },
+          "evidenceRef": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "claimantOrgRef",
+          "relationshipSince",
+          "evidenceKind",
+          "evidenceRef"
+        ]
+      },
+      "StatementLineDto": {
+        "type": "object",
+        "properties": {
+          "caseRef": {
+            "type": "string"
+          },
+          "serviceCompleted": {
+            "type": "boolean"
+          },
+          "completedOn": {
+            "type": "string"
+          },
+          "invoiceRef": {
+            "type": "string"
+          },
+          "invoiceAmountMinor": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 2000000000
+          },
+          "feeMinor": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 2000000000
+          },
+          "refundMinor": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 2000000000
+          },
+          "paidMinor": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 2000000000
+          }
+        },
+        "required": [
+          "caseRef",
+          "serviceCompleted"
+        ]
+      },
+      "StatementDto": {
+        "type": "object",
+        "properties": {
+          "partnerRef": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "periodStart": {
+            "type": "string"
+          },
+          "periodEnd": {
+            "type": "string"
+          },
+          "openingMinor": {
+            "type": "number",
+            "minimum": -2000000000,
+            "maximum": 2000000000
+          },
+          "closingMinor": {
+            "type": "number",
+            "minimum": -2000000000,
+            "maximum": 2000000000
+          },
+          "lines": {
+            "maxItems": 2000,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StatementLineDto"
+            }
+          }
+        },
+        "required": [
+          "partnerRef",
+          "currency",
+          "periodStart",
+          "periodEnd",
+          "openingMinor",
+          "closingMinor",
+          "lines"
+        ]
+      },
+      "DisputeDto": {
+        "type": "object",
+        "properties": {
+          "partnerRef": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "ATTRIBUTION",
+              "EXISTING_PATIENT",
+              "SERVICE_COMPLETION",
+              "QUOTATION",
+              "FEE_CALCULATION",
+              "REFUND",
+              "SETTLEMENT",
+              "CONTRACT_INTERPRETATION"
+            ]
+          },
+          "caseId": {
+            "type": "string"
+          },
+          "feeId": {
+            "type": "string"
+          },
+          "evidenceRef": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 200
+          },
+          "description": {
+            "type": "string",
+            "minLength": 5,
+            "maxLength": 1000
+          }
+        },
+        "required": [
+          "partnerRef",
+          "kind",
+          "caseId",
+          "evidenceRef",
+          "description"
+        ]
+      },
+      "CostDto": {
+        "type": "object",
+        "properties": {
+          "caseId": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "SURGEON",
+              "HOSPITAL",
+              "ACCOMMODATION",
+              "TRANSPORT",
+              "COORDINATOR_LABOUR",
+              "PAYMENT_PROCESSING",
+              "REFUND",
+              "MARKETPLACE_FEE",
+              "MARKETING",
+              "OTHER"
+            ]
+          },
+          "amountMinor": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 2000000000
+          },
+          "currency": {
+            "type": "string"
+          },
+          "basis": {
+            "type": "string",
+            "enum": [
+              "ACTUAL",
+              "ESTIMATE"
+            ]
+          },
+          "sourceRef": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 120
+          }
+        },
+        "required": [
+          "caseId",
+          "kind",
+          "amountMinor",
+          "currency",
+          "basis",
+          "sourceRef"
+        ]
+      },
+      "RefreshDto": {
+        "type": "object",
+        "properties": {
+          "stalledCaseDays": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 365
+          },
+          "maxActiveCasesPerCoordinator": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1000
+          },
+          "cancellationAlertCount": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 1000
+          }
+        }
+      },
+      "ActionDto": {
+        "type": "object",
+        "properties": {
+          "to": {
+            "type": "string",
+            "enum": [
+              "UNDER_REVIEW",
+              "ASSIGNED",
+              "APPROVAL_REQUIRED",
+              "APPROVED",
+              "IN_PROGRESS",
+              "COMPLETED",
+              "VERIFIED",
+              "DISMISSED",
+              "REOPENED"
+            ]
+          },
+          "assigneeSub": {
+            "type": "string"
+          },
+          "measuredOutcome": {
+            "type": "string",
+            "minLength": 5,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "to"
+        ]
+      },
+      "TwinBaselineDto": {
+        "type": "object",
+        "properties": {
+          "currency": {
+            "type": "string"
+          },
+          "casesPerMonth": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100000
+          },
+          "avgRevenueMinor": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 2000000000
+          },
+          "avgHotelCostMinor": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 2000000000
+          },
+          "avgTransportCostMinor": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 2000000000
+          },
+          "avgOtherVariableCostMinor": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 2000000000
+          },
+          "coordinators": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 10000
+          },
+          "casesPerCoordinator": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 10000
+          },
+          "coordinatorMonthlyCostMinor": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 2000000000
+          },
+          "fleetVehicles": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 10000
+          },
+          "tripsPerVehicle": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 10000
+          },
+          "avgTripsPerCase": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100
+          }
+        },
+        "required": [
+          "currency",
+          "casesPerMonth",
+          "avgRevenueMinor",
+          "avgHotelCostMinor",
+          "avgTransportCostMinor",
+          "avgOtherVariableCostMinor",
+          "coordinators",
+          "casesPerCoordinator",
+          "coordinatorMonthlyCostMinor"
+        ]
+      },
+      "TwinChangeDto": {
+        "type": "object",
+        "properties": {
+          "casesDeltaBps": {
+            "type": "number",
+            "minimum": -10000,
+            "maximum": 100000
+          },
+          "priceDeltaBps": {
+            "type": "number",
+            "minimum": -10000,
+            "maximum": 100000
+          },
+          "hotelCostDeltaBps": {
+            "type": "number",
+            "minimum": -10000,
+            "maximum": 100000
+          },
+          "transportCostDeltaBps": {
+            "type": "number",
+            "minimum": -10000,
+            "maximum": 100000
+          },
+          "coordinatorsDelta": {
+            "type": "number",
+            "minimum": -10000,
+            "maximum": 10000
+          },
+          "outsourcedTransportPerCaseMinor": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 2000000000
+          }
+        }
+      },
+      "TwinDto": {
+        "type": "object",
+        "properties": {
+          "baseline": {
+            "$ref": "#/components/schemas/TwinBaselineDto"
+          },
+          "change": {
+            "$ref": "#/components/schemas/TwinChangeDto"
+          }
+        },
+        "required": [
+          "baseline",
+          "change"
+        ]
+      },
+      "PatientConfirmationDto": {
+        "type": "object",
+        "properties": {
+          "category": {
+            "type": "string",
+            "enum": [
+              "CONSULTATION_COMPLETED",
+              "PROCEDURE_COMPLETED",
+              "AGENCY_SERVICE_FULFILLED"
+            ]
+          },
+          "provided": {
+            "type": "boolean"
+          },
+          "needsAssistance": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "category",
+          "provided"
+        ]
       },
       "ReminderBody": {
         "type": "object",
