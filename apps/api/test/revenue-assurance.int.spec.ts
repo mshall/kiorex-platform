@@ -1,5 +1,6 @@
 import 'reflect-metadata';
 import { createCtx, TestCtx } from './harness';
+import { seedEligibility } from './surgical-registry-fixture';
 
 /**
  * Surgical V2 wave 4: the twelve revenue assurance layers on the REAL database. Synthetic fixtures only: no PHI, no real partner, no money movement.
@@ -34,6 +35,7 @@ describe('revenue assurance', () => {
     ag_x = await mfa('sub_ag_x', ['agency_partner']); ag_y = await mfa('sub_ag_y', ['agency_partner']);
     for (const sub of ['sub_p1', 'sub_p2']) await c.http().put('/api/v1/me/profile').set(await c.as(sub)).send({ nameEn: 'Synthetic Person', dateOfBirth: '1980-01-01', gender: 'FEMALE' }).expect(200);
     await gate('kiorex.surgical_care'); await gate('kiorex.revenue_assurance');
+    await seedEligibility(c, ['sub_cl1'], ['fac_a', 'fac_b'], ['proc_knee']);
     await sc(ops, '/ops/scopes', { sub: 'sub_hp_a', kind: 'FACILITY', ref: 'fac_a' }).expect(201);
     await sc(ops, '/ops/scopes', { sub: 'sub_hp_b', kind: 'FACILITY', ref: 'fac_b' }).expect(201);
     await post(ops, '/access/agency', { sub: 'sub_ag_x', agencyRef: 'org_agency_x' }).expect(201);
@@ -215,7 +217,7 @@ describe('revenue assurance', () => {
 
   it('layer 7: statements keep only the partner own covered cases, balance, refuse duplicates and reconcile under a second person', async () => {
     const { id } = await invoiced();
-    const other = await acceptedCase(p2);
+    const other = (await sc(p2, '/cases', { market: 'EG', procedureId: 'proc_knee', preferredLanguage: 'en' }).expect(201)).body.id as string;
     await post(ops, `/cases/${other}`).expect(201);
     await sc(ops, `/cases/${other}/facility`, { facilityRef: 'fac_b', orgRef: 'org_b' }).expect(201);
     const body = {

@@ -11797,7 +11797,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/AgreementDto"
+                "$ref": "#/components/schemas/RaAgreementDto"
               }
             }
           }
@@ -11901,7 +11901,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/ReasonDto"
+                "$ref": "#/components/schemas/RaReasonDto"
               }
             }
           }
@@ -53593,99 +53593,57 @@
       "AgreementDto": {
         "type": "object",
         "properties": {
-          "agreementKey": {
-            "type": "string"
-          },
-          "providerPartyRef": {
-            "type": "string"
-          },
-          "payerPartyRef": {
-            "type": "string"
-          },
-          "partnerKind": {
+          "counterpartyKind": {
             "type": "string",
             "enum": [
-              "HOSPITAL",
-              "AGENCY",
               "PRACTITIONER",
-              "PARTNER"
+              "FACILITY",
+              "FACILITY_GROUP"
             ]
           },
-          "market": {
-            "type": "string",
-            "pattern": "^[A-Z]{2}$"
-          },
-          "currency": {
+          "counterpartyId": {
             "type": "string"
           },
-          "feeType": {
-            "type": "string",
-            "enum": [
-              "NONE",
-              "FIXED",
-              "PER_CASE",
-              "PERCENT",
-              "TIERED",
-              "SUBSCRIPTION"
-            ]
+          "coversPractitionerServices": {
+            "type": "boolean"
           },
-          "coveredSources": {
-            "maxItems": 12,
+          "exclusive": {
+            "type": "boolean"
+          },
+          "procedureIds": {
+            "maxItems": 100,
             "type": "array",
             "items": {
-              "type": "string"
+              "type": "string",
+              "maxLength": 120
             }
           },
-          "coveredProcedures": {
-            "maxItems": 200,
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "basisComponents": {
-            "maxItems": 50,
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "terms": {
+          "priceTerms": {
             "type": "object",
             "additionalProperties": true
           },
-          "signedDocumentRef": {
+          "settlementSchedule": {
             "type": "string",
-            "minLength": 2,
-            "maxLength": 200
+            "maxLength": 500
           },
-          "signedDocumentHash": {
+          "cancellationPolicy": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "validFrom": {
             "type": "string"
           },
-          "legalApprovalRef": {
-            "type": "string",
-            "maxLength": 200
-          },
-          "effectiveFrom": {
+          "validTo": {
             "type": "string"
           },
-          "effectiveTo": {
+          "agreementRef": {
             "type": "string"
           }
         },
         "required": [
-          "agreementKey",
-          "providerPartyRef",
-          "payerPartyRef",
-          "partnerKind",
-          "market",
-          "currency",
-          "feeType",
-          "coveredSources",
-          "terms",
-          "signedDocumentRef",
-          "signedDocumentHash",
-          "effectiveFrom"
+          "counterpartyKind",
+          "counterpartyId",
+          "validFrom"
         ]
       },
       "ReasonDto": {
@@ -53693,7 +53651,7 @@
         "properties": {
           "reason": {
             "type": "string",
-            "minLength": 5,
+            "minLength": 3,
             "maxLength": 500
           }
         },
@@ -54829,6 +54787,117 @@
         },
         "required": [
           "legalApprovalRef"
+        ]
+      },
+      "RaAgreementDto": {
+        "type": "object",
+        "properties": {
+          "agreementKey": {
+            "type": "string"
+          },
+          "providerPartyRef": {
+            "type": "string"
+          },
+          "payerPartyRef": {
+            "type": "string"
+          },
+          "partnerKind": {
+            "type": "string",
+            "enum": [
+              "HOSPITAL",
+              "AGENCY",
+              "PRACTITIONER",
+              "PARTNER"
+            ]
+          },
+          "market": {
+            "type": "string",
+            "pattern": "^[A-Z]{2}$"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "feeType": {
+            "type": "string",
+            "enum": [
+              "NONE",
+              "FIXED",
+              "PER_CASE",
+              "PERCENT",
+              "TIERED",
+              "SUBSCRIPTION"
+            ]
+          },
+          "coveredSources": {
+            "maxItems": 12,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "coveredProcedures": {
+            "maxItems": 200,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "basisComponents": {
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "terms": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "signedDocumentRef": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 200
+          },
+          "signedDocumentHash": {
+            "type": "string"
+          },
+          "legalApprovalRef": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "effectiveFrom": {
+            "type": "string"
+          },
+          "effectiveTo": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "agreementKey",
+          "providerPartyRef",
+          "payerPartyRef",
+          "partnerKind",
+          "market",
+          "currency",
+          "feeType",
+          "coveredSources",
+          "terms",
+          "signedDocumentRef",
+          "signedDocumentHash",
+          "effectiveFrom"
+        ]
+      },
+      "RaReasonDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "minLength": 5,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "reason"
         ]
       },
       "RaEvidenceDto": {

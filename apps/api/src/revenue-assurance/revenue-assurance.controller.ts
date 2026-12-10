@@ -64,13 +64,13 @@ export class RevenueAssuranceController {
   decideExisting(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body() b: D.DecideDto) { return this.core.decideExistingPatient(u, id, b.approve); }
 
   @Post('agreements') @RaOp('ra.record') @ApiOperation({ summary: 'Maker: draft a commercial agreement version' }) @ApiOkResponse(OBJ)
-  draftAgreement(@CurrentUser() u: AuthUser, @Body() b: D.AgreementDto) { return this.core.draftAgreement(u, b); }
+  draftAgreement(@CurrentUser() u: AuthUser, @Body() b: D.RaAgreementDto) { return this.core.draftAgreement(u, b); }
 
   @Post('agreements/:id/approve') @RaOp('ra.approve') @ApiOperation({ summary: 'Checker: approve an agreement version' }) @ApiOkResponse(OBJ)
   approveAgreement(@CurrentUser() u: AuthUser, @Param('id') id: string) { return this.core.approveAgreement(u, id); }
 
   @Post('agreements/:id/terminate') @RaOp('ra.approve') @ApiOperation({ summary: 'Terminate an agreement' }) @ApiOkResponse(OBJ)
-  terminate(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body() b: D.ReasonDto) { return this.core.terminateAgreement(u, id, b.reason); }
+  terminate(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body() b: D.RaReasonDto) { return this.core.terminateAgreement(u, id, b.reason); }
 
   @Get('agreements') @RaOp('ra.read') @ApiOperation({ summary: 'Agreements' }) @ApiOkResponse(OBJ)
   agreements(@Query('partyRef') partyRef?: string) { return this.core.agreements(partyRef); }

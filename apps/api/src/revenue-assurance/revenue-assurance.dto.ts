@@ -45,7 +45,7 @@ export class ExistingPatientDto {
   @IsString() @MinLength(2) @MaxLength(80) evidenceKind!: string;
   @IsString() @MinLength(2) @MaxLength(200) evidenceRef!: string;
 }
-export class AgreementDto {
+export class RaAgreementDto {
   @Matches(REF) agreementKey!: string;
   @Matches(REF) providerPartyRef!: string;
   @Matches(REF) payerPartyRef!: string;
@@ -63,7 +63,7 @@ export class AgreementDto {
   @IsString() effectiveFrom!: string;
   @IsOptional() @IsString() effectiveTo?: string;
 }
-export class ReasonDto { @IsString() @MinLength(5) @MaxLength(500) reason!: string }
+export class RaReasonDto { @IsString() @MinLength(5) @MaxLength(500) reason!: string }
 export class RaEvidenceDto {
   @IsIn(EVIDENCE_CATEGORIES) category!: string;
   @IsOptional() @IsIn(SOURCE_KINDS) sourceKind?: string;

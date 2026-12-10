@@ -130,7 +130,7 @@ export class RaCoreService {
   }
 
   // ── Layer 3: agreements ─────────────────────────────────────────────────
-  async draftAgreement(u: AuthUser, input: D.AgreementDto) {
+  async draftAgreement(u: AuthUser, input: D.RaAgreementDto) {
     const terms = input.terms as FeeTerms;
     rule(() => assertTerms(input.feeType as FeeType, terms, input.coveredSources, input.providerPartyRef, input.basisComponents ?? [], input.legalApprovalRef));
     if (input.providerPartyRef === input.payerPartyRef) throw badRequest('RA_SAME_PARTY', 'an agreement needs two parties');
