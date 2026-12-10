@@ -108,6 +108,9 @@ describe('flag-OFF contract per Kiorex flag', () => {
     // V4.2 patient experience: launch-locked, OFF
     'kiorex.resolution_center': () => c.http().get('/api/v1/me/resolution/cases').set(auth),
     'kiorex.patient_care_hub': () => c.http().get('/api/v1/me/care/loops').set(auth),
+    // Professional operating system (identity waves 4 and 5)
+    'kiorex.professional_workspace': () => c.http().get('/api/v1/professional/me/home').set(auth),
+    'kiorex.professional_profiles': async () => { await recordGate('kiorex.professional_workspace'); return c.http().get('/api/v1/professional/public/practitioners'); },
   };
 
   it('every Kiorex flag of the catalogue has a contract action (none forgotten)', () => {
@@ -119,7 +122,9 @@ describe('flag-OFF contract per Kiorex flag', () => {
     expect(growth.length).toBeGreaterThanOrEqual(10);
     // Patient reliability (contracts 1.66.0) flags list gate ids (GREL1, GREL2) and have their OFF contract in test/reliability.int.spec.ts
     const reliability = ['kiorex.patient_reliability', 'kiorex.valued_patient_badge', 'kiorex.reliability_deposit_rule'];
-    expect(Object.keys(actions).sort()).toEqual(KIOREX_OWN_FLAGS.filter((k) => !rev23.includes(k) && !growth.includes(k) && !reliability.includes(k)).sort());
+    // kiorex.professional_calendar guards a behaviour of booking, not a route (OFF = booking unchanged, never a 403): test/professional.int.spec.ts
+    const behaviour = ['kiorex.professional_calendar'];
+    expect(Object.keys(actions).sort()).toEqual(KIOREX_OWN_FLAGS.filter((k) => !rev23.includes(k) && !growth.includes(k) && !reliability.includes(k) && !behaviour.includes(k)).sort());
     expect(KIOREX_OWN_FLAGS.length).toBe(FLAG_CATALOGUE.filter((f) => f.product === 'kiorex' || f.key === 'dental.marketplace' || f.key === 'dental.patient_app').length);
   });
 

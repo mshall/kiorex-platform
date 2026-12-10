@@ -38,6 +38,14 @@ const RecordDetailPage = lazy(() => import("@/pages/RecordDetailPage"));
 const HealthTwinPage = import.meta.env.VITE_HEALTH_TWIN === "1" ? lazy(() => import("virtual:health-twin-page")) : null;
 // Health workspace around the same route. Off unless the build sets VITE_HEALTH_TWIN_WORKSPACE=1.
 const HealthWorkspacePage = import.meta.env.VITE_HEALTH_TWIN_WORKSPACE === "1" ? lazy(() => import("@/features/health-workspace/HealthWorkspacePage")) : null;
+// Professional operating system (identity waves 4 and 5), flags kiorex.professional_workspace / _profiles.
+const ProHomePage = lazy(() => import("@/features/professional/ProHomePage"));
+const ProCalendarPage = lazy(() => import("@/features/professional/ProCalendarPage"));
+const ProSurgeonPage = lazy(() => import("@/features/professional/ProSurgeonPage"));
+const ProFinancePage = lazy(() => import("@/features/professional/ProFinancePage"));
+const ProProfilePage = lazy(() => import("@/features/professional/ProProfilePage"));
+const ProOrganizationPage = lazy(() => import("@/features/professional/ProOrganizationPage"));
+const ProfessionalsPage = lazy(() => import("@/features/professional/ProfessionalsPage"));
 const ServicesPage = lazy(() => import("@/pages/ServicesPage"));
 const PharmacyPage = lazy(() => import("@/pages/PharmacyPage"));
 const PharmacyOrdersPage = lazy(() => import("@/pages/PharmacyOrdersPage").then((m) => ({ default: m.PharmacyOrdersPage })));
@@ -192,6 +200,14 @@ export function AppRoutes() {
           <Route path="medical-travel" element={guard(<MedicalTravelPage />)} />
           <Route path="medical-travel/agency" element={guard(<AgencyPortalPage />)} />
           <Route path="medical-travel/review" element={guard(<MedicalTravelReviewPage />)} />
+          <Route path="pro" element={guard(<ProHomePage />)} />
+          <Route path="pro/calendar" element={guard(<ProCalendarPage />)} />
+          <Route path="pro/surgeon" element={guard(<ProSurgeonPage />)} />
+          <Route path="pro/finance" element={guard(<ProFinancePage />)} />
+          <Route path="pro/profile" element={guard(<ProProfilePage />)} />
+          <Route path="pro/organizations/:ref" element={guard(<ProOrganizationPage />)} />
+          <Route path="professionals" element={<ProfessionalsPage />} />
+          <Route path="professionals/:id" element={<ProfessionalsPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Route>
       </Routes>
