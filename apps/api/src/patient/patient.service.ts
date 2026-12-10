@@ -61,7 +61,15 @@ export class PatientService implements OnModuleInit {
   async ensureProfile(u: AuthUser): Promise<PatientProfile> {
     const existing = await this.prisma.patientProfile.findUnique({ where: { sub: u.sub } });
     if (existing) return existing;
-    const created = await this.prisma.patientProfile.create({ data: { sub: u.sub, phone: u.phone, nameEn: u.name, preferredLocale: u.locale === 'en' ? 'en' : 'ar' } });
+    let created: PatientProfile;
+    try {
+      created = await this.prisma.patientProfile.create({ data: { sub: u.sub, phone: u.phone, nameEn: u.name, preferredLocale: u.locale === 'en' ? 'en' : 'ar' } });
+    } catch (e) {
+      // two first requests of one account at once: the other one made the profile, use it (was a 500)
+      const other = (e as { code?: string }).code === 'P2002' ? await this.prisma.patientProfile.findUnique({ where: { sub: u.sub } }) : null;
+      if (other) return other;
+      throw e;
+    }
     // GRW-P1-J: PatientRegistered, once per person (keyed reference as the natural key, never the sub), best effort
     await this.growthFacts?.recordFact({ name: 'PatientRegistered', naturalKey: subRefOf(u.sub), props: {} }).catch(() => undefined);
     return created;
