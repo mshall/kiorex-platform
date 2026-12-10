@@ -81,7 +81,7 @@ export default function Home() {
   const { status, user } = useAuth();
   const signedIn = status === "signedIn";
   const { selected } = usePatient();
-  const home = useHomeLayout(user?.sub ?? "guest", SECTIONS, signedIn ? ["signed-in"] : []);
+  const home = useHomeLayout(user?.sub ?? "guest", SECTIONS, signedIn ? ["signed-in"] : [], signedIn);
   const specialties = useSpecialties();
   const careTypes = useCareTypes();
   const bookings = useBookings(signedIn);

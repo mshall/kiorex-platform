@@ -1,8 +1,9 @@
 // The person's own arrangement of the home screen (order, hide, restore defaults), on the shared dashboard engine (ADR-112).
-// It holds section ids and flags only, never record data, and is kept on this phone per signed-in person (there is no layout API to sync it).
-import { useCallback, useEffect, useMemo, useState } from "react";
+// It holds section ids and flags only, never record data. It is kept on this phone per person and, when signed in, synced (layoutSync).
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createRegistry, defaultLayout, move, ordered, resolveLayout, type DashboardLayout, type DashboardTemplate, type Registry } from "@/lib/dashboard-engine";
 import { prefs } from "@/lib/storage";
+import { pullLayout, pushLayout } from "@/lib/layoutSync";
 
 export interface HomeSection {
   id: string;
@@ -46,18 +47,47 @@ export function setHidden(m: HomeModel, layout: DashboardLayout, id: string, hid
 
 export const storageKey = (owner: string) => `kx-home-layout:v1:${owner}`;
 
-export function useHomeLayout(owner: string, sections: readonly HomeSection[], capabilities: readonly string[]) {
+export function useHomeLayout(owner: string, sections: readonly HomeSection[], capabilities: readonly string[], sync = false) {
   const caps = capabilities.join("|");
   const model = useMemo(() => homeModel(sections, new Set(caps ? caps.split("|") : [])), [sections, caps]);
   const [saved, setSaved] = useState<unknown>(null);
+  const revision = useRef<string | null>(null);
+  const queue = useRef<Promise<void>>(Promise.resolve());
+  /** Sends one choice after any earlier one; `dirty` stays set until it arrives, so an offline change is not overwritten by the server's older copy. */
+  const send = useCallback((key: string, next: DashboardLayout) => {
+    queue.current = queue.current.then(async () => {
+      const r = await pushLayout(next, revision.current);
+      if (r === false) return;
+      revision.current = r;
+      if ((await prefs.get(key)) === JSON.stringify(next)) await prefs.set(`${key}:dirty`, "");
+    });
+  }, []);
   useEffect(() => {
     let live = true;
     setSaved(null);
-    void prefs.get(storageKey(owner)).then((raw) => { if (!live || !raw) return; try { setSaved(JSON.parse(raw)); } catch { /* unreadable: defaults */ } });
+    revision.current = null;
+    const key = storageKey(owner);
+    void (async () => {
+      let local: unknown = null;
+      const raw = await prefs.get(key);
+      if (raw) { try { local = JSON.parse(raw); } catch { /* unreadable: defaults */ } }
+      if (!live) return;
+      if (local) setSaved(local);
+      if (!sync) return;
+      const remote = await pullLayout();
+      if (!live || !remote) return;
+      revision.current = remote.revision;
+      if (local && (await prefs.get(`${key}:dirty`))) send(key, local as DashboardLayout);
+      else if (remote.layout) { setSaved(remote.layout); await prefs.set(key, JSON.stringify(remote.layout)); }
+    })();
     return () => { live = false; };
-  }, [owner]);
+  }, [owner, sync, send]);
   const layout = useMemo(() => layoutFor(model, saved), [model, saved]);
-  const commit = useCallback((next: DashboardLayout) => { setSaved(next); void prefs.set(storageKey(owner), JSON.stringify(next)); }, [owner]);
+  const commit = useCallback((next: DashboardLayout) => {
+    setSaved(next);
+    const key = storageKey(owner);
+    void prefs.set(key, JSON.stringify(next)).then(() => (sync ? prefs.set(`${key}:dirty`, "1").then(() => send(key, next)) : undefined));
+  }, [owner, sync, send]);
   const items = ordered(layout, BP);
   return {
     items: items.map((x) => ({ id: x.instanceId, hidden: x.hidden, mandatory: !!model.registry.get(x.typeId)?.mandatory })),
