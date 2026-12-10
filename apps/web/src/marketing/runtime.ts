@@ -19,7 +19,7 @@ export interface SceneOptions { heavy?: boolean; margin?: string }
 
 interface Live { impl: SceneImpl; t: number; heavy: boolean; ratio: number; paused: boolean; draw: (dt: number, still: boolean) => void; still: boolean }
 const live = new Set<Live>();
-let raf = 0, last = 0, slow = 0, scale = 1;
+let raf = 0, last = 0, slow = 0, stalled = 0, scale = 1;
 
 const media = (q: string) => typeof matchMedia === "function" && matchMedia(q).matches;
 export const reducedMotion = () => media("(prefers-reduced-motion: reduce)");
@@ -32,6 +32,9 @@ function tick(now: number) {
   // adaptive resolution: a run of slow frames lowers the render scale once, never below 0.6
   slow = dt > 0.03 ? slow + 1 : Math.max(0, slow - 1);
   if (slow > 40 && scale > 0.6) { scale = Math.max(0.6, scale - 0.2); slow = 0; }
+  // a device that cannot animate at all (20 fps or worse, repeatedly) keeps the last frame: decoration never blocks input
+  stalled = dt >= 0.05 ? stalled + 1 : Math.max(0, stalled - 1);
+  if (stalled > 8) for (const s of live) s.still = true;
   let heavy: Live | undefined;
   for (const s of live) if (s.heavy && !s.paused && !s.still && s.ratio > (heavy?.ratio ?? 0)) heavy = s;
   let running = false;
@@ -138,6 +141,8 @@ export function createScene(host: HTMLElement, factory: SceneFactory, opts: Scen
 export function fragmentProgram(canvas: HTMLCanvasElement, fragment: string, uniforms: readonly string[]) {
   const gl = canvas.getContext("webgl", { premultipliedAlpha: true, antialias: false, powerPreference: "low-power", failIfMajorPerformanceCaveat: true });
   if (!gl) return null; // no GPU (software WebGL would block the main thread): keep the poster
+  const info = gl.getExtension("WEBGL_debug_renderer_info"); // some software renderers do not report the caveat
+  if (/swiftshader|llvmpipe|software/i.test(String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER)))) return null;
   const shader = (type: number, src: string) => { const s = gl.createShader(type)!; gl.shaderSource(s, src); gl.compileShader(s); return gl.getShaderParameter(s, gl.COMPILE_STATUS) ? s : null; };
   const vs = shader(gl.VERTEX_SHADER, "attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}");
   const fs = shader(gl.FRAGMENT_SHADER, fragment);
