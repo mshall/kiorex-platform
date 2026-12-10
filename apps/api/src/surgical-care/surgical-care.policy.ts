@@ -39,6 +39,13 @@ export interface OperationPolicy {
 const p = (roles: readonly string[], scope: ScopeKind, purpose: string, o: Partial<OperationPolicy> = {}): OperationPolicy => ({ roles, scope, purpose, audit: false, ...o });
 
 export const SURGICAL_POLICIES: Record<string, OperationPolicy> = {
+  'registry.register': p(OPS, 'OPS_ONLY', 'maker: register a practitioner or facility record', { audit: true }),
+  'registry.status': p(OPS, 'OPS_ONLY', 'checker: verify (not the maker) or suspend a registry record', { audit: true, makerChecker: true, stepUp: true }),
+  'registry.affiliationRequest': p(OPS, 'OPS_ONLY', 'record an affiliation request for the facility to decide', { audit: true }),
+  'registry.affiliationDecide': p(['hospital_partner'], 'FACILITY_PARTNER', 'the facility confirms or rejects an affiliation (never the practitioner or requester)', { audit: true, makerChecker: true }),
+  'registry.privilegeGrant': p(['hospital_partner'], 'FACILITY_PARTNER', 'the facility grants a procedure privilege at this site', { audit: true }),
+  'registry.affiliationEnd': p(OPS, 'OPS_ONLY', 'suspend or revoke an affiliation; affected cases are listed for review', { audit: true, stepUp: true }),
+  'registry.eligibility': p([...CLIN, 'coordinator', ...OPS], 'NONE', 'why a practitioner, facility and procedure combination is or is not eligible'),
   'facility.resource': p(OPS, 'OPS_ONLY', 'register / deactivate a bookable facility resource', { audit: true, stepUp: true }),
   'clinical.evidenceInvalidate': p(OPS, 'OPS_ONLY', 'revoke / downgrade a clinician’s evidence and re-evaluate every affected case', { audit: true, stepUp: true }),
   'finance.caseLedger': p(['finance', ...OPS], 'OPS_ONLY', 'case payment ledger and provider allocation (no clinical data)'),

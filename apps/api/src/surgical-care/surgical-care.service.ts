@@ -13,6 +13,7 @@ import { Prisma } from '../prisma/generated/client';
 import type { AuthUser } from '../common/auth';
 import { badRequest, conflict, forbidden, notFound } from '../common/errors';
 import { EmpiService } from '../empi/empi-public';
+import { ProviderRegistryService } from '../provider-registry/provider-registry-public';
 import { PrismaService } from '../prisma/prisma.service';
 import { FlagsService } from '../control-plane/control-plane-public';
 import { PayOrchestratorService } from '../pay/pay-public';
@@ -78,7 +79,7 @@ const parseTime = (s: string, field: string): Date => {
  */
 @Injectable()
 export class SurgicalCareService implements OnModuleInit {
-  constructor(private readonly prisma: PrismaService, @Optional() private readonly flags?: FlagsService, @Optional() private readonly pay?: PayOrchestratorService, @Optional() private readonly empi?: EmpiService) {}
+  constructor(private readonly prisma: PrismaService, private readonly registry: ProviderRegistryService, @Optional() private readonly flags?: FlagsService, @Optional() private readonly pay?: PayOrchestratorService, @Optional() private readonly empi?: EmpiService) {}
 
   onModuleInit() {
     // D5: the ONLY settlement path. Kiorly Pay verifies the provider signature and delivers each state change once through its outbox.
@@ -381,6 +382,17 @@ export class SurgicalCareService implements OnModuleInit {
       await this.audit(tx, u, 'surgical.facility_assigned', caseId, { facilityRef, orgRef });
       return this.project(r, u);
     });
+  }
+
+  /** A facility partner acts only for a facility ops has bound them to. */
+  async assertFacilityPartner(sub: string, facilityRef: string) {
+    if (!(await this.scopesOf(sub, 'FACILITY')).includes(facilityRef)) throw forbidden('SURGICAL_SCOPE_FORBIDDEN', 'Not a partner of this facility');
+  }
+
+  /** Where a clinician and a facility are both bound to the case, the registry must still allow the combination on that date. */
+  private async assertCombination(tx: Tx, row: CaseRow, at: Date) {
+    if (!row.clinicianRef || !row.facilityRef) return;
+    await this.registry.assertEligible(tx, { accountSub: row.clinicianRef, facilityId: row.facilityRef, procedureId: row.procedureId, market: row.market }, at);
   }
 
   async grantScope(u: AuthUser, input: { sub: string; kind: string; ref: string; active?: boolean }) {
@@ -729,6 +741,7 @@ export class SurgicalCareService implements OnModuleInit {
       const row = await tx.surgicalPackageTemplate.findUnique({ where: { id: input.templateDbId } });
       if (!row || row.status !== 'PUBLISHED') throw badRequest('QUOTATION_TEMPLATE_NOT_PUBLISHED', 'template must be PUBLISHED');
       if (row.market !== c.market || (c.procedureId && row.procedureId !== c.procedureId)) throw badRequest('QUOTATION_TEMPLATE_MISMATCH', 'template does not match the case market and procedure');
+      await this.assertCombination(tx, c, now);
       const template: pkg.PackageTemplate = { templateId: row.templateId, version: row.version, operatingModel: row.operatingModel as pkg.OperatingModel, market: row.market, procedureRef: row.procedureId, status: 'PUBLISHED', components: row.componentsJson as unknown as pkg.PackageComponent[], currency: row.currency, validFrom: row.validFrom.toISOString().slice(0, 10), immutable: true };
       const medicalApprovalBy = String(assessment.by);
       const issued = engine(() => pkg.issueQuotation({ quotationId: `q_${randomUUID()}`, caseRef: c.id, template, depositRequiredMinor: input.depositRequiredMinor, validUntil: iso(validUntil), issuedAt: iso(now), medicalApprovalBy }));
@@ -842,6 +855,7 @@ export class SurgicalCareService implements OnModuleInit {
     return this.locked(u, caseId, 'ASSIGNED_COORDINATOR', async (tx, row) => {
       const facilityRef = row.facilityRef;
       if (!facilityRef) throw badRequest('FACILITY_REQUIRED', 'Assign a facility before placing a hold');
+      await this.assertCombination(tx, row, startsAt);
       // One advisory lock per facility resource serialises all replicas; after it is granted every read sees the winner's commit.
       await this.lockKey(tx, `facility:${facilityRef}:${input.resourceKey}`);
       const registered = await tx.$queryRaw<{ id: string }[]>`SELECT id FROM "SurgicalFacilityResource" WHERE "facilityRef" = ${facilityRef} AND "resourceKey" = ${input.resourceKey} AND active FOR SHARE`;
@@ -873,6 +887,9 @@ export class SurgicalCareService implements OnModuleInit {
       const h = await this.liveHold(tx, caseId);
       if (!h) throw notFound('HOLD_NOT_FOUND', 'No active facility hold');
       if (h.status === 'CONFIRMED') return h; // idempotent
+      // A confirmed surgical booking needs a clinician who is eligible at this facility on the booked date.
+      if (!row.clinicianRef) throw badRequest('CLINICIAN_REQUIRED', 'Assign a clinician before confirming the booking');
+      await this.assertCombination(tx, row, h.startsAt);
       await this.lockKey(tx, `facility:${h.facilityRef}:${h.resourceKey}`);
       const res = await tx.surgicalFacilityHold.updateMany({ where: { id: h.id, status: 'HOLD', version: h.version, expiresAt: { gt: now } }, data: { status: 'CONFIRMED', version: { increment: 1 } } });
       if (!res.count) {
@@ -1113,6 +1130,7 @@ export class SurgicalCareService implements OnModuleInit {
       const toMap: Record<Exclude<journey.ProcedurePhase, 'NONE'>, journey.JourneyStatus> = { PRE_OPERATIVE: 'PRE_OPERATIVE_PHASE', IN_PROGRESS: 'PROCEDURE_IN_PROGRESS', COMPLETED: 'PROCEDURE_COMPLETED' };
       if (phase === 'NONE') throw badRequest('PROCEDURE_PHASE_INVALID', 'phase cannot be NONE');
       engine(() => journey.assertJourneyTransition({ from: row.journeyStatus as journey.JourneyStatus, to: toMap[phase], actor: 'CLINICIAN', medicalReadiness: d.medicalReadiness, clinicalConsentRecorded: row.clinicalConsentRecorded }), 409);
+      if (phase !== 'COMPLETED') await this.assertCombination(tx, row, new Date());
       if (phase !== 'COMPLETED') await this.assertReadinessEvidence(tx, row, d); // credentials may have expired or been withdrawn since approval
       d.procedurePhase = phase;
       if (phase === 'COMPLETED') d.recovery = 'IN_PROGRESS';

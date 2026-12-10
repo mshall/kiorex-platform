@@ -1486,6 +1486,15 @@
 
 | Method | Path | Summary |
 |---|---|---|
+| POST | `/api/v1/surgical-care/registry/practitioners` | Maker: register a practitioner (identity only; grants no access) |
+| POST | `/api/v1/surgical-care/registry/facilities` | Maker: register a facility or branch |
+| POST | `/api/v1/surgical-care/registry/practitioners/{id}/status` | Checker: verify or suspend a practitioner |
+| POST | `/api/v1/surgical-care/registry/facilities/{id}/status` | Checker: verify or suspend a facility |
+| POST | `/api/v1/surgical-care/registry/affiliations` | Record an affiliation request |
+| POST | `/api/v1/surgical-care/registry/affiliations/{id}/end` | Suspend or revoke an affiliation |
+| POST | `/api/v1/surgical-care/partners/hospital/{facilityRef}/affiliations/{affiliationId}/decision` | Facility confirms or rejects an affiliation |
+| POST | `/api/v1/surgical-care/partners/hospital/{facilityRef}/affiliations/{affiliationId}/privileges` | Facility grants a procedure privilege |
+| GET | `/api/v1/surgical-care/registry/eligibility` | Eligibility with reason codes |
 | GET | `/api/v1/surgical-care/procedures` | List published surgical procedures for a market |
 | POST | `/api/v1/surgical-care/procedures/draft` | Maker: upsert a procedure catalogue draft (ops) |
 | POST | `/api/v1/surgical-care/procedures/{procedureId}/publish` | Checker: publish a procedure for a market; the clinical reviewer is the authenticated clinician (not the drafter) |

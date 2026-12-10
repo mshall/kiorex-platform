@@ -1,5 +1,5 @@
 import { Type } from 'class-transformer';
-import { ArrayMaxSize, IsArray, IsBoolean, IsIn, IsInt, IsObject, IsOptional, IsString, Matches, Max, MaxLength, Min, MinLength } from 'class-validator';
+import { ArrayMaxSize, IsArray, IsBoolean, IsIn, IsInt, IsISO8601, IsObject, IsOptional, IsString, Matches, Max, MaxLength, Min, MinLength } from 'class-validator';
 
 /**
  * Phase D1: explicit allowlisted request DTOs. The global ValidationPipe runs with `whitelist: true`, so anything not declared here (patientSub, orgRef, clinicianRef, caseId, actor,
@@ -101,3 +101,46 @@ export class RefundPreviewDto { @IsArray() @ArrayMaxSize(100) lines!: Array<Reco
 export class EconomicsDto { @IsObject() snapshot!: Record<string, unknown>; @IsOptional() @IsObject() costs?: Record<string, unknown> }
 export class FacilityResourceDto { @Matches(REF) facilityRef!: string; @Matches(REF) resourceKey!: string; @IsIn(['THEATRE', 'BED', 'ICU_BED', 'EQUIPMENT']) kind!: string; @IsOptional() @IsBoolean() active?: boolean }
 export class EvidenceInvalidateDto { @Matches(REF) clinicianRef!: string; @IsIn(['REVOKED', 'DOWNGRADED']) kind!: string; @IsString() @MinLength(5) @MaxLength(500) reason!: string }
+
+const ID = /^[A-Za-z0-9_.-]{3,64}$/;
+export class RegistryPractitionerDto {
+  @Matches(/^[A-Z]{2}$/) market!: string;
+  @IsString() @MinLength(2) @MaxLength(200) nameEn!: string;
+  @IsString() @MinLength(2) @MaxLength(200) nameAr!: string;
+  @IsString() @MaxLength(60) specialty!: string;
+  @Matches(ID) licenceAuthority!: string;
+  @Matches(ID) licenceNumber!: string;
+  @IsOptional() @IsISO8601() licenceValidTo?: string;
+  @IsOptional() @Matches(REF) accountSub?: string;
+}
+export class RegistryFacilityDto {
+  @IsOptional() @Matches(ID) id?: string;
+  @IsOptional() @Matches(ID) parentId?: string;
+  @Matches(/^[A-Z]{2}$/) market!: string;
+  @IsIn(['HOSPITAL', 'SURGICAL_CENTER', 'CLINIC']) kind!: string;
+  @IsString() @MinLength(2) @MaxLength(200) nameEn!: string;
+  @IsString() @MinLength(2) @MaxLength(200) nameAr!: string;
+  @Matches(ID) licenceAuthority!: string;
+  @Matches(ID) licenceNumber!: string;
+  @IsOptional() @IsISO8601() licenceValidTo?: string;
+  @IsOptional() @IsArray() @ArrayMaxSize(200) @Matches(/^[a-z0-9_]{3,64}$/, { each: true }) procedureCapabilities?: string[];
+}
+export class RegistryStatusDto {
+  @IsIn(['VERIFIED', 'SUSPENDED']) status!: 'VERIFIED' | 'SUSPENDED';
+  @IsString() @MinLength(3) @MaxLength(500) reason!: string;
+}
+export class AffiliationRequestDto {
+  @Matches(ID) practitionerId!: string;
+  @Matches(ID) facilityId!: string;
+  @IsOptional() @IsISO8601() validTo?: string;
+}
+export class AffiliationDecisionDto { @IsIn(['ACTIVE', 'REJECTED']) decision!: 'ACTIVE' | 'REJECTED' }
+export class AffiliationEndDto {
+  @IsIn(['SUSPENDED', 'REVOKED']) status!: 'SUSPENDED' | 'REVOKED';
+  @IsString() @MinLength(3) @MaxLength(500) reason!: string;
+}
+export class PrivilegeGrantDto {
+  @Matches(/^[a-z0-9_]{3,64}$/) procedureId!: string;
+  @Matches(REF) evidenceRef!: string;
+  @IsOptional() @IsISO8601() validTo?: string;
+}

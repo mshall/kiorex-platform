@@ -3260,6 +3260,387 @@
         ]
       }
     },
+    "/api/v1/surgical-care/registry/practitioners": {
+      "post": {
+        "operationId": "SurgicalCareController_regPractitioner",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegistryPractitionerDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Maker: register a practitioner (identity only; grants no access)",
+        "tags": [
+          "surgical-care"
+        ]
+      }
+    },
+    "/api/v1/surgical-care/registry/facilities": {
+      "post": {
+        "operationId": "SurgicalCareController_regFacility",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegistryFacilityDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Maker: register a facility or branch",
+        "tags": [
+          "surgical-care"
+        ]
+      }
+    },
+    "/api/v1/surgical-care/registry/practitioners/{id}/status": {
+      "post": {
+        "operationId": "SurgicalCareController_practitionerStatus",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegistryStatusDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Checker: verify or suspend a practitioner",
+        "tags": [
+          "surgical-care"
+        ]
+      }
+    },
+    "/api/v1/surgical-care/registry/facilities/{id}/status": {
+      "post": {
+        "operationId": "SurgicalCareController_facilityStatus",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegistryStatusDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Checker: verify or suspend a facility",
+        "tags": [
+          "surgical-care"
+        ]
+      }
+    },
+    "/api/v1/surgical-care/registry/affiliations": {
+      "post": {
+        "operationId": "SurgicalCareController_requestAffiliation",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AffiliationRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Record an affiliation request",
+        "tags": [
+          "surgical-care"
+        ]
+      }
+    },
+    "/api/v1/surgical-care/registry/affiliations/{id}/end": {
+      "post": {
+        "operationId": "SurgicalCareController_endAffiliation",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AffiliationEndDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Suspend or revoke an affiliation",
+        "tags": [
+          "surgical-care"
+        ]
+      }
+    },
+    "/api/v1/surgical-care/partners/hospital/{facilityRef}/affiliations/{affiliationId}/decision": {
+      "post": {
+        "operationId": "SurgicalCareController_decideAffiliation",
+        "parameters": [
+          {
+            "name": "facilityRef",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "affiliationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AffiliationDecisionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Facility confirms or rejects an affiliation",
+        "tags": [
+          "surgical-care"
+        ]
+      }
+    },
+    "/api/v1/surgical-care/partners/hospital/{facilityRef}/affiliations/{affiliationId}/privileges": {
+      "post": {
+        "operationId": "SurgicalCareController_grantPrivilege",
+        "parameters": [
+          {
+            "name": "facilityRef",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "affiliationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PrivilegeGrantDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Facility grants a procedure privilege",
+        "tags": [
+          "surgical-care"
+        ]
+      }
+    },
+    "/api/v1/surgical-care/registry/eligibility": {
+      "get": {
+        "operationId": "SurgicalCareController_eligibility",
+        "parameters": [
+          {
+            "name": "practitionerId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "facilityId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "procedureId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "market",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Eligibility with reason codes",
+        "tags": [
+          "surgical-care"
+        ]
+      }
+    },
     "/api/v1/surgical-care/procedures": {
       "get": {
         "operationId": "SurgicalCareController_procedures",
@@ -45200,6 +45581,201 @@
         },
         "required": [
           "jti"
+        ]
+      },
+      "RegistryPractitionerDto": {
+        "type": "object",
+        "properties": {
+          "market": {
+            "type": "string",
+            "pattern": "^[A-Z]{2}$"
+          },
+          "nameEn": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 200
+          },
+          "nameAr": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 200
+          },
+          "specialty": {
+            "type": "string",
+            "maxLength": 60
+          },
+          "licenceAuthority": {
+            "type": "string"
+          },
+          "licenceNumber": {
+            "type": "string"
+          },
+          "licenceValidTo": {
+            "type": "string"
+          },
+          "accountSub": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "market",
+          "nameEn",
+          "nameAr",
+          "specialty",
+          "licenceAuthority",
+          "licenceNumber"
+        ]
+      },
+      "RegistryFacilityDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "parentId": {
+            "type": "string"
+          },
+          "market": {
+            "type": "string",
+            "pattern": "^[A-Z]{2}$"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "HOSPITAL",
+              "SURGICAL_CENTER",
+              "CLINIC"
+            ]
+          },
+          "nameEn": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 200
+          },
+          "nameAr": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 200
+          },
+          "licenceAuthority": {
+            "type": "string"
+          },
+          "licenceNumber": {
+            "type": "string"
+          },
+          "licenceValidTo": {
+            "type": "string"
+          },
+          "procedureCapabilities": {
+            "maxItems": 200,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z0-9_]{3,64}$"
+            }
+          }
+        },
+        "required": [
+          "market",
+          "kind",
+          "nameEn",
+          "nameAr",
+          "licenceAuthority",
+          "licenceNumber"
+        ]
+      },
+      "RegistryStatusDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "VERIFIED",
+              "SUSPENDED"
+            ],
+            "type": "string"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "status",
+          "reason"
+        ]
+      },
+      "AffiliationRequestDto": {
+        "type": "object",
+        "properties": {
+          "practitionerId": {
+            "type": "string"
+          },
+          "facilityId": {
+            "type": "string"
+          },
+          "validTo": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "practitionerId",
+          "facilityId"
+        ]
+      },
+      "AffiliationEndDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "SUSPENDED",
+              "REVOKED"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "status",
+          "reason"
+        ]
+      },
+      "AffiliationDecisionDto": {
+        "type": "object",
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "ACTIVE",
+              "REJECTED"
+            ]
+          }
+        },
+        "required": [
+          "decision"
+        ]
+      },
+      "PrivilegeGrantDto": {
+        "type": "object",
+        "properties": {
+          "procedureId": {
+            "type": "string",
+            "pattern": "^[a-z0-9_]{3,64}$"
+          },
+          "evidenceRef": {
+            "type": "string"
+          },
+          "validTo": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "procedureId",
+          "evidenceRef"
         ]
       },
       "ProcedureDraftDto": {
