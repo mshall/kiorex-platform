@@ -45,6 +45,12 @@ function tick(now: number) {
 }
 const wake = () => { if (!raf && typeof requestAnimationFrame === "function" && !document.hidden) raf = requestAnimationFrame(tick); };
 
+/** Decoration never competes with the page's own loading: mount once it has loaded and the main thread is idle. */
+function afterLoad(fn: () => void) {
+  const idle = () => (typeof requestIdleCallback === "function" ? requestIdleCallback(() => fn(), { timeout: 1500 }) : setTimeout(fn, 200));
+  if (typeof document === "undefined" || document.readyState === "complete") idle(); else addEventListener("load", idle, { once: true });
+}
+
 export function readPalette(el: Element): Palette {
   const css = getComputedStyle(el);
   const v = (n: string, f: Vec3) => parseColor(css.getPropertyValue(n), f);
@@ -110,7 +116,7 @@ export function createScene(host: HTMLElement, factory: SceneFactory, opts: Scen
 
   host.dataset.kxm = "pending"; // lets styles reserve a scene's layout before it mounts: no shift when it does
   if (typeof IntersectionObserver === "function") {
-    const near = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { near.disconnect(); start(); } }, { rootMargin: opts.margin ?? "200px 0px" });
+    const near = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { near.disconnect(); afterLoad(start); } }, { rootMargin: opts.margin ?? "200px 0px" });
     near.observe(host); cleanups.push(() => near.disconnect());
   } else { mode = "fallback"; host.dataset.kxm = "fallback"; }
 
@@ -130,8 +136,8 @@ export function createScene(host: HTMLElement, factory: SceneFactory, opts: Scen
 
 /** WebGL helper for full-canvas fragment shaders. Returns null when WebGL or the program is unavailable (the host keeps its poster). */
 export function fragmentProgram(canvas: HTMLCanvasElement, fragment: string, uniforms: readonly string[]) {
-  const gl = canvas.getContext("webgl", { premultipliedAlpha: true, antialias: false, powerPreference: "low-power" });
-  if (!gl) return null;
+  const gl = canvas.getContext("webgl", { premultipliedAlpha: true, antialias: false, powerPreference: "low-power", failIfMajorPerformanceCaveat: true });
+  if (!gl) return null; // no GPU (software WebGL would block the main thread): keep the poster
   const shader = (type: number, src: string) => { const s = gl.createShader(type)!; gl.shaderSource(s, src); gl.compileShader(s); return gl.getShaderParameter(s, gl.COMPILE_STATUS) ? s : null; };
   const vs = shader(gl.VERTEX_SHADER, "attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}");
   const fs = shader(gl.FRAGMENT_SHADER, fragment);
