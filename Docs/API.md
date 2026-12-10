@@ -18,6 +18,44 @@
 - **Consents** purposes: `MARKETPLACE_PROCESSING | REMINDERS | RECORD_SHARING | AI_PROCESSING`; record-share scopes: `VISIT_SUMMARY | PRESCRIPTIONS | LAB_RESULTS | SHARE_WITH_OTHER_CLINICS`.
 - **Emergency routing** is a safety control, never a flag: search/AI/WhatsApp/telemedicine matching return `emergency { number: "123", bookingBlocked: true }` for emergency language.
 
+## Identity
+
+| Method | Path | Summary |
+|---|---|---|
+| POST | `/api/v1/identity/practitioners` |  |
+| POST | `/api/v1/identity/facilities` |  |
+| POST | `/api/v1/identity/organizations` |  |
+| POST | `/api/v1/identity/branches` |  |
+| POST | `/api/v1/identity/workforce` |  |
+| POST | `/api/v1/identity/facilities/{id}/operator` |  |
+| GET | `/api/v1/identity/records/{type}/{id}` |  |
+| POST | `/api/v1/identity/records/{type}/{id}/status` |  |
+| POST | `/api/v1/identity/resolve` |  |
+| POST | `/api/v1/identity/registrations` |  |
+| POST | `/api/v1/identity/registrations/{id}/revoke` |  |
+| POST | `/api/v1/identity/mappings` |  |
+| POST | `/api/v1/identity/mappings/{id}/status` |  |
+| GET | `/api/v1/identity/governance/queues` |  |
+| POST | `/api/v1/identity/governance/duplicates/scan` |  |
+| GET | `/api/v1/identity/governance/duplicates` |  |
+| POST | `/api/v1/identity/governance/duplicates/{id}/dismiss` |  |
+| POST | `/api/v1/identity/governance/proposals/merge` |  |
+| POST | `/api/v1/identity/governance/proposals/unmerge` |  |
+| POST | `/api/v1/identity/governance/proposals/correction` |  |
+| GET | `/api/v1/identity/governance/proposals/{id}` |  |
+| POST | `/api/v1/identity/governance/proposals/{id}/approve` |  |
+| POST | `/api/v1/identity/governance/proposals/{id}/reject` |  |
+| POST | `/api/v1/identity/migration/dry-runs` |  |
+| GET | `/api/v1/identity/migration/runs/{id}` |  |
+| POST | `/api/v1/identity/migration/runs/{id}/proposals` |  |
+| POST | `/api/v1/identity/migration/proposals/{id}/approve` |  |
+
+## IdentityResolver
+
+| Method | Path | Summary |
+|---|---|---|
+| POST | `/api/v1/identity-resolver/matches` |  |
+
 ## address-book
 
 | Method | Path | Summary |
