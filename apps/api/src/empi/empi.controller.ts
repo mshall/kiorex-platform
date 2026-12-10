@@ -5,6 +5,7 @@ import type { AssuranceEvidenceKind } from '@kiorex/patient-identity';
 import { AuthUser, CurrentUser, OpsOnly, StepUp, SuperAdminOnly } from '../common/auth';
 import { badRequest } from '../common/errors';
 import * as dto from './empi.dto';
+import { EmpiResolutionService } from './empi-resolution.service';
 import { EmpiService } from './empi.service';
 
 const WHY: Record<number, string> = {
@@ -31,7 +32,7 @@ const list = (v: unknown, field: string): string[] => {
 @Controller('admin/empi')
 @OpsOnly()
 export class EmpiController {
-  constructor(private readonly empi: EmpiService) {}
+  constructor(private readonly empi: EmpiService, private readonly resolution: EmpiResolutionService) {}
 
   @Post('masters')
   @ApiCreatedResponse({ type: dto.EmpiMasterDto }) @Errors()
@@ -95,6 +96,40 @@ export class EmpiController {
   @Post('mappings/resolve') @HttpCode(200)
   @ApiOkResponse({ type: dto.EmpiResolvedDto }) @Errors(400, 404, 409, 422)
   resolve(@CurrentUser() u: AuthUser, @Body() b: Record<string, unknown>) { return this.empi.resolve(u.sub, text(b.orgRef, 'orgRef'), text(b.localPatientRef, 'localPatientRef')); }
+
+  // ---- Identity Resolution Center: review queue, disputes and historical-link migration ----
+
+  @Get('queue')
+  @ApiOkResponse({ schema: { type: 'object', additionalProperties: true } }) @Errors()
+  queue() { return this.resolution.queue(); }
+
+  @Post('mappings/:mappingId/suspend') @HttpCode(200) @StepUp()
+  @ApiOkResponse({ schema: { type: 'object', additionalProperties: true } }) @Errors(400, 404, 409)
+  suspendMapping(@CurrentUser() u: AuthUser, @Param('mappingId') id: string, @Body() b: Record<string, unknown>) { return this.resolution.suspendMapping(u.sub, id, text(b.reason, 'reason')); }
+
+  @Post('mappings/:mappingId/reinstate') @HttpCode(200) @StepUp() @SuperAdminOnly()
+  @ApiOkResponse({ schema: { type: 'object', additionalProperties: true } }) @Errors(400, 404, 409)
+  reinstateMapping(@CurrentUser() u: AuthUser, @Param('mappingId') id: string, @Body() b: Record<string, unknown>) { return this.resolution.reinstateMapping(u.sub, id, text(b.reason, 'reason')); }
+
+  @Post('masters/:kupid/suspend') @HttpCode(200) @StepUp()
+  @ApiOkResponse({ schema: { type: 'object', additionalProperties: true } }) @Errors(400, 404, 409)
+  suspendMaster(@CurrentUser() u: AuthUser, @Param('kupid') id: string, @Body() b: Record<string, unknown>) { return this.resolution.suspendMaster(u.sub, id, text(b.reason, 'reason')); }
+
+  @Post('masters/:kupid/reinstate') @HttpCode(200) @StepUp() @SuperAdminOnly()
+  @ApiOkResponse({ schema: { type: 'object', additionalProperties: true } }) @Errors(400, 404, 409)
+  reinstateMaster(@CurrentUser() u: AuthUser, @Param('kupid') id: string, @Body() b: Record<string, unknown>) { return this.resolution.reinstateMaster(u.sub, id, text(b.reason, 'reason')); }
+
+  @Post('migration/dry-run') @HttpCode(200)
+  @ApiOkResponse({ schema: { type: 'object', additionalProperties: true } }) @Errors()
+  dryRun() { return this.resolution.dryRun(); }
+
+  @Post('migration/apply') @HttpCode(200) @StepUp() @SuperAdminOnly()
+  @ApiOkResponse({ schema: { type: 'object', additionalProperties: true } }) @Errors(400)
+  apply(@CurrentUser() u: AuthUser, @Body() b: Record<string, unknown>) { return this.resolution.apply(u.sub, text(b.reason, 'reason')); }
+
+  @Post('migration/:runId/rollback') @HttpCode(200) @StepUp() @SuperAdminOnly()
+  @ApiOkResponse({ schema: { type: 'object', additionalProperties: true } }) @Errors(400, 404)
+  rollback(@CurrentUser() u: AuthUser, @Param('runId') runId: string, @Body() b: Record<string, unknown>) { return this.resolution.rollback(u.sub, runId, text(b.reason, 'reason')); }
 
   @Get('proposals')
   @ApiOkResponse({ type: dto.EmpiProposalDto, isArray: true }) @Errors()

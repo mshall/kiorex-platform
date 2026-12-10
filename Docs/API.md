@@ -275,6 +275,14 @@
 | POST | `/api/v1/admin/empi/mappings` |  |
 | POST | `/api/v1/admin/empi/mappings/{mappingId}/revoke` |  |
 | POST | `/api/v1/admin/empi/mappings/resolve` |  |
+| GET | `/api/v1/admin/empi/queue` |  |
+| POST | `/api/v1/admin/empi/mappings/{mappingId}/suspend` |  |
+| POST | `/api/v1/admin/empi/mappings/{mappingId}/reinstate` |  |
+| POST | `/api/v1/admin/empi/masters/{kupid}/suspend` |  |
+| POST | `/api/v1/admin/empi/masters/{kupid}/reinstate` |  |
+| POST | `/api/v1/admin/empi/migration/dry-run` |  |
+| POST | `/api/v1/admin/empi/migration/apply` |  |
+| POST | `/api/v1/admin/empi/migration/{runId}/rollback` |  |
 | GET | `/api/v1/admin/empi/proposals` |  |
 | POST | `/api/v1/admin/empi/proposals` |  |
 | POST | `/api/v1/admin/empi/proposals/{proposalId}/approve` |  |
@@ -1226,6 +1234,12 @@
 | POST | `/api/v1/vertical/reliability/conduct-reports` | Privately report harassment or abuse to Kiorex Trust & Safety; never shown on any profile |
 | POST | `/api/v1/vertical/grants/verify` | Is this family grant active for this patient at the calling organisation? ACTIVE | PENDING | EXPIRED | REVOKED | UNKNOWN with the allowed scopes (kiorex.vertical_grant_verify) |
 | POST | `/api/v1/vertical/provider-success/preferences` | OB-36 the calling organisation's choice about setup reminders (signed; the organisation is the authenticated one) |
+| POST | `/api/v1/partner/empi/link-requests` | Ask to link your record to a token you just redeemed; the patient must confirm |
+| GET | `/api/v1/partner/empi/link-requests/{id}` | Poll your own link request |
+| POST | `/api/v1/partner/empi/mappings/resolve` | Resolve one of your own records |
+| GET | `/api/v1/partner/empi/mappings` | Reconciliation: your own mappings and their state |
+| POST | `/api/v1/partner/empi/mappings/suspend` | Suspend a disputed mapping of your own at once |
+| POST | `/api/v1/partner/empi/mappings/revoke` | Revoke a mapping of your own |
 
 ## partner-connections
 
@@ -1252,6 +1266,11 @@
 | POST | `/api/v1/me/passport/shares/{id}/revoke` | Revoke a grant: the provider's next scan asks for approval again |
 | GET | `/api/v1/me/passport/pending-approvals` | Providers waiting for your decision after scanning an IDENTITY_SHARE QR |
 | POST | `/api/v1/me/passport/approvals/{id}` | Approve (optionally a subset of the fields) or deny a pending request |
+| GET | `/api/v1/me/identity` | Your identity reference and verification level |
+| GET | `/api/v1/me/identity/link-requests` | Providers asking to link a record to you |
+| POST | `/api/v1/me/identity/link-requests/{id}` | Confirm or refuse a link |
+| GET | `/api/v1/me/identity/links` | Providers whose records are linked to you |
+| POST | `/api/v1/me/identity/links/{mappingId}/revoke` | Withdraw a link |
 
 ## patient
 

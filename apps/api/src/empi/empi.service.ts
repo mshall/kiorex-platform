@@ -24,7 +24,7 @@ const SOURCE_REF = /^[A-Za-z0-9][A-Za-z0-9_.:-]{2,63}$/;
 const STALE_PROPOSAL = new Set(['MERGE_SOURCE_INACTIVE', 'MERGE_SURVIVOR_INACTIVE', 'MERGE_NOT_UNDOABLE']);
 
 /** One open transaction and the identity store and registry bound to it. */
-interface Unit { tx: Tx; store: PrismaEmpiPersistence; registry: EmpiRegistry }
+export interface Unit { tx: Tx; store: PrismaEmpiPersistence; registry: EmpiRegistry }
 export interface SourceInput { sourceRef: string; ownerRef: string; allowedKinds: string[]; allowedMethods: string[]; holderBindingAllowed?: boolean }
 
 interface EvidenceRow {
@@ -39,7 +39,7 @@ interface ProposalRow {
 const nonBlank = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0;
 
 /** Maps library invariant codes to HTTP errors without leaking whether another provider holds a record. */
-function toHttp(e: unknown): never {
+export function toHttp(e: unknown): never {
   if (e instanceof EmpiInvariantError) {
     if (/NOT_FOUND|MISSING/.test(e.code)) throw notFound(e.code, e.message);
     if (/CONFLICT|ALREADY|NOT_ACTIVE|INACTIVE|SUSPENDED|NOT_UNDOABLE/.test(e.code)) throw conflict(e.code, e.message);
@@ -68,7 +68,7 @@ export class EmpiService {
    * Runs `fn` in one transaction holding advisory locks for `keys` (identities), taken in sorted order so two callers cannot deadlock on them.
    * The locks only serialise; atomicity comes from `fn` using nothing but the unit it is given. Deadlocks and serialisation failures retry the whole unit.
    */
-  private atomic<T>(keys: string[], fn: (u: Unit) => Promise<T>): Promise<T> {
+  atomic<T>(keys: string[], fn: (u: Unit) => Promise<T>): Promise<T> {
     return retrying(() => this.db.$transaction(async (tx) => {
       for (const k of [...new Set(keys)].sort()) await tx.$executeRaw(Prisma.sql`SELECT pg_advisory_xact_lock(hashtext(${'empi:' + k}))`);
       const store = PrismaEmpiPersistence.within(tx);
@@ -76,7 +76,7 @@ export class EmpiService {
     }, { timeout: 15_000, maxWait: 10_000 }), 3);
   }
 
-  private audit(u: Unit, action: string, actor: string, kupid: string | undefined, refId: string, reason?: string) {
+  audit(u: Unit, action: string, actor: string, kupid: string | undefined, refId: string, reason?: string) {
     return u.store.appendAudit({ at: this.clock(), action, kupid, refId, operatorRef: actor, reason } as never);
   }
 
@@ -99,7 +99,7 @@ export class EmpiService {
     return this.assessWith(this.db, kupid);
   }
 
-  private async assessWith(db: Tx | PrismaService, kupid: string): Promise<AssuranceAssessment> {
+  async assessWith(db: Tx | PrismaService, kupid: string): Promise<AssuranceAssessment> {
     const rows = await db.$queryRaw<EvidenceRow[]>(Prisma.sql`SELECT e.* FROM "EmpiEvidence" e JOIN "EmpiVerifierSource" s ON s."sourceRef" = e."sourceRef" AND s."status" = 'ACTIVE' WHERE e."kupid" = ${kupid}`);
     const records: AssuranceEvidenceRecord[] = rows.map((r) => ({
       kind: r.kind, verifiedAt: r.verifiedAt, validUntil: r.validUntil ?? undefined, revoked: r.revokedAt !== null,

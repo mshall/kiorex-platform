@@ -40937,6 +40937,537 @@
         ]
       }
     },
+    "/api/v1/admin/empi/queue": {
+      "get": {
+        "operationId": "EmpiController_queue",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No or invalid token, or STEP_UP_REQUIRED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmpiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role not allowed, unregistered source or maker-checker rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmpiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "empi"
+        ]
+      }
+    },
+    "/api/v1/admin/empi/mappings/{mappingId}/suspend": {
+      "post": {
+        "operationId": "EmpiController_suspendMapping",
+        "parameters": [
+          {
+            "name": "mappingId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Missing or malformed input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmpiErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No or invalid token, or STEP_UP_REQUIRED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmpiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role not allowed, unregistered source or maker-checker rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmpiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Identity, mapping, evidence or proposal not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmpiErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "State conflict (already mapped, revoked, decided or inactive)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmpiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "empi"
+        ]
+      }
+    },
+    "/api/v1/admin/empi/mappings/{mappingId}/reinstate": {
+      "post": {
+        "operationId": "EmpiController_reinstateMapping",
+        "parameters": [
+          {
+            "name": "mappingId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Missing or malformed input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmpiErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No or invalid token, or STEP_UP_REQUIRED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmpiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role not allowed, unregistered source or maker-checker rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmpiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Identity, mapping, evidence or proposal not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmpiErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "State conflict (already mapped, revoked, decided or inactive)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmpiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "empi"
+        ]
+      }
+    },
+    "/api/v1/admin/empi/masters/{kupid}/suspend": {
+      "post": {
+        "operationId": "EmpiController_suspendMaster",
+        "parameters": [
+          {
+            "name": "kupid",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Missing or malformed input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmpiErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No or invalid token, or STEP_UP_REQUIRED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmpiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role not allowed, unregistered source or maker-checker rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmpiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Identity, mapping, evidence or proposal not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmpiErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "State conflict (already mapped, revoked, decided or inactive)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmpiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "empi"
+        ]
+      }
+    },
+    "/api/v1/admin/empi/masters/{kupid}/reinstate": {
+      "post": {
+        "operationId": "EmpiController_reinstateMaster",
+        "parameters": [
+          {
+            "name": "kupid",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Missing or malformed input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmpiErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No or invalid token, or STEP_UP_REQUIRED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmpiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role not allowed, unregistered source or maker-checker rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmpiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Identity, mapping, evidence or proposal not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmpiErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "State conflict (already mapped, revoked, decided or inactive)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmpiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "empi"
+        ]
+      }
+    },
+    "/api/v1/admin/empi/migration/dry-run": {
+      "post": {
+        "operationId": "EmpiController_dryRun",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No or invalid token, or STEP_UP_REQUIRED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmpiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role not allowed, unregistered source or maker-checker rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmpiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "empi"
+        ]
+      }
+    },
+    "/api/v1/admin/empi/migration/apply": {
+      "post": {
+        "operationId": "EmpiController_apply",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Missing or malformed input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmpiErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No or invalid token, or STEP_UP_REQUIRED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmpiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role not allowed, unregistered source or maker-checker rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmpiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "empi"
+        ]
+      }
+    },
+    "/api/v1/admin/empi/migration/{runId}/rollback": {
+      "post": {
+        "operationId": "EmpiController_rollback",
+        "parameters": [
+          {
+            "name": "runId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Missing or malformed input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmpiErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No or invalid token, or STEP_UP_REQUIRED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmpiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role not allowed, unregistered source or maker-checker rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmpiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Identity, mapping, evidence or proposal not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmpiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "empi"
+        ]
+      }
+    },
     "/api/v1/admin/empi/proposals": {
       "get": {
         "operationId": "EmpiController_proposals",
@@ -41216,6 +41747,373 @@
         },
         "tags": [
           "empi"
+        ]
+      }
+    },
+    "/api/v1/partner/empi/link-requests": {
+      "post": {
+        "operationId": "EmpiPartnerController_request",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LinkRequestBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Ask to link your record to a token you just redeemed; the patient must confirm",
+        "tags": [
+          "partner"
+        ]
+      }
+    },
+    "/api/v1/partner/empi/link-requests/{id}": {
+      "get": {
+        "operationId": "EmpiPartnerController_poll",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Poll your own link request",
+        "tags": [
+          "partner"
+        ]
+      }
+    },
+    "/api/v1/partner/empi/mappings/resolve": {
+      "post": {
+        "operationId": "EmpiPartnerController_resolve",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LocalRefBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Resolve one of your own records",
+        "tags": [
+          "partner"
+        ]
+      }
+    },
+    "/api/v1/partner/empi/mappings": {
+      "get": {
+        "operationId": "EmpiPartnerController_list",
+        "parameters": [
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Reconciliation: your own mappings and their state",
+        "tags": [
+          "partner"
+        ]
+      }
+    },
+    "/api/v1/partner/empi/mappings/suspend": {
+      "post": {
+        "operationId": "EmpiPartnerController_suspend",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LocalRefBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Suspend a disputed mapping of your own at once",
+        "tags": [
+          "partner"
+        ]
+      }
+    },
+    "/api/v1/partner/empi/mappings/revoke": {
+      "post": {
+        "operationId": "EmpiPartnerController_revoke",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LocalRefBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Revoke a mapping of your own",
+        "tags": [
+          "partner"
+        ]
+      }
+    },
+    "/api/v1/me/identity": {
+      "get": {
+        "operationId": "EmpiMeController_identity",
+        "parameters": [
+          {
+            "name": "dependantId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Your identity reference and verification level",
+        "tags": [
+          "passport"
+        ]
+      }
+    },
+    "/api/v1/me/identity/link-requests": {
+      "get": {
+        "operationId": "EmpiMeController_requests",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Providers asking to link a record to you",
+        "tags": [
+          "passport"
+        ]
+      }
+    },
+    "/api/v1/me/identity/link-requests/{id}": {
+      "post": {
+        "operationId": "EmpiMeController_decide",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LinkDecisionBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Confirm or refuse a link",
+        "tags": [
+          "passport"
+        ]
+      }
+    },
+    "/api/v1/me/identity/links": {
+      "get": {
+        "operationId": "EmpiMeController_links",
+        "parameters": [
+          {
+            "name": "dependantId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Providers whose records are linked to you",
+        "tags": [
+          "passport"
+        ]
+      }
+    },
+    "/api/v1/me/identity/links/{mappingId}/revoke": {
+      "post": {
+        "operationId": "EmpiMeController_withdraw",
+        "parameters": [
+          {
+            "name": "mappingId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WithdrawBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Withdraw a link",
+        "tags": [
+          "passport"
         ]
       }
     }
@@ -58998,6 +59896,63 @@
         "required": [
           "status"
         ]
+      },
+      "LinkRequestBody": {
+        "type": "object",
+        "properties": {
+          "jti": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "localPatientRef": {
+            "type": "string",
+            "maxLength": 100
+          }
+        },
+        "required": [
+          "jti",
+          "localPatientRef"
+        ]
+      },
+      "LocalRefBody": {
+        "type": "object",
+        "properties": {
+          "localPatientRef": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "localPatientRef"
+        ]
+      },
+      "LinkDecisionBody": {
+        "type": "object",
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "approve",
+              "deny"
+            ]
+          }
+        },
+        "required": [
+          "decision"
+        ]
+      },
+      "WithdrawBody": {
+        "type": "object",
+        "properties": {
+          "dependantId": {
+            "type": "string",
+            "maxLength": 64
+          }
+        }
       }
     }
   }

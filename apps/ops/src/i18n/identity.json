@@ -1,0 +1,20 @@
+{
+  "en": {
+    "nav": { "identity": "Identity resolution" },
+    "idr": {
+      "title": "Identity resolution", "hint": "Review queue for merges, verification sources, disputes and historical links. Every decision needs a second person where it matters.",
+      "proposals": "Merge and unmerge proposals", "sources": "Verification sources awaiting approval", "mappings": "Suspended record links", "identities": "Suspended identities", "migration": "Historical clinic links",
+      "approve": "Approve", "reject": "Reject", "reinstate": "Reinstate", "dryRun": "Run dry run", "none": "Nothing waiting.", "age": "{{n}} h waiting", "reason": "Reason for reinstating",
+      "eligible": "Ready to link", "mapped": "Already linked", "unverified": "Needs verification", "conflict": "Conflicts", "done": "Done", "stepUp": "Confirm it is you, then try again."
+    }
+  },
+  "ar": {
+    "nav": { "identity": "تسوية الهوية" },
+    "idr": {
+      "title": "تسوية الهوية", "hint": "قائمة مراجعة طلبات الدمج ومصادر التحقق والنزاعات والروابط السابقة. القرارات المهمة تحتاج إلى شخص ثانٍ.",
+      "proposals": "طلبات الدمج وفك الدمج", "sources": "مصادر تحقق في انتظار الاعتماد", "mappings": "روابط سجلات موقوفة", "identities": "هويات موقوفة", "migration": "روابط العيادات السابقة",
+      "approve": "اعتماد", "reject": "رفض", "reinstate": "إعادة التفعيل", "dryRun": "تشغيل تجريبي", "none": "لا يوجد ما ينتظر.", "age": "في الانتظار منذ {{n}} ساعة", "reason": "سبب إعادة التفعيل",
+      "eligible": "جاهز للربط", "mapped": "مربوط بالفعل", "unverified": "يحتاج إلى تحقق", "conflict": "تعارضات", "done": "تم", "stepUp": "أكّد هويتك ثم أعد المحاولة."
+    }
+  }
+}

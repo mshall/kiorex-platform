@@ -72,6 +72,7 @@ const LabFacilitiesPage = lazy(() => import("@/pages/LabFacilitiesPage"));
 const ImagingLinksPage = lazy(() => import("@/pages/ImagingLinksPage"));
 const LabResultHoldsPage = lazy(() => import("@/pages/LabResultHoldsPage"));
 const OnboardingKpiPage = lazy(() => import("@/pages/OnboardingKpiPage"));
+const IdentityResolutionPage = lazy(() => import("@/pages/IdentityResolutionPage"));
 const ProviderSuccessPage = lazy(() => import("@/pages/ProviderSuccessPage"));
 const ReliabilityPage = lazy(() => import("@/pages/ReliabilityPage"));
 const RxRelayPage = lazy(() => import("@/pages/RxRelayPage"));
@@ -204,6 +205,7 @@ export function AppRoutes() {
           <Route path="lab-result-holds" element={<LabResultHoldsPage />} />
           <Route path="onboarding-kpis" element={<OnboardingKpiPage />} />
           <Route path="provider-success" element={<ProviderSuccessPage />} />
+          <Route path="identity" element={<IdentityResolutionPage />} />
           <Route path="reliability" element={<ReliabilityPage />} />
           <Route path="comms" element={<CommsPage />} />
           <Route path="seo" element={<SeoSettingsPage />} />
