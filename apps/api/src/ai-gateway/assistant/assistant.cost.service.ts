@@ -217,12 +217,15 @@ export class AssistantCostService {
           cap: o.cap,
           now: o.now,
         });
-        // Hard dim limit: if actual cannot be reserved, keep the estimate hold (do not discard incurred cost silent).
-        // Soft market breaker still lives on AssistantUsageDaily; dim caps are hard.
+        // The money is already spent: it is recorded even past the cap, and the breaker stops the next turn.
         if (!reserved.ok) {
-          this.log.warn(`dim settle refused dim=${o.dim} key=${o.dimKey} actual=${o.costMinor} held=${held}`);
-          await this.audit.record('budget_dim_settle_refused', null, {
-            kind: 'AssistantDimSettleRefused',
+          await this.prisma.assistantCostDimDaily.update({
+            where: { day_market_dim_dimKey: { day: this.dayKey(o.now), market: o.market, dim: o.dim, dimKey: o.dimKey } },
+            data: { costMinor: { increment: delta }, breakerTripped: true },
+          });
+          this.log.warn(`dim cap overrun dim=${o.dim} key=${o.dimKey} actual=${o.costMinor} held=${held}`);
+          await this.audit.record('budget_dim_overrun', null, {
+            kind: 'AssistantDimBudgetOverrun',
             market: o.market,
             dim: o.dim,
             dimKey: o.dimKey,

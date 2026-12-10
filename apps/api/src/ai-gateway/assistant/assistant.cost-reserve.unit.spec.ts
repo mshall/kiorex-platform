@@ -107,6 +107,30 @@ describe('AssistantCostService.reserveDim (atomic)', () => {
     expect(reservedDeltas).toEqual([]);
   });
 
+  it('records the actual cost even when it overruns the cap, and trips the breaker (V4.3 section 93)', async () => {
+    const row = { costMinor: 100, breakerTripped: false };
+    const prisma = {
+      $queryRaw: async () => [], // the increment past the cap is refused
+      $executeRaw: async () => 1,
+      assistantCostDimDaily: {
+        update: async ({ data }: { data: { costMinor?: { increment: number }; breakerTripped?: boolean } }) => {
+          row.costMinor += data.costMinor?.increment ?? 0;
+          row.breakerTripped ||= !!data.breakerTripped;
+          return row;
+        },
+      },
+      assistantSession: { update: async () => ({}) },
+      assistantUsageDaily: { findUnique: async () => null, upsert: async () => ({ costMinor: 900, breakerTripped: false }) },
+    };
+    const svc = new AssistantCostService(prisma as never, { record: async () => undefined } as never, {} as never);
+    await svc.record({
+      market: 'EG', sessionId: 's1', tokens: 10, costMinor: 900, newConversation: false,
+      policy: { budgets: { costPerMarketDayMinor: 0, costPerTenantDayMinor: 500, costPerFeatureDayMinor: 0, costPerAgentDayMinor: 0 } } as never,
+      tenantKey: 'sub:over', reservations: [{ dim: 'TENANT', dimKey: 'sub:over', reservedMinor: 100, cap: 500 }],
+    });
+    expect(row).toEqual({ costMinor: 900, breakerTripped: true });
+  });
+
   it('compensates earlier dim holds when a later reserve fails', async () => {
     const balance: Record<string, number> = { TENANT: 0, FEATURE: 0 };
     const prisma = {
