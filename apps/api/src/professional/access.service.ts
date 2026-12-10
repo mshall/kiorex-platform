@@ -1,0 +1,39 @@
+import { Injectable } from '@nestjs/common';
+import { forbidden, notFound } from '../common/errors';
+import { PrismaService } from '../prisma/prisma.service';
+
+/**
+ * Who the caller is to this module. Identity comes from the token subject only; organisation scope comes from an operations-granted row for THAT facility,
+ * never from a role claim (a role held at one organisation gives nothing at another). When the relationship registry lands, only this class changes.
+ */
+@Injectable()
+export class ProfessionalAccessService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  async practitionerOf(sub: string) {
+    const p = await this.prisma.registryPractitioner.findUnique({ where: { accountSub: sub } });
+    if (!p) throw notFound('NOT_A_PRACTITIONER', 'No professional identity is linked to this account');
+    return p;
+  }
+
+  async facilitiesOf(sub: string): Promise<string[]> {
+    const rows = await this.prisma.surgicalActorScope.findMany({ where: { sub, kind: 'FACILITY', active: true } });
+    return rows.map((r) => r.ref);
+  }
+
+  async assertFacility(sub: string, facilityRef: string) {
+    if (!(await this.facilitiesOf(sub)).includes(facilityRef)) throw forbidden('ORGANIZATION_SCOPE_FORBIDDEN', 'Not authorised for this organisation');
+  }
+
+  /** The facility may ask about, or hold time of, only a practitioner who is actively affiliated with it. Anyone else reads as absent. */
+  async assertAffiliated(facilityId: string, practitionerId: string) {
+    const a = await this.prisma.registryAffiliation.findFirst({ where: { facilityId, practitionerId, status: 'ACTIVE', OR: [{ validTo: null }, { validTo: { gt: new Date() } }] } });
+    if (!a) throw notFound('PRACTITIONER_NOT_AFFILIATED', 'No active affiliation with this practitioner');
+  }
+
+  async linked(product: string, orgRef: string, externalRef: string) {
+    const link = await this.prisma.professionalLink.findUnique({ where: { product_orgRef_externalRef: { product, orgRef, externalRef } } });
+    if (!link) throw notFound('PRACTITIONER_NOT_LINKED', 'This product record is not linked to a professional identity');
+    return link;
+  }
+}

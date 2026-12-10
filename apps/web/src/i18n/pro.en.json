@@ -1,0 +1,142 @@
+{
+  "title": "Professional workspace",
+  "hint": "Your commitments, tasks and organisations in one place. Your personal health records are never shown here.",
+  "nav": {
+    "home": "Home",
+    "calendar": "Calendar",
+    "surgeon": "Surgery",
+    "finance": "Earnings",
+    "profile": "Public profile"
+  },
+  "nothing": "Nothing here yet.",
+  "save": "Save",
+  "saved": "Saved.",
+  "notPractitioner": "No professional identity yet",
+  "notPractitionerHint": "This account is not linked to a registered healthcare professional. Contact Kiorex support.",
+  "licenceUntil": "Licence valid until {{date}}",
+  "upcoming": "Upcoming commitments",
+  "affiliations": "Facilities",
+  "organizations": "Organisations you manage",
+  "status": {
+    "VERIFIED": "Verified",
+    "DRAFT": "Awaiting verification",
+    "SUSPENDED": "Suspended",
+    "ACTIVE": "Active",
+    "REQUESTED": "Awaiting approval",
+    "REVOKED": "Ended"
+  },
+  "severity": {
+    "URGENT": "Urgent",
+    "WARNING": "Soon",
+    "INFO": "Information"
+  },
+  "tasks": {
+    "title": "Task inbox",
+    "LICENCE_EXPIRY": "Professional licence expiring",
+    "AFFILIATION_PENDING": "Facility approval pending",
+    "AFFILIATION_EXPIRY": "Facility affiliation expiring",
+    "PRIVILEGE_EXPIRY": "Procedure privilege expiring",
+    "CASE_AWAITING_CLINICIAN": "Surgical case awaiting your assessment",
+    "CALENDAR_CONFLICT": "Two commitments overlap",
+    "FACILITY_LICENCE_EXPIRY": "Facility licence expiring",
+    "PRACTITIONER_NOT_VERIFIED": "Practitioner not verified",
+    "PRACTITIONER_LICENCE_EXPIRY": "Practitioner licence expiring"
+  },
+  "category": {
+    "APPOINTMENT": "Appointment",
+    "SURGERY": "Surgery",
+    "TELEMEDICINE": "Online consultation",
+    "TRAVEL_CASE": "Medical travel case",
+    "NURSING": "Nursing visit",
+    "ON_CALL": "On call",
+    "EXTERNAL": "External commitment",
+    "PERSONAL_BLOCK": "Personal time"
+  },
+  "cal": {
+    "hint": "Other organisations see only free or busy, never what is in your calendar.",
+    "commitments": "Commitments",
+    "block": "Block time",
+    "blockSave": "Block this time",
+    "from": "From",
+    "to": "To",
+    "note": "Note",
+    "noteHint": "Only you see this.",
+    "remove": "Remove",
+    "taken": "You already have a commitment then.",
+    "failed": "Could not save. Check the times and try again.",
+    "hours": "Working hours",
+    "hoursHint": "Cairo time. Outside these hours you show as not available.",
+    "week": "Week of {{date}}",
+    "previous": "Previous week",
+    "next": "Next week",
+    "conflicts": "Commitments overlap. Contact the organisations involved.",
+    "status": {
+      "AVAILABLE": "Available",
+      "BUSY": "Busy",
+      "TENTATIVELY_HELD": "Held",
+      "UNKNOWN": "Unknown",
+      "UNAVAILABLE": "Not available"
+    }
+  },
+  "surgeon": {
+    "hint": "Only cases assigned to you.",
+    "cases": "Assigned cases",
+    "schedule": "Surgical schedule",
+    "sites": "Where you may operate",
+    "usable": "Eligible",
+    "notUsable": "Not currently eligible",
+    "noPrivileges": "No procedure privileges at this facility.",
+    "readiness": {
+      "NOT_STARTED": "Not assessed",
+      "APPROVED": "Medically ready",
+      "PENDING": "Assessment pending"
+    }
+  },
+  "finance": {
+    "hint": "Your own professional earnings. Organisation revenue is never shown.",
+    "mine": "My earnings",
+    "org": "Professional payments of this organisation",
+    "none": "No earnings have been reported yet.",
+    "outstanding": "Outstanding",
+    "settled": "Paid",
+    "kind": {
+      "CONSULTATION": "Consultation",
+      "PROFESSIONAL_SERVICE": "Professional service",
+      "SURGEON_FEE": "Surgeon fee",
+      "HOSPITAL_PAYMENT": "Hospital payment",
+      "AGENCY_PAYMENT": "Agency payment",
+      "TELEMEDICINE": "Online consultation",
+      "ADJUSTMENT": "Adjustment",
+      "REFUND": "Refund"
+    }
+  },
+  "profile": {
+    "hint": "You decide what patients see.",
+    "title": "Public profile",
+    "unverified": "You can publish after your professional identity is verified.",
+    "bioAr": "About you (Arabic)",
+    "bioEn": "About you (English)",
+    "languages": "Languages",
+    "languagesHint": "Separate with commas.",
+    "showAffiliations": "Show the facilities I work with",
+    "publish": "Publish my profile",
+    "view": "View my public profile"
+  },
+  "org": {
+    "title": "Organisation workspace",
+    "hint": "Only this organisation's information.",
+    "branches": "Branches",
+    "exceptions": "Needs attention",
+    "people": "Practitioners"
+  },
+  "public": {
+    "title": "Healthcare professionals",
+    "search": "Search by name",
+    "offers": "Book a consultation",
+    "locations": "Practises at",
+    "reviews": "Patient reviews",
+    "rating": "{{average}} out of 5 from {{count}} reviews",
+    "verifiedPatient": "Verified patient",
+    "disclaimer": "Reviews describe patients' experience. They are not a measure of clinical skill or a promise of results."
+  }
+}
