@@ -140,7 +140,7 @@ export default function Home() {
       {signedIn ? <FamilySwitcher /> : (
         <Card style={{ gap: 10 }}>
           <T weight="medium">{t("home.signInPrompt")}</T>
-          <Button testID="home-sign-in" title={t("signIn.cta")} icon="shield" onPress={() => router.push("/sign-in")} />
+          <Button testID="home-sign-in" title={t("signIn.cta")} icon="logIn" onPress={() => router.push("/sign-in")} />
         </Card>
       )}
 

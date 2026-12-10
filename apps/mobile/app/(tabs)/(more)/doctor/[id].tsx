@@ -117,7 +117,7 @@ export default function DoctorProfile() {
             {isHomeVisit ? (
               <View style={{ gap: 8 }}>
                 <T variant="label">{t("hv.visitAddress")}</T>
-                {status !== "signedIn" ? <Button testID="home-sign-in" small variant="secondary" icon="shield" title={t("doctor.signInToBook")} onPress={() => router.push({ pathname: "/sign-in", params: { next: `/doctor/${id}?loc=HOME` } })} /> : (
+                {status !== "signedIn" ? <Button testID="home-sign-in" small variant="secondary" icon="logIn" title={t("doctor.signInToBook")} onPress={() => router.push({ pathname: "/sign-in", params: { next: `/doctor/${id}?loc=HOME` } })} /> : (
                   <AddressPicker value={address?.id} onChange={(a) => { setAddress(a); setSlot(undefined); setDay(undefined); booking.clearHomeError(); }} districtFilter={d.coverageDistricts} />
                 )}
                 {d.coverageDistricts.length ? <T variant="caption" muted>{t("hv.coverage")}: {d.coverageDistricts.map((c) => districtLabel(c, lang)).join(", ")}</T> : null}

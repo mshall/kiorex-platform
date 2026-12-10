@@ -10,7 +10,7 @@ export const SERVICE_CARDS: ServiceCard[] = [
   { id: "imaging", icon: "scan", flag: "kiorex.radiology_bookings", href: "/imaging", titleKey: "services.imaging", bodyKey: "services.imagingBody" },
   // wave 2 wc-patient: one entry for booking Dental, Imaging, Home nursing and Physio online, forms, plans, home exercises and family access; each provider and Kiorex launch gate decides inside
   { id: "care", icon: "calendar", flag: "kiorex.marketplace", href: "/care", titleKey: "care.title", bodyKey: "care.hint" },
-  { id: "dental", icon: "shield", flag: "dental.patient_app", href: "/dental", titleKey: "services.dental", bodyKey: "services.dentalBody" },
+  { id: "dental", icon: "tooth", flag: "dental.patient_app", href: "/dental", titleKey: "services.dental", bodyKey: "services.dentalBody" },
   { id: "safety", icon: "shield", flag: "kiorex.home_visits", href: "/appointments", titleKey: "services.safety", bodyKey: "services.safetyBody" },
   { id: "reminders", icon: "bell", flag: "kiorex.record_vault", href: "/records/follow-ups", titleKey: "services.reminders", bodyKey: "services.remindersBody" },
 ];

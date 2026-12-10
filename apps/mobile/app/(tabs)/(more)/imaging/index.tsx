@@ -17,7 +17,7 @@ function ReferralCard({ r }: { r: ImagingReferral }) {
     <Card testID="imaging-referral" style={{ gap: 8 }} accessibilityLabel={`${t(`imaging.modality.${r.modality}`, { defaultValue: r.modality })}. ${t(`imaging.state.${state}`)}`}>
       <Row style={{ justifyContent: "space-between" }}><Badge label={t(`imaging.state.${state}`)} tone={TONE[state]} testID="imaging-referral-state" />{r.priority !== "ROUTINE" ? <Badge tone={r.priority === "STAT" ? "danger" : "warning"} icon="alert" label={t(`imaging.priority.${r.priority}`, { defaultValue: r.priority })} /> : null}</Row>
       <T variant="h2">{t(`imaging.modality.${r.modality}`, { defaultValue: r.modality })}</T>
-      <T variant="small" muted>{t("imaging.issuedOn", { date: formatDay(r.issuedAt, i18n.language) })} · {t("imaging.validUntil", { date: formatDayLong(r.validUntil, i18n.language) })}</T>
+      <T variant="small" muted>{t("imaging.issuedOn", { date: formatDay(r.issuedAt, i18n.language) })} · {t("imaging.validUntil", { date: formatDay(r.validUntil, i18n.language) })}</T>
       {state === "SUPERSEDED" ? <T variant="small" muted>{t("imaging.supersededHint")}</T> : null}
       {state === "CANCELLED" ? <T variant="small" muted>{t("imaging.cancelledHint")}</T> : null}
       {referralBookable(r) ? <Button testID="imaging-book" small icon="calendarPlus" title={t("imaging.bookCta")} onPress={() => router.push({ pathname: "/imaging/book/[referralId]", params: { referralId: r.referralId, modality: r.modality } } as never)} /> : null}

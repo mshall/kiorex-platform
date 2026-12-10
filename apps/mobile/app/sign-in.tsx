@@ -38,7 +38,7 @@ export default function SignIn() {
         </View>
         <View style={{ marginHorizontal: space[4], padding: space[5], gap: space[3], borderRadius: radii.xl, backgroundColor: colors.surface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border, ...layeredShadow(scheme) }} testID="signin-card">
           {error ? <T testID="sign-in-error" color={colors.danger} style={{ textAlign: "center" }} accessibilityRole="alert">{t(error)}</T> : null}
-          <Button testID="continue-passport" title={t("signIn.cta")} icon="shield" loading={busy} onPress={go} />
+          <Button testID="continue-passport" title={t("signIn.cta")} icon="logIn" loading={busy} onPress={go} />
           <Button testID="browse-doctors" variant="secondary" title={t("signIn.browse")} icon="search" onPress={() => router.replace("/(tabs)")} />
           <View style={{ flexDirection: "row", gap: space[2], alignItems: "flex-start", paddingTop: space[1] }}>
             <Icon name="shield" size={16} color={colors.muted} />

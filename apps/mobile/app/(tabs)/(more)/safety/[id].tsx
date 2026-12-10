@@ -79,7 +79,7 @@ function Body() {
         <Card style={{ gap: 8 }}>
           <T variant="h2">{t("share.title")}</T>
           <T variant="small" muted>{t("share.summary", { active: x.familyShare?.active ?? 0, max: x.familyShare?.max ?? 3 })}</T>
-          <Button testID="safety-open-share" variant="secondary" icon="users" title={t("share.open")} onPress={() => router.push(`/family-share/${id}`)} />
+          <Button testID="safety-open-share" variant="secondary" icon="share" title={t("share.open")} onPress={() => router.push(`/family-share/${id}`)} />
         </Card>
       </Screen>
       <Sheet visible={open} onClose={() => setOpen(false)} title={t("safety.report")} testID="report-sheet" footer={<Button testID="submit-report" loading={report.isPending} title={t("safety.submitReport")} onPress={submit} />}>

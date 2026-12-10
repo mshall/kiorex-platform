@@ -92,7 +92,7 @@ export function ConfirmAddressButton({ address, onDone }: { address: Address; on
   if (address.confirmed) return null;
   return (
     <View style={{ gap: 6 }}>
-      <Button testID={`confirm-address-${address.id}`} small variant="secondary" icon="shield" loading={confirm.isPending} title={t("address.confirm")}
+      <Button testID={`confirm-address-${address.id}`} small variant="secondary" icon="check" loading={confirm.isPending} title={t("address.confirm")}
         onPress={() => { setMsg(null); confirm.mutate(address.id, { onSuccess: () => onDone?.(), onError: (e) => { const k = classifyHomeError(e).kind; setMsg(k === "phone_not_verified" ? t("address.phoneNotVerified") : k === "phone_mismatch" ? t("address.phoneMismatch") : t("address.confirmFailed")); } }); }} />
       {msg ? <T variant="caption" color="#B91C1C" accessibilityRole="alert">{msg}</T> : null}
     </View>

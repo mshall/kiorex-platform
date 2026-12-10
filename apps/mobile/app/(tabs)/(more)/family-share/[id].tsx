@@ -64,7 +64,7 @@ function Body() {
         <Checkbox testID="share-attest" checked={attested} onChange={setAttested} label={t("share.attest")} />
         {hasConsent ? <T variant="caption" muted>{t("share.consentGranted")}</T> : <Checkbox testID="share-consent" checked={consent} onChange={setConsent} label={t("share.consent")} />}
         <T variant="caption" muted>{t("share.whatsappMock")}</T>
-        <Button testID="send-share" icon="users" disabled={!valid} loading={create.isPending} title={t("share.send")} onPress={submit} />
+        <Button testID="send-share" icon="share" disabled={!valid} loading={create.isPending} title={t("share.send")} onPress={submit} />
       </Card>
     </Screen>
   );

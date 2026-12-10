@@ -44,7 +44,7 @@ export function WhatsAppCard({ number }: { number: string | undefined }) {
   return (
     <Card testID="whatsapp-card" style={{ gap: 10 }}>
       <Row style={{ justifyContent: "space-between" }}>
-        <View style={{ width: 44, height: 44, borderRadius: 12, backgroundColor: colors.soft, alignItems: "center", justifyContent: "center" }}><Icon name="globe" color={colors.ink2} /></View>
+        <View style={{ width: 44, height: 44, borderRadius: 12, backgroundColor: colors.soft, alignItems: "center", justifyContent: "center" }}><Icon name="whatsapp" color={colors.ink2} /></View>
         <AvailabilityBadge flag={WHATSAPP_FLAG} testID="whatsapp-badge" />
       </Row>
       <T variant="h2" accessibilityRole="header">{t("services.whatsapp.title")}</T>

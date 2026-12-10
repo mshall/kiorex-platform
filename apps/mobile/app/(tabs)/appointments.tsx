@@ -30,7 +30,7 @@ function AppointmentsInner() {
 
   if (status === "loading") return <Screen underHeader style={{ paddingTop: space[2] }}><LoadingState /></Screen>;
   if (status !== "signedIn") {
-    return <Screen underHeader style={{ paddingTop: space[2] }}><EmptyState icon="calendar" title={t("states.notSignedIn")} action={<Button title={t("signIn.cta")} icon="shield" onPress={() => router.push("/sign-in")} />} /></Screen>;
+    return <Screen underHeader style={{ paddingTop: space[2] }}><EmptyState icon="calendar" title={t("states.notSignedIn")} action={<Button title={t("signIn.cta")} icon="logIn" onPress={() => router.push("/sign-in")} />} /></Screen>;
   }
   const all = (q.data ?? []).filter((b) => b.status !== "EXPIRED" && b.status !== "INTENT");
   const upcoming = all.filter((b) => isUpcoming(b) || (b.status === "HELD" && b.holdExpiresAt != null && new Date(b.holdExpiresAt) > new Date())).sort((a, b) => a.startsAt.localeCompare(b.startsAt));

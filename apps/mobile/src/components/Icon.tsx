@@ -40,8 +40,16 @@ const P: Record<string, (c: string) => React.ReactNode> = {
   lock: (c) => <><Rect x="5" y="11" width="14" height="10" rx="2" stroke={c} /><Path d="M8 11V8a4 4 0 018 0v3" stroke={c} /></>,
   mic: (c) => <><Rect x="9" y="3" width="6" height="11" rx="3" stroke={c} /><Path d="M5 11a7 7 0 0014 0M12 18v3" stroke={c} /></>,
   phoneOff: (c) => <><Path d="M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2z" stroke={c} /><Line x1="3" y1="21" x2="21" y2="3" stroke={c} /></>,
-  tooth: (c) => <Path d="M7 3c-2.5 0-4 2-4 4.5 0 2 1 3 1.5 5.5.5 3 1 8 3 8 1.5 0 1.5-4 3-4h1c1.500 0 1.500 4 3 4 2 0 2.500-5 3-8 .5-2.500 1.500-3.500 1.500-5.500C20.500 5 19 3 16.500 3c-1.800 0-2.500 1-4.500 1S8.800 3 7 3z" stroke={c} />,
+  // canonical dental symbol: _brand/icons/care-icons.ts TOOTH_PATH
+  tooth: (c) => <Path d="M12 5.4C10.6 3.8 9.2 3 7.6 3 5.2 3 3.5 5 3.5 7.6c0 1.9.8 3.1 1.4 4.7.5 1.5.7 3.1.9 4.7.3 2.200.9 4 2.200 4 1.700 0 1.500-3.100 2.200-4.9.3-.9.900-1.500 1.800-1.500s1.500.6 1.800 1.500c.7 1.800.5 4.900 2.200 4.900 1.300 0 1.900-1.800 2.200-4 .2-1.600.4-3.200.9-4.700.6-1.600 1.400-2.800 1.400-4.7C20.500 5 18.800 3 16.4 3c-1.6 0-3 .8-4.400 2.400Z" stroke={c} />,
   scan: (c) => <><Path d="M4 8V5a1 1 0 011-1h3M16 4h3a1 1 0 011 1v3M20 16v3a1 1 0 01-1 1h-3M8 20H5a1 1 0 01-1-1v-3" stroke={c} /><Line x1="4" y1="12" x2="20" y2="12" stroke={c} /></>,
+  whatsapp: (c) => <><Path d="M3 21l1.65-4.8A8.5 8.5 0 1 1 7.8 19.4L3 21z" stroke={c} /><Path d="M9 8.5c-.3 3.7 2.8 6.8 6.5 6.5l.5-1.8-2.2-1-1 1c-1.3-.6-2.3-1.6-3-3l1-1-1-2.2L9 8.5z" stroke={c} /></>,
+  logIn: (c) => <><Path d="M15 3h4a2 2 0 012 2v14a2 2 0 01-2 2h-4" stroke={c} /><Polyline points="10 17 15 12 10 7" stroke={c} /><Line x1="15" y1="12" x2="3" y2="12" stroke={c} /></>,
+  idCard: (c) => <><Rect x="2" y="5" width="20" height="14" rx="2" stroke={c} /><Circle cx="8" cy="11" r="2" stroke={c} /><Path d="M5 16c.5-1.5 1.7-2 3-2s2.5.5 3 2M14 10h4M14 14h4" stroke={c} /></>,
+  userPlus: (c) => <><Circle cx="9" cy="8" r="4" stroke={c} /><Path d="M2 21c0-4 3.5-6 7-6s7 2 7 6M19 8v6M16 11h6" stroke={c} /></>,
+  share: (c) => <><Circle cx="18" cy="5" r="3" stroke={c} /><Circle cx="6" cy="12" r="3" stroke={c} /><Circle cx="18" cy="19" r="3" stroke={c} /><Path d="M8.6 10.5l6.8-4M8.6 13.5l6.8 4" stroke={c} /></>,
+  gift: (c) => <><Path d="M4 12v9h16v-9M2 8h20v4H2zM12 8v13M12 8S10 3 7.5 4.5 9 8 12 8zm0 0s2-5 4.500-3.500S15 8 12 8z" stroke={c} /></>,
+  sliders: (c) => <><Path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1" stroke={c} /><Circle cx="15" cy="6" r="2" stroke={c} /><Circle cx="9" cy="12" r="2" stroke={c} /><Circle cx="17" cy="18" r="2" stroke={c} /></>,
   globe: (c) => <><Circle cx="12" cy="12" r="9" stroke={c} /><Path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18" stroke={c} /></>,
 };
 

@@ -56,7 +56,7 @@ function Vault() {
       {readOnly ? <Banner testID="vault-readonly" tone="warning" title={t("records.readOnlyTitle")} body={t("records.readOnlyBody")} /> : null}
       {msg ? <Banner tone={msg.tone} body={msg.text} testID="records-message" /> : null}
       <Row style={{ flexWrap: "wrap" }}>
-        <Button small variant="secondary" icon="shield" testID="nav-sharing" title={t("records.sharing")} onPress={() => router.push("/records/sharing")} />
+        <Button small variant="secondary" icon="lock" testID="nav-sharing" title={t("records.sharing")} onPress={() => router.push("/records/sharing")} />
         <Button small variant="secondary" icon="bell" testID="nav-followups" title={t("records.followUps")} onPress={() => router.push("/records/follow-ups")} />
       </Row>
       <Row style={{ flexWrap: "wrap" }}>{FILTERS.map((f) => <Chip key={f} testID={`filter-${f}`} label={t(`records.filter.${f}`)} selected={filter === f} onPress={() => setFilter(f)} />)}</Row>

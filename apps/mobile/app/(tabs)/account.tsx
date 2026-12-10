@@ -117,15 +117,15 @@ function AccountInner() {
         <NavRow testID="nav-addresses" icon="pin" label={t("address.title")} onPress={() => router.push("/settings/addresses")} />
         <NavRow testID="nav-care-plans" icon="calendarPlus" label={t("carePlan.title")} onPress={() => router.push("/care-plans")} />
         {loyaltyOn ? <NavRow testID="nav-loyalty" icon="star" label={t("loyalty.title")} onPress={() => router.push("/loyalty" as never)} /> : null}
-        {referralOn ? <NavRow testID="nav-referral" icon="users" label={t("referral.nav")} onPress={() => router.push("/referral" as never)} /> : null}
+        {referralOn ? <NavRow testID="nav-referral" icon="gift" label={t("referral.nav")} onPress={() => router.push("/referral" as never)} /> : null}
         <NavRow testID="nav-sharing" icon="lock" label={t("records.sharing")} onPress={() => router.push("/records/sharing")} />
         <NavRow testID="nav-pharmacy-orders" icon="pill" label={t("pharmacy.myOrders")} onPress={() => router.push("/pharmacy/orders")} />
         <NavRow testID="nav-lab-bookings" icon="flask" label={t("lab.myBookings")} onPress={() => router.push("/lab/bookings")} />
         <NavRow testID="nav-followups-acc" icon="bell" label={t("records.followUps")} onPress={() => router.push("/records/follow-ups")} />
         <NavRow testID="nav-consents" icon="shield" label={t("account.consentsTitle")} onPress={() => router.push("/settings/consents")} />
-        <NavRow testID="nav-preferences" icon="bell" label={t("account.prefsTitle")} onPress={() => router.push("/settings/preferences" as never)} />
-        <NavRow testID="nav-passport" icon="shield" label={t("passport.nav")} onPress={() => router.push("/settings/passport" as never)} />
-        {reliabilityOn ? <NavRow testID="nav-reliability" icon="shield" label={t("rel.nav")} onPress={() => router.push("/reliability" as never)} /> : null}
+        <NavRow testID="nav-preferences" icon="sliders" label={t("account.prefsTitle")} onPress={() => router.push("/settings/preferences" as never)} />
+        <NavRow testID="nav-passport" icon="idCard" label={t("passport.nav")} onPress={() => router.push("/settings/passport" as never)} />
+        {reliabilityOn ? <NavRow testID="nav-reliability" icon="clock" label={t("rel.nav")} onPress={() => router.push("/reliability" as never)} /> : null}
         <NavRow testID="nav-sessions" icon="device" label={t("account.sessionsTitle")} onPress={() => router.push("/settings/sessions")} />
       </Card>
       <PushCard />

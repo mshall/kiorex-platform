@@ -34,11 +34,11 @@ function FamilyBody() {
         {msg ? <Banner tone="ink" body={msg} /> : null}
         {family.isLoading ? <LoadingState /> : family.error ? <ErrorState error={family.error} onRetry={() => void family.refetch()} /> : !family.data?.length ? <EmptyState icon="users" title={t("family.empty")} hint={t("family.emptyHint")} /> : family.data.map((m) => (
           <Card key={m.id} style={{ gap: 8 }}>
-            <Row style={{ justifyContent: "space-between" }}><View><T weight="semibold">{pick(m, "name", i18n.language)}</T><T variant="small" muted>{t(`family.rel.${m.relationship}`, { defaultValue: m.relationship })}{m.dateOfBirth ? ` · ${m.dateOfBirth.slice(0, 10)}` : ""}</T></View>
+            <Row style={{ justifyContent: "space-between" }}><View><T weight="semibold">{pick(m, "name", i18n.language)}</T><T variant="small" muted>{t(`family.rel.${m.relationship.toLowerCase()}`, { defaultValue: m.relationship })}{m.dateOfBirth ? ` · \u2066${m.dateOfBirth.slice(0, 10)}\u2069` : ""}</T></View>
               <Button small variant="ghost" title={t("common.close") && t("family.remove", { name: pick(m, "name", i18n.language) })} onPress={() => remove.mutate(m.id)} /></Row>
           </Card>
         ))}
-        {flag.enabled ? <Button testID="add-family" title={t("family.add")} icon="users" onPress={() => setOpen(true)} /> : <UnavailableState featureKey="kiorex.family_accounts" />}
+        {flag.enabled ? <Button testID="add-family" title={t("family.add")} icon="userPlus" onPress={() => setOpen(true)} /> : <UnavailableState featureKey="kiorex.family_accounts" />}
       </Screen>
       <Sheet visible={open} onClose={() => setOpen(false)} title={t("family.add")} footer={<Button testID="save-family" disabled={!valid} loading={add.isPending} title={t("common.save")} onPress={save} />}>
         <Field testID="family-name" label={t("family.name")} value={name} onChangeText={setName} />

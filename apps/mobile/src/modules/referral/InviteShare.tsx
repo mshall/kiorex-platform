@@ -28,7 +28,7 @@ export function InviteShare({ me, offline }: { me: ReferralMe; offline?: boolean
       <Row gap={8} style={{ flexWrap: "wrap" }}>
         <Button testID="invite-share" small icon="upload" title={t("referral.share")} disabled={disabled} onPress={() => void share()} />
         <Button testID="invite-copy" small variant="secondary" title={copied ? t("referral.copiedShort") : t("referral.copy")} disabled={disabled} onPress={() => void copy()} />
-        <Button testID="invite-whatsapp" small variant="secondary" icon="phone" title={t("referral.whatsapp")} disabled={disabled} onPress={() => void whatsapp()} />
+        <Button testID="invite-whatsapp" small variant="secondary" icon="whatsapp" title={t("referral.whatsapp")} disabled={disabled} onPress={() => void whatsapp()} />
       </Row>
       {url ? <View style={{ alignItems: "center", gap: 6 }}><QrCode value={url} size={168} /><T variant="caption" muted style={{ textAlign: "center" }}>{t("referral.qrHint")}</T></View> : null}
     </Card>

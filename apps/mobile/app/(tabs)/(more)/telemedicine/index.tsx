@@ -4,6 +4,7 @@ import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { useTeleProviders, useTeleSessions, useTeleVisits } from "@/api/features";
 import { TelehealthVisit } from "@/components/TelehealthVisit";
+import { useSpecialties } from "@/api/hooks";
 import { useAuth } from "@/auth/AuthProvider";
 import { FlagScreen } from "@/components/feature";
 import { Avatar } from "@/components/bits";
@@ -23,6 +24,8 @@ function Body() {
   const [q, setQ] = useState("");
   const emergency = isEmergencyQuery(q);
   const providers = useTeleProviders(emergency ? "" : q);
+  const specialties = useSpecialties();
+  const specialtyName = (code: string) => { const s = specialties.data?.find((x) => x.code === code); return s ? pick(s, "name", lang) : code; };
   const sessions = useTeleSessions(status === "signedIn");
   const visits = useTeleVisits(status === "signedIn");
   return (
@@ -48,7 +51,7 @@ function Body() {
       <Field testID="tele-search" label={t("tele.search")} placeholder={t("tele.searchPlaceholder")} value={q} onChangeText={setQ} />
       {emergency ? <EmergencyBanner /> : providers.isLoading ? <LoadingState /> : providers.error ? <ErrorState error={providers.error} onRetry={() => void providers.refetch()} /> : !providers.data?.items.length ? <EmptyState icon="video" title={t("tele.noProviders")} hint={t("tele.noProvidersHint")} /> : providers.data.items.map((p) => (
         <Card key={p.id} testID={`tele-doc-${p.id}`} onPress={() => router.push(`/doctor/${p.id}`)} accessibilityLabel={pick(p, "name", lang)} style={{ gap: 6 }}>
-          <Row gap={12}><Avatar name={pick(p, "name", lang)} size={44} /><View style={{ flex: 1 }}><T weight="semibold">{pick(p, "name", lang)}</T>{p.specialty ? <T variant="small" muted>{p.specialty}</T> : null}</View><Badge tone="ocean" icon="video" label={t("tele.video")} /></Row>
+          <Row gap={12}><Avatar name={pick(p, "name", lang)} size={44} /><View style={{ flex: 1 }}><T weight="semibold">{pick(p, "name", lang)}</T>{p.specialty ? <T variant="small" muted>{specialtyName(p.specialty)}</T> : null}</View><Badge tone="ocean" icon="video" label={t("tele.video")} /></Row>
           {p.nextSlots?.[0]?.startsAt ? <T variant="small" muted>{t("tele.nextSlot", { day: formatDay(p.nextSlots[0].startsAt, lang), time: formatTime(p.nextSlots[0].startsAt, lang) })}</T> : null}
         </Card>
       ))}

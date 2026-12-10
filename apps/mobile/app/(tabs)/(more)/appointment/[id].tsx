@@ -104,7 +104,7 @@ function AppointmentDetailBody() {
           <Card testID="home-actions" style={{ gap: 8 }}>
             <Row gap={8} style={{ flexWrap: "wrap" }}>
               <Button testID="open-safety" small icon="shield" title={t("safety.open")} onPress={() => router.push(`/safety/${b.id}`)} />
-              {shareable(b) ? <Button testID="open-share" small variant="secondary" icon="users" title={t("share.open")} onPress={() => router.push(`/family-share/${b.id}`)} /> : null}
+              {shareable(b) ? <Button testID="open-share" small variant="secondary" icon="share" title={t("share.open")} onPress={() => router.push(`/family-share/${b.id}`)} /> : null}
             </Row>
             <T variant="caption" muted>{t("safety.emergencyNote")}</T>
           </Card>

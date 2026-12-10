@@ -36,7 +36,7 @@ const CHANNEL_KEY: Record<BookingChannel, string> = { MARKETPLACE: "marketplace"
 export function ChannelBadge({ channel }: { channel: BookingChannel | undefined }) {
   const { t } = useTranslation();
   if (!channel) return null;
-  return <Badge testID={`channel-${channel}`} tone={channel === "MARKETPLACE" ? "ink" : channel === "WHATSAPP" ? "success" : "ocean"} icon={channel === "WHATSAPP" ? "phone" : channel === "CLINIC_LINK" ? "pin" : "search"} label={t(`channel.${CHANNEL_KEY[channel]}`)} />;
+  return <Badge testID={`channel-${channel}`} tone={channel === "MARKETPLACE" ? "ink" : channel === "WHATSAPP" ? "success" : "ocean"} icon={channel === "WHATSAPP" ? "whatsapp" : channel === "CLINIC_LINK" ? "pin" : "search"} label={t(`channel.${CHANNEL_KEY[channel]}`)} />;
 }
 
 /** Launch gate (ADR-024): the patient's market must be LIVE. Not live ⇒ explanatory banner, never a broken screen. */
