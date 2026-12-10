@@ -35,7 +35,7 @@ describe('surgical-care closure (D1–D5)', () => {
     fin = await c.as('sub_fin', { roles: ['finance'] });
     hp_a = await c.as('sub_hp_a', { roles: ['hospital_partner'] }); hp_b = await c.as('sub_hp_b', { roles: ['hospital_partner'] });
     tp_a = await c.as('sub_tp_a', { roles: ['travel_partner'] });
-    for (const sub of ['sub_p1', 'sub_p2', 'sub_guardian']) await c.http().put('/api/v1/me/profile').set(await c.as(sub)).send({ nameEn: 'Synthetic Person' }).expect(200);
+    for (const sub of ['sub_p1', 'sub_p2', 'sub_guardian']) await c.http().put('/api/v1/me/profile').set(await c.as(sub)).send({ nameEn: 'Synthetic Person', dateOfBirth: '1980-01-01', gender: 'FEMALE' }).expect(200);
     await gate('kiorex.surgical_care'); await gate('kiorex.surgical_travel');
     // scopes (ops only)
     await post(ops, '/ops/scopes', { sub: 'sub_hp_a', kind: 'FACILITY', ref: 'fac_a' }).expect(201);
@@ -64,6 +64,13 @@ describe('surgical-care closure (D1–D5)', () => {
 
   // ───────────────────────────── D1 ─────────────────────────────
   describe('D1 object-level authorization', () => {
+    it('refuses to open a case until the person has a name, date of birth and sex (V4.3 sections 20-22)', async () => {
+      const nobody = await c.as('sub_nobody');
+      const r = await post(nobody, '/cases', { market: 'EG' }).expect(400);
+      expect(JSON.stringify(r.body)).toContain('REGISTRATION_INCOMPLETE');
+      expect(await c.prisma.surgicalCase.count({ where: { patientSub: 'sub_nobody' } })).toBe(0);
+    });
+
     it('create binds the authenticated patient; body patientSub/orgRef/clinicianRef are not trusted', async () => {
       const r = await post(p1, '/cases', { patientSub: 'sub_p2', orgRef: 'org_victim', clinicianRef: 'sub_cl2', market: 'EG' }).expect(201);
       const row = await dbCase(r.body.id);

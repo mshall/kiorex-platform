@@ -34,7 +34,7 @@ describe('surgical-care V4.2 closure', () => {
     fin = await c.as('sub_fin', { roles: ['finance'] });
     hp_a = await c.as('sub_hp_a', { roles: ['hospital_partner'] }); hp_b = await c.as('sub_hp_b', { roles: ['hospital_partner'] });
     tp_a = await c.as('sub_tp_a', { roles: ['travel_partner'] });
-    for (const sub of ['sub_p1', 'sub_p2', 'sub_guardian']) await c.http().put('/api/v1/me/profile').set(await c.as(sub)).send({ nameEn: 'Synthetic Person' }).expect(200);
+    for (const sub of ['sub_p1', 'sub_p2', 'sub_guardian']) await c.http().put('/api/v1/me/profile').set(await c.as(sub)).send({ nameEn: 'Synthetic Person', dateOfBirth: '1980-01-01', gender: 'FEMALE' }).expect(200);
     await gate('kiorex.surgical_care'); await gate('kiorex.surgical_travel');
     // scopes (ops only)
     await post(ops, '/ops/scopes', { sub: 'sub_hp_a', kind: 'FACILITY', ref: 'fac_a' }).expect(201);
