@@ -40,6 +40,9 @@ export class MockImagingAdapter implements ImagingPort {
     const f = new Date(from); const t = new Date(to);
     for (let d = new Date(Date.UTC(f.getUTCFullYear(), f.getUTCMonth(), f.getUTCDate(), 9)); d < t && out.length < 40; d = new Date(d.getTime() + 30 * 60_000)) {
       if (d < f) continue;
+      // Opening hours are 09:00-15:00. A `from` late in the day walks past midnight: without this, 00:00 was offered and then refused by book (409), so a
+      // booking made between 23:30 and 00:00 UTC always failed.
+      if (d.getUTCHours() < 9) { d = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), 8, 30)); continue; }
       if (d.getUTCHours() >= 15) { d = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + 1, 8, 30)); continue; }
       out.push({ startsAt: d.toISOString(), endsAt: new Date(d.getTime() + 30 * 60_000).toISOString() });
     }
