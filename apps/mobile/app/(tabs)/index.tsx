@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { Fragment, useCallback, useState, type ReactNode } from "react";
 import { ScrollView, View, Pressable } from "react-native";
 import { useRouter, useFocusEffect } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -26,6 +26,8 @@ import { mapKeywordToSpecialty, track } from "@/lib/analytics";
 import { space, useTheme } from "@/theme";
 import { usePatient } from "@/hooks/usePatient";
 import { SignOutSheet } from "@/components/SignOutSheet";
+import { LayoutEditor } from "@/components/LayoutEditor";
+import { useHomeLayout, type HomeSection } from "@/lib/homeLayout";
 import { ContinuityCards } from "@/modules/continuity/ContinuityCards"; // GRW-P4-A
 
 function Tile({ icon, label, flag, href, testID }: { icon: IconName; label: string; flag: string; href: string; testID: string }) {
@@ -66,6 +68,10 @@ function Services() {
   );
 }
 
+// §44: the person may reorder or hide these. Search, emergency and market notices stay fixed; the next appointment can move but never be hidden.
+const SECTIONS: readonly HomeSection[] = [{ id: "care-types" }, { id: "specialties" }, { id: "services" }, { id: "family" }, { id: "upcoming", capability: "signed-in", mandatory: true }, { id: "recent" }];
+const SECTION_TITLE: Record<string, string> = { "care-types": "careType.title", specialties: "search.specialties", services: "home.services", family: "family.switcher", upcoming: "home.upcoming", recent: "home.recent" };
+
 export default function Home() {
   const { t, i18n } = useTranslation();
   const lang = i18n.language;
@@ -75,6 +81,7 @@ export default function Home() {
   const { status, user } = useAuth();
   const signedIn = status === "signedIn";
   const { selected } = usePatient();
+  const home = useHomeLayout(user?.sub ?? "guest", SECTIONS, signedIn ? ["signed-in"] : []);
   const specialties = useSpecialties();
   const careTypes = useCareTypes();
   const bookings = useBookings(signedIn);
@@ -96,6 +103,64 @@ export default function Home() {
     .filter((s) => { const f = specFilter.trim().toLowerCase(); return !f || `${s.nameEn} ${s.nameAr}`.toLowerCase().includes(f); })
     .sort((a, b) => pick(a, "name", lang).localeCompare(pick(b, "name", lang), lang));
 
+  const sections: Record<string, ReactNode> = {
+    "care-types": careTypes.data?.length ? (
+        <View style={{ gap: 10 }} testID="care-types">
+          <T variant="h2" accessibilityRole="header">{t("careType.title")}</T>
+          <CareTypeTiles items={careTypes.data} onSelect={(c) => router.push({ pathname: "/results", params: { careType: c.code, ...(c.code === "HOME_NURSING" ? { loc: "HOME" } : {}) } })} />
+        </View>
+      ) : null,
+    specialties: (
+      <View style={{ gap: 10 }}>
+        <T variant="h2">{t("search.specialties")}</T>
+        <Field testID="specialty-filter" value={specFilter} onChangeText={setSpecFilter} placeholder={t("search.filterSpecialties")} accessibilityLabel={t("search.filterSpecialties")} returnKeyType="done" autoCorrect={false} />
+        {shownSpecialties.length ? (
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" testID="specialty-strip" contentContainerStyle={{ gap: 8, paddingVertical: 2 }}>
+            {shownSpecialties.map((s) => (
+              <Chip key={s.code} testID={`chip-${s.code}`} label={pick(s, "name", lang)} onPress={() => { track("search_started", { specialtyCode: s.code }); router.push({ pathname: "/results", params: { specialty: s.code } }); }} />
+            ))}
+          </ScrollView>
+        ) : specialties.data ? <T variant="small" color={colors.muted}>{t("search.noSpecialty")}</T> : null}
+      </View>
+    ),
+    services: <Services />,
+    family: signedIn ? <FamilySwitcher /> : (
+        <Card style={{ gap: 10 }}>
+          <T weight="medium">{t("home.signInPrompt")}</T>
+          <Button testID="home-sign-in" title={t("signIn.cta")} icon="logIn" onPress={() => router.push("/sign-in")} />
+        </Card>
+      ),
+    upcoming: signedIn ? (
+        <View style={{ gap: 10 }}>
+          <T variant="h2">{t("home.upcoming")}</T>
+          {upcoming ? (
+            <Card testID="upcoming-card" onPress={() => router.push(`/appointment/${upcoming.id}`)} accessibilityLabel={t("home.upcoming")} style={{ gap: 8, borderColor: colors.ink, borderWidth: 1.5 }}>
+              <Row style={{ justifyContent: "space-between" }}><T variant="h2" style={{ flex: 1 }}>{upcoming.doctor ? pick(upcoming.doctor, "name", lang) : ""}</T><Badge tone={upcoming.status === "CONFIRMED" ? "success" : "warning"} label={t(`status.${upcoming.status}`)} /></Row>
+              <Row gap={6}><Icon name="calendar" size={16} color={colors.ink2} /><T variant="small">{formatDayLong(upcoming.startsAt, lang)} · {formatTime(upcoming.startsAt, lang)}</T></Row>
+              {upcoming.clinic ? <Row gap={6}><Icon name="pin" size={16} color={colors.ink2} /><T variant="small" muted>{pick(upcoming.clinic, "name", lang)}</T></Row> : null}
+            </Card>
+          ) : (
+            <Card style={{ gap: 4 }}><T weight="medium">{t("home.noUpcoming")}</T><T variant="small" muted>{t("home.noUpcomingHint")}</T></Card>
+          )}
+        </View>
+      ) : null,
+    recent: (
+      <View style={{ gap: 10 }}>
+        <T variant="h2">{t("home.recent")}</T>
+        {recent.length ? (
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
+            {recent.map((d) => (
+              <Pressable key={d.id} testID={`recent-${d.id}`} accessibilityRole="button" accessibilityLabel={pick(d, "name", lang)} onPress={() => router.push(`/doctor/${d.id}`)}
+                style={{ minWidth: 140, alignItems: "center", gap: 6, padding: 12, backgroundColor: colors.surface, borderRadius: 14, borderWidth: 1, borderColor: colors.border }}>
+                <Avatar name={pick(d, "name", lang)} size={48} /><T variant="small" weight="medium" style={{ textAlign: "center" }}>{pick(d, "name", lang)}</T>
+              </Pressable>
+            ))}
+          </ScrollView>
+        ) : <T variant="small" muted>{t("home.recentEmpty")}</T>}
+      </View>
+    ),
+  };
+
   return (
     <View style={{ flex: 1, backgroundColor: colors.ground }}>
     <BrandHeader>
@@ -113,65 +178,10 @@ export default function Home() {
         {emergency ? <EmergencyBanner /> : <Button testID="search-submit" title={t("search.submit")} icon="search" onPress={submit} disabled={!q.trim()} />}
       </View>
 
-      {signedIn ? <ContinuityCards /> : null}
-
-      {careTypes.data?.length ? (
-        <View style={{ gap: 10 }} testID="care-types">
-          <T variant="h2" accessibilityRole="header">{t("careType.title")}</T>
-          <CareTypeTiles items={careTypes.data} onSelect={(c) => router.push({ pathname: "/results", params: { careType: c.code, ...(c.code === "HOME_NURSING" ? { loc: "HOME" } : {}) } })} />
-        </View>
-      ) : null}
-
-      <View style={{ gap: 10 }}>
-        <T variant="h2">{t("search.specialties")}</T>
-        <Field testID="specialty-filter" value={specFilter} onChangeText={setSpecFilter} placeholder={t("search.filterSpecialties")} accessibilityLabel={t("search.filterSpecialties")} returnKeyType="done" autoCorrect={false} />
-        {shownSpecialties.length ? (
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" testID="specialty-strip" contentContainerStyle={{ gap: 8, paddingVertical: 2 }}>
-            {shownSpecialties.map((s) => (
-              <Chip key={s.code} testID={`chip-${s.code}`} label={pick(s, "name", lang)} onPress={() => { track("search_started", { specialtyCode: s.code }); router.push({ pathname: "/results", params: { specialty: s.code } }); }} />
-            ))}
-          </ScrollView>
-        ) : specialties.data ? <T variant="small" color={colors.muted}>{t("search.noSpecialty")}</T> : null}
-      </View>
-
       <MarketGateBanner />
-      <Services />
-
-      {signedIn ? <FamilySwitcher /> : (
-        <Card style={{ gap: 10 }}>
-          <T weight="medium">{t("home.signInPrompt")}</T>
-          <Button testID="home-sign-in" title={t("signIn.cta")} icon="logIn" onPress={() => router.push("/sign-in")} />
-        </Card>
-      )}
-
-      {signedIn ? (
-        <View style={{ gap: 10 }}>
-          <T variant="h2">{t("home.upcoming")}</T>
-          {upcoming ? (
-            <Card testID="upcoming-card" onPress={() => router.push(`/appointment/${upcoming.id}`)} accessibilityLabel={t("home.upcoming")} style={{ gap: 8, borderColor: colors.ink, borderWidth: 1.5 }}>
-              <Row style={{ justifyContent: "space-between" }}><T variant="h2" style={{ flex: 1 }}>{upcoming.doctor ? pick(upcoming.doctor, "name", lang) : ""}</T><Badge tone={upcoming.status === "CONFIRMED" ? "success" : "warning"} label={t(`status.${upcoming.status}`)} /></Row>
-              <Row gap={6}><Icon name="calendar" size={16} color={colors.ink2} /><T variant="small">{formatDayLong(upcoming.startsAt, lang)} · {formatTime(upcoming.startsAt, lang)}</T></Row>
-              {upcoming.clinic ? <Row gap={6}><Icon name="pin" size={16} color={colors.ink2} /><T variant="small" muted>{pick(upcoming.clinic, "name", lang)}</T></Row> : null}
-            </Card>
-          ) : (
-            <Card style={{ gap: 4 }}><T weight="medium">{t("home.noUpcoming")}</T><T variant="small" muted>{t("home.noUpcomingHint")}</T></Card>
-          )}
-        </View>
-      ) : null}
-
-      <View style={{ gap: 10 }}>
-        <T variant="h2">{t("home.recent")}</T>
-        {recent.length ? (
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
-            {recent.map((d) => (
-              <Pressable key={d.id} testID={`recent-${d.id}`} accessibilityRole="button" accessibilityLabel={pick(d, "name", lang)} onPress={() => router.push(`/doctor/${d.id}`)}
-                style={{ minWidth: 140, alignItems: "center", gap: 6, padding: 12, backgroundColor: colors.surface, borderRadius: 14, borderWidth: 1, borderColor: colors.border }}>
-                <Avatar name={pick(d, "name", lang)} size={48} /><T variant="small" weight="medium" style={{ textAlign: "center" }}>{pick(d, "name", lang)}</T>
-              </Pressable>
-            ))}
-          </ScrollView>
-        ) : <T variant="small" muted>{t("home.recentEmpty")}</T>}
-      </View>
+      {signedIn ? <ContinuityCards /> : null}
+      {home.visible.map((id) => <Fragment key={id}>{sections[id]}</Fragment>)}
+      <LayoutEditor layout={home} nameOf={(id) => t(SECTION_TITLE[id])} />
       <T variant="caption" muted style={{ textAlign: "center" }}>{t("footer.emergency")}</T>
     </KeyboardForm>
     </View>

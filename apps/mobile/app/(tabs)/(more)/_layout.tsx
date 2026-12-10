@@ -70,6 +70,9 @@ export default function MoreLayout() {
       <Stack.Screen name="dental/payment/[linkId]/[intentId]" options={{ title: t("dentalPay.title") }} />
       <Stack.Screen name="pay/methods" options={{ title: t("pay.nav") }} />
       <Stack.Screen name="pay/[id]" options={{ title: t("pay.title") }} />
+      <Stack.Screen name="care-follow-up/index" options={{ title: t("careHub.title") }} />
+      <Stack.Screen name="help/cases/index" options={{ title: t("careHub.cases.title") }} />
+      <Stack.Screen name="help/cases/[id]" options={{ title: t("careHub.cases.title") }} />
       <Stack.Screen name="telemedicine/index" options={{ title: t("services.telemedicine") }} />
     </Stack>
   );
