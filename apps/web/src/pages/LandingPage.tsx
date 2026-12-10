@@ -18,10 +18,9 @@ import {
 import { buttonVariants } from "@/components/ui/button";
 import { PhoneMockup } from "@/components/landing/PhoneMockup";
 import { CareDirectory } from "@/components/landing/CareDirectory";
-import { Assistant, Ecosystem, HealthStory, HeroMolecule, Overview, Surgical } from "@/components/landing/Chapters";
+import { Assistant, Ecosystem, HealthStory, HeroFigure, Overview, Surgical } from "@/components/landing/Chapters";
 import { Scene } from "@/components/landing/Scene";
-import { SurgicalIcon } from "@/components/icons/care";
-import { Logo } from "@/components/Logo";
+import { HeroSearch } from "@/components/landing/HeroSearch";
 import { useMarkets } from "@/api/services";
 import { useMarket } from "@/components/MarketSelector";
 import { useReveal } from "@/hooks/useReveal";
@@ -58,8 +57,6 @@ function Reveal({
   );
 }
 
-const btnLg = (v: "default" | "outline" | "pulse" = "default") => cn(buttonVariants({ size: "lg", variant: v }), "w-full sm:w-auto");
-
 /** Kiorex signed-out landing — patient-first redesign (Dec 2026). Proof points only: no testimonials, prices, doctor names or invented numbers (pilot). */
 export default function LandingPage() {
   const { t, i18n } = useTranslation();
@@ -71,57 +68,50 @@ export default function LandingPage() {
 
   return (
     <div className="kx-lp relative" data-testid="landing">
-      {/* Full-bleed hero atmosphere — one composition */}
-      <section aria-labelledby="hero-title" className="kx-lp-hero relative isolate overflow-hidden">
-        <div className="kx-lp-hero-bg pointer-events-none absolute inset-0 -z-10" aria-hidden="true">
-          <div className="kx-lp-hero-grid absolute inset-0" />
-          <div className="kx-lp-hero-fade absolute inset-x-0 bottom-0 h-32" />
-        </div>
-
-        <div className="grid items-center gap-10 pb-16 pt-4 lg:grid-cols-[1.05fr_0.95fr] lg:gap-8 lg:pb-20 lg:pt-6">
-          <div className="min-w-0 space-y-8">
-            <div className="kx-rise space-y-5" style={{ ["--i" as string]: 0 }}>
-              <Logo className="kx-lp-brand-mark" height={72} animated />
+      {/* One composition: what Kiorex is, the care search, and a person at the centre */}
+      <section aria-labelledby="hero-title">
+        <div className="grid items-center gap-6 pb-10 pt-3 lg:grid-cols-[1.15fr_0.85fr] lg:gap-10 lg:pb-16 lg:pt-8">
+          <div className="min-w-0 space-y-5 sm:space-y-7">
+            <div className="kx-rise space-y-3 sm:space-y-5" style={{ ["--i" as string]: 0 }}>
               {known && (
                 <p
                   className={cn(
-                    "inline-flex max-w-xl items-start gap-2 rounded-lg border px-3 py-1.5 text-sm font-medium text-foreground",
+                    "inline-flex max-w-xl items-start gap-2 rounded-lg border px-3 py-1.5 text-xs font-medium text-foreground sm:text-sm",
                     live ? "border-success/35 bg-success-soft/90" : "border-border bg-card/80",
                   )}
                   data-testid="hero-status"
                 >
                   <span
-                    className={cn(
-                      "mt-1.5 h-2 w-2 shrink-0 rounded-full",
-                      live ? "animate-pulse bg-success motion-reduce:animate-none" : "bg-muted-foreground",
-                    )}
+                    className={cn("mt-1 h-2 w-2 shrink-0 rounded-full sm:mt-1.5", live ? "animate-pulse bg-success motion-reduce:animate-none" : "bg-muted-foreground")}
                     aria-hidden="true"
                   />
                   {live ? t("lp.hero.badgeLive") : t("lp.hero.badgeSoon")}
                 </p>
               )}
-              <h1 id="hero-title" className="kx-lp-display max-w-[20ch] text-balance text-4xl leading-[1.05] tracking-tight sm:text-5xl lg:text-[3.5rem]">
+              <h1 id="hero-title" className="kx-lp-display max-w-[16ch] text-balance text-[2rem] leading-[1.1] tracking-tight sm:text-5xl lg:text-[3.5rem]">
                 {t("lp.hero.title")}
               </h1>
-              <p className="max-w-xl text-lg leading-relaxed text-muted-foreground sm:text-xl">{t("lp.hero.subtitle")}</p>
+              <p className="max-w-xl text-base leading-relaxed text-muted-foreground sm:text-xl">{t("lp.hero.subtitle")}</p>
             </div>
 
-            <div className="kx-rise flex flex-col gap-3 sm:flex-row sm:flex-wrap" style={{ ["--i" as string]: 1 }}>
-              <Link to="/search" className={cn(btnLg(), "kx-lp-cta-glow")} data-testid="hero-find-care">
-                <Search aria-hidden="true" />
-                {t("lp.hero.findCare")}
-              </Link>
-              <a href="#surgical" className={btnLg("outline")} data-testid="hero-surgical">
-                <SurgicalIcon aria-hidden="true" />
-                {t("lp.nav.surgical")}
-              </a>
-              <Link to="/join" className={btnLg("outline")} data-testid="hero-join">
+            <div className="kx-rise" style={{ ["--i" as string]: 1 }}>
+              <HeroSearch />
+            </div>
+
+            <p className="kx-rise flex flex-wrap items-center gap-x-6 text-sm" style={{ ["--i" as string]: 2 }}>
+              <Link to="/join" className="inline-flex min-h-11 items-center gap-1.5 font-semibold text-primary underline underline-offset-4" data-testid="hero-join">
                 {t("lp.hero.joinUs")}
-                <ArrowRight className="rtl-flip" aria-hidden="true" />
+                <ArrowRight className="rtl-flip h-4 w-4" aria-hidden="true" />
               </Link>
-            </div>
+              <span className="text-muted-foreground">
+                {t("lp.hero.haveAccount")}{" "}
+                <Link to="/signin" className="inline-flex min-h-11 items-center font-semibold text-primary underline underline-offset-4" data-testid="hero-signin">
+                  {t("lp.hero.signIn")}
+                </Link>
+              </span>
+            </p>
 
-            <ul className="kx-rise kx-lp-proof flex flex-wrap gap-2" style={{ ["--i" as string]: 2 }} aria-label={t("lp.claims.kicker")}>
+            <ul className="kx-rise kx-lp-proof flex flex-wrap gap-2" style={{ ["--i" as string]: 3 }} aria-label={t("lp.claims.kicker")}>
               {(
                 [
                   [BadgeCheck, "proofVerified"],
@@ -135,21 +125,14 @@ export default function LandingPage() {
                 </li>
               ))}
             </ul>
-
-            <p className="kx-rise text-sm text-muted-foreground" style={{ ["--i" as string]: 3 }}>
-              {t("lp.hero.haveAccount")}{" "}
-              <Link to="/signin" className="inline-flex min-h-11 items-center font-semibold text-primary underline underline-offset-4" data-testid="hero-signin">
-                {t("lp.hero.signIn")}
-              </Link>
-            </p>
           </div>
 
-          <HeroMolecule />
+          <HeroFigure />
         </div>
       </section>
 
       {/* In-page navigation — scanability without crowding the hero */}
-      <nav aria-label={t("lp.nav.page")} className="kx-lp-toc top-16 z-30 md:sticky -mx-4 mb-14 border-y bg-background/90 px-4 py-2 backdrop-blur-md md:-mx-0 md:rounded-2xl md:border md:px-3">
+      <nav aria-label={t("lp.nav.page")} className="kx-lp-toc -mx-4 mb-14 border-y bg-background/90 px-4 py-2 backdrop-blur-md md:-mx-0 md:rounded-2xl md:border md:px-3">
         <ul className="flex flex-wrap justify-center gap-1">
           {(
             [

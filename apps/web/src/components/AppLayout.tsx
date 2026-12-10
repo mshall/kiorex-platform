@@ -74,7 +74,7 @@ export function AppLayout() {
       {/* The six-link nav plus sign out only fit from 1024 px in English (they overflowed 768 to 907 px signed in); below that the bottom tab bar carries the same destinations and Account carries sign out. */}
       <header className="sticky top-0 z-40 border-b bg-card/85 backdrop-blur-md kx-hairline">
         <div className="container flex min-h-16 items-center justify-between gap-2 sm:gap-3">
-          <Link to="/" aria-label={`KIOREX, ${t("nav.home")}`} className="inline-flex shrink-0 items-center rounded-lg"><Logo className="hidden sm:inline-flex" height={64} animated /><Logo className="sm:hidden" height={60} animated /></Link>
+          <Link to="/" aria-label={`KIOREX, ${t("nav.home")}`} className="inline-flex shrink-0 items-center rounded-lg"><Logo className="hidden sm:inline-flex" height={64} animated /><Logo className="sm:hidden max-[359px]:hidden" height={60} animated /><Logo className="min-[360px]:hidden" height={44} animated /></Link>
           <nav aria-label={t("nav.main")} className="hidden items-center gap-1 lg:flex">
             <NavLink to="/" end className={navCls}>{t("nav.home")}</NavLink>
             <NavLink to="/search" className={navCls}>{t("nav.search")}</NavLink>
@@ -88,13 +88,13 @@ export function AppLayout() {
             <MarketSelector />
             {signedIn && <NotificationBell />}
             <LanguageSwitcher />
-            <ThemeToggle className={signedIn ? undefined : "max-[479px]:hidden"} />
+            <ThemeToggle />
             {status !== "loading" && (signedIn ? (
               <Button variant="outline" size="sm" className="hidden lg:inline-flex" onClick={() => void logout()}><LogOut className="rtl-flip" aria-hidden="true" />{t("nav.signOut")}</Button>
             ) : (
               <>
                 <Button variant="ghost" size="sm" className="px-2 sm:border sm:px-3" onClick={() => nav("/signin")} data-testid="sign-in"><LogIn className="rtl-flip min-[420px]:hidden sm:block" aria-hidden="true" /><span className="max-[419px]:sr-only">{t("nav.signIn")}</span></Button>
-                <Button size="sm" className="px-2.5 sm:px-3" onClick={() => nav("/join")} data-testid="join-us"><UserPlus className="rtl-flip hidden sm:block" aria-hidden="true" /><span>{t("lp.nav.joinUs")}</span></Button>
+                <Button size="sm" className="px-2.5 max-[359px]:px-2 sm:px-3" onClick={() => nav("/join")} data-testid="join-us"><UserPlus className="rtl-flip hidden sm:block" aria-hidden="true" /><span>{t("lp.nav.joinUs")}</span></Button>
               </>
             ))}
           </div>
@@ -110,7 +110,7 @@ export function AppLayout() {
         <div className="container space-y-6 py-10">
           <PulseDivider />
           <div className="grid gap-8 text-sm text-muted-foreground md:grid-cols-[1.4fr_1fr_1fr]">
-            <div className="space-y-3"><Logo height={56} /><p>{t("footer.tagline")}</p><p>{t("footer.emergency")}</p>{!signedIn && <ThemeToggle className="-ms-2.5 min-[480px]:hidden" />}{/* the header keeps the toggle for a signed-in user at every width; only a signed-out phone header drops it */}</div>
+            <div className="space-y-3"><Logo height={56} /><p>{t("footer.tagline")}</p><p>{t("footer.emergency")}</p></div>
             <nav aria-label={t("lp.footer.product")} className="flex flex-col items-start">
               <Link to="/search" className="inline-flex min-h-11 items-center hover:underline">{t("nav.search")}</Link>
               <Link to="/services" className="inline-flex min-h-11 items-center hover:underline">{t("nav.services")}</Link>

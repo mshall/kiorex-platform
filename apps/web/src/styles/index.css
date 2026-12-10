@@ -244,16 +244,6 @@ html.kx-from-prerender .kx-page { animation: none; }
 /* ───────── Landing redesign v2 (7 Dec 2026) — patient-first editorial ───────── */
 .kx-lp { --kx-lp-radius: 1.25rem; }
 
-.kx-lp-hero { min-block-size: min(88vh, 52rem); }
-.kx-lp-hero-bg { background: linear-gradient(165deg, hsl(var(--ocean) / 0.09) 0%, transparent 42%, hsl(var(--primary) / 0.06) 100%); }
-.kx-lp-hero-grid {
-  background-image:
-    linear-gradient(hsl(var(--foreground) / 0.035) 1px, transparent 1px),
-    linear-gradient(90deg, hsl(var(--foreground) / 0.035) 1px, transparent 1px);
-  background-size: 48px 48px;
-  mask-image: radial-gradient(ellipse 70% 60% at 50% 30%, #000 20%, transparent 75%);
-}
-.kx-lp-hero-fade { background: linear-gradient(to bottom, transparent, hsl(var(--background))); }
 .kx-lp-brand-mark { display: inline-flex; margin-block-end: 0.35rem; }
 .kx-lp-display { font-weight: 700; letter-spacing: -0.025em; }
 .kx-lp-section-title { font-size: clamp(1.75rem, 1.2rem + 1.6vw, 2.35rem); font-weight: 700; letter-spacing: -0.02em; line-height: 1.15; }

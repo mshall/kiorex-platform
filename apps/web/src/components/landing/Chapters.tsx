@@ -24,19 +24,18 @@ export function ChapterHead({ id, k, children }: { id: string; k: string; childr
 }
 
 /** Hero visual: the connected-care molecule with its visible controls. */
-export function HeroMolecule() {
+export function HeroFigure() {
   const { t } = useTranslation();
   const scene = useRef<SceneController | null>(null);
   const [paused, setPaused] = useState(false);
   return (
-    <div className="relative min-w-0">
-      <Scene name="molecule" controller={scene} />
-      <div className="kxm-controls" role="group" aria-label={t("lp.scene.label")}>
-        <button type="button" className="kxm-ctl" onClick={() => scene.current?.set("form", "next")}>{t("lp.scene.shape")}</button>
-        <button type="button" className="kxm-ctl" onClick={() => scene.current?.set("burst", true)}>{t("lp.scene.burst")}</button>
+    <figure className="relative min-w-0">
+      <Scene name="molecule" controller={scene} form="figure" />
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <figcaption className="text-xs text-muted-foreground">{t("lp.hero.figureNote")}</figcaption>
         <button type="button" className="kxm-ctl" aria-pressed={paused} onClick={() => { scene.current?.setPaused(!paused); setPaused(!paused); }}>{t(paused ? "lp.scene.play" : "lp.scene.pause")}</button>
       </div>
-    </div>
+    </figure>
   );
 }
 

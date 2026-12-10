@@ -34,7 +34,7 @@ function tick(now: number) {
   if (slow > 40 && scale > 0.6) { scale = Math.max(0.6, scale - 0.2); slow = 0; }
   // a device that cannot animate at all (20 fps or worse, repeatedly) keeps the last frame: decoration never blocks input
   stalled = dt >= 0.05 ? stalled + 1 : Math.max(0, stalled - 1);
-  if (stalled > 8) for (const s of live) s.still = true;
+  if (stalled > 8) for (const s of live) if (!s.still) { s.still = true; s.draw(0, true); } // end on the finished picture, not a half-formed one
   let heavy: Live | undefined;
   for (const s of live) if (s.heavy && !s.paused && !s.still && s.ratio > (heavy?.ratio ?? 0)) heavy = s;
   let running = false;

@@ -19,8 +19,8 @@
     "badgeLive": "Booking is open in Egypt",
     "badgeSoon": "Pilot: booking opens when Egypt launches. Browsing is open now.",
     "eyebrow": "Kiorex for patients",
-    "title": "Your health. Intelligently connected.",
-    "subtitle": "One place to find verified doctors, see real clinic schedules and the fee upfront, keep your health information and reach the healthcare services available to you.",
+    "title": "Your health. One connected experience.",
+    "subtitle": "Find verified doctors, see real clinic times and the fee before you book, and keep your health information in one place.",
     "findCare": "Find care",
     "joinUs": "Join with your phone",
     "haveAccount": "Already have an account?",
@@ -28,7 +28,10 @@
     "illustration": "Illustration of the Kiorex booking screen",
     "proofVerified": "Verified providers only",
     "proofSlots": "Live clinic schedules",
-    "proofFees": "Fee before you book"
+    "proofFees": "Fee before you book",
+    "searchPlaceholder": "Doctor, specialty or service",
+    "anyArea": "All areas",
+    "figureNote": "Illustration of a person, not anatomy or your data."
   },
   "claims": {
     "kicker": "Built for trust",
