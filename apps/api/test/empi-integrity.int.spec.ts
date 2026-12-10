@@ -159,7 +159,8 @@ describe('EMPI integrity: atomic writes, merge approval, source administration',
       await newSource(a, ref); await a.approveSource('checker', ref);
       const [p, q] = [await verified(ref), await verified(ref)];
       await bind(a, p.kupid); await bind(a, q.kupid);
-      const last = [p.kupid, q.kupid].sort()[1]!;
+      // The database's own ordering, which the sweep follows (collation differs between Postgres images, so JavaScript order is not the same).
+      const [{ kupid: last }] = await c1.$queryRawUnsafe<[{ kupid: string }]>(`SELECT kupid FROM "EmpiMaster" WHERE kupid IN ('${p.kupid}','${q.kupid}') ORDER BY kupid DESC LIMIT 1`);
       await crashing('EmpiDocumentBinding', 'UPDATE', `NEW.kupid = '${last}'`, () => a.disableSource('checker', ref, 'compromised'));
       expect((await a.assess(last)).level).toBe('IA0'); // the source stopped counting before the sweep finished
       expect(await a.disableSource('checker', ref, 'compromised')).toMatchObject({ status: 'DISABLED', reassessedIdentities: 2, revokedBindings: 1 });
