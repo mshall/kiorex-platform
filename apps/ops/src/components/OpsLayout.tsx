@@ -1,5 +1,5 @@
 import { usePageTitle } from "@/hooks/usePageTitle";
-import { NavLink, Outlet, useLocation } from "react-router-dom";
+import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { HeartPulse, BookMarked, CreditCard, Users, ClipboardCheck, SearchCheck, FlaskConical, LayoutDashboard, Globe2, Tags, Activity, BarChart3, Banknote, Crosshair, HandCoins, House, Siren, Building2, Flag, Languages, DatabaseZap, Handshake, UserPlus, Inbox, LogOut, MessagesSquare, Moon, Plug, PackageCheck, Receipt, Route, ScrollText, Send, Settings2, Scale, ShieldCheck, Sun, Waves, Star, Workflow } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -14,6 +14,8 @@ import { GrowthNav } from "@/components/growth/GrowthNav";
 import { KiorlyLogo, KiorlyMark } from "@/components/KiorlyLogo";
 import { KIORLY_ROUTES, isKiorly } from "@/lib/edition";
 import { canOpen } from "@/lib/roleAccess";
+import { CommandPalette, RailToggle, useDensity, useRail, type Command } from "@/brand/cards/ShellKit";
+import { GROWTH_SECTIONS } from "@/components/growth/sections";
 import NoAccessPage from "@/pages/NoAccessPage";
 
 /** Unread count on the Partner leads entry (new leads this person has not opened yet). */
@@ -42,10 +44,10 @@ function SiteLeadsBadge() {
   );
 }
 
-function SideLink({ to, Icon, k, t }: { to: string; Icon: typeof LayoutDashboard; k: string; t: (key: string) => string }) {
+function SideLink({ to, Icon, k, t, collapsed }: { to: string; Icon: typeof LayoutDashboard; k: string; t: (key: string) => string; collapsed: boolean }) {
   return (
-    <NavLink to={to} className={({ isActive }) => cn("flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium transition-colors duration-150 hover:bg-accent", isActive && "bg-accent text-accent-foreground ring-1 ring-pulse/40")}>
-      <Icon className="h-4 w-4" aria-hidden="true" />{t(`nav.${k}`)}{k === "partnerLeads" ? <LeadsBadge /> : k === "siteLeads" ? <SiteLeadsBadge /> : k === "labHolds" ? <LabHoldsBadge /> : null}
+    <NavLink to={to} title={collapsed ? t(`nav.${k}`) : undefined} className={({ isActive }) => cn("flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium transition-colors duration-150 hover:bg-accent", isActive && "bg-accent text-accent-foreground ring-1 ring-pulse/40")}>
+      <Icon className="h-4 w-4" aria-hidden="true" /><span data-kx-hide>{t(`nav.${k}`)}</span>{k === "partnerLeads" || k === "siteLeads" || k === "labHolds" ? <span data-kx-count className="ms-auto inline-flex">{k === "partnerLeads" ? <LeadsBadge /> : k === "siteLeads" ? <SiteLeadsBadge /> : <LabHoldsBadge />}</span> : null}
     </NavLink>
   );
 }
@@ -80,27 +82,40 @@ export function OpsLayout() {
   const VISIBLE_NAV: ReadonlyArray<{ readonly to: string; readonly icon: typeof LayoutDashboard; readonly key: string }> = [{ to: "/home", icon: LayoutDashboard, key: "home" }, ...EDITION_NAV.filter((n) => canOpen(roles, n.to))];
   const allowed = pathname === "/" || pathname === "/no-access" || canOpen(roles, pathname); // "/" is only the index redirect to /home
   const showGrowth = !isKiorly && canOpen(roles, "/growth");
+  const rail = useRail();
+  const density = useDensity();
+  const go = useNavigate();
+  // The palette offers only what the sidebar already shows this person.
+  const commands: Command[] = [
+    ...VISIBLE_NAV.map((n) => ({ id: n.to, label: t(`nav.${n.key}`), group: n.key === "home" ? undefined : t(`nav.group${NAV_GROUP[n.key] ?? "More"}`), run: () => void go(n.to) })),
+    ...(showGrowth ? GROWTH_SECTIONS.map((g) => ({ id: g.to, label: t(`growth.sections.${g.key}.nav`), group: t("growth.nav.group"), run: () => void go(g.to) })) : []),
+    { id: "rail", label: rail.collapsed ? t("shell.railExpand") : t("shell.railCollapse"), run: rail.toggle },
+    { id: "density", label: density.density === "compact" ? t("shell.densityComfortable") : t("shell.densityCompact"), run: density.toggle },
+  ];
   return (
     <div className="flex min-h-screen">
       <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:start-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-primary focus:px-4 focus:py-3 focus:text-sm focus:font-semibold focus:text-primary-foreground" onClick={(e) => { e.preventDefault(); document.getElementById("main-content")?.focus(); }}>{t("common.skipToContent")}</a>
-      <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col border-e bg-card p-4 md:flex" aria-label={t("nav.main")}>
+      <aside data-kx-rail={rail.state} className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col border-e bg-card p-4 md:flex" aria-label={t("nav.main")}>
+        <RailToggle collapsed={rail.collapsed} onToggle={rail.toggle} expandLabel={t("shell.railExpand")} collapseLabel={t("shell.railCollapse")} />
+        <div data-kx-hide>
         {isKiorly ? <KiorlyLogo className="mb-2" height={44} arabic={i18n.language.startsWith("ar")} /> : <Logo className="mb-2" height={56} />}
         <p className="mb-6 text-xs font-semibold uppercase tracking-wider text-muted-foreground">{isKiorly ? t("edition.console") : t("nav.console")}</p>
+        </div>
         <nav className="flex flex-1 flex-col gap-1 overflow-y-auto" data-testid="sidebar-nav">
-          {VISIBLE_NAV.filter((n) => n.key === "home").map(({ to, icon: Icon, key }) => <SideLink key={to} to={to} Icon={Icon} k={key} t={t} />)}
+          {VISIBLE_NAV.filter((n) => n.key === "home").map(({ to, icon: Icon, key }) => <SideLink key={to} to={to} Icon={Icon} k={key} t={t} collapsed={rail.collapsed} />)}
           {GROUP_ORDER.map((g) => {
             const items = VISIBLE_NAV.filter((n) => n.key !== "home" && (NAV_GROUP[n.key] ?? "More") === g);
             if (items.length === 0) return null;
             return (
               <div key={g} role="group" aria-label={t(`nav.group${g}`)} className="mt-3 flex flex-col gap-1">
-                <p className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground rtl:tracking-normal">{t(`nav.group${g}`)}</p>
-                {items.map(({ to, icon: Icon, key }) => <SideLink key={to} to={to} Icon={Icon} k={key} t={t} />)}
+                <p data-kx-hide className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground rtl:tracking-normal">{t(`nav.group${g}`)}</p>
+                {items.map(({ to, icon: Icon, key }) => <SideLink key={to} to={to} Icon={Icon} k={key} t={t} collapsed={rail.collapsed} />)}
               </div>
             );
           })}
           {showGrowth ? <GrowthNav /> : null}
         </nav>
-        <div className="space-y-1 border-t pt-3 text-xs text-muted-foreground"><ScrollText className="inline h-3 w-3" aria-hidden="true" /> {user?.name ?? user?.sub}<br />{user?.roles.join(", ")}</div>
+        <div data-kx-hide className="space-y-1 border-t pt-3 text-xs text-muted-foreground"><ScrollText className="inline h-3 w-3" aria-hidden="true" /> {user?.name ?? user?.sub}<br />{user?.roles.join(", ")}</div>
       </aside>
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-30 flex min-h-14 flex-wrap items-center justify-between gap-x-2 border-b bg-card/90 px-4 backdrop-blur-sm">
@@ -110,6 +125,7 @@ export function OpsLayout() {
             {showGrowth ? <NavLink to="/growth" className={({ isActive }) => cn("min-h-11 whitespace-nowrap rounded-lg px-3 py-2.5 text-sm", (isActive || pathname.startsWith("/growth")) && "bg-accent font-semibold text-accent-foreground")} data-testid="mobile-growth-link">{t("growth.nav.group")}</NavLink> : null}
           </nav>
           <div className="ms-auto flex items-center gap-1">
+            <CommandPalette commands={commands} labels={{ title: t("shell.palette"), placeholder: t("shell.paletteHint"), empty: t("shell.paletteEmpty") }} />
             <Button variant="ghost" size="sm" onClick={() => void i18n.changeLanguage(next)} data-testid="lang-toggle"><Languages aria-hidden="true" /><span lang={next}>{next === "ar" ? "العربية" : "English"}</span></Button>
             <Button variant="ghost" size="icon" onClick={toggle} aria-label={t("nav.theme")}>{theme === "dark" ? <Sun aria-hidden="true" /> : <Moon aria-hidden="true" />}</Button>
             <Button variant="outline" size="sm" onClick={() => void logout()}><LogOut className="rtl-flip" aria-hidden="true" />{t("nav.signOut")}</Button>
