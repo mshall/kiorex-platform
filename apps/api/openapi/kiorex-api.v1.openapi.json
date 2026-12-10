@@ -7769,6 +7769,513 @@
         ]
       }
     },
+    "/api/v1/identity/relationships": {
+      "post": {
+        "operationId": "RelationshipsController_request",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RelationshipRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Request a relationship for yourself or an organisation you manage",
+        "tags": [
+          "identity"
+        ]
+      },
+      "get": {
+        "operationId": "RelationshipsController_list",
+        "parameters": [
+          {
+            "name": "kind",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": true
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Relationships of the caller, or of an entity the caller manages",
+        "tags": [
+          "identity"
+        ]
+      }
+    },
+    "/api/v1/identity/relationships/{id}": {
+      "get": {
+        "operationId": "RelationshipsController_get",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "One relationship with its history (parties and operations only)",
+        "tags": [
+          "identity"
+        ]
+      }
+    },
+    "/api/v1/identity/relationships/{id}/decision": {
+      "post": {
+        "operationId": "RelationshipsController_decide",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RelationshipDecisionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Counterparty or operations approve or reject",
+        "tags": [
+          "identity"
+        ]
+      }
+    },
+    "/api/v1/identity/relationships/{id}/status": {
+      "post": {
+        "operationId": "RelationshipsController_status",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RelationshipStatusDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Suspend, reinstate, revoke or terminate",
+        "tags": [
+          "identity"
+        ]
+      }
+    },
+    "/api/v1/identity/authorize": {
+      "post": {
+        "operationId": "RelationshipsController_authorize",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AuthorizeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "May the caller do this in this organisation, facility or branch now?",
+        "tags": [
+          "identity"
+        ]
+      }
+    },
+    "/api/v1/identity/credentials": {
+      "post": {
+        "operationId": "RelationshipsController_submitCredential",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CredentialSubmitDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Submit a credential (not valid until verified)",
+        "tags": [
+          "identity"
+        ]
+      },
+      "get": {
+        "operationId": "RelationshipsController_listCredentials",
+        "parameters": [
+          {
+            "name": "kind",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": true
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Credentials of the caller or a managed entity",
+        "tags": [
+          "identity"
+        ]
+      }
+    },
+    "/api/v1/identity/credentials/{id}/status": {
+      "post": {
+        "operationId": "RelationshipsController_credentialStatus",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CredentialStatusDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Operations verify, reject, suspend or revoke",
+        "tags": [
+          "identity"
+        ]
+      }
+    },
+    "/api/v1/identity/claims": {
+      "post": {
+        "operationId": "RelationshipsController_issueClaim",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClaimIssueDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Issue a single-use claim for a professional record",
+        "tags": [
+          "identity"
+        ]
+      }
+    },
+    "/api/v1/identity/claims/redeem": {
+      "post": {
+        "operationId": "RelationshipsController_redeemClaim",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClaimRedeemDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Claim a professional record with identity evidence",
+        "tags": [
+          "identity"
+        ]
+      }
+    },
+    "/api/v1/identity/claims/{id}/decision": {
+      "post": {
+        "operationId": "RelationshipsController_decideClaim",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClaimDecisionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Operations approve, reject or revoke a claim",
+        "tags": [
+          "identity"
+        ]
+      }
+    },
     "/api/v1/me/care/loops": {
       "get": {
         "operationId": "CareHubPatientController_myLoops",
@@ -46985,6 +47492,367 @@
             "maxLength": 64
           }
         }
+      },
+      "RefDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "ACCOUNT",
+              "PRACTITIONER",
+              "ORGANIZATION",
+              "FACILITY",
+              "BRANCH",
+              "PRODUCT"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "kind",
+          "id"
+        ]
+      },
+      "RelationshipRequestDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "OWNS",
+              "OPERATES",
+              "REPRESENTS",
+              "MEMBER_OF",
+              "EMPLOYED_BY",
+              "WORKS_AT",
+              "CONTRACTS_WITH",
+              "COORDINATES_WITH",
+              "SUBSCRIBES_TO",
+              "DELEGATED_ACCESS"
+            ]
+          },
+          "source": {
+            "$ref": "#/components/schemas/RefDto"
+          },
+          "target": {
+            "$ref": "#/components/schemas/RefDto"
+          },
+          "branchId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "allBranches": {
+            "type": "boolean"
+          },
+          "market": {
+            "type": "string",
+            "enum": [
+              "EG",
+              "SA",
+              "AE"
+            ]
+          },
+          "permissions": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "VIEW_ORG",
+                "MANAGE_RELATIONSHIPS",
+                "MANAGE_STAFF",
+                "SCHEDULE",
+                "PRACTISE",
+                "VIEW_FINANCE",
+                "COORDINATE_CASES"
+              ]
+            }
+          },
+          "restrictions": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "agreementRef": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "evidenceRef": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "validFrom": {
+            "type": "string"
+          },
+          "validTo": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "source",
+          "target"
+        ]
+      },
+      "RelationshipDecisionDto": {
+        "type": "object",
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "APPROVE",
+              "REJECT"
+            ]
+          },
+          "version": {
+            "type": "number",
+            "minimum": 1
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          }
+        },
+        "required": [
+          "decision",
+          "version"
+        ]
+      },
+      "RelationshipStatusDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "SUSPENDED",
+              "ACTIVE",
+              "REVOKED",
+              "TERMINATED"
+            ]
+          },
+          "version": {
+            "type": "number",
+            "minimum": 1
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          }
+        },
+        "required": [
+          "status",
+          "version",
+          "reason"
+        ]
+      },
+      "AuthorizeDto": {
+        "type": "object",
+        "properties": {
+          "permission": {
+            "type": "string",
+            "enum": [
+              "VIEW_ORG",
+              "MANAGE_RELATIONSHIPS",
+              "MANAGE_STAFF",
+              "SCHEDULE",
+              "PRACTISE",
+              "VIEW_FINANCE",
+              "COORDINATE_CASES"
+            ]
+          },
+          "organizationId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "facilityId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "branchId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "permission"
+        ]
+      },
+      "CredentialSubmitDto": {
+        "type": "object",
+        "properties": {
+          "subject": {
+            "$ref": "#/components/schemas/RefDto"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "PROFESSIONAL_LICENCE",
+              "SPECIALTY_CERTIFICATE",
+              "TRAINING",
+              "REGISTRATION",
+              "FACILITY_LICENCE",
+              "AGENCY_LICENCE",
+              "WORKFORCE_QUALIFICATION",
+              "OPERATIONAL_CERTIFICATE"
+            ]
+          },
+          "issuer": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "number": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "market": {
+            "type": "string",
+            "enum": [
+              "EG",
+              "SA",
+              "AE"
+            ]
+          },
+          "scope": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "effectiveFrom": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": "string"
+          },
+          "evidenceRef": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          }
+        },
+        "required": [
+          "subject",
+          "type",
+          "issuer",
+          "number",
+          "effectiveFrom",
+          "evidenceRef"
+        ]
+      },
+      "CredentialStatusDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "VERIFIED",
+              "REJECTED",
+              "SUSPENDED",
+              "REVOKED"
+            ]
+          },
+          "version": {
+            "type": "number",
+            "minimum": 1
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "verificationMethod": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "verificationSource": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "status",
+          "version",
+          "reason"
+        ]
+      },
+      "ClaimIssueDto": {
+        "type": "object",
+        "properties": {
+          "practitionerId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "intendedSub": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "intendedPhone": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 20
+          }
+        },
+        "required": [
+          "practitionerId"
+        ]
+      },
+      "ClaimRedeemDto": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "minLength": 20,
+            "maxLength": 64
+          },
+          "evidenceRef": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          }
+        },
+        "required": [
+          "token",
+          "evidenceRef"
+        ]
+      },
+      "ClaimDecisionDto": {
+        "type": "object",
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "APPROVE",
+              "REJECT",
+              "REVOKE"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          }
+        },
+        "required": [
+          "decision",
+          "reason"
+        ]
       },
       "ReminderBody": {
         "type": "object",
