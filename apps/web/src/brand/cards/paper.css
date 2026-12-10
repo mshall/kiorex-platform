@@ -9,10 +9,11 @@
   --popover: 45 33% 98%;
   --popover-foreground: 240 5% 8%;
   --muted: 43 17% 93%;
-  --muted-foreground: 44 7% 32%;
+  --muted-foreground: 44 8% 27%;
   --accent: 43 18% 91%;
   --accent-foreground: 244 55% 34%;
   --destructive: 0 74% 40%;
+  --danger-text: 0 74% 40%;
   --success: 143 64% 23%;
   --success-soft: 141 50% 89%;
   --warning: 23 83% 29%;
@@ -48,6 +49,7 @@
   --accent: 0 0% 28%;
   --accent-foreground: 243 81% 86%;
   --destructive: 0 91% 77%;
+  --danger-text: 0 93% 80%;
   --success: 142 69% 66%;
   --success-soft: 143 35% 18%;
   --warning: 45 96% 64%;
