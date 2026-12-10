@@ -64,3 +64,4 @@ export { CorporateModule, B2bReferralService, CorporateBenefitService, Corporate
 
 /** Read-only view of the policy registry for other contexts (Kiorly Pay reads its PAY_* config kinds through this). */
 export { policyNow } from './policy/policy-registry';
+export { INTEGRATIONS } from './integrations-center/integration-registry';

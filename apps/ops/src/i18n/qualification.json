@@ -1,0 +1,64 @@
+{
+  "en": {
+    "nav": {
+      "qualification": "Qualification"
+    },
+    "qual": {
+      "title": "Integration and device qualification",
+      "hint": "What each connection and device is proven to do. A level counts only after a second person approves its proof.",
+      "devices": "Devices",
+      "integrations": "Integrations",
+      "none": "Nothing registered yet.",
+      "owner": "Owner",
+      "noOwner": "No owner set",
+      "pending": "Waiting for approval",
+      "approve": "Approve",
+      "revoke": "Withdraw",
+      "done": "Saved",
+      "stepUp": "Confirm your sign-in, then try again.",
+      "status": {
+        "NOT_CONFIGURED": "Not configured",
+        "FIXTURE": "Fixture only",
+        "SANDBOX": "Sandbox",
+        "SANDBOX_VERIFIED": "Sandbox verified",
+        "UAT": "Acceptance tested",
+        "PRODUCTION_APPROVED": "Approved for production",
+        "LIVE_VERIFIED": "Verified live",
+        "UNVERIFIED": "Unverified",
+        "REAL_DEVICE": "Tested on a real device",
+        "CERTIFIED": "Certified"
+      }
+    }
+  },
+  "ar": {
+    "nav": {
+      "qualification": "التأهيل"
+    },
+    "qual": {
+      "title": "تأهيل التكاملات والأجهزة",
+      "hint": "ما ثبت أن كل اتصال وجهاز يفعله. لا يُحتسب أي مستوى إلا بعد موافقة شخص ثانٍ على دليله.",
+      "devices": "الأجهزة",
+      "integrations": "التكاملات",
+      "none": "لا يوجد شيء مسجل بعد.",
+      "owner": "المسؤول",
+      "noOwner": "لم يُحدد مسؤول",
+      "pending": "بانتظار الموافقة",
+      "approve": "موافقة",
+      "revoke": "سحب",
+      "done": "تم الحفظ",
+      "stepUp": "أكد تسجيل دخولك ثم حاول مرة أخرى.",
+      "status": {
+        "NOT_CONFIGURED": "غير مُهيأ",
+        "FIXTURE": "محاكاة فقط",
+        "SANDBOX": "بيئة تجريبية",
+        "SANDBOX_VERIFIED": "مُتحقق في البيئة التجريبية",
+        "UAT": "اجتاز اختبار القبول",
+        "PRODUCTION_APPROVED": "معتمد للإنتاج",
+        "LIVE_VERIFIED": "مُتحقق فعليًا",
+        "UNVERIFIED": "غير مُتحقق",
+        "REAL_DEVICE": "مُختبر على جهاز حقيقي",
+        "CERTIFIED": "معتمد"
+      }
+    }
+  }
+}

@@ -1443,6 +1443,17 @@
 | GET | `/api/v1/public/plans` | Public: the subscription plans of Clinic, Pharmacy and Lab for the Kiorly site (contract kiorly.public-plans.v1). Clinic comes live from the Clinic catalogue for ?market=CC (default EG); a plan without an active price says priceStatus TO_BE_ANNOUNCED and carries no number |
 | GET | `/api/v1/public/seo-settings/{surface}` | Public: effective SEO settings of a surface (kiorex-marketplace | kiorly-site), signed, 60 s cache, ETag |
 
+## qualification
+
+| Method | Path | Summary |
+|---|---|---|
+| GET | `/api/v1/admin/qualification` | Devices and integrations with the level each is proven to (V4.3 sections 89-90) |
+| POST | `/api/v1/admin/qualification/devices` | Register a device model; it starts UNVERIFIED |
+| PUT | `/api/v1/admin/qualification/integrations/{key}` | Set the owner and known limitations of an integration |
+| POST | `/api/v1/admin/qualification/evidence` | Record a piece of proof; it counts only after a second person approves it |
+| POST | `/api/v1/admin/qualification/evidence/{id}/approve` | Approve recorded proof (not your own) |
+| POST | `/api/v1/admin/qualification/evidence/{id}/revoke` | Withdraw proof; the level drops immediately |
+
 ## records
 
 | Method | Path | Summary |

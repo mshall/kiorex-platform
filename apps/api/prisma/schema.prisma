@@ -6206,3 +6206,52 @@ model DashboardLayout {
 
   @@id([sub, dashboardId, context])
 }
+
+// ───────────────────────── integration and device qualification (V4.3 sections 89-90) ─────────────────────────
+
+/// One device model the products work with. What it is proven to do comes only from approved QualificationEvidence rows.
+model DeviceModel {
+  id                String   @id // kx_dev_<uuid>
+  category          String
+  manufacturer      String
+  model             String
+  firmware          String   @default("")
+  protocol          String
+  capabilities      String[]
+  configuration     String?
+  knownLimitations  String?
+  productVersions   String[]
+  createdBy         String
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  @@unique([manufacturer, model, firmware])
+}
+
+/// Who answers for an integration and what is known not to work.
+model IntegrationProfile {
+  integrationKey   String   @id
+  ownerRef         String
+  knownLimitations String?
+  updatedBy        String
+  updatedAt        DateTime @updatedAt
+}
+
+/// A claim that a level of proof exists, with the reference to it. It counts only after a second person approves it, and until revoked.
+model QualificationEvidence {
+  id          String    @id // kx_qe_<uuid>
+  subjectKind String // DEVICE | INTEGRATION
+  subjectRef  String
+  level       String
+  environment String
+  evidenceRef String
+  note        String?
+  recordedBy  String
+  recordedAt  DateTime  @default(now())
+  approvedBy  String?
+  approvedAt  DateTime?
+  revokedBy   String?
+  revokedAt   DateTime?
+
+  @@index([subjectKind, subjectRef])
+}
