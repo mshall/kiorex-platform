@@ -1,4 +1,13 @@
 {
+  "shell": {
+    "railExpand": "Expand sidebar",
+    "railCollapse": "Collapse sidebar",
+    "palette": "Go to a screen",
+    "paletteHint": "Type a screen name",
+    "paletteEmpty": "No matching screen",
+    "densityCompact": "Use compact rows",
+    "densityComfortable": "Use comfortable rows"
+  },
   "deploy": {
     "title": "A new version is available",
     "message": "Reload to get the latest improvements and fixes.",

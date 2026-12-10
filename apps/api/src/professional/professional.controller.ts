@@ -110,7 +110,7 @@ export class ProfessionalOrganizationController {
   }
 
   @Post(':facilityRef/holds') @ApiOperation({ summary: 'Atomic hold on an affiliated practitioner (idempotent per reference; same reference reschedules)' }) @ApiOkResponse(OBJ)
-  async hold(@CurrentUser() u: AuthUser, @Param('facilityRef') f: string, @Body() b: D.FacilityHoldDto) {
+  async hold(@CurrentUser() u: AuthUser, @Param('facilityRef') f: string, @Body() b: D.PractitionerHoldDto) {
     await this.access.assertFacility(u.sub, f);
     await this.access.assertAffiliated(f, b.practitionerId);
     const { entry, warnings } = await this.calendar.hold({ practitionerId: b.practitionerId, source: 'HOSPITAL', sourceRef: `${f}:${b.reference}`, category: b.category, orgRef: f, facilityId: f, startsAt: new Date(b.startsAt), endsAt: new Date(b.endsAt), prepMin: b.prepMin, recoveryMin: b.recoveryMin, holdTtlSeconds: b.holdTtlSeconds, respectHours: true, actor: u.sub });

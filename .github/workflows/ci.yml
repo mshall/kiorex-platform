@@ -166,6 +166,9 @@ jobs:
         with: { node-version: 26, cache: npm, cache-dependency-path: kiorex-platform/package-lock.json }
       - run: npm ci
         working-directory: kiorex-platform
+      - name: Vendored UI kit was not edited by hand
+        run: node apps/ops/src/brand/cards/verify-kit.cjs
+        working-directory: kiorex-platform
       - name: lint + typecheck (web, ops, widget)
         run: npm run lint -w apps/web -w apps/ops -w apps/widget && npm run typecheck -w apps/web -w apps/ops -w apps/widget
         working-directory: kiorex-platform

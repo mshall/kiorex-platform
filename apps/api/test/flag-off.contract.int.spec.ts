@@ -48,6 +48,7 @@ describe('flag-OFF contract per Kiorex flag', () => {
     'kiorex.sponsored_listings': () => c.http().get('/api/v1/search/sponsored'),
     'kiorex.pharmacy_orders': () => c.http().post('/api/v1/pharmacy/orders').set(auth),
     'kiorex.lab_bookings': () => c.http().post('/api/v1/lab/bookings').set(auth),
+    'kiorex.identity_relationships': () => c.http().get('/api/v1/identity/relationships').set(auth),
     'kiorex.telemedicine': () => c.http().post('/api/v1/telemedicine/sessions').set(auth),
     'dental.marketplace': () => c.http().get('/api/v1/search/providers?careType=DENTAL'), // KDE: no Dental category/route while OFF
     'dental.patient_app': () => c.http().get('/api/v1/me/dental').set(auth), // Kiorly Dental completion: no dental plan, visits or link while OFF (counsel sign-off needed)

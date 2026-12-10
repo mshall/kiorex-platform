@@ -6437,3 +6437,103 @@ model ProfessionalFinanceGrant {
 
   @@id([sub, orgRef])
 }
+
+// ---- identity-access: relationship registry, credentials, account claiming (Identity framework waves 2 and 3) ----
+
+/// Typed, directional, effective-dated relationship between two canonical references. Affiliations and privileges live in the provider registry.
+model IdentityRelationship {
+  id              String    @id @default(cuid())
+  type            String
+  sourceKind      String
+  sourceId        String
+  targetKind      String
+  targetId        String
+  branchId        String?
+  /// An organisation-level grant reaches its branches and facilities only when this is true.
+  allBranches     Boolean   @default(false)
+  market          String    @default("EG")
+  permissions     String[]
+  restrictions    Json      @default("{}")
+  agreementRef    String?
+  evidenceRef     String?
+  validFrom       DateTime  @default(now())
+  validTo         DateTime?
+  status          String
+  version         Int       @default(1)
+  requestedBy     String
+  /// Which side the requester spoke for: SOURCE, TARGET, BOTH or OPS.
+  requestedSide   String
+  decidedBy       String?
+  decidedAt       DateTime?
+  suspendedBy     String?
+  reason          String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@index([sourceKind, sourceId, status])
+  @@index([targetKind, targetId, status])
+}
+
+/// Append-only history of relationship, credential and claim changes.
+model IdentityChangeEvent {
+  id          String   @id @default(cuid())
+  subjectType String
+  subjectId   String
+  version     Int
+  fromStatus  String?
+  toStatus    String
+  actor       String
+  reason      String?
+  createdAt   DateTime @default(now())
+
+  @@unique([subjectType, subjectId, version])
+}
+
+model IdentityCredential {
+  id                 String    @id @default(cuid())
+  subjectKind        String
+  subjectId          String
+  type               String
+  issuer             String
+  number             String
+  market             String    @default("EG")
+  scope              String[]
+  effectiveFrom      DateTime
+  expiresAt          DateTime?
+  evidenceRef        String
+  verificationMethod String?
+  verificationSource String?
+  status             String    @default("SUBMITTED")
+  version            Int       @default(1)
+  submittedBy        String
+  verifiedBy         String?
+  verifiedAt         DateTime?
+  statusChangedAt    DateTime  @default(now())
+  reason             String?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  @@index([subjectKind, subjectId])
+  @@index([type, issuer, number, market])
+}
+
+/// One single-use invitation to link an account to an existing professional record. Only hashes of the token and the phone are kept.
+model IdentityAccountClaim {
+  id              String    @id @default(cuid())
+  practitionerId  String
+  tokenHash       String    @unique
+  intendedSub     String?
+  intendedPhoneHash String?
+  status          String    @default("ISSUED")
+  version         Int       @default(1)
+  expiresAt       DateTime
+  claimedBy       String?
+  evidenceRef     String?
+  issuedBy        String
+  decidedBy       String?
+  reason          String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@index([practitionerId, status])
+}

@@ -20,7 +20,7 @@ export class BlockDto {
   @IsOptional() @IsString() @MaxLength(120) title?: string;
 }
 
-export class FacilityHoldDto {
+export class PractitionerHoldDto {
   @Matches(REF) practitionerId!: string;
   @Matches(REF) reference!: string;
   @IsIn(CATEGORIES.filter((c) => c !== 'PERSONAL_BLOCK')) category!: string;
