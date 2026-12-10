@@ -1,6 +1,15 @@
+import { existsSync } from "node:fs";
+import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { VaultItem } from "@/api/services";
-import { vaultSnapshot } from "./vaultSnapshot";
+
+// The engine is a private package: without it (CI, forks) these cases are skipped, not failed. The computed path keeps
+// Vite from resolving the adapter, and with it the engine, when the package is absent.
+const installed = existsSync(resolve(process.cwd(), "node_modules/@kiorex/health-twin/package.json"));
+const adapter = "./vaultSnapshot";
+const { vaultSnapshot } = installed
+  ? ((await import(/* @vite-ignore */ adapter)) as typeof import("./vaultSnapshot"))
+  : ({} as typeof import("./vaultSnapshot"));
 
 const item = (id: string, dependantId: string | null, extra: Partial<VaultItem> = {}): VaultItem => ({
   id, kind: "PRESCRIPTION", title: "Synthetic", source: "CLINIC", clinicId: null, dependantId, signedAt: null,
@@ -8,7 +17,7 @@ const item = (id: string, dependantId: string | null, extra: Partial<VaultItem> 
 });
 const base = { person: { id: "me", name: "Synthetic Patient" }, dependantId: undefined, locale: "en" as const, now: "2026-03-01T00:00:00Z" };
 
-describe("vaultSnapshot", () => {
+describe.skipIf(!installed)("vaultSnapshot", () => {
   it("never mixes family members and paints nothing", () => {
     const items = [item("a", null), item("b", "child-1")];
     expect(vaultSnapshot({ ...base, items }).timeline.map((e) => e.recordId)).toEqual(["a"]);

@@ -1,0 +1,5 @@
+{
+  "extends": "./tsconfig.json",
+  "include": ["src/features/health-twin", "src/vite-env.d.ts"],
+  "exclude": ["src/**/*.test.ts"]
+}

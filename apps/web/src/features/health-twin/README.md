@@ -2,15 +2,13 @@
 
 This folder is only the product adapter. Rendering, anatomy, layers and UI come from `@kiorex/health-twin`.
 
-- **Flag:** `VITE_HEALTH_TWIN=1` at build time registers `/records/health-twin`. Default off.
-- **Not mergeable yet:** the engine is private (licensed source and anatomy) and this repository is public, so it
-  is deliberately not in `package.json`. CI cannot build this branch until a private package registry exists.
+- **How it is built in:** the engine is private (licensed source and anatomy) and this repository is public, so it is
+  not in `package.json` or git. `scripts/build-kx-test-web.sh` (used by `deploy-kx-test.yml`) fetches the packed engine
+  from a private S3 bucket, checks its SHA-256, builds, and removes it again. `/records/health-twin` exists only in such
+  a build. Set `HEALTH_TWIN: "0"` in the workflow to turn it off.
 - **CSP:** uses the WebAssembly-free model variant; the policy is unchanged.
 - **Data:** `GET /me/vault` only, one person at a time. No anatomy is inferred, so no structure is painted.
 
-## Specialties (engine 0.2.0)
+## Specialties
 
-`VITE_HEALTH_TWIN_SPECIALTIES=brain,cardiology,...` switches modules on at build time; unset means none. They show
-generic anatomy only: no imaging study is passed in. These are display switches, not server-side authorization, which
-is required before any patient imaging is wired. Anatomy is served by the engine's Vite plugin (`healthTwinAssets`).
-
+Off. The deploy builds with no specialty modules because there is no server-side authorization for them yet.

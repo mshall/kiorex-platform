@@ -49,8 +49,9 @@ export default function HealthTwinPage() {
 
   if (isLoading || !model || !selected) return <LoadingState />;
   return (
-    <div style={{ height: "calc(100dvh - 8rem)", minHeight: 560 }}>
-      <AnatomyExplorer
+    <div className="flex flex-col" style={{ height: "calc(100dvh - 8rem)", minHeight: 560 }}>
+      <div className="min-h-0 flex-1">
+        <AnatomyExplorer
         contextKey={selected.id}
         registry={registry}
         environment={environment}
@@ -64,6 +65,10 @@ export default function HealthTwinPage() {
           actions: { onBack: () => navigate("/records") },
         }}
       />
+      </div>
+      <p className="px-3 py-1 text-xs opacity-70" dir="ltr">
+        Anatomy: BodyParts3D, © The Database Center for Life Science, licensed under CC Attribution 4.0 International.
+      </p>
     </div>
   );
 }

@@ -102,13 +102,16 @@ jobs:
           tags: ${{ env.KX_ECR_REGISTRY }}/platform:${{ steps.meta.outputs.short_sha }}
 
       - name: Build patient web + ops and sync CDNs
+        env:
+          # Health Twin 3D (private engine, fetched by scripts/build-kx-test-web.sh). "0" turns it off.
+          HEALTH_TWIN: "1"
         run: |
           set -euo pipefail
           npm ci --no-audit --no-fund
           VITE_OIDC_AUTHORITY=https://passport.test.kiorex.com \
             VITE_KIORLY_SITE_URL=https://test.kiorly.com \
             VITE_BUILD_ID="${{ steps.meta.outputs.short_sha }}" \
-            scripts/build-frontends.sh web ops
+            scripts/build-kx-test-web.sh web ops
           scripts/check-release-bundle.sh dist-release/web
           scripts/check-release-bundle.sh dist-release/ops
           scripts/sync-static-site.sh dist-release/web "$WEB_BUCKET" "$WEB_DISTRIBUTION_ID"

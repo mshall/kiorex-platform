@@ -1,10 +1,10 @@
 import { defineConfig } from "vitest/config";
 import type { Plugin } from "vite";
 import react from "@vitejs/plugin-react-swc";
-import healthTwinAssets from "@kiorex/health-twin/vite";
 import { execSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 
 /** Link previews (WhatsApp, Telegram, X) need ABSOLUTE og:image and og:url: __KX_SITE_URL__ in index.html becomes VITE_SITE_URL (generated from the URL registry per environment), else the production host. */
 const shareOrigin = (): string => (process.env.VITE_SITE_URL?.trim() || "https://kiorex.com").replace(/\/+$/, "");
@@ -41,10 +41,21 @@ const servePrerender: Plugin = {
 /** Kiorly Pay threat 5: the document's Content-Security-Policy, with the hash of each inline script, written into the built index.html (scripts/csp.mjs). Not in dev (Vite's dev server injects its own inline code). */
 const contentSecurityPolicy: Plugin = { name: "kx-csp", apply: "build", transformIndexHtml: { order: "post", handler: async (html: string) => (await import("./scripts/csp.mjs")).withCsp(html, process.env) } };
 
+// Health Twin 3D (E51) is a private package that this public repository never contains. scripts/build-kx-test-web.sh
+// installs it for the kx-test deploy; every other build has no package and gets the empty stub.
+const healthTwinDir = path.resolve(import.meta.dirname, "node_modules/@kiorex/health-twin");
+const healthTwin = process.env.VITE_HEALTH_TWIN === "1" && existsSync(path.join(healthTwinDir, "package.json"));
+const healthTwinPlugins = healthTwin ? [(await import(pathToFileURL(path.join(healthTwinDir, "vite-plugin.mjs")).href)).default()] : [];
+
 export default defineConfig({
-  define: { "import.meta.env.VITE_BUILD_ID": JSON.stringify(buildId) },
-  plugins: [react(), shareTags, buildIdMarker, servePrerender, contentSecurityPolicy, healthTwinAssets()],
-  resolve: { alias: { "@": path.resolve(import.meta.dirname, "src") } },
+  define: { "import.meta.env.VITE_BUILD_ID": JSON.stringify(buildId), "import.meta.env.VITE_HEALTH_TWIN": JSON.stringify(healthTwin ? "1" : "") },
+  plugins: [react(), shareTags, buildIdMarker, servePrerender, contentSecurityPolicy, ...healthTwinPlugins],
+  resolve: {
+    alias: {
+      "@": path.resolve(import.meta.dirname, "src"),
+      "virtual:health-twin-page": path.resolve(import.meta.dirname, healthTwin ? "src/features/health-twin/HealthTwinPage.tsx" : "src/health-twin-stub.ts"),
+    },
+  },
   // maplibre-gl 6 spawns its ESM worker via import.meta.url: pre-bundling moves the module and breaks that URL ("Worker failed to load", blank map in dev)
   optimizeDeps: { exclude: ["maplibre-gl"] },
   server: {
