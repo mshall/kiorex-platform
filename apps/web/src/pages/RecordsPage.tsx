@@ -217,7 +217,7 @@ const SYSTEM_TITLES = new Set(["Lab report", "Visit summary", "Prescription"]);
 const recordTitle = (title: string | null | undefined, kindLabel: string) => (!title || SYSTEM_TITLES.has(title) ? kindLabel : title);
 
 export default function RecordsPage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [sp, setSp] = useSearchParams();
   const tab = sp.get("tab") ?? "records";
   const vault = useVault();
@@ -228,6 +228,9 @@ export default function RecordsPage() {
     <div className="space-y-5">
       <PageHeader icon={<ShieldCheck />} title={t("records.title")} />
       <p className="max-w-2xl text-muted-foreground">{t("records.intro")}</p>
+      {import.meta.env.VITE_HEALTH_TWIN_WORKSPACE === "1" && (
+        <Button asChild variant="outline"><Link to="/records/health-twin">{i18n.language.startsWith("ar") ? "صحتي" : "My health"}</Link></Button>
+      )}
       {readOnly && <ReadOnlyBanner />}
       <Tabs value={tab} onValueChange={(v) => setSp(v === "records" ? {} : { tab: v })}>
         <TabsList className="h-auto flex-wrap">
