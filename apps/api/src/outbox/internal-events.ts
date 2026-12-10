@@ -18,7 +18,7 @@ export const INTERNAL_CONTRACT_EVENTS = [
   'ProviderApplicationStatusChanged', 'ProviderActivationChanged', 'ProviderCredentialStatusChanged',
 ] as const;
 /** Kiorex-private domain events with no cross-product contract and no subscriber yet: the outbox row is the durable record. Refs only, no identity data. */
-export const RECORD_ONLY_EVENTS = ['EmpiMergeApplied', 'EmpiMergeUndone', 'EmpiRecordLinked', 'EmpiRecordUnlinked', 'IdentityRelationshipChanged', 'IdentityCredentialChanged'] as const;
+export const RECORD_ONLY_EVENTS = ['EmpiMergeApplied', 'EmpiMergeUndone', 'EmpiRecordLinked', 'EmpiRecordUnlinked', 'IdentityRelationshipChanged', 'IdentityCredentialChanged', 'IdentityCreated', 'IdentityVerified', 'IdentityCorrected', 'IdentityMerged', 'IdentityUnmerged', 'IdentityMappingChanged'] as const;
 export type InternalContractEvent = (typeof INTERNAL_CONTRACT_EVENTS)[number];
 
 const log = new Logger('internal-events');

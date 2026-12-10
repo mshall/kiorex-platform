@@ -6273,6 +6273,11 @@ model RegistryPractitioner {
   verifiedBy       String?
   createdAt        DateTime  @default(now())
   updatedAt        DateTime  @updatedAt
+  profession       String    @default("PHYSICIAN")
+  displayName      String?
+  subSpecialties   String[]  @default([])
+  languages        String[]  @default([])
+  mergedIntoId     String?
 
   @@unique([market, licenceAuthority, licenceNumber])
 }
@@ -6294,6 +6299,8 @@ model RegistryFacility {
   verifiedBy            String?
   createdAt             DateTime  @default(now())
   updatedAt             DateTime  @updatedAt
+  organizationId        String?
+  mergedIntoId          String?
 
   @@unique([market, licenceAuthority, licenceNumber])
 }
@@ -6536,6 +6543,194 @@ model IdentityAccountClaim {
   updatedAt       DateTime  @updatedAt
 
   @@index([practitionerId, status])
+}
+
+// ── identity-core (Universal Identity Framework waves 1 + 6): organization, branch and workforce indexes, mappings, duplicates, proposals, migration ──
+
+model MasterOrganization {
+  id                    String   @id @default(cuid())
+  market                String   @default("EG")
+  /// Classifications only; none of them grants any regulated capability.
+  classifications       String[] @default([])
+  legalName             String
+  legalNameAr           String
+  tradingNames          String[] @default([])
+  registrationAuthority String
+  registrationNumber    String
+  status                String   @default("DRAFT") // DRAFT | VERIFIED | SUSPENDED | CLOSED | MERGED
+  mergedIntoId          String?
+  createdBy             String
+  verifiedBy            String?
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+
+  @@unique([market, registrationAuthority, registrationNumber])
+  @@index([status])
+}
+
+model MasterOrganizationName {
+  id             String   @id @default(cuid())
+  organizationId String
+  legalName      String
+  legalNameAr    String
+  replacedAt     DateTime @default(now())
+  proposalId     String
+
+  @@index([organizationId])
+}
+
+model RegistryBranch {
+  id             String   @id @default(cuid())
+  organizationId String
+  facilityId     String?
+  market         String   @default("EG")
+  nameEn         String
+  nameAr         String
+  timezone       String   @default("Africa/Cairo")
+  address        String?
+  status         String   @default("DRAFT")
+  mergedIntoId   String?
+  createdBy      String
+  verifiedBy     String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([organizationId])
+  @@index([facilityId])
+}
+
+/// The human worker only. Employment, membership, pay, shifts and performance are never stored here.
+model WorkforceIdentity {
+  id           String   @id @default(cuid())
+  accountSub   String?  @unique
+  market       String   @default("EG")
+  nameEn       String
+  nameAr       String
+  category     String
+  status       String   @default("DRAFT")
+  mergedIntoId String?
+  createdBy    String
+  verifiedBy   String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+/// A namespaced professional or legal identifier of a canonical record (registration, licence in another market). One ACTIVE holder per identifier.
+model IdentityRegistration {
+  id         String    @id @default(cuid())
+  entityType String
+  entityId   String
+  market     String
+  authority  String
+  scheme     String
+  value      String
+  valueNorm  String
+  validTo    DateTime?
+  status     String    @default("ACTIVE") // ACTIVE | REVOKED
+  createdBy  String
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  @@index([entityType, entityId])
+}
+
+/// A product-local identifier mapped to a canonical record. Never rewritten destructively: originalCanonicalId keeps the lineage.
+model IdentityMapping {
+  id                  String   @id @default(cuid())
+  entityType          String
+  canonicalId         String
+  originalCanonicalId String
+  product             String
+  /// The product tenant that owns the local id; '' for product-wide ids.
+  sourceOrgRef        String   @default("")
+  localId             String
+  status              String   @default("ACTIVE") // ACTIVE | SUSPENDED | REVOKED
+  migrationRunId      String?
+  createdBy           String
+  reason              String?
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  @@index([entityType, canonicalId])
+  @@index([product, localId])
+}
+
+model IdentityDuplicateCandidate {
+  id         String    @id @default(cuid())
+  entityType String
+  /// aId < bId, so a pair is stored once.
+  aId        String
+  bId        String
+  strength   String // STRONG | WEAK
+  reasons    String[]
+  status     String    @default("OPEN") // OPEN | DISMISSED | MERGED
+  decidedBy  String?
+  decidedAt  DateTime?
+  note       String?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  @@unique([entityType, aId, bId])
+  @@index([status, entityType])
+}
+
+/// Maker-checker. The payload and evidence never change after creation; the checker signs `contentHash`.
+model IdentityProposal {
+  id           String    @id @default(cuid())
+  kind         String // MERGE | UNMERGE | CORRECTION | MIGRATION_APPLY | MIGRATION_ROLLBACK
+  entityType   String
+  payload      Json
+  evidenceRefs String[]
+  reason       String
+  contentHash  String
+  status       String    @default("PENDING") // PENDING | EXECUTED | REJECTED | STALE
+  proposedBy   String
+  decidedBy    String?
+  decidedAt    DateTime?
+  result       Json?
+  createdAt    DateTime  @default(now())
+
+  @@index([status, entityType])
+}
+
+model IdentityMergeRecord {
+  id         String    @id @default(cuid())
+  entityType String
+  sourceId   String
+  targetId   String
+  /// Exactly what the merge changed, so unmerge restores that and nothing else.
+  changes    Json
+  proposalId String
+  undoneBy   String?
+  undoneAt   DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([entityType, sourceId])
+  @@index([entityType, targetId])
+}
+
+model IdentityMigrationRun {
+  id        String   @id @default(cuid())
+  source    String
+  status    String   @default("DRY_RUN") // DRY_RUN | APPLIED | ROLLED_BACK
+  summary   Json
+  createdBy String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model IdentityMigrationItem {
+  id           String   @id @default(cuid())
+  runId        String
+  entityType   String
+  product      String
+  sourceOrgRef String   @default("")
+  localId      String
+  facts        Json
+  decision     String // ALREADY_MAPPED | MATCH_IDENTIFIER | REVIEW_NAME | AMBIGUOUS | NEW | INSUFFICIENT
+  candidateIds String[] @default([])
+
+  @@index([runId, decision])
 }
 
 // ─── Medical travel (Surgical & Medical Tourism V2, waves 2, 3 and 5) ─────────

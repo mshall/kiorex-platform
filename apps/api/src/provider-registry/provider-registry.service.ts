@@ -24,7 +24,7 @@ export class ProviderRegistryService {
     }
   }
 
-  async registerPractitioner(u: AuthUser, input: { market: string; nameEn: string; nameAr: string; specialty: string; licenceAuthority: string; licenceNumber: string; licenceValidTo?: string; accountSub?: string }) {
+  async registerPractitioner(u: AuthUser, input: { profession?: string; displayName?: string; subSpecialties?: string[]; languages?: string[]; market: string; nameEn: string; nameAr: string; specialty: string; licenceAuthority: string; licenceNumber: string; licenceValidTo?: string; accountSub?: string }) {
     const licenceValidTo = input.licenceValidTo ? new Date(input.licenceValidTo) : null;
     const row = await this.unique('PRACTITIONER_ALREADY_REGISTERED', () => this.prisma.registryPractitioner.create({ data: { ...input, licenceValidTo, createdBy: u.sub } }));
     await this.audit(this.prisma, u, 'registry.practitioner_registered', 'RegistryPractitioner', row.id);
@@ -45,6 +45,7 @@ export class ProviderRegistryService {
       const find = kind === 'practitioner' ? tx.registryPractitioner.findUnique({ where: { id } }) : tx.registryFacility.findUnique({ where: { id } });
       const row = await find;
       if (!row) throw notFound('REGISTRY_RECORD_NOT_FOUND', 'Registry record not found');
+      if (row.status === 'MERGED') throw conflict('REGISTRY_RECORD_MERGED', 'This record was merged into another; use the surviving record');
       if (status === 'VERIFIED' && row.createdBy === u.sub) throw forbidden('MAKER_CHECKER_SAME_PRINCIPAL', 'The person who registered a record cannot verify it');
       const data = { status, ...(status === 'VERIFIED' ? { verifiedBy: u.sub } : {}) };
       const next = kind === 'practitioner' ? await tx.registryPractitioner.update({ where: { id }, data }) : await tx.registryFacility.update({ where: { id }, data });
@@ -53,9 +54,27 @@ export class ProviderRegistryService {
     });
   }
 
+  /**
+   * Account claiming (identity-access owns the claim and its approval; call inside that transaction and audit it there). Links only a record with no account,
+   * never a merged one, and never a second record for the same account.
+   */
+  async linkAccount(db: Db, practitionerId: string, accountSub: string): Promise<boolean> {
+    if (await db.registryPractitioner.findUnique({ where: { accountSub } })) return false;
+    const r = await db.registryPractitioner.updateMany({ where: { id: practitionerId, accountSub: null, status: { not: 'MERGED' } }, data: { accountSub } });
+    return r.count === 1;
+  }
+
+  /** The publishable part of a verified practitioner: no account, licence evidence or contact data. Anything else reads as absent. */
+  async publicProfile(id: string) {
+    const p = await this.prisma.registryPractitioner.findUnique({ where: { id } });
+    if (!p || p.status !== 'VERIFIED') throw notFound('REGISTRY_RECORD_NOT_FOUND', 'Registry record not found');
+    return { id: p.id, market: p.market, nameEn: p.nameEn, nameAr: p.nameAr, displayName: p.displayName, profession: p.profession, specialty: p.specialty, subSpecialties: p.subSpecialties, languages: p.languages };
+  }
+
   async requestAffiliation(u: AuthUser, practitionerId: string, facilityId: string, validTo?: string) {
     const [p, f] = await Promise.all([this.prisma.registryPractitioner.findUnique({ where: { id: practitionerId } }), this.prisma.registryFacility.findUnique({ where: { id: facilityId } })]);
     if (!p || !f) throw notFound('REGISTRY_RECORD_NOT_FOUND', 'Practitioner or facility not found');
+    if (p.status === 'MERGED' || f.status === 'MERGED') throw conflict('REGISTRY_RECORD_MERGED', 'This record was merged into another; use the surviving record');
     const row = await this.unique('AFFILIATION_ALREADY_OPEN', () => this.prisma.registryAffiliation.create({ data: { practitionerId, facilityId, validTo: validTo ? new Date(validTo) : null, requestedBy: u.sub } }));
     await this.audit(this.prisma, u, 'registry.affiliation_requested', 'RegistryAffiliation', row.id);
     return row;
@@ -66,6 +85,7 @@ export class ProviderRegistryService {
     // Another facility's affiliation reads as absent: a partner learns nothing about it.
     if (!a || a.facilityId !== facilityId) throw notFound('AFFILIATION_NOT_FOUND', 'Affiliation not found');
     const p = await db.registryPractitioner.findUniqueOrThrow({ where: { id: a.practitionerId } });
+    if (p.status === 'MERGED') throw conflict('REGISTRY_RECORD_MERGED', 'This record was merged into another; use the surviving record');
     return { a, p };
   }
 
