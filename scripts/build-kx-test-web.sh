@@ -7,8 +7,8 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
-VERSION="0.2.0"
-SHA256="357fbb21ae393cd27526048bb1a7bf9844ba393921bd117507017fd2187a7dbe"
+VERSION="0.3.0"
+SHA256="adbd86e95a0cfc8063f171f7edb5b5bb5b091e71975f6ebc72affd62bbe7606a"
 BUCKET="${HEALTH_TWIN_BUCKET:-kx-private-packages-990597228737}"
 DEST="apps/web/node_modules/@kiorex/health-twin"
 TMP="$(mktemp -d)"
