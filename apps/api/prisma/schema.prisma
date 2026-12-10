@@ -6192,3 +6192,17 @@ model MedicationReminder {
 
   @@index([sub, active])
 }
+
+// ───────────────────────── dashboard layouts (ADR-112) ─────────────────────────
+
+/// A person's own arrangement of one dashboard: widget ids, sizes and allow-listed option values only. Never record data.
+model DashboardLayout {
+  sub         String
+  dashboardId String
+  context     String
+  layout      Json
+  revision    Int      @default(1)
+  updatedAt   DateTime @updatedAt
+
+  @@id([sub, dashboardId, context])
+}
