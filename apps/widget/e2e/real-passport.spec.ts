@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 
 /**
  * The widget booking flow against the REAL dev stack (see playwright.real.config.ts): real Kiorex API embed + SDK on :4000, real Kiorly Clinic holds and bookings,
- * and the real Kiorex Passport popup (client `kiorex-widget`, PKCE) with its dev quick-pick chips. The host page is the only synthetic part: Playwright answers
+ * and the real Kiorex Passport popup (client `kiorex-widget`, PKCE, phone and one-time code). The host page is the only synthetic part: Playwright answers
  * `https://widget-host.example.test/` (an origin the clinic really registered) with a page that loads the SDK from the API host.
  */
 const fx = JSON.parse(readFileSync(process.env.WIDGET_REAL_FIXTURE ?? '', 'utf8')) as { slug: string; origin: string };
@@ -24,7 +24,9 @@ async function chooseTime(w: FrameLocator) {
   const times = w.locator('.times button');
   await expect(times.first()).toBeVisible({ timeout: 30_000 });
   const n = await times.count();
-  await times.nth(Math.min(nextSlot++, n - 1)).click();
+  // each project runs in its own worker, where the counter starts again: give every project its own range, or `mobile` picks the times `desktop` has just booked
+  const base = test.info().project.name === 'mobile' ? 6 : 0;
+  await times.nth(Math.min(base + nextSlot++, n - 1)).click();
 }
 
 async function openHost(page: Page, locale: 'en' | 'ar', path = '/host.html') {
@@ -53,8 +55,15 @@ for (const lang of ['en', 'ar'] as const) {
     expect(q.get('code_challenge_method')).toBe('S256');
     expect(q.get('redirect_uri')).toBe(`${API}/v1/embed/auth/callback`);
     expect(q.get('response_type')).toBe('code');
-    await popup.waitForSelector('[data-dev-test-users]', { timeout: 20_000 });
-    await popup.locator('[data-dev-phone="+201000001001"]').click(); // chip: phone and the dev code are entered for you
+    // sign in the way a patient does: phone number, then the one-time code (the seeded number takes the fixed dev code). No sign-in page ever shows demo users or codes.
+    await popup.locator('input[name=phone]').fill('+201000001001');
+    await expect(popup.locator('[data-dev-test-users]')).toHaveCount(0);
+    await popup.locator('form[action$="/phone"] button[type=submit]').click();
+    await popup.locator('input[name=code]').fill('000000');
+    await popup.locator('form[action$="/verify"] button[type=submit]').click({ timeout: 5_000 }).catch(() => undefined); // the page may submit by itself on the sixth digit
+    // Passport may offer to add a passkey before returning: decline, as the optional step allows
+    const skipPasskey = popup.locator('form[action$="/finish"] button[type=submit]');
+    await skipPasskey.click({ timeout: 10_000 }).catch(() => undefined); // not offered to every account; a popup that already closed is fine
     await expect(w.locator('[role=timer]')).toBeVisible({ timeout: 40_000 });
     expect(popup.isClosed()).toBe(true); // Passport returned to the widget host callback, which handed the code to the iframe and closed itself
 
