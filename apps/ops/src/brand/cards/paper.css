@@ -34,7 +34,7 @@
   --kx-shadow-1: 0 0 0 1px rgba(20,20,22,.05), inset 0 1px 0 #fff, 0 10px 24px -18px rgba(40,34,20,.35);
   --kx-shadow-2: 0 0 0 1px rgba(20,20,22,.06), inset 0 1px 0 #fff, 0 18px 34px -24px rgba(40,34,20,.38);
 }
-:root[data-theme="dark"], .dark {
+:root[data-theme="dark"], html.dark, .dark {
   --background: 0 0% 16%;
   --foreground: 45 15% 95%;
   --card: 0 0% 21%;
