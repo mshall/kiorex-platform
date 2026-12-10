@@ -1,0 +1,12 @@
+{
+  "cards.css": "00f98aeee3ecbffed3abb28b35f9ebffd346732a178e21d9ceeb37e63f29b23b",
+  "paper.css": "31ea3567e507916ae144676e3e311cc15661ed205ea845ae48a686ffde26e08c",
+  "Cards.tsx": "ad41c3a4e4798357bfa4265ab4030cfb7f35316c47c58548b47932bfd34eeab3",
+  "dashboard-engine.ts": "f018dccd8918c5dc5a07671363fbdbee6d68814295845cf7a5c1a1d4333fa11e",
+  "Dashboard.tsx": "0a0a32efff11468f2ad873aa26950a257d85f705389419b317e9b8c7a3491b3e",
+  "tajawal.css": "948e5a1c5abbc4ab74dd0914f0d713543a453b008f4b0c4b399c5b1642651b05",
+  "fonts/OFL-Tajawal.txt": "18aabf190848725e2576eefb5c29ba06aac1029d02132252a7f312eac2e50cf3",
+  "fonts/tajawal-arabic-400.woff2": "6c9081fd00db08800850fa7d214593aa94992be5159e97557aa60197252cb95a",
+  "fonts/tajawal-arabic-500.woff2": "4255019c1cd986f7cda7869df69baf72730d61304ae14baba4acfeb13085da54",
+  "fonts/tajawal-arabic-700.woff2": "fa5e72326681abee3a4952be582e1c2c2abb27932ef262610c078ce89541f919"
+}
