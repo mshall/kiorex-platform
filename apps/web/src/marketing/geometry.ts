@@ -1,15 +1,16 @@
 // Pure math for the marketing scenes (no DOM, no imports): closed curves, layouts, seeded noise, colour parsing. Tested by test/marketing.node.test.mjs.
 export type Vec3 = [number, number, number];
-export type FormId = "infinity" | "trefoil" | "halo" | "orb";
-export const FORMS: readonly FormId[] = ["infinity", "trefoil", "halo", "orb"];
+export type FormId = "infinity" | "trefoil" | "halo" | "orb" | "figure";
+export const FORMS: readonly FormId[] = ["infinity", "trefoil", "halo", "orb", "figure"];
 const TAU = Math.PI * 2;
 
-/** Point at t (0..1) of a closed formation, roughly inside the unit box. */
+/** Point at t (0..1) of a closed formation, roughly inside the unit box. "figure" is a filled silhouette, placed by the scene itself; as a curve it is the halo. */
 export function formPoint(form: FormId, t: number): Vec3 {
   const a = t * TAU;
   switch (form) {
     case "infinity": { const d = 1 + Math.sin(a) ** 2; return [(1.25 * Math.cos(a)) / d, (1.25 * Math.sin(a) * Math.cos(a)) / d, 0.28 * Math.sin(a)]; }
     case "trefoil": return [(Math.sin(a) + 2 * Math.sin(2 * a)) / 3.1, (Math.cos(a) - 2 * Math.cos(2 * a)) / 3.1, -Math.sin(3 * a) / 3.1];
+    case "figure":
     case "halo": { const r = 0.86 + 0.09 * Math.sin(7 * a); return [r * Math.cos(a), r * 0.62 * Math.sin(a), 0.22 * Math.cos(5 * a)]; }
     case "orb": { const y = 1 - 2 * t, r = Math.sqrt(Math.max(0, 1 - y * y)), g = t * TAU * 23; return [0.82 * r * Math.cos(g), 0.82 * y, 0.82 * r * Math.sin(g)]; }
   }

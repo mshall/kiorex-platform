@@ -106,7 +106,7 @@ test("Skip setup records explicit refusals (no consent is assumed) and is not sh
 test("the return target is same-origin only", async ({ page }) => {
   const s = newState({ profile: { ...newState().profile, createdAt: new Date(Date.now() - 40 * 86_400_000).toISOString() } }); await prep(page, s);
   await page.goto("/signin?returnTo=https%3A%2F%2Fevil.example%2Fx"); await page.getByTestId("entry-continue").click();
-  await expect(page).toHaveURL(/localhost:5193\/(en|ar)$/);
+  await expect(page).toHaveURL(/localhost:\d+\/(en|ar)$/);
 });
 
 for (const lang of ["en", "ar"] as const) {

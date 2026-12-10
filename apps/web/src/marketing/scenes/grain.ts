@@ -14,6 +14,19 @@ function figure(g: CanvasRenderingContext2D) {
   limb([[84, 230], [80, 316], [76, 398]], 28); limb([[116, 230], [120, 316], [124, 398]], 28);
 }
 
+/** `count` points spread evenly inside the generic figure, x about -0.45..0.45 and y -0.95..0.95. Deterministic; empty without a 2D canvas. */
+export function figureSamples(count: number, rand: () => number): [number, number][] {
+  const mask = document.createElement("canvas"); mask.width = 200; mask.height = 420;
+  const g = mask.getContext("2d", { willReadFrequently: true });
+  if (!g) return [];
+  figure(g);
+  const data = g.getImageData(0, 0, 200, 420).data, inside: [number, number][] = [];
+  for (let y = 0; y < 420; y += 2) for (let x = 0; x < 200; x += 2) if (data[(y * 200 + x) * 4 + 3]! > 128) inside.push([x, y]);
+  if (!inside.length) return [];
+  const step = inside.length / count;
+  return Array.from({ length: count }, (_, i) => { const [x, y] = inside[Math.floor((i + rand() * 0.8) * step) % inside.length]!; return [(x - 100) / 215, (y - 211) / 215]; });
+}
+
 export const grain: SceneFactory = ({ canvas, host, palette, low }) => {
   const ctx = canvas.getContext("2d");
   const mask = document.createElement("canvas"); mask.width = 200; mask.height = 420;
