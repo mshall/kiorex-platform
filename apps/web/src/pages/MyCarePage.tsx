@@ -42,6 +42,12 @@ function GuideBox() {
       <div aria-live="polite">
         {r?.emergency && <StatusBanner tone="danger" role="alert"><p className="font-semibold">{t("careHub.emergency", { number: r.emergencyNumber })}</p></StatusBanner>}
         {r && !r.emergency && <p className="flex flex-wrap items-center gap-2 text-sm">{t(`careHub.guide.intent.${r.intent}`)}{r.route && <Button asChild size="sm" variant="outline"><Link to={r.route} data-testid="guide-go">{t("careHub.guide.go")}</Link></Button>}</p>}
+        {r?.intent === "CLINICAL_QUESTION" && !r.emergency && (
+          <div className="mt-2 text-sm" data-testid="guide-questions">
+            <p className="font-medium">{t("careHub.guide.questionsTitle")}</p>
+            <ul className="list-disc ps-5">{[1, 2, 3, 4, 5].map((n) => <li key={n}>{t(`careHub.guide.q${n}`)}</li>)}</ul>
+          </div>
+        )}
       </div>
     </Section>
   );

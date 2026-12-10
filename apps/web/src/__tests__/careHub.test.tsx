@@ -43,6 +43,14 @@ describe("MyCarePage", () => {
     expect(await violations()).toEqual([]);
   });
 
+  it("offers questions to take to a clinician instead of answering a medical question", async () => {
+    mount();
+    server.use(http.post("*/api/v1/me/care/navigator", () => HttpResponse.json({ intent: "CLINICAL_QUESTION", route: null, emergency: false })));
+    await userEvent.type(await screen.findByLabelText("Say what you want to do"), "should I stop my medicine");
+    await userEvent.click(screen.getByRole("button", { name: "Show me" }));
+    expect(await screen.findByTestId("guide-questions")).toHaveTextContent("what happens if I wait");
+  });
+
   it("shows the ambulance number for an emergency typed into the guide, and no screen link", async () => {
     mount();
     await userEvent.type(await screen.findByLabelText("Say what you want to do"), "chest pain");
