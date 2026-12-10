@@ -4,7 +4,7 @@ import { formatDay, formatTime } from "@/lib/format";
 
 /** Where an open step is handled in THIS app (the server's own links are web paths). */
 export const LOOP_ROUTE: Record<string, string> = {
-  LAB_ORDER_UNSCHEDULED: "/lab/orders", IMAGING_REFERRAL_UNSCHEDULED: "/imaging", RESULT_DELAYED: "/lab/bookings", RESULT_HELD: "/lab/bookings", HANDOFF_FAILED: "/pharmacy/orders",
+  LAB_ORDER_UNSCHEDULED: "/lab/orders", IMAGING_REPORT_DELAYED: "/imaging", APPOINTMENT_CANCELLED: "/appointments", IMAGING_REFERRAL_UNSCHEDULED: "/imaging", RESULT_DELAYED: "/lab/bookings", RESULT_HELD: "/lab/bookings", HANDOFF_FAILED: "/pharmacy/orders",
   PRESCRIPTION_NOT_ORDERED: "/records", FOLLOWUP_MISSED: "/appointments", APPROVAL_PENDING: "/settings/passport", CARE_PLAN_UNCONFIRMED: "/care-plans",
 };
 

@@ -15,7 +15,7 @@ import { reminderIcs } from "@/lib/reminder-ics";
 
 const FLAG = "kiorex.patient_care_hub";
 const amount = (minor: number, currency: string, lang: string) => new Intl.NumberFormat(lang.startsWith("ar") ? "ar-EG-u-nu-latn" : "en-EG", { style: "currency", currency }).format(minor / 100);
-const LOOP_LINK: Record<string, string> = { LAB_ORDER_UNSCHEDULED: "/lab/orders", IMAGING_REFERRAL_UNSCHEDULED: "/imaging", RESULT_DELAYED: "/lab/bookings", RESULT_HELD: "/lab/bookings", HANDOFF_FAILED: "/account/payments", PRESCRIPTION_NOT_ORDERED: "/records", FOLLOWUP_MISSED: "/appointments", APPROVAL_PENDING: "/passport", CARE_PLAN_UNCONFIRMED: "/care-plans" };
+const LOOP_LINK: Record<string, string> = { LAB_ORDER_UNSCHEDULED: "/lab/orders", IMAGING_REPORT_DELAYED: "/imaging", APPOINTMENT_CANCELLED: "/appointments", IMAGING_REFERRAL_UNSCHEDULED: "/imaging", RESULT_DELAYED: "/lab/bookings", RESULT_HELD: "/lab/bookings", HANDOFF_FAILED: "/account/payments", PRESCRIPTION_NOT_ORDERED: "/records", FOLLOWUP_MISSED: "/appointments", APPROVAL_PENDING: "/passport", CARE_PLAN_UNCONFIRMED: "/care-plans" };
 
 function Section({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
   return <section className="kx-card space-y-3 p-4 sm:p-5" aria-labelledby={id} data-testid={id}><h2 id={id} className="text-lg font-semibold">{title}</h2>{children}</section>;

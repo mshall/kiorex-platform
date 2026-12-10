@@ -17,6 +17,7 @@ export interface Candidate { sub: string; dependantId?: string | null; kind: str
 export const ESCALATION: Record<string, { lane: Lane; severity: Severity; summary: string }> = {
   RESULT_DELAYED: { lane: 'CLINICAL_SAFETY', severity: 'HIGH', summary: 'Automatic: a laboratory result is overdue for a booking made through Kiorex.' },
   RESULT_HELD: { lane: 'CLINICAL_SAFETY', severity: 'HIGH', summary: 'Automatic: a laboratory result is held for an account check and has not been delivered.' },
+  IMAGING_REPORT_DELAYED: { lane: 'CLINICAL_SAFETY', severity: 'HIGH', summary: 'Automatic: an imaging report is overdue for a booking made through Kiorex.' },
   HANDOFF_FAILED: { lane: 'ORDINARY', severity: 'MEDIUM', summary: 'Automatic: a paid order has not reached the provider.' },
 };
 
@@ -61,6 +62,13 @@ export class CareLoopService implements OnModuleInit, OnModuleDestroy {
 
     for (const b of capped(await p.labBooking.findMany({ where: { ...who, status: { in: ['SUBMITTED', 'COLLECTED'] }, resultRecordId: null, slotEndsAt: { lt: ago(3 * D) } }, take })))
       out.push({ sub: b.sub, kind: 'RESULT_DELAYED', sourceId: b.id, owner: 'KIOREX_OPS', dueAt: at(b.slotEndsAt, 3 * D), escalateAt: at(b.slotEndsAt, 5 * D) });
+    for (const b of capped(await p.imagingBooking.findMany({ where: { ...who, status: 'CONFIRMED', reportId: null, slotEndsAt: { lt: ago(3 * D) } }, take })))
+      out.push({ sub: b.sub, kind: 'IMAGING_REPORT_DELAYED', sourceId: b.id, owner: 'KIOREX_OPS', dueAt: at(b.slotEndsAt, 3 * D), escalateAt: at(b.slotEndsAt, 5 * D) });
+    // Cancelled by someone other than the patient and not replaced: shown to the patient only, who decides whether to book again.
+    for (const b of capped(await p.bookingIntent.findMany({ where: { ...who, status: 'CANCELLED', cancelledBy: { not: 'PATIENT' }, startsAt: { gt: ago(30 * D) } }, take }))) {
+      const again = await p.bookingIntent.findFirst({ where: { sub: b.sub, dependantId: b.dependantId, clinicId: b.clinicId, createdAt: { gt: b.createdAt }, status: { in: ['HELD', 'PENDING_CLINIC', 'CONFIRMED', 'CHECKED_IN', 'COMPLETED'] } }, select: { id: true } });
+      if (!again) out.push({ sub: b.sub, dependantId: b.dependantId, kind: 'APPOINTMENT_CANCELLED', sourceId: b.id, owner: 'PATIENT', dueAt: b.startsAt });
+    }
     for (const h of capped(await p.labResultHold.findMany({ where: { ...(sub ? { ownerSub: sub } : {}), status: 'HELD', createdAt: { lt: ago(D) } }, take })))
       out.push({ sub: h.ownerSub, kind: 'RESULT_HELD', sourceId: h.id, owner: 'KIOREX_OPS', dueAt: at(h.createdAt, D), escalateAt: at(h.createdAt, D) });
 

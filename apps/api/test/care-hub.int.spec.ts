@@ -144,6 +144,19 @@ describe('care hub: resolution center, care loops, calendar, reminders, expenses
     expect(await c.prisma.message.count()).toBe(messages);
   });
 
+  it('care loops: an overdue imaging report escalates, and a provider-cancelled visit is shown to the patient until rebooked (V4.3 section 71)', async () => {
+    const past = new Date(Date.now() - 10 * 86_400_000);
+    await c.prisma.imagingBooking.create({ data: { id: 'kx_ib_late', sub: 'sub_a', facilityId: 'f1', serviceId: 's1', modality: 'CT', referralId: 'r1', referralVersion: 1, slotStartsAt: past, slotEndsAt: past, switches: {} } });
+    const visit = (id: string, status: string, cancelledBy: string | null, createdAt: Date) => c.prisma.bookingIntent.create({ data: { id, sub: 'sub_a', providerId: 'p1', clinicId: 'cl_1', clinicianId: 'd1', typeId: 't1', startsAt: past, endsAt: past, status, cancelledBy, createdAt } });
+    await visit('kx_bk_cancelled', 'CANCELLED', 'CLINIC', past);
+    await visit('kx_bk_mine', 'CANCELLED', 'PATIENT', past);
+    const a = await tok('sub_a');
+    const kinds = async () => (await http().get('/api/v1/me/care/loops').set(a).expect(200)).body.map((l: any) => [l.kind, l.status]).sort();
+    expect(await kinds()).toEqual([['APPOINTMENT_CANCELLED', 'OPEN'], ['IMAGING_REPORT_DELAYED', 'ESCALATED']]);
+    await visit('kx_bk_again', 'CONFIRMED', null, new Date());
+    expect(await kinds()).toEqual([['IMAGING_REPORT_DELAYED', 'ESCALATED']]);
+  });
+
   it('a capped scan never closes a step it did not read', async () => {
     await seedLate('sub_a');
     await seedLate('sub_b');
