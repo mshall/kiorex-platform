@@ -28,3 +28,17 @@ export const useCreateImport = () => { const inv = useInvalidate(); return useMu
 export const useUploadFile = (id: string) => { const inv = useInvalidate(id); return useMutation({ mutationFn: async (f: File) => rawApi<{ id: string; kind: string; rejectReason?: string }>("POST", `${B}/${id}/files?name=${encodeURIComponent(f.name)}`, await f.arrayBuffer(), { binary: true }), onSuccess: inv }); };
 export const useResolve = (id: string) => { const inv = useInvalidate(id); return useMutation({ mutationFn: (v: { taskId: string; action: TaskAction; params?: Record<string, unknown>; reason?: string }) => rawApi("POST", `${B}/${id}/tasks/${v.taskId}/resolve`, { action: v.action, params: v.params, reason: v.reason }), onSuccess: inv }); };
 export const useBatchAction = (id: string) => { const inv = useInvalidate(id); return useMutation({ mutationFn: (v: { path: "request-commit" | "approve" | "reject" | "commit" | "rollback" | "purge-staging" | "rescan"; body?: unknown }) => rawApi<any>("POST", `${B}/${id}/${v.path}`, v.body ?? {}), onSuccess: inv, onError: inv }); };
+
+export interface ErrorReport { fileName: string; rows: number; content: string }
+export const useReportDownload = (id: string) => useMutation({
+  mutationFn: async (kind: "error-report" | "assurance-report") => {
+    const r = await rawApi<ErrorReport | Record<string, unknown>>("GET", `${B}/${id}/${kind}`);
+    const csv = kind === "error-report";
+    const blob = new Blob([csv ? (r as ErrorReport).content : JSON.stringify(r, null, 2)], { type: csv ? "text/csv;charset=utf-8" : "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = Object.assign(document.createElement("a"), { href: url, download: csv ? (r as ErrorReport).fileName : `import-assurance-${id}.json` });
+    a.click();
+    URL.revokeObjectURL(url);
+    return r;
+  },
+});

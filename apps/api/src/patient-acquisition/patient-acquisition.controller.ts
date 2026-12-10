@@ -1,4 +1,5 @@
 import { Body, Controller, Get, Headers, HttpCode, Param, Post } from '@nestjs/common';
+import { IsOptional, IsString, MaxLength } from 'class-validator';
 import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { AuthUser, CurrentUser, Public } from '../common/auth';
 import { forbidden } from '../common/errors';
@@ -6,6 +7,16 @@ import { RequiresFlag } from '../control-plane/control-plane-public';
 import { PATIENT_ACQUISITION_ACTIVATION_FLAG, PatientAcquisitionService } from './patient-acquisition.service';
 
 const OBJ = { schema: { type: 'object', additionalProperties: true } } as const;
+
+class ActivationRedeemBody {
+  /** Redeem for a family member you are the recorded guardian of; omit to redeem for yourself. */
+  @IsOptional() @IsString() @MaxLength(64) dependantId?: string;
+}
+
+class ActivationRevokeBody {
+  @IsString() @MaxLength(128) jti!: string;
+  @IsOptional() @IsString() @MaxLength(64) reason?: string;
+}
 
 /**
  * ADR-110 patient marketplace activation (public token = key for landing view only).
@@ -34,8 +45,8 @@ export class PatientAcquisitionController {
       'Decide CREATE_ACCOUNT vs LINK_EXISTING from server identity + consent + ActivationRedemption ledger (no client trust body; does not write ledger)',
   })
   @ApiOkResponse(OBJ)
-  redeem(@Param('token') token: string, @CurrentUser() user: AuthUser) {
-    return this.svc.redeemPreview(token, user);
+  redeem(@Param('token') token: string, @CurrentUser() user: AuthUser, @Body() body: ActivationRedeemBody) {
+    return this.svc.redeemPreview(token, user, body?.dependantId ?? null);
   }
 
   @Post('activate/:token/redeem')
@@ -45,30 +56,39 @@ export class PatientAcquisitionController {
       'Confirm activation: CAS-insert ActivationRedemption by jti (verified link / redeem intent). Does not create Passport accounts.',
   })
   @ApiOkResponse(OBJ)
-  redeemConfirm(@Param('token') token: string, @CurrentUser() user: AuthUser) {
-    return this.svc.redeemConfirm(token, user);
+  redeemConfirm(@Param('token') token: string, @CurrentUser() user: AuthUser, @Body() body: ActivationRedeemBody) {
+    return this.svc.redeemConfirm(token, user, body?.dependantId ?? null);
+  }
+
+  @Get('redemptions/mine')
+  @ApiOperation({ summary: 'Your own activation links (no clinical data)' })
+  @ApiOkResponse(OBJ)
+  mine(@CurrentUser() user: AuthUser) {
+    return this.svc.listMine(user.sub);
+  }
+
+  @Post('redemptions/:id/revoke')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Withdraw one of your own activation links' })
+  @ApiOkResponse(OBJ)
+  revokeMine(@Param('id') id: string, @CurrentUser() user: AuthUser) {
+    return this.svc.revokeMine(id, user.sub);
   }
 
   /**
    * Provider-originated revoke of a minted jti (invite cancel / decline).
-   * Partner secret must match PATIENT_ACQUISITION_CLAIM_SECRET (same trust domain as mint).
+   * `x-kiorly-revoke-signature` = HMAC-SHA256(claim secret, `acq-revoke:v1:<jti>`); the secret itself is never sent.
    * Does not grant clinical access; blocks further redeemConfirm only.
    */
   @Public()
   @Post('revoke-jti')
   @HttpCode(200)
-  @ApiOperation({ summary: 'Revoke a minted activation jti after provider cancel (partner-authenticated)' })
+  @ApiOperation({ summary: 'Revoke a minted activation jti after provider cancel (partner-signed)' })
   @ApiOkResponse(OBJ)
-  revokeJti(
-    @Body() body: { jti?: string; reason?: string },
-    @Headers('x-kiorly-client-secret') partnerSecret?: string,
-  ) {
-    const expected = (process.env.PATIENT_ACQUISITION_CLAIM_SECRET ?? '').trim();
-    if (!expected || expected.length < 16 || partnerSecret !== expected) {
-      throw forbidden('FORBIDDEN', 'Partner revoke authentication failed');
-    }
+  revokeJti(@Body() body: ActivationRevokeBody, @Headers('x-kiorly-revoke-signature') signature?: string) {
     const jti = String(body?.jti ?? '').trim();
-    if (!jti || jti.length > 128) throw forbidden('INVALID_JTI', 'jti is required');
-    return this.svc.revokeJti(jti, body?.reason ?? 'INVITE_CANCELLED');
+    if (!jti) throw forbidden('INVALID_JTI', 'jti is required');
+    this.svc.assertRevokeSignature(jti, signature);
+    return this.svc.revokeJti(jti, body.reason ?? 'INVITE_CANCELLED');
   }
 }

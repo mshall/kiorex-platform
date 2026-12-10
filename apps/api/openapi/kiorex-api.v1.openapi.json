@@ -3092,6 +3092,16 @@
             }
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ActivationRedeemBody"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "",
@@ -3124,6 +3134,16 @@
             }
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ActivationRedeemBody"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "",
@@ -3143,14 +3163,37 @@
         ]
       }
     },
-    "/api/v1/patient-acquisition/revoke-jti": {
+    "/api/v1/patient-acquisition/redemptions/mine": {
+      "get": {
+        "operationId": "PatientAcquisitionController_mine",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Your own activation links (no clinical data)",
+        "tags": [
+          "patient-acquisition"
+        ]
+      }
+    },
+    "/api/v1/patient-acquisition/redemptions/{id}/revoke": {
       "post": {
-        "operationId": "PatientAcquisitionController_revokeJti",
+        "operationId": "PatientAcquisitionController_revokeMine",
         "parameters": [
           {
-            "name": "x-kiorly-client-secret",
+            "name": "id",
             "required": true,
-            "in": "header",
+            "in": "path",
             "schema": {
               "type": "string"
             }
@@ -3169,7 +3212,49 @@
             }
           }
         },
-        "summary": "Revoke a minted activation jti after provider cancel (partner-authenticated)",
+        "summary": "Withdraw one of your own activation links",
+        "tags": [
+          "patient-acquisition"
+        ]
+      }
+    },
+    "/api/v1/patient-acquisition/revoke-jti": {
+      "post": {
+        "operationId": "PatientAcquisitionController_revokeJti",
+        "parameters": [
+          {
+            "name": "x-kiorly-revoke-signature",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ActivationRevokeBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Revoke a minted activation jti after provider cancel (partner-signed)",
         "tags": [
           "patient-acquisition"
         ]
@@ -3420,6 +3505,104 @@
         ]
       }
     },
+    "/api/v1/surgical-care/ops/facility-resources": {
+      "post": {
+        "operationId": "SurgicalCareController_facilityResource",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FacilityResourceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Register or deactivate a bookable facility resource (ops, step-up)",
+        "tags": [
+          "surgical-care"
+        ]
+      }
+    },
+    "/api/v1/surgical-care/clinical-evidence/invalidate": {
+      "post": {
+        "operationId": "SurgicalCareController_invalidateEvidence",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EvidenceInvalidateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Revoke or downgrade a clinician’s recorded evidence; readiness is withdrawn on every affected case",
+        "tags": [
+          "surgical-care"
+        ]
+      }
+    },
+    "/api/v1/surgical-care/cases/{id}/finance/ledger": {
+      "get": {
+        "operationId": "SurgicalCareController_ledger",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Case payment ledger: Kiorly Pay states, signed entries and per-provider allocation",
+        "tags": [
+          "surgical-care"
+        ]
+      }
+    },
     "/api/v1/surgical-care/cases": {
       "post": {
         "operationId": "SurgicalCareController_createCase",
@@ -3549,7 +3732,7 @@
             }
           }
         },
-        "summary": "Patient/coordinator case workspace payload",
+        "summary": "Role-specific case workspace (patient, clinician, coordinator, finance, ops) with Arabic and English labels",
         "tags": [
           "surgical-care"
         ]
@@ -5176,6 +5359,710 @@
         "summary": "Plan journey disruption (no auto medical reschedule)",
         "tags": [
           "surgical-care-travel"
+        ]
+      }
+    },
+    "/api/v1/me/care/loops": {
+      "get": {
+        "operationId": "CareHubPatientController_myLoops",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": true
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "Care steps still open on my records (kiorex.patient_care_hub); never sends a message",
+        "tags": [
+          "care-hub"
+        ]
+      }
+    },
+    "/api/v1/me/care/calendar": {
+      "get": {
+        "operationId": "CareHubPatientController_calendar",
+        "parameters": [
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "care-hub"
+        ]
+      }
+    },
+    "/api/v1/me/care/expenses": {
+      "get": {
+        "operationId": "CareHubPatientController_expenses",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Payments and refunds made through Kiorex only",
+        "tags": [
+          "care-hub"
+        ]
+      }
+    },
+    "/api/v1/me/care/medicine-reminders": {
+      "get": {
+        "operationId": "CareHubPatientController_reminders",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": true
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "care-hub"
+        ]
+      },
+      "post": {
+        "operationId": "CareHubPatientController_addReminder",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReminderBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "care-hub"
+        ]
+      }
+    },
+    "/api/v1/me/care/medicine-reminders/{id}": {
+      "delete": {
+        "operationId": "CareHubPatientController_stopReminder",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "care-hub"
+        ]
+      }
+    },
+    "/api/v1/me/care/navigator": {
+      "post": {
+        "operationId": "CareHubPatientController_navigate",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NavigatorBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Fixed-rule guide to the right screen (no AI, no clinical advice; text not stored)",
+        "tags": [
+          "care-hub"
+        ]
+      }
+    },
+    "/api/v1/me/resolution/cases": {
+      "get": {
+        "operationId": "CareHubPatientController_myCases",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": true
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "care-hub"
+        ]
+      },
+      "post": {
+        "operationId": "CareHubPatientController_open",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OpenCaseBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Open a case; the server decides lane, severity and deadlines (kiorex.resolution_center)",
+        "tags": [
+          "care-hub"
+        ]
+      }
+    },
+    "/api/v1/me/resolution/cases/{id}": {
+      "get": {
+        "operationId": "CareHubPatientController_one",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "care-hub"
+        ]
+      }
+    },
+    "/api/v1/me/resolution/cases/{id}/comment": {
+      "post": {
+        "operationId": "CareHubPatientController_comment",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CaseCommentBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "care-hub"
+        ]
+      }
+    },
+    "/api/v1/me/resolution/cases/{id}/verify": {
+      "post": {
+        "operationId": "CareHubPatientController_verify",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CaseVerifyBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Confirm the outcome happened, or reopen",
+        "tags": [
+          "care-hub"
+        ]
+      }
+    },
+    "/api/v1/admin/resolution/cases": {
+      "get": {
+        "operationId": "ResolutionOpsController_queue",
+        "parameters": [
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "lane",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": true
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "Queue by deadline, only the lanes of the role (ORDINARY, CLINICAL_SAFETY, PRIVACY, SECURITY, IDENTITY, FINANCIAL)",
+        "tags": [
+          "ops"
+        ]
+      }
+    },
+    "/api/v1/admin/resolution/cases/{id}": {
+      "get": {
+        "operationId": "ResolutionOpsController_detail",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "ops"
+        ]
+      }
+    },
+    "/api/v1/admin/resolution/cases/{id}/take": {
+      "post": {
+        "operationId": "ResolutionOpsController_take",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CaseVersionBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "ops"
+        ]
+      }
+    },
+    "/api/v1/admin/resolution/cases/{id}/notes": {
+      "post": {
+        "operationId": "ResolutionOpsController_note",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CaseNoteBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "ops"
+        ]
+      }
+    },
+    "/api/v1/admin/resolution/cases/{id}/evidence": {
+      "post": {
+        "operationId": "ResolutionOpsController_evidence",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CaseEvidenceBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "ops"
+        ]
+      }
+    },
+    "/api/v1/admin/resolution/cases/{id}/propose": {
+      "post": {
+        "operationId": "ResolutionOpsController_propose",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CaseProposeBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "ops"
+        ]
+      }
+    },
+    "/api/v1/admin/resolution/cases/{id}/decision": {
+      "post": {
+        "operationId": "ResolutionOpsController_decide",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CaseDecisionBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Second person approves or rejects (step-up)",
+        "tags": [
+          "ops"
+        ]
+      }
+    },
+    "/api/v1/admin/resolution/care-loops": {
+      "get": {
+        "operationId": "ResolutionOpsController_open",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": true
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "ops"
+        ]
+      }
+    },
+    "/api/v1/admin/resolution/care-loops/scan": {
+      "post": {
+        "operationId": "ResolutionOpsController_scan",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "ops"
         ]
       }
     },
@@ -19656,6 +20543,68 @@
           }
         },
         "summary": "SA: delete the quarantined files and staging rows",
+        "tags": [
+          "ops-onboarding"
+        ]
+      }
+    },
+    "/api/v1/admin/onboarding/imports/{id}/error-report": {
+      "get": {
+        "operationId": "OnboardingImportController_errorReport",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportErrorReportDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Downloadable CSV of every validation task: ids and codes only",
+        "tags": [
+          "ops-onboarding"
+        ]
+      }
+    },
+    "/api/v1/admin/onboarding/imports/{id}/assurance-report": {
+      "get": {
+        "operationId": "OnboardingImportController_assurance",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportAssuranceReportDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Reconciliation: source rows, planned, committed, control totals, approvals, files and decisions",
         "tags": [
           "ops-onboarding"
         ]
@@ -39148,11 +40097,38 @@
         "parameters": [],
         "responses": {
           "201": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmpiMasterDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No or invalid token, or STEP_UP_REQUIRED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmpiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role not allowed, unregistered source or maker-checker rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmpiErrorDto"
+                }
+              }
+            }
           }
         },
         "tags": [
-          "Empi"
+          "empi"
         ]
       }
     },
@@ -39171,11 +40147,48 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmpiAssessmentDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No or invalid token, or STEP_UP_REQUIRED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmpiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role not allowed, unregistered source or maker-checker rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmpiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Identity, mapping, evidence or proposal not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmpiErrorDto"
+                }
+              }
+            }
           }
         },
         "tags": [
-          "Empi"
+          "empi"
         ]
       }
     },
@@ -39194,11 +40207,58 @@
         ],
         "responses": {
           "201": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmpiEvidenceRecordedDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Missing or malformed input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmpiErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No or invalid token, or STEP_UP_REQUIRED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmpiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role not allowed, unregistered source or maker-checker rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmpiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Identity, mapping, evidence or proposal not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmpiErrorDto"
+                }
+              }
+            }
           }
         },
         "tags": [
-          "Empi"
+          "empi"
         ]
       }
     },
@@ -39217,11 +40277,68 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmpiEvidenceRevokedDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Missing or malformed input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmpiErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No or invalid token, or STEP_UP_REQUIRED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmpiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role not allowed, unregistered source or maker-checker rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmpiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Identity, mapping, evidence or proposal not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmpiErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "State conflict (already mapped, revoked, decided or inactive)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmpiErrorDto"
+                }
+              }
+            }
           }
         },
         "tags": [
-          "Empi"
+          "empi"
         ]
       }
     },
@@ -39240,11 +40357,78 @@
         ],
         "responses": {
           "201": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmpiDocumentBoundDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Missing or malformed input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmpiErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No or invalid token, or STEP_UP_REQUIRED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmpiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role not allowed, unregistered source or maker-checker rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmpiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Identity, mapping, evidence or proposal not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmpiErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "State conflict (already mapped, revoked, decided or inactive)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmpiErrorDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Identity invariant not satisfied (e.g. LINK_NOT_AUTHORIZED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmpiErrorDto"
+                }
+              }
+            }
           }
         },
         "tags": [
-          "Empi"
+          "empi"
         ]
       }
     },
@@ -39254,11 +40438,78 @@
         "parameters": [],
         "responses": {
           "201": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmpiMappingDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Missing or malformed input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmpiErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No or invalid token, or STEP_UP_REQUIRED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmpiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role not allowed, unregistered source or maker-checker rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmpiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Identity, mapping, evidence or proposal not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmpiErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "State conflict (already mapped, revoked, decided or inactive)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmpiErrorDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Identity invariant not satisfied (e.g. LINK_NOT_AUTHORIZED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmpiErrorDto"
+                }
+              }
+            }
           }
         },
         "tags": [
-          "Empi"
+          "empi"
         ]
       }
     },
@@ -39277,11 +40528,78 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmpiMappingRevokedDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Missing or malformed input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmpiErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No or invalid token, or STEP_UP_REQUIRED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmpiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role not allowed, unregistered source or maker-checker rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmpiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Identity, mapping, evidence or proposal not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmpiErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "State conflict (already mapped, revoked, decided or inactive)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmpiErrorDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Identity invariant not satisfied (e.g. LINK_NOT_AUTHORIZED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmpiErrorDto"
+                }
+              }
+            }
           }
         },
         "tags": [
-          "Empi"
+          "empi"
         ]
       }
     },
@@ -39291,11 +40609,78 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmpiResolvedDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Missing or malformed input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmpiErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No or invalid token, or STEP_UP_REQUIRED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmpiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role not allowed, unregistered source or maker-checker rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmpiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Identity, mapping, evidence or proposal not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmpiErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "State conflict (already mapped, revoked, decided or inactive)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmpiErrorDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Identity invariant not satisfied (e.g. LINK_NOT_AUTHORIZED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmpiErrorDto"
+                }
+              }
+            }
           }
         },
         "tags": [
-          "Empi"
+          "empi"
         ]
       }
     },
@@ -39314,11 +40699,41 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/EmpiProposalDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No or invalid token, or STEP_UP_REQUIRED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmpiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role not allowed, unregistered source or maker-checker rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmpiErrorDto"
+                }
+              }
+            }
           }
         },
         "tags": [
-          "Empi"
+          "empi"
         ]
       },
       "post": {
@@ -39326,11 +40741,78 @@
         "parameters": [],
         "responses": {
           "201": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmpiProposalCreatedDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Missing or malformed input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmpiErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No or invalid token, or STEP_UP_REQUIRED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmpiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role not allowed, unregistered source or maker-checker rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmpiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Identity, mapping, evidence or proposal not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmpiErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "State conflict (already mapped, revoked, decided or inactive)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmpiErrorDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Identity invariant not satisfied (e.g. LINK_NOT_AUTHORIZED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmpiErrorDto"
+                }
+              }
+            }
           }
         },
         "tags": [
-          "Empi"
+          "empi"
         ]
       }
     },
@@ -39349,11 +40831,68 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmpiDecisionDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No or invalid token, or STEP_UP_REQUIRED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmpiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role not allowed, unregistered source or maker-checker rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmpiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Identity, mapping, evidence or proposal not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmpiErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "State conflict (already mapped, revoked, decided or inactive)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmpiErrorDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Identity invariant not satisfied (e.g. LINK_NOT_AUTHORIZED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmpiErrorDto"
+                }
+              }
+            }
           }
         },
         "tags": [
-          "Empi"
+          "empi"
         ]
       }
     },
@@ -39372,11 +40911,58 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmpiDecisionDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No or invalid token, or STEP_UP_REQUIRED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmpiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role not allowed, unregistered source or maker-checker rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmpiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Identity, mapping, evidence or proposal not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmpiErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "State conflict (already mapped, revoked, decided or inactive)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmpiErrorDto"
+                }
+              }
+            }
           }
         },
         "tags": [
-          "Empi"
+          "empi"
         ]
       }
     }
@@ -42127,6 +43713,31 @@
           }
         }
       },
+      "ActivationRedeemBody": {
+        "type": "object",
+        "properties": {
+          "dependantId": {
+            "type": "string",
+            "maxLength": 64
+          }
+        }
+      },
+      "ActivationRevokeBody": {
+        "type": "object",
+        "properties": {
+          "jti": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 64
+          }
+        },
+        "required": [
+          "jti"
+        ]
+      },
       "ProcedureDraftDto": {
         "type": "object",
         "properties": {
@@ -42267,6 +43878,59 @@
           "sub",
           "kind",
           "ref"
+        ]
+      },
+      "FacilityResourceDto": {
+        "type": "object",
+        "properties": {
+          "facilityRef": {
+            "type": "string"
+          },
+          "resourceKey": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "THEATRE",
+              "BED",
+              "ICU_BED",
+              "EQUIPMENT"
+            ]
+          },
+          "active": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "facilityRef",
+          "resourceKey",
+          "kind"
+        ]
+      },
+      "EvidenceInvalidateDto": {
+        "type": "object",
+        "properties": {
+          "clinicianRef": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "REVOKED",
+              "DOWNGRADED"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 5,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "clinicianRef",
+          "kind",
+          "reason"
         ]
       },
       "CreateCaseDto": {
@@ -42512,6 +44176,11 @@
           "validUntil": {
             "type": "string",
             "maxLength": 40
+          },
+          "amendmentReason": {
+            "type": "string",
+            "minLength": 5,
+            "maxLength": 500
           }
         },
         "required": [
@@ -42793,6 +44462,222 @@
         "required": [
           "kind",
           "caseRef"
+        ]
+      },
+      "ReminderBody": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "times": {
+            "minItems": 1,
+            "maxItems": 6,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "startsOn": {
+            "type": "string",
+            "maxLength": 10
+          },
+          "endsOn": {
+            "type": "string",
+            "maxLength": 10
+          },
+          "dependantId": {
+            "type": "string",
+            "maxLength": 64
+          }
+        },
+        "required": [
+          "name",
+          "times",
+          "startsOn"
+        ]
+      },
+      "NavigatorBody": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 300
+          }
+        },
+        "required": [
+          "text"
+        ]
+      },
+      "OpenCaseBody": {
+        "type": "object",
+        "properties": {
+          "category": {
+            "type": "string",
+            "enum": [
+              "BOOKING_PROBLEM",
+              "PROVIDER_SERVICE",
+              "ORDER_OR_DELIVERY",
+              "OTHER",
+              "CARE_SAFETY",
+              "WRONG_OR_MISSING_RESULT",
+              "PRIVACY",
+              "ACCOUNT_SECURITY",
+              "WRONG_IDENTITY",
+              "PAYMENT_OR_REFUND"
+            ]
+          },
+          "summary": {
+            "type": "string",
+            "minLength": 10,
+            "maxLength": 2000
+          },
+          "subjectKind": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "subjectRef": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "requestKey": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9-]{8,64}$"
+          }
+        },
+        "required": [
+          "category",
+          "summary"
+        ]
+      },
+      "CaseCommentBody": {
+        "type": "object",
+        "properties": {
+          "note": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "note"
+        ]
+      },
+      "CaseVerifyBody": {
+        "type": "object",
+        "properties": {
+          "confirmed": {
+            "type": "boolean"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 1000
+          }
+        },
+        "required": [
+          "confirmed"
+        ]
+      },
+      "CaseVersionBody": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "version"
+        ]
+      },
+      "CaseNoteBody": {
+        "type": "object",
+        "properties": {
+          "note": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "patientVisible": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "note"
+        ]
+      },
+      "CaseEvidenceBody": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "BOOKING",
+              "PAYMENT",
+              "PROVIDER_REPLY",
+              "SYSTEM_LOG",
+              "DOCUMENT",
+              "CALL_NOTE"
+            ]
+          },
+          "ref": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 200
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          }
+        },
+        "required": [
+          "kind",
+          "ref"
+        ]
+      },
+      "CaseProposeBody": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number",
+            "minimum": 0
+          },
+          "outcome": {
+            "type": "string",
+            "minLength": 10,
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "version",
+          "outcome"
+        ]
+      },
+      "CaseDecisionBody": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number",
+            "minimum": 0
+          },
+          "decision": {
+            "type": "string",
+            "enum": [
+              "APPROVE",
+              "REJECT"
+            ]
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 1000
+          }
+        },
+        "required": [
+          "version",
+          "decision"
         ]
       },
       "AddressDto": {
@@ -50991,6 +52876,117 @@
           "reason"
         ]
       },
+      "ImportErrorReportDto": {
+        "type": "object",
+        "properties": {
+          "fileName": {
+            "type": "string"
+          },
+          "rows": {
+            "type": "number"
+          },
+          "content": {
+            "type": "string",
+            "description": "CSV (UTF-8 with BOM): ids and codes only, no row values"
+          }
+        },
+        "required": [
+          "fileName",
+          "rows",
+          "content"
+        ]
+      },
+      "ImportAssuranceReportDto": {
+        "type": "object",
+        "properties": {
+          "batchId": {
+            "type": "string"
+          },
+          "orgId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "targetMode": {
+            "type": "string"
+          },
+          "reportHash": {
+            "type": "string",
+            "nullable": true
+          },
+          "approvals": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "committedAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "rolledBackAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "entities": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            },
+            "description": "Per entity: sourceRows, planned, excluded, committed, matchesPlan"
+          },
+          "controlTotals": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "Billing control totals in minor units, from the analysed rows"
+          },
+          "files": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            }
+          },
+          "decisions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            }
+          },
+          "tasks": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            }
+          },
+          "rolledBackItems": {
+            "type": "number"
+          },
+          "productEvidence": {
+            "type": "string",
+            "enum": [
+              "COMMITTED_TO_PRODUCT",
+              "SIMULATED_TARGET"
+            ]
+          }
+        },
+        "required": [
+          "batchId",
+          "orgId",
+          "status",
+          "targetMode",
+          "approvals",
+          "entities",
+          "controlTotals",
+          "files",
+          "decisions",
+          "tasks",
+          "rolledBackItems",
+          "productEvidence"
+        ]
+      },
       "ImportAuditLineDto": {
         "type": "object",
         "properties": {
@@ -56319,6 +58315,308 @@
                 "$ref": "#/components/schemas/LeadSigningDto"
               }
             ]
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "EmpiMasterDto": {
+        "type": "object",
+        "properties": {
+          "kupid": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ACTIVE",
+              "MERGED",
+              "SUSPENDED"
+            ]
+          }
+        },
+        "required": [
+          "kupid",
+          "createdAt",
+          "status"
+        ]
+      },
+      "EmpiErrorDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "MASTER_NOT_FOUND"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ]
+      },
+      "EmpiAssessmentDto": {
+        "type": "object",
+        "properties": {
+          "level": {
+            "type": "string",
+            "enum": [
+              "IA0",
+              "IA1",
+              "IA2",
+              "IA3",
+              "IA4"
+            ]
+          },
+          "reasons": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "legalIdentityNotEstablished": {
+            "type": "boolean"
+          },
+          "ignoredEvidence": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "level",
+          "reasons",
+          "legalIdentityNotEstablished"
+        ]
+      },
+      "EmpiEvidenceRecordedDto": {
+        "type": "object",
+        "properties": {
+          "evidenceId": {
+            "type": "string"
+          },
+          "assessment": {
+            "$ref": "#/components/schemas/EmpiAssessmentDto"
+          }
+        },
+        "required": [
+          "evidenceId",
+          "assessment"
+        ]
+      },
+      "EmpiEvidenceRevokedDto": {
+        "type": "object",
+        "properties": {
+          "assessment": {
+            "$ref": "#/components/schemas/EmpiAssessmentDto"
+          }
+        },
+        "required": [
+          "assessment"
+        ]
+      },
+      "EmpiDocumentBoundDto": {
+        "type": "object",
+        "properties": {
+          "documentId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "documentId"
+        ]
+      },
+      "EmpiMappingDto": {
+        "type": "object",
+        "properties": {
+          "mappingId": {
+            "type": "string"
+          },
+          "kupid": {
+            "type": "string"
+          },
+          "orgRef": {
+            "type": "string"
+          },
+          "localPatientRef": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ACTIVE",
+              "SUSPENDED",
+              "REVOKED"
+            ]
+          },
+          "linkedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "assuranceAtLink": {
+            "type": "string",
+            "enum": [
+              "IA0",
+              "IA1",
+              "IA2",
+              "IA3",
+              "IA4"
+            ]
+          },
+          "matchOutcome": {
+            "type": "string"
+          },
+          "resolutionState": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "mappingId",
+          "kupid",
+          "orgRef",
+          "localPatientRef",
+          "status",
+          "linkedAt",
+          "assuranceAtLink",
+          "matchOutcome",
+          "resolutionState"
+        ]
+      },
+      "EmpiMappingRevokedDto": {
+        "type": "object",
+        "properties": {
+          "mappingId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "REVOKED"
+            ]
+          }
+        },
+        "required": [
+          "mappingId",
+          "status"
+        ]
+      },
+      "EmpiResolvedDto": {
+        "type": "object",
+        "properties": {
+          "kupid": {
+            "type": "string"
+          },
+          "mappingId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kupid",
+          "mappingId"
+        ]
+      },
+      "EmpiProposalDto": {
+        "type": "object",
+        "properties": {
+          "proposalId": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "MERGE",
+              "UNMERGE"
+            ]
+          },
+          "targetMergeId": {
+            "type": "string",
+            "nullable": true
+          },
+          "sourceKupid": {
+            "type": "string"
+          },
+          "survivorKupid": {
+            "type": "string"
+          },
+          "makerSub": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PROPOSED",
+              "APPROVED",
+              "REJECTED",
+              "WITHDRAWN",
+              "SUPERSEDED"
+            ]
+          },
+          "checkerSub": {
+            "type": "string",
+            "nullable": true
+          },
+          "decidedAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "mergeId": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "proposalId",
+          "kind",
+          "targetMergeId",
+          "sourceKupid",
+          "survivorKupid",
+          "makerSub",
+          "reason",
+          "status",
+          "checkerSub",
+          "decidedAt",
+          "mergeId",
+          "createdAt"
+        ]
+      },
+      "EmpiProposalCreatedDto": {
+        "type": "object",
+        "properties": {
+          "proposalId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "proposalId"
+        ]
+      },
+      "EmpiDecisionDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "APPROVED",
+              "REJECTED"
+            ]
+          },
+          "mergeId": {
+            "type": "string"
           }
         },
         "required": [

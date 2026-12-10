@@ -18,23 +18,6 @@
 - **Consents** purposes: `MARKETPLACE_PROCESSING | REMINDERS | RECORD_SHARING | AI_PROCESSING`; record-share scopes: `VISIT_SUMMARY | PRESCRIPTIONS | LAB_RESULTS | SHARE_WITH_OTHER_CLINICS`.
 - **Emergency routing** is a safety control, never a flag: search/AI/WhatsApp/telemedicine matching return `emergency { number: "123", bookingBlocked: true }` for emergency language.
 
-## Empi
-
-| Method | Path | Summary |
-|---|---|---|
-| POST | `/api/v1/admin/empi/masters` |  |
-| GET | `/api/v1/admin/empi/masters/{kupid}/assurance` |  |
-| POST | `/api/v1/admin/empi/masters/{kupid}/evidence` |  |
-| POST | `/api/v1/admin/empi/evidence/{evidenceId}/revoke` |  |
-| POST | `/api/v1/admin/empi/masters/{kupid}/documents` |  |
-| POST | `/api/v1/admin/empi/mappings` |  |
-| POST | `/api/v1/admin/empi/mappings/{mappingId}/revoke` |  |
-| POST | `/api/v1/admin/empi/mappings/resolve` |  |
-| GET | `/api/v1/admin/empi/proposals` |  |
-| POST | `/api/v1/admin/empi/proposals` |  |
-| POST | `/api/v1/admin/empi/proposals/{proposalId}/approve` |  |
-| POST | `/api/v1/admin/empi/proposals/{proposalId}/reject` |  |
-
 ## address-book
 
 | Method | Path | Summary |
@@ -138,6 +121,23 @@
 | POST | `/api/v1/me/care/family/{id}/accept` | Accept an invitation to follow a family member's care |
 | DELETE | `/api/v1/me/care/family/{id}` | End family access (the owner revokes or the member leaves) |
 | GET | `/api/v1/me/care/family/{id}/view` | Follow a family member's home care: schedule, care plan, visit summaries, invoices |
+
+## care-hub
+
+| Method | Path | Summary |
+|---|---|---|
+| GET | `/api/v1/me/care/loops` | Care steps still open on my records (kiorex.patient_care_hub); never sends a message |
+| GET | `/api/v1/me/care/calendar` |  |
+| GET | `/api/v1/me/care/expenses` | Payments and refunds made through Kiorex only |
+| GET | `/api/v1/me/care/medicine-reminders` |  |
+| POST | `/api/v1/me/care/medicine-reminders` |  |
+| DELETE | `/api/v1/me/care/medicine-reminders/{id}` |  |
+| POST | `/api/v1/me/care/navigator` | Fixed-rule guide to the right screen (no AI, no clinical advice; text not stored) |
+| GET | `/api/v1/me/resolution/cases` |  |
+| POST | `/api/v1/me/resolution/cases` | Open a case; the server decides lane, severity and deadlines (kiorex.resolution_center) |
+| GET | `/api/v1/me/resolution/cases/{id}` |  |
+| POST | `/api/v1/me/resolution/cases/{id}/comment` |  |
+| POST | `/api/v1/me/resolution/cases/{id}/verify` | Confirm the outcome happened, or reopen |
 
 ## catalog
 
@@ -258,6 +258,23 @@
 | POST | `/api/v1/lab-orders/intake/{labOrderId}/cancel` |  |
 | POST | `/api/v1/lab/facility-records` | Kiorly Lab (product-key HMAC): facility verification state (maker-checker happens in the Lab). Accreditation is shown to patients only from a VERIFIED, unexpired record |
 | GET | `/api/v1/admin/lab/facility-review` | OP: read-only review queue of lab facilities that are not VERIFIED or whose accreditation is about to end |
+
+## empi
+
+| Method | Path | Summary |
+|---|---|---|
+| POST | `/api/v1/admin/empi/masters` |  |
+| GET | `/api/v1/admin/empi/masters/{kupid}/assurance` |  |
+| POST | `/api/v1/admin/empi/masters/{kupid}/evidence` |  |
+| POST | `/api/v1/admin/empi/evidence/{evidenceId}/revoke` |  |
+| POST | `/api/v1/admin/empi/masters/{kupid}/documents` |  |
+| POST | `/api/v1/admin/empi/mappings` |  |
+| POST | `/api/v1/admin/empi/mappings/{mappingId}/revoke` |  |
+| POST | `/api/v1/admin/empi/mappings/resolve` |  |
+| GET | `/api/v1/admin/empi/proposals` |  |
+| POST | `/api/v1/admin/empi/proposals` |  |
+| POST | `/api/v1/admin/empi/proposals/{proposalId}/approve` |  |
+| POST | `/api/v1/admin/empi/proposals/{proposalId}/reject` |  |
 
 ## engagement
 
@@ -880,6 +897,15 @@
 | PATCH | `/api/v1/admin/kiorly-markets/{id}/second-approver` | Turn the optional second-approver rule on or off |
 | POST | `/api/v1/admin/kiorly-markets/{id}/change-requests/{requestId}/approve` |  |
 | POST | `/api/v1/admin/kiorly-markets/{id}/change-requests/{requestId}/reject` |  |
+| GET | `/api/v1/admin/resolution/cases` | Queue by deadline, only the lanes of the role (ORDINARY, CLINICAL_SAFETY, PRIVACY, SECURITY, IDENTITY, FINANCIAL) |
+| GET | `/api/v1/admin/resolution/cases/{id}` |  |
+| POST | `/api/v1/admin/resolution/cases/{id}/take` |  |
+| POST | `/api/v1/admin/resolution/cases/{id}/notes` |  |
+| POST | `/api/v1/admin/resolution/cases/{id}/evidence` |  |
+| POST | `/api/v1/admin/resolution/cases/{id}/propose` |  |
+| POST | `/api/v1/admin/resolution/cases/{id}/decision` | Second person approves or rejects (step-up) |
+| GET | `/api/v1/admin/resolution/care-loops` |  |
+| POST | `/api/v1/admin/resolution/care-loops/scan` |  |
 | GET | `/api/v1/admin/payments/control-plane` | The payment configuration in force, its version and source (ACTIVE, PROPOSED_DEFAULT or LAST_KNOWN_GOOD), deployed adapters and active kill switches |
 | POST | `/api/v1/admin/payments/control-plane/dry-run` | Validate a proposed document against the one in force: schema, lifecycle transitions, retirement obligations, and a routing simulation of recent payments. Writes nothing |
 | POST | `/api/v1/admin/payments/control-plane/proposals` | Maker: propose a new version (validated, then submitted for a second super admin) |
@@ -1167,6 +1193,8 @@
 | POST | `/api/v1/admin/onboarding/imports/{id}/commit` | SA: commit the approved batch into the target clinic (idempotent items) |
 | POST | `/api/v1/admin/onboarding/imports/{id}/rollback` | SA: roll back a committed batch |
 | POST | `/api/v1/admin/onboarding/imports/{id}/purge-staging` | SA: delete the quarantined files and staging rows |
+| GET | `/api/v1/admin/onboarding/imports/{id}/error-report` | Downloadable CSV of every validation task: ids and codes only |
+| GET | `/api/v1/admin/onboarding/imports/{id}/assurance-report` | Reconciliation: source rows, planned, committed, control totals, approvals, files and decisions |
 | GET | `/api/v1/admin/onboarding/imports/{id}/audit` | Audit trail of the batch (ids and counts only) |
 | GET | `/api/v1/admin/partner-leads` | OP: partner leads (newest first), status derived from the onboarding request |
 | GET | `/api/v1/admin/partner-leads/funnel` | OP: interested -> started -> submitted -> live (distinct organisations) with conversion |
@@ -1247,7 +1275,9 @@
 | GET | `/api/v1/patient-acquisition/activate/{token}` | PHI-free activation landing payload for a signed claim token (presentation only) |
 | POST | `/api/v1/patient-acquisition/activate/{token}/redeem-preview` | Decide CREATE_ACCOUNT vs LINK_EXISTING from server identity + consent + ActivationRedemption ledger (no client trust body; does not write ledger) |
 | POST | `/api/v1/patient-acquisition/activate/{token}/redeem` | Confirm activation: CAS-insert ActivationRedemption by jti (verified link / redeem intent). Does not create Passport accounts. |
-| POST | `/api/v1/patient-acquisition/revoke-jti` | Revoke a minted activation jti after provider cancel (partner-authenticated) |
+| GET | `/api/v1/patient-acquisition/redemptions/mine` | Your own activation links (no clinical data) |
+| POST | `/api/v1/patient-acquisition/redemptions/{id}/revoke` | Withdraw one of your own activation links |
+| POST | `/api/v1/patient-acquisition/revoke-jti` | Revoke a minted activation jti after provider cancel (partner-signed) |
 
 ## patient-insurance
 
@@ -1427,10 +1457,13 @@
 | POST | `/api/v1/surgical-care/packages` | Maker: create package template draft |
 | POST | `/api/v1/surgical-care/packages/{id}/publish` | Checker: publish package template (immutable version; not the creator) |
 | POST | `/api/v1/surgical-care/ops/scopes` | Grant or revoke a facility / travel-partner scope (ops) |
+| POST | `/api/v1/surgical-care/ops/facility-resources` | Register or deactivate a bookable facility resource (ops, step-up) |
+| POST | `/api/v1/surgical-care/clinical-evidence/invalidate` | Revoke or downgrade a clinician’s recorded evidence; readiness is withdrawn on every affected case |
+| GET | `/api/v1/surgical-care/cases/{id}/finance/ledger` | Case payment ledger: Kiorly Pay states, signed entries and per-provider allocation |
 | POST | `/api/v1/surgical-care/cases` | Patient creates own surgical inquiry / case intake (no diagnosis); subject bound to the principal |
 | GET | `/api/v1/surgical-care/cases` | List the cases the principal participates in (relationship-scoped) |
 | GET | `/api/v1/surgical-care/cases/{id}` | Get surgical case (role-specific projection) |
-| GET | `/api/v1/surgical-care/cases/{id}/workspace` | Patient/coordinator case workspace payload |
+| GET | `/api/v1/surgical-care/cases/{id}/workspace` | Role-specific case workspace (patient, clinician, coordinator, finance, ops) with Arabic and English labels |
 | POST | `/api/v1/surgical-care/cases/{id}/coordinator` | Assign case coordinator (ops) |
 | POST | `/api/v1/surgical-care/cases/{id}/clinician` | Explicit clinician (re)assignment with reason (ops); consent and readiness are withdrawn for re-review |
 | POST | `/api/v1/surgical-care/cases/{id}/facility` | Bind facility and organisation to the case (ops) |

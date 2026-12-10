@@ -69,6 +69,7 @@ export class QuoteIssueDto {
   @IsString() @MaxLength(60) templateDbId!: string;
   @Type(() => Number) @IsInt() @Min(0) @Max(2_000_000_000) depositRequiredMinor!: number;
   @IsString() @MaxLength(40) validUntil!: string;
+  @IsOptional() @IsString() @MinLength(5) @MaxLength(500) amendmentReason?: string;
 }
 export class ClearanceDto { @IsBoolean() approve!: boolean }
 export class PhaseDto { @IsIn(['PRE_OPERATIVE', 'IN_PROGRESS', 'COMPLETED']) phase!: string }
@@ -98,3 +99,5 @@ export class DisruptionDto { @IsIn(['DELAYED_ARRIVAL', 'CANCELLED_TRAVEL', 'SURG
 export class AiAssistDto { @IsString() @MaxLength(200) intent!: string; @IsOptional() @IsString() @MaxLength(8000) untrustedText?: string; @IsOptional() @IsString() @MaxLength(80) toolName?: string }
 export class RefundPreviewDto { @IsArray() @ArrayMaxSize(100) lines!: Array<Record<string, unknown>>; @IsString() @MaxLength(60) reason!: string }
 export class EconomicsDto { @IsObject() snapshot!: Record<string, unknown>; @IsOptional() @IsObject() costs?: Record<string, unknown> }
+export class FacilityResourceDto { @Matches(REF) facilityRef!: string; @Matches(REF) resourceKey!: string; @IsIn(['THEATRE', 'BED', 'ICU_BED', 'EQUIPMENT']) kind!: string; @IsOptional() @IsBoolean() active?: boolean }
+export class EvidenceInvalidateDto { @Matches(REF) clinicianRef!: string; @IsIn(['REVOKED', 'DOWNGRADED']) kind!: string; @IsString() @MinLength(5) @MaxLength(500) reason!: string }

@@ -4,7 +4,7 @@ import { IsArray, IsBoolean, IsIn, IsObject, IsOptional, IsString, MaxLength, Mi
 import { AuthUser, CurrentUser, OpsOnly, SuperAdminOnly } from '../common/auth';
 import { OnboardingImportService } from './onboarding-import.service';
 import type { TaskAction } from './lib/analyzer';
-import { ImportAuditLineDto, ImportBatchDetailDto, ImportBatchDto, ImportDryRunDto, ImportPatientHitDto, ImportRequestedDto, ImportRescanDto, ImportResolveDto, ImportResolveManyDto, ImportTaskPageDto, ImportUploadResultDto } from './onboarding-import.dto';
+import { ImportAssuranceReportDto, ImportAuditLineDto, ImportBatchDetailDto, ImportBatchDto, ImportDryRunDto, ImportErrorReportDto, ImportPatientHitDto, ImportRequestedDto, ImportRescanDto, ImportResolveDto, ImportResolveManyDto, ImportTaskPageDto, ImportUploadResultDto } from './onboarding-import.dto';
 
 const ACTIONS = ['MAP_TABLE', 'MAP_COLUMN', 'EDIT_VALUE', 'SKIP_ROW', 'MERGE', 'KEEP_BOTH', 'ASSIGN_PATIENT', 'ASSIGN_FILE', 'SKIP_FILE', 'ACCEPT_REPAIR', 'CHOOSE_DATE_FORMAT', 'IGNORE'];
 class OnbCreateBatchBody { @IsString() @MinLength(1) @MaxLength(80) orgId!: string; @IsString() @MinLength(1) @MaxLength(160) orgName!: string; @IsOptional() @IsString() @MaxLength(160) label?: string }
@@ -47,5 +47,7 @@ export class OnboardingImportController {
   @SuperAdminOnly() @Post(':id/commit') @HttpCode(200) @ApiOperation({ summary: 'SA: commit the approved batch into the target clinic (idempotent items)' }) @ApiOkResponse({ type: ImportRequestedDto }) commit(@CurrentUser() u: AuthUser, @Param('id') id: string) { return this.svc.commit(u, id); }
   @SuperAdminOnly() @Post(':id/rollback') @HttpCode(200) @ApiOperation({ summary: 'SA: roll back a committed batch' }) @ApiOkResponse({ type: ImportRequestedDto }) rollback(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body() b: OnbReasonBody) { return this.svc.rollback(u, id, b.reason); }
   @SuperAdminOnly() @Post(':id/purge-staging') @HttpCode(200) @ApiOperation({ summary: 'SA: delete the quarantined files and staging rows' }) @ApiOkResponse({ type: ImportRequestedDto }) purge(@CurrentUser() u: AuthUser, @Param('id') id: string) { return this.svc.purgeStaging(u, id); }
+  @Get(':id/error-report') @ApiOperation({ summary: 'Downloadable CSV of every validation task: ids and codes only' }) @ApiOkResponse({ type: ImportErrorReportDto }) errorReport(@CurrentUser() u: AuthUser, @Param('id') id: string) { return this.svc.errorReport(u, id); }
+  @Get(':id/assurance-report') @ApiOperation({ summary: 'Reconciliation: source rows, planned, committed, control totals, approvals, files and decisions' }) @ApiOkResponse({ type: ImportAssuranceReportDto }) assurance(@CurrentUser() u: AuthUser, @Param('id') id: string) { return this.svc.assuranceReport(u, id); }
   @Get(':id/audit') @ApiOperation({ summary: 'Audit trail of the batch (ids and counts only)' }) @ApiOkResponse({ type: ImportAuditLineDto, isArray: true }) audit(@Param('id') id: string) { return this.svc.auditTrail(id); }
 }

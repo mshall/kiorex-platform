@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { useSavedMethods } from "@/api/patientPay";
 import { toast } from "sonner";
 import { Link } from "react-router-dom";
-import { Award, Bell, ShieldHalf, IdCard, ChevronRight, ClipboardList, Download, Gift, Laptop, LogOut, MapPin, Pencil, ShieldCheck, Smartphone, Trash2, UserPlus, CreditCard } from "lucide-react";
+import { Award, Bell, ShieldHalf, IdCard, ChevronRight, HeartPulse, LifeBuoy, ClipboardList, Download, Gift, Laptop, LogOut, MapPin, Pencil, ShieldCheck, Smartphone, Trash2, UserPlus, CreditCard } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -229,6 +229,11 @@ function DeleteAccount() {
 export default function AccountPage() {
   const { t } = useTranslation();
   const payOn = useSavedMethods().isSuccess; // Kiorly Pay (WS5): the entry exists only while KX_PAY_ORCHESTRATION answers
+  const careHub = useFeature("kiorex.patient_care_hub");
+  const resolution = useFeature("kiorex.resolution_center");
+  // shown only once the flag is known to be on (useFeature fails open while loading)
+  const careHubOn = !careHub.isLoading && careHub.enabled;
+  const casesOn = !resolution.isLoading && resolution.enabled;
   const reliability = useFeature("kiorex.patient_reliability").enabled; // private booking record: the entry exists only while the (launch-locked) flag is effective
   const features = useReferralEnabled(); const referral = features.enabled; const loyalty = features.loyalty; // G: the loyalty entry exists only when bootstrap features.loyalty is true // GRW-P2-B3: the entry exists only when the bootstrap says the invite feature is on
   return (
@@ -240,6 +245,8 @@ export default function AccountPage() {
           <Link key={to} to={to} className="kx-card kx-card-interactive flex items-center gap-3 p-4" data-testid={id}><IconTile><Icon /></IconTile><span className="min-w-0 flex-1"><span className="block font-semibold">{title}</span><span className="block text-sm text-muted-foreground">{hint}</span></span><ChevronRight className="h-4 w-4 rtl-flip text-muted-foreground" aria-hidden="true" /></Link>
         ))}
         {payOn && <Link to="/account/payments" className="kx-card kx-card-interactive flex items-center gap-3 p-4" data-testid="link-payments"><IconTile><CreditCard /></IconTile><span className="min-w-0 flex-1"><span className="block font-semibold">{t("pay.accountTitle")}</span><span className="block text-sm text-muted-foreground">{t("pay.accountLinkHint")}</span></span><ChevronRight className="h-4 w-4 shrink-0 rtl-flip text-muted-foreground" aria-hidden="true" /></Link>}
+        {careHubOn && <Link to="/my-care" className="kx-card kx-card-interactive flex items-center gap-3 p-4" data-testid="link-my-care"><IconTile><HeartPulse /></IconTile><span className="min-w-0 flex-1"><span className="block font-semibold">{t("careHub.nav")}</span><span className="block text-sm text-muted-foreground">{t("careHub.navHint")}</span></span><ChevronRight className="h-4 w-4 shrink-0 rtl-flip text-muted-foreground" aria-hidden="true" /></Link>}
+        {casesOn && <Link to="/help/cases" className="kx-card kx-card-interactive flex items-center gap-3 p-4" data-testid="link-help-cases"><IconTile><LifeBuoy /></IconTile><span className="min-w-0 flex-1"><span className="block font-semibold">{t("careHub.casesNav")}</span><span className="block text-sm text-muted-foreground">{t("careHub.casesHint")}</span></span><ChevronRight className="h-4 w-4 shrink-0 rtl-flip text-muted-foreground" aria-hidden="true" /></Link>}
         {reliability && <Link to="/account/reliability" className="kx-card kx-card-interactive flex items-center gap-3 p-4" data-testid="link-reliability"><IconTile><ShieldHalf /></IconTile><span className="min-w-0 flex-1"><span className="block font-semibold">{t("rel.nav")}</span><span className="block text-sm text-muted-foreground">{t("rel.navHint")}</span></span><ChevronRight className="h-4 w-4 shrink-0 rtl-flip text-muted-foreground" aria-hidden="true" /></Link>}
         {referral && <Link to="/referral" className="kx-card kx-card-interactive flex items-center gap-3 p-4" data-testid="link-referral"><IconTile><Gift /></IconTile><span className="min-w-0 flex-1"><span className="block font-semibold">{t("referral.nav")}</span><span className="block text-sm text-muted-foreground">{t("referral.hint")}</span></span><ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground rtl:rotate-180" aria-hidden="true" /></Link>}
         {loyalty && <Link to="/loyalty" className="kx-card kx-card-interactive flex items-center gap-3 p-4" data-testid="link-loyalty"><IconTile><Award /></IconTile><span className="min-w-0 flex-1"><span className="block font-semibold">{t("loyalty.title")}</span><span className="block text-sm text-muted-foreground">{t("loyalty.hint")}</span></span><ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground rtl:rotate-180" aria-hidden="true" /></Link>}

@@ -14,8 +14,8 @@ jobs:
 
   api:
     runs-on: ubuntu-latest
-    # Full integration historically ~40–55m; bound hung open-handle / pool stalls so the required check fails closed instead of running forever.
-    timeout-minutes: 90
+    # The full integration suite runs in `api-integration` (sharded); this job is static checks, unit, contract, flag-OFF and OpenAPI.
+    timeout-minutes: 45
     services:
       postgres:
         image: postgres:16
@@ -44,9 +44,6 @@ jobs:
       - name: unit (incl. module boundaries, ADR-025, ledger property tests)
         run: npm run test:unit -w apps/api
         working-directory: kiorex-platform
-      - name: integration (supertest against kiorex_platform_test, fake Kiorly)
-        run: npm run test:integration -w apps/api
-        working-directory: kiorex-platform
       - name: contract tests (consumer expectations + flag snapshot + webhook signature)
         run: NODE_OPTIONS=--experimental-vm-modules npx jest --selectProjects integration --runInBand --testPathPatterns "control-plane|webhooks|booking"
         working-directory: kiorex-platform/apps/api
@@ -58,6 +55,40 @@ jobs:
         working-directory: kiorex-platform
       - name: OpenAPI is valid (Redocly lint, structure and references)
         run: npx --yes @redocly/cli@2.2.0 lint apps/api/openapi/kiorex-api.v1.openapi.json --config .redocly.yaml
+        working-directory: kiorex-platform
+
+  # Every integration suite, split over four runners with one Postgres each (the harness empties the database before each suite, so suites do not depend
+  # on each other). One job with --runInBand had grown past 85 minutes and was being killed at the 90 minute limit with every test passing.
+  api-integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix: { shard: [1, 2, 3, 4] }
+    services:
+      postgres:
+        image: postgres:16
+        env: { POSTGRES_PASSWORD: postgres }
+        ports: ["5433:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5433/kiorex_platform_test?schema=public
+      # prints the stack of every 500 the API answers during a test (synthetic data only), so an intermittent failure can be traced from the log
+      KX_TEST_LOGGER: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with: { path: kiorex-platform }
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with: { node-version: 26, cache: npm, cache-dependency-path: kiorex-platform/package-lock.json }
+      - run: PGPASSWORD=postgres psql -h 127.0.0.1 -p 5433 -U postgres -c 'CREATE DATABASE kiorex_platform_test'
+      - run: npm ci
+        working-directory: kiorex-platform
+      - name: prisma client
+        run: npm run prisma:generate -w apps/api
+        working-directory: kiorex-platform
+      - name: integration shard ${{ matrix.shard }}/4 (supertest against kiorex_platform_test, fake Kiorly)
+        run: npm run test:integration -w apps/api -- --shard=${{ matrix.shard }}/4
         working-directory: kiorex-platform
 
   workspaces:

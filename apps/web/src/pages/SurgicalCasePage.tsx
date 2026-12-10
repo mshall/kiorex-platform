@@ -9,7 +9,7 @@ import { useSurgicalCaseWorkspace } from "@/api/surgicalCare";
 const FLAG = "kiorex.surgical_care";
 
 function CaseBody() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { id } = useParams();
   const ws = useSurgicalCaseWorkspace(id);
 
@@ -29,6 +29,14 @@ function CaseBody() {
   };
   const quotes = (ws.data.quotations as Array<{ quotationId: string; status: string; patientPayableMinor: number; currency: string }>) ?? [];
   const travel = (ws.data.travel as Array<{ id: string; kind: string; status: string }>) ?? [];
+  // Sections the server sends only to the roles entitled to them (patient, clinician, coordinator, finance, operations).
+  const labels = (ws.data.labels as Record<"ar" | "en", Record<string, string>> | undefined)?.[i18n.language?.startsWith("ar") ? "ar" : "en"];
+  const payments = ws.data.payments as { currency: string | null; payableMinor: number | null; netPaidMinor: number; payments: Array<{ paymentId: string; state: string }> } | undefined;
+  const facility = ws.data.facility as { facilityRef: string | null; hold: { resourceKey: string; status: string; startsAt: string } | null } | undefined;
+  const evidence = ws.data.evidence as { version: number | null; events: Array<{ version: number; kind: string; at: string }> } | undefined;
+  const states = (ws.data.states as Record<"ar" | "en", Record<string, string>> | undefined)?.[i18n.language?.startsWith("ar") ? "ar" : "en"];
+  const show = (code: string) => states?.[code] ?? code;
+  const money = (minor: number | null) => (minor === null || !payments?.currency ? "—" : `${(minor / 100).toFixed(2)} ${payments.currency}`);
 
   return (
     <div className="mx-auto max-w-3xl space-y-6" data-testid="surgical-case">
@@ -38,8 +46,8 @@ function CaseBody() {
       </StatusBanner>
 
       <dl className="kx-card grid gap-3 p-4 sm:grid-cols-2">
-        <div><dt className="text-xs text-muted-foreground">{t("surgical.status")}</dt><dd className="font-medium" data-testid="surgical-case-status">{c.journeyStatus}</dd></div>
-        <div><dt className="text-xs text-muted-foreground">{t("surgical.readiness")}</dt><dd className="font-medium">{c.medicalReadiness}</dd></div>
+        <div><dt className="text-xs text-muted-foreground">{t("surgical.status")}</dt><dd className="font-medium" data-testid="surgical-case-status">{show(c.journeyStatus)}</dd></div>
+        <div><dt className="text-xs text-muted-foreground">{t("surgical.readiness")}</dt><dd className="font-medium">{show(c.medicalReadiness)}</dd></div>
         <div><dt className="text-xs text-muted-foreground">{t("surgical.consent")}</dt><dd className="font-medium">{c.clinicalConsentRecorded ? t("surgical.yes") : t("surgical.no")}</dd></div>
         <div><dt className="text-xs text-muted-foreground">{t("surgical.coordinator")}</dt><dd className="font-medium">{c.coordinatorRef || t("surgical.unassigned")}</dd></div>
         <div><dt className="text-xs text-muted-foreground">{t("surgical.model")}</dt><dd className="font-medium">{c.operatingModel}</dd></div>
@@ -54,7 +62,7 @@ function CaseBody() {
           <ul className="space-y-2">
             {quotes.map((q) => (
               <li key={q.quotationId} className="kx-card p-3 text-sm">
-                <span className="font-medium">{q.quotationId}</span> · {q.status} · {(q.patientPayableMinor / 100).toFixed(2)} {q.currency}
+                <span className="font-medium">{q.quotationId}</span> · {show(q.status)} · {(q.patientPayableMinor / 100).toFixed(2)} {q.currency}
               </li>
             ))}
           </ul>
@@ -68,11 +76,30 @@ function CaseBody() {
         ) : (
           <ul className="space-y-2">
             {travel.map((r) => (
-              <li key={r.id} className="kx-card p-3 text-sm">{r.kind} · {r.status}</li>
+              <li key={r.id} className="kx-card p-3 text-sm">{show(r.kind)} · {show(r.status)}</li>
             ))}
           </ul>
         )}
       </section>
+      {labels && payments ? (
+        <section className="kx-card p-4 text-sm" data-testid="surgical-payments">
+          <h2 className="mb-2 text-lg font-semibold">{labels.payments}</h2>
+          <p><bdi>{money(payments.netPaidMinor)}</bdi> / <bdi>{money(payments.payableMinor)}</bdi></p>
+          <ul>{payments.payments.map((p) => <li key={p.paymentId}><bdi>{p.paymentId}</bdi> · {show(p.state)}</li>)}</ul>
+        </section>
+      ) : null}
+      {labels && facility ? (
+        <section className="kx-card p-4 text-sm" data-testid="surgical-facility">
+          <h2 className="mb-2 text-lg font-semibold">{labels.facility}</h2>
+          <p>{facility.hold ? <><bdi>{facility.hold.resourceKey}</bdi> · {show(facility.hold.status)} · <bdi>{new Date(facility.hold.startsAt).toLocaleString(i18n.language)}</bdi></> : "—"}</p>
+        </section>
+      ) : null}
+      {labels && evidence ? (
+        <section className="kx-card p-4 text-sm" data-testid="surgical-evidence">
+          <h2 className="mb-2 text-lg font-semibold">{labels.evidence}</h2>
+          <ul>{evidence.events.map((e) => <li key={`${e.version}-${e.kind}-${e.at}`}>v{e.version} · {show(e.kind)}</li>)}</ul>
+        </section>
+      ) : null}
       <p className="text-xs text-muted-foreground">{t("surgical.quoteNotConsent")}</p>
     </div>
   );

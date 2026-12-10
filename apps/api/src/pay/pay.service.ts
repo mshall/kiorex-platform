@@ -616,7 +616,7 @@ export class PayService implements OnModuleInit, OnModuleDestroy {
       if (data) await this.outbox.enqueue(client, { type: 'kiorly_pay.product_event', aggregateType: 'PaymentRefund', aggregateId: refund.id, payload: { product: p.product, eventType: 'PaymentRefundStatusChanged', data }, dedupeKey: `kiorly_pay.refund:${refund.id}:${data.status}` });
     }
     const st = intentStateOf(p);
-    if (p.productRef && p.productRef.includes(':') && (!refund || st !== prev)) { // the fulfilment hook (orchestrator.onSubjectEvent), once per payment and state
+    if (p.productRef && p.productRef.includes(':') && (!refund || st !== prev || p.productRef.startsWith('SURGICAL_CASE:'))) { // the fulfilment hook (orchestrator.onSubjectEvent), once per payment and state
       const i = p.productRef.indexOf(':');
       await this.outbox.enqueue(client, { type: 'kiorly_pay.subject_event', aggregateType: 'PaymentIntent', aggregateId: p.id, payload: { paymentId: p.id, subjectType: p.productRef.slice(0, i), subjectId: p.productRef.slice(i + 1), state: st, ...(prev && prev !== st ? { previousState: prev } : {}), amountMinor: p.amountMinor, refundedMinor: p.refundedMinor, currency: p.currency, purpose: p.purpose, bookingId: p.bookingId, orderRef: p.orderRef, occurredAt: new Date().toISOString() }, dedupeKey: `kiorly_pay.subject:${p.id}:${st}:${p.refundedMinor}` });
     }
@@ -943,9 +943,17 @@ export class PayService implements OnModuleInit, OnModuleDestroy {
       if (state === 'OPEN') await tx.paymentIntent.update({ where: { id: p.id }, data: { disputeState: 'OPEN' } });
       else if (state === 'WON') await tx.paymentIntent.update({ where: { id: p.id }, data: { disputeState: 'WON' } });
       else await this.applyChargebackLoss(tx, p, amount, id);
+      await this.queueSurgicalDispute(tx, p.id, ref, state);
       await tx.auditLog.create({ data: { actor: `psp:${psp}`, action: `pay.dispute_${state.toLowerCase()}`, resource: 'PaymentIntent', resourceId: p.id, metadata: { disputeRef: ref, amountMinor: amount, reasonCode: ev.dispute?.reasonCode ?? null } as never } });
     });
     return state === 'OPEN' ? 'DISPUTE_OPENED' : state === 'WON' ? 'DISPUTE_WON' : 'DISPUTE_LOST';
+  }
+
+  /** A surgical case allocates money, so (unlike other subjects) it also hears OPEN / WON / LOST disputes. */
+  private async queueSurgicalDispute(tx: Tx, paymentId: string, disputeRef: string, disputeState: 'OPEN' | 'WON' | 'LOST') {
+    const p = await tx.paymentIntent.findUniqueOrThrow({ where: { id: paymentId } });
+    if (!p.productRef?.startsWith('SURGICAL_CASE:')) return;
+    await this.outbox.enqueue(tx, { type: 'kiorly_pay.subject_event', aggregateType: 'PaymentIntent', aggregateId: p.id, payload: { paymentId: p.id, subjectType: 'SURGICAL_CASE', subjectId: p.productRef.slice('SURGICAL_CASE:'.length), state: intentStateOf(p), disputeState, amountMinor: p.amountMinor, refundedMinor: p.refundedMinor, currency: p.currency, purpose: p.purpose, bookingId: p.bookingId, orderRef: p.orderRef, occurredAt: new Date().toISOString() }, dedupeKey: `kiorly_pay.subject:${p.id}:dispute:${disputeRef}:${disputeState}` });
   }
 
   /** A lost chargeback: the money has left (the PSP debited Kiorex). Posted once per dispute (ledger key); the intent becomes REFUNDED for the lost amount. */

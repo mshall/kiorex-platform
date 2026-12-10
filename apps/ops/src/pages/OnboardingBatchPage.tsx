@@ -2,14 +2,14 @@ import { useRef, useState } from "react";
 import { useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import { AlertTriangle, CheckCircle2, FileUp, GitMerge, ShieldCheck, Undo2, Upload } from "lucide-react";
+import { AlertTriangle, CheckCircle2, FileUp, GitMerge, ShieldCheck, Undo2, Upload, Download } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuth } from "@/auth/AuthProvider";
 import { ApiError } from "@/api/errors";
-import { useBatchAction, useDryRun, useImport, useImportAudit, useImportTasks, usePatientLookup, useResolve, useUploadFile, type ImportTask, type TaskAction } from "@/api/onboarding";
+import { useBatchAction, useReportDownload, useDryRun, useImport, useImportAudit, useImportTasks, usePatientLookup, useResolve, useUploadFile, type ImportTask, type TaskAction } from "@/api/onboarding";
 import { CardSkeleton, ErrorState } from "@/components/states";
 import { PageHeader, StatCard, StatusChip, Stepper } from "@/components/kit";
 import { formatDateTime } from "@/lib/format";
@@ -83,7 +83,7 @@ function TaskCard({ task, batchId, locked }: { task: ImportTask; batchId: string
 
 export default function OnboardingBatchPage() {
   const { id = "" } = useParams(); const { t, i18n } = useTranslation(); const { user } = useAuth();
-  const b = useImport(id); const dry = useDryRun(id); const act = useBatchAction(id); const upload = useUploadFile(id); const audit = useImportAudit(id);
+  const b = useImport(id); const dry = useDryRun(id); const act = useBatchAction(id); const upload = useUploadFile(id); const audit = useImportAudit(id); const report = useReportDownload(id);
   const [f, setF] = useState({ status: "OPEN", severity: "", type: "", page: 1 }); const tasks = useImportTasks(id, f);
   const [busy, setBusy] = useState<string | null>(null); const fileRef = useRef<HTMLInputElement>(null); const [reason, setReason] = useState("");
   if (b.isLoading) return <CardSkeleton rows={4} />;
@@ -149,6 +149,10 @@ export default function OnboardingBatchPage() {
             {["APPROVED", "COMMIT_FAILED"].includes(st) && isSuper && <Button disabled={act.isPending} onClick={() => call("commit", {}, t("onb.committed"))} data-testid="act-commit">{st === "COMMIT_FAILED" ? t("onb.resume") : t("onb.commit")}</Button>}
             {["COMMITTED", "COMMIT_FAILED"].includes(st) && isSuper && <div className="flex gap-2"><Input aria-label={t("onb.rollbackReason")} placeholder={t("onb.rollbackReason")} className="w-60" dir="auto" value={reason} onChange={(e) => setReason(e.target.value)} data-testid="rollback-reason" /><Button variant="outline" disabled={reason.trim().length < 3 || act.isPending} onClick={() => call("rollback", { reason }, t("onb.rolledBack"))} data-testid="act-rollback"><Undo2 aria-hidden="true" />{t("onb.rollback")}</Button></div>}
             {["COMMITTED", "ROLLED_BACK"].includes(st) && isSuper && <Button variant="ghost" onClick={() => call("purge-staging", {}, t("onb.purged"))}>{t("onb.purge")}</Button>}
+          </div>
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <Button size="sm" variant="outline" disabled={report.isPending} onClick={() => report.mutate("error-report", { onError: (e) => toast.error(errText(e)) })} data-testid="act-error-report"><Download aria-hidden="true" />{t("onb.errorReport")}</Button>
+            <Button size="sm" variant="outline" disabled={report.isPending} onClick={() => report.mutate("assurance-report", { onError: (e) => toast.error(errText(e)) })} data-testid="act-assurance-report"><Download aria-hidden="true" />{t("onb.assuranceReport")}</Button>
           </div>
           {st === "COMMITTED" && <p className="mt-3 text-sm text-success" data-testid="commit-done">{t("onb.commitDone", { n: Object.values(bt.progress ?? {}).filter((v) => typeof v === "number").reduce((a: number, v) => a + (v as number), 0) })}</p>}
         </TabsContent>

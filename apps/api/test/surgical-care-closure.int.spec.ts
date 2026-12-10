@@ -15,6 +15,8 @@ describe('surgical-care closure (D1–D5)', () => {
   let p1: H, p2: H, cl1: H, cl2: H, co1: H, co2: H, ops: H, ops2: H, fin: H, hp_a: H, hp_b: H, tp_a: H, guardian: H;
   const post = (h: H, path: string, body: unknown = {}) => c.http().post(`${BASE}${path}`).set(h).send(body as object);
   const get = (h: H, path: string) => c.http().get(`${BASE}${path}`).set(h);
+  /** A token carrying real step-up claims (acr + auth_time), as Passport issues after MFA. */
+  const mfa = async (sub: string, roles: string[], age = 0) => ({ Authorization: `Bearer ${await c.token({ sub, roles, claims: { acr: 'urn:kiorex:acr:mfa', auth_time: Math.floor(Date.now() / 1000) - age } })}` });
   const gate = async (key: string) => {
     await c.http().put(`/api/v1/admin/flags/${key}/gate`).set(ops).send({ gateId: 'TEST-FIXTURE-GATE', approver: 'test fixture', approvedOn: '2027-01-01', documentUrl: 'https://example.test/fixture' }).expect(200);
   };
@@ -29,7 +31,7 @@ describe('surgical-care closure (D1–D5)', () => {
     p1 = await c.as('sub_p1'); p2 = await c.as('sub_p2'); guardian = await c.as('sub_guardian');
     cl1 = await c.as('sub_cl1', { roles: ['clinician'] }); cl2 = await c.as('sub_cl2', { roles: ['clinician'] });
     co1 = await c.as('sub_co1', { roles: ['coordinator'] }); co2 = await c.as('sub_co2', { roles: ['coordinator'] });
-    ops = await c.as('adm1', { roles: ['super_admin', 'ops_admin'] }); ops2 = await c.as('adm2', { roles: ['ops_admin'] });
+    ops = await mfa('adm1', ['super_admin', 'ops_admin']); ops2 = await mfa('adm2', ['ops_admin']);
     fin = await c.as('sub_fin', { roles: ['finance'] });
     hp_a = await c.as('sub_hp_a', { roles: ['hospital_partner'] }); hp_b = await c.as('sub_hp_b', { roles: ['hospital_partner'] });
     tp_a = await c.as('sub_tp_a', { roles: ['travel_partner'] });
@@ -39,6 +41,7 @@ describe('surgical-care closure (D1–D5)', () => {
     await post(ops, '/ops/scopes', { sub: 'sub_hp_a', kind: 'FACILITY', ref: 'fac_a' }).expect(201);
     await post(ops, '/ops/scopes', { sub: 'sub_hp_b', kind: 'FACILITY', ref: 'fac_b' }).expect(201);
     await post(ops, '/ops/scopes', { sub: 'sub_tp_a', kind: 'TRAVEL_PARTNER', ref: 'tp_a' }).expect(201);
+    for (const [facilityRef, resourceKey] of [['fac_a', 'or1'], ['fac_a', 'or2'], ['fac_a', 'or9'], ['fac_a', 'orx'], ['fac_b', 'or1']]) await post(ops, '/ops/facility-resources', { facilityRef, resourceKey, kind: 'THEATRE' }).expect(201);
     // catalogue: maker (ops) drafts, a clinical reviewer (clinician) publishes — not the drafter
     await post(ops, '/procedures/draft', { procedureId: 'proc_knee', specialty: 'ORTHOPAEDICS', nameEn: 'Knee arthroscopy', nameAr: 'منظار ركبة' }).expect(201);
     await post(cl1, '/procedures/proc_knee/publish', { market: 'EG' }).expect(201);
@@ -321,8 +324,8 @@ describe('surgical-care closure (D1–D5)', () => {
 
     it('an expired quote cannot be accepted (server clock), is marked EXPIRED once, and expire is idempotent', async () => {
       await assignAll(); await assess();
-      const q = (await issue()).body;
-      await c.prisma.surgicalQuotation.update({ where: { quotationId: q.quotationId }, data: { validUntil: new Date(Date.now() - 60_000) } });
+      const q = (await issue({ validUntil: new Date(Date.now() + 1_500).toISOString() })).body;
+      await new Promise((res) => setTimeout(res, 1_700));
       const r = await post(p1, `/quotations/${q.quotationId}/accept`, { on: '2000-01-01T00:00:00Z', nowIso: '2000-01-01T00:00:00Z' });
       expect(r.status).toBe(409);
       expect(r.body.code).toBe('QUOTATION_EXPIRED');

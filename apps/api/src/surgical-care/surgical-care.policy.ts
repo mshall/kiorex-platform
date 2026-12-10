@@ -1,14 +1,14 @@
 import { CanActivate, ExecutionContext, Injectable, SetMetadata } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import type { AuthUser } from '../common/auth';
-import { forbidden } from '../common/errors';
+import { STEP_UP_ACR, STEP_UP_MAX_AGE_S, type AuthUser } from '../common/auth';
+import { ApiError, forbidden } from '../common/errors';
 
 /**
  * V4.1 Phase D1 — the single operation-policy registry for Surgical Care and Medical Travel.
  *
  * Deny by default: a handler without `@SurgicalOp(...)`, or naming an operation that is not in this registry, is refused for every caller (`SURGICAL_OPERATION_UNDECLARED`).
  * A role in `roles` is NECESSARY, never sufficient: `scope` says which relationship must additionally hold (enforced in SurgicalCareService before any read or write).
- * `stepUp` records where a fresh MFA token is APPROVED to be required; it is documentation until the founder approves enforcement (see the register in _docs/final-closure-2026-12-09).
+ * `stepUp` operations need a fresh MFA step-up from the signed token (acr + auth_time), enforced by SurgicalPolicyGuard; no request field is read.
  */
 export const CLINICAL_ROLES = ['clinician', 'surgeon', 'doctor'] as const;
 export const OPS_ROLES_SC = ['ops_admin', 'super_admin'] as const;
@@ -39,6 +39,9 @@ export interface OperationPolicy {
 const p = (roles: readonly string[], scope: ScopeKind, purpose: string, o: Partial<OperationPolicy> = {}): OperationPolicy => ({ roles, scope, purpose, audit: false, ...o });
 
 export const SURGICAL_POLICIES: Record<string, OperationPolicy> = {
+  'facility.resource': p(OPS, 'OPS_ONLY', 'register / deactivate a bookable facility resource', { audit: true, stepUp: true }),
+  'clinical.evidenceInvalidate': p(OPS, 'OPS_ONLY', 'revoke / downgrade a clinician’s evidence and re-evaluate every affected case', { audit: true, stepUp: true }),
+  'finance.caseLedger': p(['finance', ...OPS], 'OPS_ONLY', 'case payment ledger and provider allocation (no clinical data)'),
   'catalogue.read': p(READERS, 'NONE', 'discover published procedures'),
   'catalogue.draft': p(OPS, 'OPS_ONLY', 'maker: draft procedure', { audit: true }),
   'catalogue.publish': p(CLIN, 'NONE', 'checker: clinical review + publish (reviewer = principal, not the drafter)', { audit: true, makerChecker: true }),
@@ -48,7 +51,7 @@ export const SURGICAL_POLICIES: Record<string, OperationPolicy> = {
   'case.create': p(['patient'], 'NONE', 'patient creates own inquiry (subject bound to principal)', { audit: true }),
   'case.list': p(['patient', ...CLIN, 'coordinator', ...OPS], 'CASE_PARTICIPANT', 'list cases the principal participates in'),
   'case.read': p(['patient', ...CLIN, 'coordinator', ...OPS], 'CASE_PARTICIPANT', 'read a case (role-specific projection)'),
-  'case.workspace': p(['patient', ...CLIN, 'coordinator', ...OPS], 'CASE_PARTICIPANT', 'case workspace (role-specific projection)'),
+  'case.workspace': p(['patient', ...CLIN, 'coordinator', 'finance', ...OPS], 'CASE_PARTICIPANT', 'case workspace (role-specific projection)'),
   'case.assignCoordinator': p(OPS, 'OPS_ONLY', 'assign coordinator', { audit: true }),
   'case.assignClinician': p(OPS, 'OPS_ONLY', 'explicit clinician (re)assignment with reason; resets consent + readiness for re-review', { audit: true, stepUp: true }),
   'case.assignFacility': p(OPS, 'OPS_ONLY', 'bind facility / organisation to the case', { audit: true }),
@@ -108,6 +111,10 @@ export class SurgicalPolicyGuard implements CanActivate {
     if (!policy) throw forbidden('SURGICAL_OPERATION_UNDECLARED', 'operation has no policy');
     const user = ctx.switchToHttp().getRequest().user as AuthUser | undefined;
     if (!user || !user.roles.some((r) => policy.roles.includes(r))) throw forbidden('SURGICAL_ROLE_DENIED', 'role not permitted for this operation');
+    if (policy.stepUp) {
+      const fresh = user.acr === STEP_UP_ACR && typeof user.authTime === 'number' && Date.now() / 1000 - user.authTime <= STEP_UP_MAX_AGE_S;
+      if (!fresh) throw new ApiError(401, 'STEP_UP_REQUIRED', 'This action needs a fresh MFA step-up', { acr: STEP_UP_ACR, maxAgeSeconds: STEP_UP_MAX_AGE_S });
+    }
     return true;
   }
 }

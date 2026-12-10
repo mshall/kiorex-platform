@@ -103,6 +103,9 @@ describe('flag-OFF contract per Kiorex flag', () => {
     // E34 insurance programme 2026-12-08 (contracts 1.81.0): scaffolds stay OFF
     'kiorex.patient_insurance': () => c.http().post('/api/v1/me/insurance/memberships').set(auth).send({ insurerName: 'Test Insurer', memberNumber: '12345678' }),
     'kiorex.insurance_control_center': () => c.http().get('/api/v1/admin/insurance-control/partners').set(admin),
+    // V4.2 patient experience: launch-locked, OFF
+    'kiorex.resolution_center': () => c.http().get('/api/v1/me/resolution/cases').set(auth),
+    'kiorex.patient_care_hub': () => c.http().get('/api/v1/me/care/loops').set(auth),
   };
 
   it('every Kiorex flag of the catalogue has a contract action (none forgotten)', () => {

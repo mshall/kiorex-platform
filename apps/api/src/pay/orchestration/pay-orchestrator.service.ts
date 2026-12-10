@@ -28,7 +28,7 @@ import { lifecycleAllows, CURRENCY_DIGITS, type WalletBrand, type Merchant, type
 
 /** Who pays for a saved-method operation: a patient by Passport pseudonym, or an organisation (SaaS billing). Neither = the merchant's own organisation. */
 export interface PayerRef { kiorexPatientRef?: string; orgRef?: string }
-export interface SubjectEvent { paymentId: string; subjectType: string; subjectId: string; state: string; previousState?: string; amountMinor: number; refundedMinor: number; currency: string; purpose: string; bookingId: string | null; orderRef: string | null; occurredAt: string }
+export interface SubjectEvent { paymentId: string; subjectType: string; subjectId: string; state: string; previousState?: string; amountMinor: number; refundedMinor: number; currency: string; purpose: string; bookingId: string | null; orderRef: string | null; occurredAt: string; disputeState?: string }
 export const payOrchestrationOn = (env: NodeJS.ProcessEnv = process.env) => env.KX_PAY_ORCHESTRATION === 'true';
 export const payEnvironment = (env: NodeJS.ProcessEnv = process.env): PayEnvironment => (env.KX_PAY_ENVIRONMENT === 'LIVE' || env.KX_PAY_ENVIRONMENT === 'SANDBOX' ? env.KX_PAY_ENVIRONMENT : 'SIMULATED');
 /**

@@ -1672,7 +1672,24 @@
     "browse": "Browse Kiorex",
     "consentHint": "By continuing you agree Kiorex may link this invitation to your account after you sign in.",
     "offTitle": "Activation is not available yet",
-    "offBody": "This invitation feature is built but not approved to launch. Your clinic care is unchanged."
+    "offBody": "This invitation feature is built but not approved to launch. Your clinic care is unchanged.",
+    "whoLabel": "Who is this invitation for?",
+    "whoMe": "Me",
+    "consentNeeded": "To link this invitation, allow Kiorex to process your marketplace data. You can withdraw this later in your privacy settings.",
+    "consentGrant": "I agree and continue",
+    "noClinicalAccess": "Linking does not share your medical record with Kiorex or with anyone else.",
+    "confirm": "Link this invitation",
+    "done": "Your invitation is linked to your Kiorex account.",
+    "error": {
+      "mismatch": "This invitation was sent to a different phone number. Sign in with that number, or ask your clinic for a new invitation.",
+      "phone": "Your account needs a verified phone number to use this invitation.",
+      "unbound": "This invitation is not tied to a recipient. Ask your clinic for a new one.",
+      "linked": "This invitation is already linked.",
+      "revoked": "This invitation was cancelled. Ask your clinic for a new one.",
+      "expired": "This invitation has expired. Ask your clinic for a new one.",
+      "dependant": "You cannot use this invitation for that family member.",
+      "generic": "Something went wrong. Please try again."
+    }
   },
   "surgical": {
     "title": "Surgical care & medical travel",

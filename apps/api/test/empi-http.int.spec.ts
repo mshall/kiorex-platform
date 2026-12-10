@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import request from 'supertest';
 import { createCtx, TestCtx } from './harness';
 
@@ -33,5 +35,50 @@ describe('EMPI HTTP authorization', () => {
     expect(a.body.level).toBe('IA0');
     const link = await http().post(`${base}/mappings`).set('Authorization', ops).send({ kupid: m.body.kupid, orgRef: 'o1', localPatientRef: 'p1', assurance: 'IA4' });
     expect(link.body.code).toBe('LINK_NOT_AUTHORIZED');
+  });
+
+  it('real responses match the committed spec, success and error, across the whole lifecycle', async () => {
+    const doc = JSON.parse(readFileSync(join(__dirname, '..', 'openapi', 'kiorex-api.v1.openapi.json'), 'utf8'));
+    const match = (method: string, path: string, r: request.Response) => {
+      let s = doc.paths[`/api/v1/admin/empi${path}`]?.[method]?.responses?.[String(r.status)]?.content?.['application/json']?.schema;
+      expect({ path, status: r.status, documented: !!s }).toEqual({ path, status: r.status, documented: true });
+      const arr = s.type === 'array';
+      if (arr) s = s.items;
+      s = doc.components.schemas[s.$ref.split('/').pop()];
+      const bodies: Record<string, unknown>[] = arr ? r.body : [r.body];
+      expect(bodies.length).toBeGreaterThan(0);
+      for (const b of bodies) {
+        for (const k of s.required ?? []) expect({ path, k, present: k in b }).toEqual({ path, k, present: true });
+        if (r.status < 300) for (const k of Object.keys(b)) expect({ path, k, documented: k in s.properties }).toEqual({ path, k, documented: true });
+      }
+      return r.body;
+    };
+    const maker = await tok(['super_admin'], true, 'maker');
+    const checker = await tok(['super_admin'], true, 'checker');
+    const post = (url: string, t: string, body: object = {}) => http().post(`${base}${url}`).set('Authorization', t).send(body);
+    const SRC = `http_desk_${Date.now()}`;
+    await c.prisma.$executeRawUnsafe(`INSERT INTO "EmpiVerifierSource" VALUES ('${SRC}', ARRAY['holder_verified_in_person','document_examined'], 'ACTIVE', '2026-12-09T00:00:00Z')`);
+
+    const kupid = match('post', '/masters', await post('/masters', maker)).kupid;
+    const other = match('post', '/masters', await post('/masters', maker)).kupid;
+    const ids: string[] = [];
+    for (const kind of ['holder_verified_in_person', 'document_examined']) {
+      ids.push(match('post', '/masters/{kupid}/evidence', await post(`/masters/${kupid}/evidence`, maker, { sourceRef: SRC, kind, method: 'desk', holderBound: true })).evidenceId);
+    }
+    match('get', '/masters/{kupid}/assurance', await http().get(`${base}/masters/${kupid}/assurance`).set('Authorization', maker));
+    match('get', '/masters/{kupid}/assurance', await http().get(`${base}/masters/kupid_missing00/assurance`).set('Authorization', maker));
+    match('post', '/masters/{kupid}/documents', await post(`/masters/${kupid}/documents`, maker, { namespace: 'EG:NATIONAL_ID', documentType: 'NATIONAL_ID', valueBlindIndex: SRC }));
+    const mapping = match('post', '/mappings', await post('/mappings', maker, { kupid, orgRef: SRC, localPatientRef: 'p1' }));
+    match('post', '/mappings/resolve', await post('/mappings/resolve', maker, { orgRef: SRC, localPatientRef: 'p1' }));
+    match('post', '/mappings/{mappingId}/revoke', await post(`/mappings/${mapping.mappingId}/revoke`, maker, { reason: 'test' }));
+    match('post', '/mappings/{mappingId}/revoke', await post(`/mappings/${mapping.mappingId}/revoke`, maker, { reason: 'test' }));
+    match('post', '/evidence/{evidenceId}/revoke', await post(`/evidence/${ids[0]}/revoke`, maker, { reason: 'test' }));
+    const body = { kind: 'MERGE', sourceKupid: other, survivorKupid: kupid, reason: 'duplicate' };
+    const first = match('post', '/proposals', await post('/proposals', maker, body)).proposalId;
+    match('get', '/proposals', await http().get(`${base}/proposals`).set('Authorization', maker));
+    match('post', '/proposals/{proposalId}/approve', await post(`/proposals/${first}/approve`, maker));
+    match('post', '/proposals/{proposalId}/reject', await post(`/proposals/${first}/reject`, checker));
+    const second = match('post', '/proposals', await post('/proposals', maker, body)).proposalId;
+    match('post', '/proposals/{proposalId}/approve', await post(`/proposals/${second}/approve`, checker));
   });
 });

@@ -47,6 +47,18 @@ export class SurgicalCareController {
   @ApiOperation({ summary: 'Grant or revoke a facility / travel-partner scope (ops)' }) @ApiOkResponse(OBJ)
   scope(@CurrentUser() u: AuthUser, @Body() body: D.ScopeDto) { return this.svc.grantScope(u, body); }
 
+  @Post('ops/facility-resources') @SurgicalOp('facility.resource')
+  @ApiOperation({ summary: 'Register or deactivate a bookable facility resource (ops, step-up)' }) @ApiOkResponse(OBJ)
+  facilityResource(@CurrentUser() u: AuthUser, @Body() body: D.FacilityResourceDto) { return this.svc.registerFacilityResource(u, body); }
+
+  @Post('clinical-evidence/invalidate') @SurgicalOp('clinical.evidenceInvalidate')
+  @ApiOperation({ summary: 'Revoke or downgrade a clinician’s recorded evidence; readiness is withdrawn on every affected case' }) @ApiOkResponse(OBJ)
+  invalidateEvidence(@CurrentUser() u: AuthUser, @Body() body: D.EvidenceInvalidateDto) { return this.svc.invalidateClinicianEvidence(u, body.clinicianRef, body.kind as 'REVOKED' | 'DOWNGRADED', body.reason); }
+
+  @Get('cases/:id/finance/ledger') @SurgicalOp('finance.caseLedger')
+  @ApiOperation({ summary: 'Case payment ledger: Kiorly Pay states, signed entries and per-provider allocation' }) @ApiOkResponse(OBJ)
+  ledger(@CurrentUser() u: AuthUser, @Param('id') id: string) { return this.svc.caseLedger(u, id); }
+
   @Post('cases') @SurgicalOp('case.create')
   @ApiOperation({ summary: 'Patient creates own surgical inquiry / case intake (no diagnosis); subject bound to the principal' }) @ApiOkResponse(OBJ)
   createCase(@CurrentUser() u: AuthUser, @Body() body: D.CreateCaseDto) { return this.svc.createInquiry(u, body); }
@@ -60,7 +72,7 @@ export class SurgicalCareController {
   getCase(@CurrentUser() u: AuthUser, @Param('id') id: string) { return this.svc.getCase(u, id); }
 
   @Get('cases/:id/workspace') @SurgicalOp('case.workspace')
-  @ApiOperation({ summary: 'Patient/coordinator case workspace payload' }) @ApiOkResponse(OBJ)
+  @ApiOperation({ summary: 'Role-specific case workspace (patient, clinician, coordinator, finance, ops) with Arabic and English labels' }) @ApiOkResponse(OBJ)
   workspace(@CurrentUser() u: AuthUser, @Param('id') id: string) { return this.svc.caseWorkspace(u, id); }
 
   @Post('cases/:id/coordinator') @SurgicalOp('case.assignCoordinator')
