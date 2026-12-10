@@ -13,6 +13,19 @@ export const STEP_UP_KEY = 'kx:step-up';
 export const STEP_UP_ACR = 'urn:kiorex:acr:mfa';
 export const STEP_UP_MAX_AGE_S = 300;
 export const StepUp = () => SetMetadata(STEP_UP_KEY, true);
+/** Tolerated difference between Passport's clock and ours for an `auth_time` slightly ahead of now. */
+export const STEP_UP_CLOCK_SKEW_S = 60;
+
+/**
+ * The one definition of "fresh MFA step-up", from signed token claims only: the MFA acr, `mfa` in amr, and an `auth_time` in epoch SECONDS
+ * that is neither older than the window nor in the future beyond the clock skew (so a milliseconds value or a forward-dated token fails).
+ */
+export function isFreshStepUp(user: Pick<AuthUser, 'acr' | 'amr' | 'authTime'>, nowMs = Date.now()): boolean {
+  const at = user.authTime;
+  if (user.acr !== STEP_UP_ACR || !user.amr?.includes('mfa') || typeof at !== 'number' || !Number.isFinite(at) || at <= 0) return false;
+  const age = nowMs / 1000 - at;
+  return age <= STEP_UP_MAX_AGE_S && age >= -STEP_UP_CLOCK_SKEW_S;
+}
 
 export interface AuthUser {
   sub: string;
@@ -27,6 +40,7 @@ export interface AuthUser {
   clientId?: string;
   /** `acr` and `auth_time` of the Passport token (KA-10 step-up). */
   acr?: string;
+  amr?: string[];
   authTime?: number;
 }
 

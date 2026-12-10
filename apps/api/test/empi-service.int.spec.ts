@@ -10,14 +10,14 @@ describe('EMPI service (real PostgreSQL)', () => {
   beforeAll(async () => {
     c1 = new PrismaClient({ adapter: adapterFromUrl() }); c2 = new PrismaClient({ adapter: adapterFromUrl() });
     a = new EmpiService(c1 as never); b = new EmpiService(c2 as never);
-    await c1.$executeRawUnsafe(`INSERT INTO "EmpiVerifierSource" VALUES ('${SRC}', ARRAY['contact_otp','document_examined','holder_verified_in_person'], 'ACTIVE', '2026-12-09T00:00:00Z')`);
+    await c1.$executeRawUnsafe(`INSERT INTO "EmpiVerifierSource" ("sourceRef","allowedKinds","status","createdAt","allowedMethods","holderBindingAllowed") VALUES ('${SRC}', ARRAY['contact_otp','document_examined','holder_verified_in_person'], 'ACTIVE', '2026-12-09T00:00:00Z', ARRAY['desk','sms','x'], TRUE)`);
   });
   afterAll(async () => { await c1.$disconnect(); await c2.$disconnect(); });
 
   const verified = async () => {
     const m = await a.createMaster('op-1');
-    const e = await a.recordEvidence('verifier-1', m.kupid, { sourceRef: SRC, kind: 'holder_verified_in_person', method: 'desk', holderBound: true });
-    const d = await a.recordEvidence('verifier-1', m.kupid, { sourceRef: SRC, kind: 'document_examined', method: 'desk', holderBound: true });
+    const e = await a.recordEvidence('verifier-1', m.kupid, { sourceRef: SRC, kind: 'holder_verified_in_person', method: 'desk', evidenceRef: `case_${uniq()}`, holderBound: true });
+    const d = await a.recordEvidence('verifier-1', m.kupid, { sourceRef: SRC, kind: 'document_examined', method: 'desk', evidenceRef: `case_${uniq()}`, holderBound: true });
     return { kupid: m.kupid, evidenceIds: [e.evidenceId, d.evidenceId] };
   };
 
@@ -30,7 +30,7 @@ describe('EMPI service (real PostgreSQL)', () => {
 
   it('rejects unregistered or disabled sources, disallowed kinds and over-long validity', async () => {
     const m = await a.createMaster('op-1');
-    const rec = (sourceRef: string, kind: never, validDays?: number) => a.recordEvidence('v', m.kupid, { sourceRef, kind, method: 'x', validDays });
+    const rec = (sourceRef: string, kind: never, validDays?: number) => a.recordEvidence('v', m.kupid, { sourceRef, kind, method: 'x', evidenceRef: 'case_x', validDays });
     await expect(rec('nobody', 'document_examined' as never)).rejects.toMatchObject({ response: { code: 'EVIDENCE_SOURCE_UNREGISTERED' } });
     await expect(rec(SRC, 'authoritative_electronic' as never)).rejects.toMatchObject({ response: { code: 'EVIDENCE_KIND_NOT_ALLOWED' } });
     await expect(rec(SRC, 'contact_otp' as never, 9999)).rejects.toMatchObject({ response: { code: 'EVIDENCE_VALIDITY_INVALID' } });

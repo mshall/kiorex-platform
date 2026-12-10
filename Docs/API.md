@@ -265,6 +265,10 @@
 |---|---|---|
 | POST | `/api/v1/admin/empi/masters` |  |
 | GET | `/api/v1/admin/empi/masters/{kupid}/assurance` |  |
+| GET | `/api/v1/admin/empi/sources` |  |
+| POST | `/api/v1/admin/empi/sources` |  |
+| POST | `/api/v1/admin/empi/sources/{sourceRef}/approve` |  |
+| POST | `/api/v1/admin/empi/sources/{sourceRef}/disable` |  |
 | POST | `/api/v1/admin/empi/masters/{kupid}/evidence` |  |
 | POST | `/api/v1/admin/empi/evidence/{evidenceId}/revoke` |  |
 | POST | `/api/v1/admin/empi/masters/{kupid}/documents` |  |

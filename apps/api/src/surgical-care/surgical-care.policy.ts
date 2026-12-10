@@ -1,6 +1,6 @@
 import { CanActivate, ExecutionContext, Injectable, SetMetadata } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import { STEP_UP_ACR, STEP_UP_MAX_AGE_S, type AuthUser } from '../common/auth';
+import { STEP_UP_ACR, STEP_UP_MAX_AGE_S, isFreshStepUp, type AuthUser } from '../common/auth';
 import { ApiError, forbidden } from '../common/errors';
 
 /**
@@ -112,8 +112,7 @@ export class SurgicalPolicyGuard implements CanActivate {
     const user = ctx.switchToHttp().getRequest().user as AuthUser | undefined;
     if (!user || !user.roles.some((r) => policy.roles.includes(r))) throw forbidden('SURGICAL_ROLE_DENIED', 'role not permitted for this operation');
     if (policy.stepUp) {
-      const fresh = user.acr === STEP_UP_ACR && typeof user.authTime === 'number' && Date.now() / 1000 - user.authTime <= STEP_UP_MAX_AGE_S;
-      if (!fresh) throw new ApiError(401, 'STEP_UP_REQUIRED', 'This action needs a fresh MFA step-up', { acr: STEP_UP_ACR, maxAgeSeconds: STEP_UP_MAX_AGE_S });
+      if (!isFreshStepUp(user)) throw new ApiError(401, 'STEP_UP_REQUIRED', 'This action needs a fresh MFA step-up', { acr: STEP_UP_ACR, maxAgeSeconds: STEP_UP_MAX_AGE_S });
     }
     return true;
   }

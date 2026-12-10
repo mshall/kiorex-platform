@@ -31,7 +31,7 @@ const isUnique = (e: unknown) => pgCode(e) === '23505' || /unique constraint|dup
 const isRetryable = (e: unknown) => ['40001', '40P01'].includes(pgCode(e) ?? '') || /deadlock detected|could not serialize|P2034/i.test(String((e as Error)?.message));
 
 /** Retries serialization failures and deadlocks (bounded) so concurrent workers converge. */
-async function retrying<T>(fn: () => Promise<T>, attempts = 5): Promise<T> {
+export async function retrying<T>(fn: () => Promise<T>, attempts = 5): Promise<T> {
   for (let i = 0; ; i++) {
     try {
       return await fn();
@@ -47,7 +47,19 @@ async function retrying<T>(fn: () => Promise<T>, attempts = 5): Promise<T> {
  * single-statement update, so it holds across replicas, restarts and parallel workers. No process-local locks.
  */
 export class PrismaEmpiPersistence implements EmpiPersistence {
-  constructor(private readonly db: EmpiDb) {}
+  constructor(private readonly db: EmpiDb, private readonly attempts = 5) {}
+
+  /**
+   * The same store bound to a transaction the caller already holds: every statement, including merge/unmerge, joins it, so the caller's
+   * other writes commit or roll back with them. No inner retry (a failed statement aborts the transaction); retry the whole transaction.
+   */
+  static within(tx: Prisma.TransactionClient): PrismaEmpiPersistence {
+    return new PrismaEmpiPersistence({
+      $queryRaw: <T>(q: Prisma.Sql) => tx.$queryRaw(q) as Promise<T>,
+      $executeRaw: (q: Prisma.Sql) => tx.$executeRaw(q),
+      $transaction: <T>(fn: (t: Prisma.TransactionClient) => Promise<T>) => fn(tx),
+    }, 1);
+  }
 
   async getMaster(kupid: string): Promise<EmpiMasterRecord | null> {
     const r = await this.db.$queryRaw<EmpiMasterRecord[]>(Prisma.sql`SELECT "kupid","status","mergedIntoKupid","createdAt" FROM "EmpiMaster" WHERE "kupid"=${kupid}`);
@@ -180,7 +192,7 @@ export class PrismaEmpiPersistence implements EmpiPersistence {
         if (!dst || dst.status !== 'ACTIVE') throw new EmpiInvariantError('MERGE_SURVIVOR_INACTIVE', 'survivor not active');
         await tx.$executeRaw(Prisma.sql`UPDATE "EmpiMaster" SET "status"='MERGED',"mergedIntoKupid"=${l.survivorKupid} WHERE "kupid"=${l.sourceKupid}`);
         await tx.$executeRaw(Prisma.sql`INSERT INTO "EmpiMergeLineage"("mergeId","sourceKupid","survivorKupid","at","operatorRef","approverRef","reason") VALUES (${l.mergeId},${l.sourceKupid},${l.survivorKupid},${l.at},${l.operatorRef},${l.approverRef},${l.reason})`);
-      }),
+      }), this.attempts,
     ).catch((e) => {
       if (e instanceof EmpiInvariantError) throw e;
       if (isUnique(e)) throw new EmpiInvariantError(/pkey|mergeId/.test(constraintOf(e)) ? 'MERGE_ID_CONFLICT' : 'MERGE_SOURCE_INACTIVE', 'merge id reused or source already merged');
@@ -197,7 +209,7 @@ export class PrismaEmpiPersistence implements EmpiPersistence {
         if (n !== 1) return false;
         await tx.$executeRaw(Prisma.sql`UPDATE "EmpiMergeLineage" SET "undoneAt"=${at},"undoneBy"=${operatorRef},"undoReason"=${reason} WHERE "mergeId"=${mergeId}`);
         return true;
-      }),
+      }), this.attempts,
     );
   }
   async getLineage(mergeId: string): Promise<EmpiMergeLineage | null> {

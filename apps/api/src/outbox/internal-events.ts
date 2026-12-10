@@ -17,6 +17,8 @@ export const INTERNAL_CONTRACT_EVENTS = [
   // contracts 1.72.0 (OB-05): provider onboarding lifecycle, emitted by the provider application store (OB-09) and the credential restriction path (OB-18)
   'ProviderApplicationStatusChanged', 'ProviderActivationChanged', 'ProviderCredentialStatusChanged',
 ] as const;
+/** Kiorex-private domain events with no cross-product contract and no subscriber yet: the outbox row is the durable record. Refs only, no identity data. */
+export const RECORD_ONLY_EVENTS = ['EmpiMergeApplied', 'EmpiMergeUndone'] as const;
 export type InternalContractEvent = (typeof INTERNAL_CONTRACT_EVENTS)[number];
 
 const log = new Logger('internal-events');

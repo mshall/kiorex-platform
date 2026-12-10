@@ -1,6 +1,6 @@
 import { CanActivate, ExecutionContext, Inject, Injectable } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import { AuthUser, IS_PUBLIC, ROLES_KEY, STEP_UP_ACR, STEP_UP_KEY, STEP_UP_MAX_AGE_S } from '../common/auth';
+import { AuthUser, IS_PUBLIC, ROLES_KEY, STEP_UP_ACR, STEP_UP_KEY, STEP_UP_MAX_AGE_S, isFreshStepUp } from '../common/auth';
 import { hasBroadRole, hasKiorexScopedRole, scopedAllows } from './internal-roles';
 import { ApiError, forbidden } from '../common/errors';
 import { AuthSessionService } from './auth-session.service';
@@ -39,6 +39,7 @@ export class JwtAuthGuard implements CanActivate {
       sid: (payload.sid as string | undefined) ?? undefined,
       clientId: (payload.azp as string | undefined) ?? (payload.client_id as string | undefined),
       acr: typeof payload.acr === 'string' ? payload.acr : undefined,
+      amr: Array.isArray(payload.amr) ? payload.amr.filter((x): x is string => typeof x === 'string') : undefined,
       authTime: typeof payload.auth_time === 'number' ? payload.auth_time : undefined,
     };
     if (user.sid) {
@@ -70,8 +71,7 @@ export class JwtAuthGuard implements CanActivate {
   /** KA-10: money and legal actions need a fresh MFA step-up token from Passport (POST /api/step-up). */
   private stepUp(ctx: ExecutionContext, user: AuthUser): boolean {
     if (!this.reflector.getAllAndOverride<boolean>(STEP_UP_KEY, [ctx.getHandler(), ctx.getClass()])) return true;
-    const fresh = user.acr === STEP_UP_ACR && typeof user.authTime === 'number' && Date.now() / 1000 - user.authTime <= STEP_UP_MAX_AGE_S;
-    if (!fresh) throw new ApiError(401, 'STEP_UP_REQUIRED', 'This action needs a fresh MFA step-up', { acr: STEP_UP_ACR, maxAgeSeconds: STEP_UP_MAX_AGE_S });
+    if (!isFreshStepUp(user)) throw new ApiError(401, 'STEP_UP_REQUIRED', 'This action needs a fresh MFA step-up', { acr: STEP_UP_ACR, maxAgeSeconds: STEP_UP_MAX_AGE_S });
     return true;
   }
 }

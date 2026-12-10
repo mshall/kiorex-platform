@@ -17,6 +17,31 @@ export class EmpiAssessmentDto {
   @ApiProperty() legalIdentityNotEstablished!: boolean;
   @ApiPropertyOptional({ type: String, isArray: true }) ignoredEvidence?: string[];
 }
+export class EmpiSourceDto {
+  @ApiProperty() sourceRef!: string;
+  @ApiProperty({ type: String, nullable: true }) ownerRef!: string | null;
+  @ApiProperty({ type: String, isArray: true }) allowedKinds!: string[];
+  @ApiProperty({ type: String, isArray: true }) allowedMethods!: string[];
+  @ApiProperty() holderBindingAllowed!: boolean;
+  @ApiProperty({ enum: ['PENDING', 'ACTIVE', 'DISABLED'] }) status!: string;
+  @ApiProperty({ format: 'date-time' }) createdAt!: string;
+  @ApiProperty({ type: String, nullable: true }) createdBy!: string | null;
+  @ApiProperty({ type: String, nullable: true }) approvedBy!: string | null;
+  @ApiProperty({ type: String, nullable: true }) approvedAt!: string | null;
+  @ApiProperty({ type: String, nullable: true }) disabledBy!: string | null;
+  @ApiProperty({ type: String, nullable: true }) disabledAt!: string | null;
+  @ApiProperty({ type: String, nullable: true }) disableReason!: string | null;
+}
+export class EmpiSourceStatusDto {
+  @ApiProperty() sourceRef!: string;
+  @ApiProperty({ enum: ['PENDING', 'ACTIVE'] }) status!: string;
+}
+export class EmpiSourceDisabledDto {
+  @ApiProperty() sourceRef!: string;
+  @ApiProperty({ enum: ['DISABLED'] }) status!: string;
+  @ApiProperty() reassessedIdentities!: number;
+  @ApiProperty() revokedBindings!: number;
+}
 export class EmpiEvidenceRecordedDto {
   @ApiProperty() evidenceId!: string;
   @ApiProperty({ type: EmpiAssessmentDto }) assessment!: EmpiAssessmentDto;

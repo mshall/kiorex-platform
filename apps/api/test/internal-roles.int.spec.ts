@@ -90,7 +90,7 @@ describe('internal back-office role matrix', () => {
   it('GENERATED: every live allow-listed route is reachable for its role (never 401 or 403 FORBIDDEN_ROLE)', async () => {
     const have = new Set(table.map((r) => allowKey(r.method, r.path))); const bad: string[] = [];
     for (const r of INTERNAL_ROLES.filter((x) => x.scoped)) {
-      const h = await tok([r.role], { acr: 'urn:kiorex:acr:mfa', auth_time: Math.floor(Date.now() / 1000) });
+      const h = await tok([r.role], { acr: 'urn:kiorex:acr:mfa', amr: ['otp', 'totp', 'mfa'], auth_time: Math.floor(Date.now() / 1000) });
       for (const a of r.allow) {
         if (!have.has(allowKey(a.m, a.path))) continue;
         const res = await call({ method: a.m, path: a.path, pub: false }, h);
@@ -128,9 +128,9 @@ describe('internal back-office role matrix', () => {
     expect((await c.http().post('/api/v1/admin/internal/staff').set(hr).send({ brand: 'kiorly', displayName: 'Z', workEmail: 'z@example.test', roles: ['kiorly_sales'] })).body.code).toBe('FORBIDDEN_BRAND'); // kiorex HR stays in its brand
     const stale = await c.http().post(`/api/v1/admin/internal/staff/${ok.body.id}/offboard`).set(hr).send({ reason: 'left' });
     expect([stale.status, stale.body.code]).toEqual([401, 'STEP_UP_REQUIRED']);
-    const old = await tok(['hr'], { acr: 'urn:kiorex:acr:mfa', auth_time: Math.floor(Date.now() / 1000) - 900 }, 'hr_1');
+    const old = await tok(['hr'], { acr: 'urn:kiorex:acr:mfa', amr: ['otp', 'totp', 'mfa'], auth_time: Math.floor(Date.now() / 1000) - 900 }, 'hr_1');
     expect((await c.http().post(`/api/v1/admin/internal/staff/${ok.body.id}/offboard`).set(old).send({ reason: 'left' })).body.code).toBe('STEP_UP_REQUIRED');
-    const fresh = await tok(['hr'], { acr: 'urn:kiorex:acr:mfa', auth_time: Math.floor(Date.now() / 1000) }, 'hr_1');
+    const fresh = await tok(['hr'], { acr: 'urn:kiorex:acr:mfa', amr: ['otp', 'totp', 'mfa'], auth_time: Math.floor(Date.now() / 1000) }, 'hr_1');
     const off = await c.http().post(`/api/v1/admin/internal/staff/${ok.body.id}/offboard`).set(fresh).send({ reason: 'left' });
     expect([off.status, off.body.status]).toEqual([200, 'OFFBOARDED']);
     const att = await c.http().post('/api/v1/admin/internal/access-reviews').set(fresh).send({ brand: 'kiorex', decision: 'CONFIRMED' });
@@ -143,10 +143,10 @@ describe('internal back-office role matrix', () => {
   it('legal: seal verify needs the step-up; finance roles never reach HR or legal actions; support lookup is masked and audited', async () => {
     const legal = await tok(['legal']);
     expect((await c.http().post('/api/v1/admin/internal/legal/seal-verify').set(legal)).body.code).toBe('STEP_UP_REQUIRED');
-    const legalFresh = await tok(['legal'], { acr: 'urn:kiorex:acr:mfa', auth_time: Math.floor(Date.now() / 1000) });
+    const legalFresh = await tok(['legal'], { acr: 'urn:kiorex:acr:mfa', amr: ['otp', 'totp', 'mfa'], auth_time: Math.floor(Date.now() / 1000) });
     expect((await c.http().post('/api/v1/admin/internal/legal/seal-verify').set(legalFresh)).status).toBe(200);
     for (const roles of [['finance'], ['sales'], ['marketing'], ['kiorly_finance']]) {
-      const h = await tok(roles, { acr: 'urn:kiorex:acr:mfa', auth_time: Math.floor(Date.now() / 1000) });
+      const h = await tok(roles, { acr: 'urn:kiorex:acr:mfa', amr: ['otp', 'totp', 'mfa'], auth_time: Math.floor(Date.now() / 1000) });
       expect([roles[0], (await c.http().post('/api/v1/admin/internal/legal/seal-verify').set(h)).status]).toEqual([roles[0], 403]);
       expect([roles[0], (await c.http().get('/api/v1/admin/internal/staff?brand=kiorex').set(h)).status]).toEqual([roles[0], 403]);
     }

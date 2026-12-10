@@ -18,6 +18,11 @@ const text = (v: unknown, field: string): string => {
   return v.trim();
 };
 
+const list = (v: unknown, field: string): string[] => {
+  if (!Array.isArray(v) || !v.length || v.length > 20) throw badRequest('INVALID_INPUT', `${field} must be a non-empty list`);
+  return v.map((x) => text(x, field));
+};
+
 /**
  * Identity Resolution Center and EMPI operations. Platform operators only; no search by name, phone or demographics, so there is no
  * cross-provider directory. Evidence verifier, timestamps and assurance level are never read from the request body.
@@ -36,11 +41,33 @@ export class EmpiController {
   @ApiOkResponse({ type: dto.EmpiAssessmentDto }) @Errors(404)
   assurance(@Param('kupid') kupid: string) { return this.empi.assess(kupid); }
 
+  @Get('sources')
+  @ApiOkResponse({ type: dto.EmpiSourceDto, isArray: true }) @Errors()
+  sources() { return this.empi.listSources(); }
+
+  @Post('sources') @StepUp()
+  @ApiCreatedResponse({ type: dto.EmpiSourceStatusDto }) @Errors(400, 409)
+  registerSource(@CurrentUser() u: AuthUser, @Body() b: Record<string, unknown>) {
+    return this.empi.registerSource(u.sub, {
+      sourceRef: text(b.sourceRef, 'sourceRef'), ownerRef: text(b.ownerRef, 'ownerRef'), allowedKinds: list(b.allowedKinds, 'allowedKinds'),
+      allowedMethods: list(b.allowedMethods, 'allowedMethods'), holderBindingAllowed: b.holderBindingAllowed === true,
+    });
+  }
+
+  @Post('sources/:sourceRef/approve') @HttpCode(200) @StepUp() @SuperAdminOnly()
+  @ApiOkResponse({ type: dto.EmpiSourceStatusDto }) @Errors(404, 409)
+  approveSource(@CurrentUser() u: AuthUser, @Param('sourceRef') ref: string) { return this.empi.approveSource(u.sub, ref); }
+
+  @Post('sources/:sourceRef/disable') @HttpCode(200) @StepUp() @SuperAdminOnly()
+  @ApiOkResponse({ type: dto.EmpiSourceDisabledDto }) @Errors(400, 404)
+  disableSource(@CurrentUser() u: AuthUser, @Param('sourceRef') ref: string, @Body() b: Record<string, unknown>) { return this.empi.disableSource(u.sub, ref, text(b.reason, 'reason')); }
+
   @Post('masters/:kupid/evidence') @StepUp()
-  @ApiCreatedResponse({ type: dto.EmpiEvidenceRecordedDto }) @Errors(400, 404)
+  @ApiCreatedResponse({ type: dto.EmpiEvidenceRecordedDto }) @Errors(400, 404, 409)
   evidence(@CurrentUser() u: AuthUser, @Param('kupid') kupid: string, @Body() b: Record<string, unknown>) {
     return this.empi.recordEvidence(u.sub, kupid, {
       sourceRef: text(b.sourceRef, 'sourceRef'), kind: text(b.kind, 'kind') as AssuranceEvidenceKind, method: text(b.method, 'method'),
+      evidenceRef: b.evidenceRef === undefined ? undefined : text(b.evidenceRef, 'evidenceRef'),
       holderBound: b.holderBound === true, validDays: typeof b.validDays === 'number' ? b.validDays : undefined,
     });
   }

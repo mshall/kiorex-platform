@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { AuthUser, STEP_UP_ACR } from '../common/auth';
+import { AuthUser, isFreshStepUp } from '../common/auth';
 import { ApiError, badRequest, forbidden, notFound } from '../common/errors';
 import { PrismaService } from '../prisma/prisma.service';
 import { DASHBOARDS, INTERNAL_ROLES, canOpenDashboard, dashboardsOf, internalRole, type Brand, type DashboardKey } from '../auth/auth-public';
@@ -38,7 +38,7 @@ export class InternalDashboardsService {
       sub: u.sub, roles,
       roleInfo: roles.map((r) => { const ir = internalRole(r)!; return { role: r, brand: ir.brand, department: ir.department, stepUp: !!ir.stepUp }; }),
       dashboards: dashboardsOf(u.roles),
-      stepUpFresh: u.acr === STEP_UP_ACR && typeof u.authTime === 'number' && Date.now() / 1000 - u.authTime <= 300,
+      stepUpFresh: isFreshStepUp(u),
     };
   }
 

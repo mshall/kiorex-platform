@@ -40192,6 +40192,249 @@
         ]
       }
     },
+    "/api/v1/admin/empi/sources": {
+      "get": {
+        "operationId": "EmpiController_sources",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/EmpiSourceDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No or invalid token, or STEP_UP_REQUIRED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmpiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role not allowed, unregistered source or maker-checker rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmpiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "empi"
+        ]
+      },
+      "post": {
+        "operationId": "EmpiController_registerSource",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmpiSourceStatusDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Missing or malformed input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmpiErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No or invalid token, or STEP_UP_REQUIRED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmpiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role not allowed, unregistered source or maker-checker rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmpiErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "State conflict (already mapped, revoked, decided or inactive)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmpiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "empi"
+        ]
+      }
+    },
+    "/api/v1/admin/empi/sources/{sourceRef}/approve": {
+      "post": {
+        "operationId": "EmpiController_approveSource",
+        "parameters": [
+          {
+            "name": "sourceRef",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmpiSourceStatusDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No or invalid token, or STEP_UP_REQUIRED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmpiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role not allowed, unregistered source or maker-checker rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmpiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Identity, mapping, evidence or proposal not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmpiErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "State conflict (already mapped, revoked, decided or inactive)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmpiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "empi"
+        ]
+      }
+    },
+    "/api/v1/admin/empi/sources/{sourceRef}/disable": {
+      "post": {
+        "operationId": "EmpiController_disableSource",
+        "parameters": [
+          {
+            "name": "sourceRef",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmpiSourceDisabledDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Missing or malformed input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmpiErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No or invalid token, or STEP_UP_REQUIRED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmpiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role not allowed, unregistered source or maker-checker rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmpiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Identity, mapping, evidence or proposal not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmpiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "empi"
+        ]
+      }
+    },
     "/api/v1/admin/empi/masters/{kupid}/evidence": {
       "post": {
         "operationId": "EmpiController_evidence",
@@ -40248,6 +40491,16 @@
           },
           "404": {
             "description": "Identity, mapping, evidence or proposal not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmpiErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "State conflict (already mapped, revoked, decided or inactive)",
             "content": {
               "application/json": {
                 "schema": {
@@ -58395,6 +58648,129 @@
           "level",
           "reasons",
           "legalIdentityNotEstablished"
+        ]
+      },
+      "EmpiSourceDto": {
+        "type": "object",
+        "properties": {
+          "sourceRef": {
+            "type": "string"
+          },
+          "ownerRef": {
+            "type": "string",
+            "nullable": true
+          },
+          "allowedKinds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "allowedMethods": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "holderBindingAllowed": {
+            "type": "boolean"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "ACTIVE",
+              "DISABLED"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "createdBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "approvedBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "approvedAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "disabledBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "disabledAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "disableReason": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "sourceRef",
+          "ownerRef",
+          "allowedKinds",
+          "allowedMethods",
+          "holderBindingAllowed",
+          "status",
+          "createdAt",
+          "createdBy",
+          "approvedBy",
+          "approvedAt",
+          "disabledBy",
+          "disabledAt",
+          "disableReason"
+        ]
+      },
+      "EmpiSourceStatusDto": {
+        "type": "object",
+        "properties": {
+          "sourceRef": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "ACTIVE"
+            ]
+          }
+        },
+        "required": [
+          "sourceRef",
+          "status"
+        ]
+      },
+      "EmpiSourceDisabledDto": {
+        "type": "object",
+        "properties": {
+          "sourceRef": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "DISABLED"
+            ]
+          },
+          "reassessedIdentities": {
+            "type": "number"
+          },
+          "revokedBindings": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "sourceRef",
+          "status",
+          "reassessedIdentities",
+          "revokedBindings"
         ]
       },
       "EmpiEvidenceRecordedDto": {

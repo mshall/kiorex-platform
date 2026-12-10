@@ -9,7 +9,7 @@ describe('EMPI HTTP authorization', () => {
   beforeAll(async () => { c = await createCtx(); }, 120_000);
   afterAll(async () => { await c.app.close(); });
   const tok = async (roles: string[], mfa = false, sub = `u_${roles.join('_')}`) =>
-    `Bearer ${await c.token({ sub, roles, claims: mfa ? { acr: 'urn:kiorex:acr:mfa', auth_time: Math.floor(Date.now() / 1000) } : {} })}`;
+    `Bearer ${await c.token({ sub, roles, claims: mfa ? { acr: 'urn:kiorex:acr:mfa', amr: ['otp', 'totp', 'mfa'], auth_time: Math.floor(Date.now() / 1000) } : {} })}`;
   const http = () => request(c.app.getHttpServer());
   const base = '/api/v1/admin/empi';
 
@@ -57,13 +57,13 @@ describe('EMPI HTTP authorization', () => {
     const checker = await tok(['super_admin'], true, 'checker');
     const post = (url: string, t: string, body: object = {}) => http().post(`${base}${url}`).set('Authorization', t).send(body);
     const SRC = `http_desk_${Date.now()}`;
-    await c.prisma.$executeRawUnsafe(`INSERT INTO "EmpiVerifierSource" VALUES ('${SRC}', ARRAY['holder_verified_in_person','document_examined'], 'ACTIVE', '2026-12-09T00:00:00Z')`);
+    await c.prisma.$executeRawUnsafe(`INSERT INTO "EmpiVerifierSource" ("sourceRef","allowedKinds","status","createdAt","allowedMethods","holderBindingAllowed") VALUES ('${SRC}', ARRAY['holder_verified_in_person','document_examined'], 'ACTIVE', '2026-12-09T00:00:00Z', ARRAY['desk'], TRUE)`);
 
     const kupid = match('post', '/masters', await post('/masters', maker)).kupid;
     const other = match('post', '/masters', await post('/masters', maker)).kupid;
     const ids: string[] = [];
     for (const kind of ['holder_verified_in_person', 'document_examined']) {
-      ids.push(match('post', '/masters/{kupid}/evidence', await post(`/masters/${kupid}/evidence`, maker, { sourceRef: SRC, kind, method: 'desk', holderBound: true })).evidenceId);
+      ids.push(match('post', '/masters/{kupid}/evidence', await post(`/masters/${kupid}/evidence`, maker, { sourceRef: SRC, kind, method: 'desk', evidenceRef: `${SRC}_${kind}`, holderBound: true })).evidenceId);
     }
     match('get', '/masters/{kupid}/assurance', await http().get(`${base}/masters/${kupid}/assurance`).set('Authorization', maker));
     match('get', '/masters/{kupid}/assurance', await http().get(`${base}/masters/kupid_missing00/assurance`).set('Authorization', maker));
@@ -76,9 +76,33 @@ describe('EMPI HTTP authorization', () => {
     const body = { kind: 'MERGE', sourceKupid: other, survivorKupid: kupid, reason: 'duplicate' };
     const first = match('post', '/proposals', await post('/proposals', maker, body)).proposalId;
     match('get', '/proposals', await http().get(`${base}/proposals`).set('Authorization', maker));
+    const src = { sourceRef: `${SRC}_new`, ownerRef: 'branch-ops', allowedKinds: ['document_examined'], allowedMethods: ['desk'] };
+    match('post', '/sources', await post('/sources', maker, src));
+    match('post', '/sources', await post('/sources', maker, src));
+    match('post', '/sources/{sourceRef}/approve', await post(`/sources/${src.sourceRef}/approve`, checker));
+    match('get', '/sources', await http().get(`${base}/sources`).set('Authorization', maker));
+    match('post', '/sources/{sourceRef}/disable', await post(`/sources/${src.sourceRef}/disable`, checker, { reason: 'test' }));
     match('post', '/proposals/{proposalId}/approve', await post(`/proposals/${first}/approve`, maker));
     match('post', '/proposals/{proposalId}/reject', await post(`/proposals/${first}/reject`, checker));
     const second = match('post', '/proposals', await post('/proposals', maker, body)).proposalId;
     match('post', '/proposals/{proposalId}/approve', await post(`/proposals/${second}/approve`, checker));
+  });
+
+  it('a forward-dated or millisecond auth_time is not a fresh step-up; small clock skew is tolerated', async () => {
+    const now = Math.floor(Date.now() / 1000);
+    const call = async (claims: Record<string, unknown>) => (await http().post(`${base}/proposals`).set('Authorization', `Bearer ${await c.token({ sub: 'u_skew', roles: ['ops_admin'], claims })}`).send({})).body.code;
+    const mfa = { acr: 'urn:kiorex:acr:mfa', amr: ['otp', 'totp', 'mfa'] };
+    for (const auth_time of [now + 3600, now * 1000, now - 3600, String(now)]) expect(await call({ ...mfa, auth_time })).toBe('STEP_UP_REQUIRED');
+    expect(await call(mfa)).toBe('STEP_UP_REQUIRED');
+    expect(await call({ acr: 'urn:kiorex:acr:mfa', amr: ['otp'], auth_time: now })).toBe('STEP_UP_REQUIRED');
+    expect(await call({ ...mfa, auth_time: now + 30 })).toBe('INVALID_INPUT'); // past the guard, into validation
+    expect(await call({ ...mfa, auth_time: now })).toBe('INVALID_INPUT');
+  });
+
+  it('source administration: approval needs super_admin and writes need step-up', async () => {
+    expect((await http().post(`${base}/sources`).set('Authorization', await tok(['ops_admin'])).send({})).body.code).toBe('STEP_UP_REQUIRED');
+    const ops = await tok(['ops_admin'], true);
+    for (const a of ['approve', 'disable']) expect((await http().post(`${base}/sources/x_y_z/${a}`).set('Authorization', ops).send({ reason: 'r' })).status).toBe(403);
+    expect((await http().get(`${base}/sources`).set('Authorization', await tok(['support']))).status).toBe(403);
   });
 });
