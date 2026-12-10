@@ -25,8 +25,9 @@ async function chooseTime(w: FrameLocator) {
   await expect(times.first()).toBeVisible({ timeout: 30_000 });
   const n = await times.count();
   // each project runs in its own worker, where the counter starts again: give every project its own range, or `mobile` picks the times `desktop` has just booked
-  const base = test.info().project.name === 'mobile' ? 6 : 0;
-  await times.nth(Math.min(base + nextSlot++, n - 1)).click();
+  // times start every 15 minutes and a visit lasts longer, and the cached list still offers the neighbours of a booking just made: leave an hour between bookings
+  const base = test.info().project.name === 'mobile' ? 8 : 0;
+  await times.nth(Math.min(base + 4 * nextSlot++, n - 1)).click();
 }
 
 async function openHost(page: Page, locale: 'en' | 'ar', path = '/host.html') {
