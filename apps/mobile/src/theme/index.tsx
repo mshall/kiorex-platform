@@ -3,6 +3,7 @@ import { Appearance, Platform, useColorScheme } from "react-native";
 import { prefs } from "@/lib/storage";
 
 // Kiorex design tokens: vendored from _brand (src/brand/theme.ts, generated from tokens.json). Indigo primary, Ocean secondary, coral Pulse accent only.
+import { paperNative } from "./paper";
 import { colorsFor, shadow as brandShadow, theme as brand } from "@/brand/theme";
 
 export interface Palette {
@@ -12,12 +13,13 @@ export interface Palette {
 }
 const build = (scheme: "light" | "dark"): Palette => {
   const c = colorsFor(scheme);
-  return {
+  const brandPalette: Palette = {
     ink: c.primary, ink2: c.secondary, pulse: c.accent, ground: c.bg, surface: c.surface, text: c.text, muted: c.textMuted, border: c.border,
     onInk: c.onPrimary, onDanger: scheme === "dark" ? "#2A0A0A" : "#FFFFFF", soft: c.primarySoft, danger: c.danger, dangerSoft: c.dangerSoft,
     success: c.success, successSoft: c.successSoft, warning: c.warning, warningSoft: c.warningSoft, overlay: c.overlay,
     raised: c.surfaceRaised, subtle: c.bgSubtle, hairline: c.hairline, borderStrong: c.borderStrong, subtleText: c.textSubtle, pulseSoft: c.accentSoft, info: c.info, infoSoft: c.infoSoft, inkHover: c.primaryHover,
   };
+  return { ...brandPalette, ...paperNative[scheme] }; // paper surfaces (shared with the web apps)
 };
 export const light: Palette = build("light");
 export const dark: Palette = build("dark");
