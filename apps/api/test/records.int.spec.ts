@@ -61,6 +61,16 @@ describe('records & continuity — vault, record shares, prescriptions, follow-u
     expect(await c.prisma.sharedRecord.count()).toBe(0);
   });
 
+  it('a record the patient deleted stays deleted when the same content is delivered again; later signed content returns (V4.3 section 94)', async () => {
+    await share();
+    const id = (await c.http().get('/api/v1/me/vault').set(auth)).body.items[0].id;
+    await c.http().delete(`/api/v1/me/vault/${id}`).set(auth).expect(200);
+    await share(); // same encounter and signature time, a new event id
+    expect((await c.http().get('/api/v1/me/vault').set(auth)).body.items).toHaveLength(0);
+    await share(summary('enc_1', { signedAt: new Date(Date.now() + 60_000).toISOString() }));
+    expect((await c.http().get('/api/v1/me/vault').set(auth)).body.items).toHaveLength(1);
+  });
+
   it('RC-02 prescription view with verification QR; public verify answers validity only; revoked => invalid', async () => {
     expect((await rx()).body.status).toBe('APPLIED');
     const l = await c.http().get('/api/v1/me/prescriptions').set(auth).expect(200);

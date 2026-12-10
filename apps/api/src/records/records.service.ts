@@ -402,6 +402,8 @@ export class RecordsService implements OnModuleInit {
     const existing = await this.prisma.sharedRecord.findUnique({ where });
     // eRx P2-4: a copy signed at or before the instant the issuing Clinic cancelled or replaced the prescription is that same (dead) content arriving late: it cannot revive it. Only a newer signed copy can.
     if (kind === 'PRESCRIPTION' && existing?.rxState && existing.rxStateAt && data.signedAt && data.signedAt.getTime() <= existing.rxStateAt.getTime()) return { rec: existing, isNew: false };
+    // V4.3 section 94: a copy the patient deleted stays deleted when the same content is delivered again; only content signed after the deletion returns.
+    if (existing?.revokedReason === 'PATIENT_DELETED' && existing.revokedAt && !(data.signedAt && data.signedAt > existing.revokedAt)) return { rec: existing, isNew: false };
     // an amended prescription (a different event for the same encounter) kills every token issued for the old content; an idempotent re-delivery does not
     const amended = kind === 'PRESCRIPTION' && !!existing && existing.sourceEventId !== (data.eventId ?? null);
     const rec = existing
@@ -516,6 +518,7 @@ export class RecordsService implements OnModuleInit {
     const was = await this.prisma.sharedRecord.findUnique({ where: { sub_kind_sourceRef: { sub: target.sub, kind: 'LAB_RESULT', sourceRef: i.reportId } } });
     if (was?.verifyStatus === 'WITHDRAWN' && (was.reportVersion ?? 0) >= i.reportVersion) return 'IGNORED';
     const { rec, isNew } = await this.upsertRecord({ ...target, clinicId: i.labId }, 'LAB_RESULT', i.reportId, { title: 'Lab report', payload: { reportId: i.reportId, orderId: i.orderId, labId: i.labId, reportVersion: i.reportVersion, secureLink: i.secureLink }, signedAt: new Date(i.signedAt), verifyStatus: 'VERIFIED', reportVersion: i.reportVersion });
+    if (rec.status !== 'ACTIVE') return 'IGNORED';
     await this.engagement.notify(target.sub, { kind: 'LAB_RESULT_RELEASED', dedupeKey: `LAB_RESULT_RELEASED:${rec.id}:${i.reportVersion}` });
     void isNew;
     return 'APPLIED';
