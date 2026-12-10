@@ -84,6 +84,10 @@ const SurgicalCasePage = lazy(() => import("@/pages/SurgicalCasePage"));
 const SurgicalOpsPage = lazy(() => import("@/pages/SurgicalOpsPage"));
 const SurgicalHospitalPortalPage = lazy(() => import("@/pages/SurgicalHospitalPortalPage"));
 const SurgicalTravelPortalPage = lazy(() => import("@/pages/SurgicalTravelPortalPage"));
+const SurgicalDiscoveryPage = lazy(() => import("@/pages/medical-travel/DiscoveryPage")); // Surgical V2 waves 2, 3, 5 (flags OFF)
+const MedicalTravelPage = lazy(() => import("@/pages/medical-travel/PackagesPage"));
+const AgencyPortalPage = lazy(() => import("@/pages/medical-travel/AgencyPortalPage"));
+const MedicalTravelReviewPage = lazy(() => import("@/pages/medical-travel/ReviewPage"));
 const CorporateRedeem = lazy(() => import("@/pages/corporate/RedeemCode")); // GRW-P4-C
 const LoyaltyHome = lazy(() => import("@/pages/loyalty/LoyaltyHome")); // GRW-P4-D
 
@@ -184,6 +188,10 @@ export function AppRoutes() {
           <Route path="surgical-care/ops" element={guard(<SurgicalOpsPage />)} />
           <Route path="surgical-care/partners/hospital" element={guard(<SurgicalHospitalPortalPage />)} />
           <Route path="surgical-care/partners/travel" element={guard(<SurgicalTravelPortalPage />)} />
+          <Route path="surgical-care/discover" element={guard(<SurgicalDiscoveryPage />)} />
+          <Route path="medical-travel" element={guard(<MedicalTravelPage />)} />
+          <Route path="medical-travel/agency" element={guard(<AgencyPortalPage />)} />
+          <Route path="medical-travel/review" element={guard(<MedicalTravelReviewPage />)} />
           <Route path="*" element={<NotFoundPage />} />
         </Route>
       </Routes>
