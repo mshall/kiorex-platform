@@ -48,3 +48,9 @@ Local dependencies: Kiorly API `:3000` (marketplace client `kx_dev_client`), Pas
 - Safety alert not delivered / unacknowledged: console `GET /admin/safety/alerts` (`needsEscalation`, `slo.breached`), `POST /admin/safety/sweep` retries delivery and auto-escalates; escalate manually with `POST /admin/safety/alerts/{id}/escalate`.
 - Deposit held for review: `GET /admin/payments/held-for-review`, decide with `/admin/payments/{paymentId}/review/release|refund` (reason required). Nothing moves a held deposit automatically; payouts and nightly reconciliation skip it.
 - Address masking sweep runs every 15 min with jobs enabled; lazily masked on read regardless.
+
+## Backup and restore drill (V4.3 section 96)
+
+`node scripts/dr-drill.mjs [rows]` builds a throwaway local database with synthetic rows, takes a `pg_dump`, drops the database, restores it and compares a row count and content hash for every table. It refuses a non-local database.
+
+Measured 10 Dec 2026 on a developer laptop (PostgreSQL 17, 200,000 synthetic audit rows, 321 tables): backup 0.6 s, restore 3.4 s, no table differed from the backup, all 1,000 rows written after the backup were lost. These are laptop figures, not a recovery objective. Point-in-time recovery, managed snapshots, queue, disk and network failures in the deployed environment are not covered by this drill and remain unmeasured.
