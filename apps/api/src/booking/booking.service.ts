@@ -37,6 +37,14 @@ export interface ConfirmInput { marketplaceConsent: boolean; remindersConsent?: 
 interface KiorlyEventCtx { type: string; aggregateId?: string; data: Record<string, any> }
 
 /** Gap closure: a confirm claim older than this is taken over (the instance that held it is gone); a waiting instance gives up after CONFIRM_WAIT_MS. */
+export type CalendarBooking = Pick<BookingIntent, 'id' | 'sub' | 'providerId' | 'status' | 'startsAt' | 'endsAt' | 'holdExpiresAt'>;
+/** The practitioner calendar plugs in here (registered by its own module, so booking does not depend on it). */
+export interface BookingCalendarPort {
+  /** Before the Clinic is asked for a hold; throwing refuses the booking. */
+  reserve(b: CalendarBooking, market: string): Promise<void>;
+  /** After a booking changed; never allowed to fail the booking. */
+  sync(b: CalendarBooking): Promise<void>;
+}
 export const CONFIRM_LEASE_MS = 45_000;
 export const CONFIRM_WAIT_MS = 10_000;
 
@@ -57,6 +65,11 @@ export class BookingService implements OnModuleInit, OnModuleDestroy {
 
   /** Other modules (family share) subscribe to home status changes without this module importing them. */
   onHomeStatus(fn: HomeListener) { this.homeListeners.push(fn); }
+  private calendar?: BookingCalendarPort;
+  registerCalendar(port: BookingCalendarPort) { this.calendar = port; }
+  private async syncCalendar(b: BookingIntent) {
+    await this.calendar?.sync(b).catch((e) => this.log.warn(`calendar sync failed for ${b.id}: ${(e as Error).message}`));
+  }
   private async emitHome(b: BookingIntent, kind: HomeStatusKind) {
     for (const fn of this.homeListeners) await fn(b, kind).catch((e) => this.log.warn(`home listener failed for ${b.id}: ${(e as Error).message}`));
   }
@@ -97,7 +110,9 @@ export class BookingService implements OnModuleInit, OnModuleDestroy {
     await this.ev(b.id, 'STATE', detail, b.status, to);
     await this.growthFact(b, to, detail);
     if (isTerminal(to) && b.serviceLocation === 'HOME') await this.addresses.scheduleMask(b.id); // KXMHV10: doorstep lines hidden 24 h after the visit
-    return this.prisma.bookingIntent.findUniqueOrThrow({ where: { id: b.id } });
+    const next = await this.prisma.bookingIntent.findUniqueOrThrow({ where: { id: b.id } });
+    await this.syncCalendar(next);
+    return next;
   }
 
   /** KX-32 section 06 mapping: BookingConfirmed from CONFIRMED, BookingAttended from CHECKED_IN or COMPLETED, BookingCancelled from CANCELLED. Duplicate facts are suppressed by the growth stream. */
@@ -230,6 +245,12 @@ export class BookingService implements OnModuleInit, OnModuleDestroy {
     await this.ev(id, 'INTENT', { providerId: p.id, typeId: i.typeId, serviceLocation: location, ...(home ? { address: addressForLog({ district: addressRow?.district, governorate: addressRow?.governorate }) } : {}), ...((dep as any).policy ? { depositPolicy: (dep as any).policy } : {}) });
     await this.growth.onIntent(b, p.market, { ...g, platform: i.channel === 'WHATSAPP' ? 'whatsapp' : g.platform }); // SlotSelected + BookingInitiated (idempotent facts)
     await this.catalog.track('hold_created', { providerId: p.id, specialtyCode: p.specialty ?? undefined, careType: p.careType, serviceLocation: location, district: addressRow?.district });
+    try {
+      await this.calendar?.reserve(b, p.market);
+    } catch (e) {
+      await this.move(b, 'EXPIRED', { failureCode: (e as { code?: string }).code ?? 'CALENDAR_UNAVAILABLE' });
+      throw e;
+    }
     try {
       const { data } = await this.kiorly.createHold({ clinicId: p.clinicId, clinicianId: p.clinicianId, typeId: i.typeId, startsAt: start.toISOString(), endsAt: end.toISOString(), externalRef: b.holdExternalRef!, market: p.market, ...(visit ? { visitAddress: visit } : {}) });
       await this.ev(id, 'KIORLY_CALL', { call: 'POST /holds', holdId: data.id });
@@ -516,6 +537,7 @@ export class BookingService implements OnModuleInit, OnModuleDestroy {
       const tb = (b.telehealth as TeleBlock | null) ?? null;
       const moved = tb && tb.state !== 'IN_PERSON' && startsAt.getTime() !== b.startsAt.getTime() ? { telehealth: { ...tb, movedFrom: tb.movedFrom ?? b.startsAt.toISOString() } as any } : {};
       const upd = await this.prisma.bookingIntent.update({ where: { id: b.id }, data: { startsAt, endsAt, ...moved, version: { increment: 1 } } });
+      await this.syncCalendar(upd);
       await this.ev(b.id, 'WEBHOOK', { type: ev.type, startsAt, endsAt });
       await this.sideEffects(upd, 'RESCHEDULED', {});
       return 'APPLIED';
@@ -832,6 +854,7 @@ export class BookingService implements OnModuleInit, OnModuleDestroy {
     await this.ev(id, 'STATE', { carePlan: i.planId }, 'INTENT', 'CONFIRMED');
     if (i.addressId) { const a = await this.addresses.rowFor(i.sub, i.addressId); if (a) await this.addresses.snapshot(id, i.sub, a); }
     await this.engagement.scheduleBookingReminders({ id: b.id, sub: b.sub, startsAt: b.startsAt }, this.doctorParams(p, b)).catch(() => undefined);
+    await this.syncCalendar(b);
     return b;
   }
 
@@ -848,6 +871,7 @@ export class BookingService implements OnModuleInit, OnModuleDestroy {
     const b = await this.prisma.bookingIntent.create({ data: { id, sub: i.sub, dependantId: i.dependantId ?? undefined, providerId: p.id, clinicId: p.clinicId, clinicianId: p.clinicianId, tenantId: p.tenantId, typeId: i.typeId, startsAt: i.startsAt, endsAt: i.endsAt, status: 'CONFIRMED', channel: 'MARKETPLACE', currency: p.currency, feeMinor: this.catalog.feeFor(p, i.typeId), depositStatus: 'NONE', kiorlyAppointmentId: i.appointmentId, serviceLocation: 'IN_CLINIC', careType: p.careType } });
     await this.ev(id, 'STATE', { waitlistOffer: i.offerId, via: 'CLINIC_WAITLIST_OFFER' }, 'INTENT', 'CONFIRMED');
     await this.engagement.scheduleBookingReminders({ id: b.id, sub: b.sub, startsAt: b.startsAt }, this.doctorParams(p, b)).catch(() => undefined);
+    await this.syncCalendar(b);
     return b;
   }
 

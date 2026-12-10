@@ -6337,6 +6337,114 @@ model RegistryPrivilege {
   @@index([affiliationId, procedureId])
 }
 
+// ───────────────────────── Professional OS (identity waves 4 and 5) ─────────────────────────
+
+/// One commitment, hold or block on a practitioner's time, whatever product it came from. Overlap of enforced active rows is refused by an exclusion constraint (see the migration).
+model ProfessionalCalendarEntry {
+  id             String    @id @default(cuid())
+  practitionerId String
+  /// KIOREX | CLINIC | DENTAL | HOSPITAL | SURGICAL | NURSE | TELEMEDICINE | MEDICAL_TRAVEL | EXTERNAL | PERSONAL
+  source         String
+  sourceRef      String
+  /// APPOINTMENT | SURGERY | TELEMEDICINE | TRAVEL_CASE | NURSING | ON_CALL | EXTERNAL | PERSONAL_BLOCK
+  category       String
+  orgRef         String?
+  facilityId     String?
+  startsAt       DateTime
+  endsAt         DateTime
+  /// The blocked window: the service window plus preparation and recovery buffers.
+  blockedFrom    DateTime
+  blockedTo      DateTime
+  /// HELD | CONFIRMED | CANCELLED | EXPIRED
+  state          String    @default("HELD")
+  /// False for a reported fact that already overlapped another one: it still shows busy and is listed as a conflict for a person to resolve.
+  enforced       Boolean   @default(true)
+  holdExpiresAt  DateTime?
+  /// Visible to the practitioner only. Never returned to organisations or products.
+  privateTitle   String?
+  createdBy      String
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@unique([source, sourceRef])
+  @@index([practitionerId, blockedFrom])
+  @@index([facilityId, blockedFrom])
+}
+
+model ProfessionalWorkingHours {
+  id             String  @id @default(cuid())
+  practitionerId String
+  facilityId     String?
+  /// 0 = Sunday
+  weekday        Int
+  startMinute    Int
+  endMinute      Int
+  /// IANA zone; offsets are never stored
+  timezone       String
+
+  @@index([practitionerId])
+}
+
+/// A practitioner's record inside a product, confirmed by operations. `requiresSync` marks a source whose silence makes availability UNKNOWN.
+model ProfessionalLink {
+  id             String    @id @default(cuid())
+  practitionerId String
+  /// KIOREX_PROVIDER or a product source name
+  product        String
+  orgRef         String    @default("")
+  externalRef    String
+  requiresSync   Boolean   @default(false)
+  lastSyncAt     DateTime?
+  createdBy      String
+  createdAt      DateTime  @default(now())
+
+  @@unique([product, orgRef, externalRef])
+  @@index([practitionerId])
+}
+
+/// What the practitioner chose to publish. No row, or published = false, means no public profile.
+model ProfessionalProfile {
+  practitionerId   String   @id
+  published        Boolean  @default(false)
+  bioEn            String?
+  bioAr            String?
+  languages        String[] @default([])
+  consultationTypes String[] @default([])
+  showAffiliations Boolean  @default(true)
+  updatedAt        DateTime @updatedAt
+}
+
+/// Money owed or paid to a practitioner, written by the source domain. Signed minor units; adjustments and refunds are negative rows.
+model ProfessionalEarning {
+  id             String    @id @default(cuid())
+  practitionerId String
+  orgRef         String
+  source         String
+  sourceRef      String
+  kind           String
+  amountMinor    Int
+  currency       String
+  /// EXPECTED | SETTLED
+  status         String    @default("EXPECTED")
+  occurredAt     DateTime
+  settledAt      DateTime?
+  createdAt      DateTime  @default(now())
+
+  @@unique([source, sourceRef, kind])
+  @@index([practitionerId, occurredAt])
+  @@index([orgRef, occurredAt])
+}
+
+/// Operations-granted permission to see one organisation's professional payments. Facility partnership alone does not give it.
+model ProfessionalFinanceGrant {
+  sub       String
+  orgRef    String
+  grantedBy String
+  createdAt DateTime @default(now())
+
+  @@id([sub, orgRef])
+}
+
 // ---- identity-access: relationship registry, credentials, account claiming (Identity framework waves 2 and 3) ----
 
 /// Typed, directional, effective-dated relationship between two canonical references. Affiliations and privileges live in the provider registry.
@@ -6623,4 +6731,421 @@ model IdentityMigrationItem {
   candidateIds String[] @default([])
 
   @@index([runId, decision])
+}
+
+// ─── Medical travel (Surgical & Medical Tourism V2, waves 2, 3 and 5) ─────────
+// The agency owns its customers, suppliers, rates and operations. Kiorex is never a party to a hotel or transport contract.
+
+model TravelAgency {
+  id                  String    @id @default(cuid())
+  /// Kiorex organisation reference; the canonical organisation index adopts it later.
+  orgRef              String?
+  market              String    @default("EG")
+  country             String
+  legalName           String
+  nameEn              String
+  nameAr              String
+  licenceAuthority    String
+  licenceNumber       String
+  licenceScope        String    @default("")
+  licenceValidTo      DateTime?
+  insuranceEvidenceRef String?
+  kiorexAgreementRef  String?
+  languages           String[]  @default([])
+  sourceMarkets       String[]  @default([])
+  destinations        String[]  @default([])
+  services            String[]  @default([])
+  supportContact      String    @default("")
+  operatingMode       String    @default("STANDALONE")
+  status              String    @default("DRAFT")
+  statusReason        String?
+  createdBy           String
+  submittedAt         DateTime?
+  decidedBy           String?
+  decidedAt           DateTime?
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  @@unique([market, licenceAuthority, licenceNumber])
+  @@index([status, market])
+}
+
+model TravelAgencyMember {
+  id        String   @id @default(cuid())
+  agencyId  String
+  sub       String
+  role      String
+  name      String   @default("")
+  languages String[] @default([])
+  active    Boolean  @default(true)
+  addedBy   String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([agencyId, sub])
+  @@index([sub])
+}
+
+/// Agency agreement with a practitioner, facility or facility group. Active only after the counterparty accepts.
+model TravelAgreement {
+  id                        String    @id @default(cuid())
+  agreementRef              String
+  version                   Int       @default(1)
+  agencyId                  String
+  counterpartyKind          String
+  counterpartyId            String
+  coversPractitionerServices Boolean  @default(false)
+  exclusive                 Boolean   @default(false)
+  procedureIds              String[]  @default([])
+  priceTermsJson            Json      @default("{}")
+  settlementSchedule        String    @default("")
+  cancellationPolicy        String    @default("")
+  status                    String    @default("PROPOSED")
+  validFrom                 DateTime
+  validTo                   DateTime?
+  proposedBy                String
+  decidedBy                 String?
+  decidedAt                 DateTime?
+  endedReason               String?
+  createdAt                 DateTime  @default(now())
+  updatedAt                 DateTime  @updatedAt
+
+  @@unique([agreementRef, version])
+  @@index([agencyId, status])
+  @@index([counterpartyKind, counterpartyId, status])
+}
+
+/// Direct (domestic) offer of a facility for one procedure with one surgeon; indicative only.
+model SurgicalDirectOffer {
+  id             String    @id @default(cuid())
+  facilityId     String
+  practitionerId String
+  procedureId    String
+  market         String    @default("EG")
+  currency       String    @default("EGP")
+  priceFromMinor Int?
+  priceToMinor   Int?
+  includes       String[]  @default([])
+  excludes       String[]  @default([])
+  priceValidTo   DateTime?
+  status         String    @default("PUBLISHED")
+  createdBy      String
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@unique([facilityId, practitionerId, procedureId])
+  @@index([procedureId, market, status])
+}
+
+/// A domestic patient's request for a named surgeon at a named facility. The facility confirms it.
+model SurgicalBookingRequest {
+  id             String   @id @default(cuid())
+  caseId         String   @unique
+  patientSub     String
+  facilityId     String
+  practitionerId String
+  procedureId    String
+  status         String   @default("REQUESTED")
+  decidedBy      String?
+  reason         String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([facilityId, status])
+}
+
+model TravelPackage {
+  id              String    @id @default(cuid())
+  packageRef      String
+  version         Int       @default(1)
+  agencyId        String
+  market          String    @default("EG")
+  procedureId     String
+  titleEn         String
+  titleAr         String
+  currency        String    @default("EGP")
+  /// Eligible surgeon / facility pairs offered: [{practitionerId, facilityId}].
+  optionsJson     Json      @default("[]")
+  /// Components; `internalCostMinor` and `supplierRef` are agency-private and never leave the agency.
+  componentsJson  Json      @default("[]")
+  discountMinor   Int       @default(0)
+  priceMinor      Int       @default(0)
+  priceValidTo    DateTime?
+  cancellationTerms String  @default("")
+  refundTerms     String    @default("")
+  accommodationCategory String @default("")
+  transportCategory String  @default("")
+  status          String    @default("DRAFT")
+  createdBy       String
+  submittedBy     String?
+  publishedBy     String?
+  publishedAt     DateTime?
+  reviewNote      String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@unique([packageRef, version])
+  @@index([procedureId, market, status])
+  @@index([agencyId, status])
+}
+
+/// A patient (or the agency's own customer) asking one agency for an offer. Origin keeps agency-private and Kiorex-originated apart.
+model TravelInquiry {
+  id               String    @id @default(cuid())
+  agencyId         String
+  origin           String
+  patientSub       String?
+  leadId           String?
+  packageId        String?
+  procedureId      String
+  market           String    @default("EG")
+  sourceCountry    String    @default("")
+  language         String    @default("en")
+  /// Request group when one patient asks several agencies; each inquiry stays separate.
+  groupRef         String?
+  status           String    @default("OPEN")
+  practitionerId   String?
+  facilityId       String?
+  surgicalCaseId   String?
+  coordinatorSub   String?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  @@index([agencyId, status])
+  @@index([patientSub])
+  @@index([surgicalCaseId])
+}
+
+model TravelQuotation {
+  id             String    @id @default(cuid())
+  inquiryId      String
+  agencyId       String
+  revision       Int       @default(1)
+  currency       String
+  linesJson      Json
+  totalMinor     Int
+  practitionerId String
+  facilityId     String
+  validUntil     DateTime
+  cancellationTerms String @default("")
+  refundTerms    String    @default("")
+  amendmentReason String?
+  status         String    @default("ISSUED")
+  /// sha256 of the immutable content at issue; acceptance binds to it.
+  quoteHash      String
+  issuedBy       String
+  acceptedBy     String?
+  acceptedAt     DateTime?
+  createdAt      DateTime  @default(now())
+
+  @@unique([inquiryId, revision])
+  @@index([agencyId, status])
+}
+
+/// Agency-private CRM. Never published and never turned into a marketplace lead.
+model TravelLead {
+  id              String   @id @default(cuid())
+  agencyId        String
+  name            String
+  phone           String?
+  email           String?
+  contactKey      String?
+  source          String   @default("DIRECT")
+  referralSource  String   @default("")
+  status          String   @default("NEW")
+  language        String   @default("en")
+  preferredChannel String  @default("PHONE")
+  coordinatorSub  String?
+  lostReason      String?
+  qualification   String   @default("UNQUALIFIED")
+  createdBy       String
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([agencyId, status])
+  @@index([agencyId, contactKey])
+}
+
+model TravelLeadActivity {
+  id        String    @id @default(cuid())
+  agencyId  String
+  leadId    String
+  kind      String
+  note      String    @default("")
+  dueAt     DateTime?
+  doneAt    DateTime?
+  actorSub  String
+  createdAt DateTime  @default(now())
+
+  @@index([agencyId, leadId])
+  @@index([agencyId, kind, doneAt])
+}
+
+model TravelSupplier {
+  id        String   @id @default(cuid())
+  agencyId  String
+  kind      String
+  name      String
+  city      String   @default("")
+  contact   String   @default("")
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([agencyId, kind])
+}
+
+model TravelSupplierContract {
+  id            String    @id @default(cuid())
+  agencyId      String
+  supplierId    String
+  version       Int       @default(1)
+  serviceScope  String
+  /// [{key, label, unitPriceMinor, currency}] e.g. room categories or transfer rates. Agency-private.
+  ratesJson     Json      @default("[]")
+  availabilityRules String @default("")
+  paymentTerms  String    @default("")
+  cancellationTerms String @default("")
+  slaTerms      String    @default("")
+  liabilityTerms String   @default("")
+  documentRefs  String[]  @default([])
+  status        String    @default("ACTIVE")
+  validFrom     DateTime
+  validTo       DateTime?
+  createdBy     String
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@unique([supplierId, version])
+  @@index([agencyId, status])
+}
+
+/// One travel file the agency operates: for an accepted marketplace quotation or a direct customer.
+model TravelTrip {
+  id             String    @id @default(cuid())
+  agencyId       String
+  reference      String
+  inquiryId      String?
+  leadId         String?
+  surgicalCaseId String?
+  patientSub     String?
+  /// Display name for operational staff and drivers; no clinical content.
+  travellerName  String
+  companions     Int       @default(0)
+  language       String    @default("en")
+  coordinatorSub String?
+  status         String    @default("PLANNING")
+  handoverNote   String    @default("")
+  createdBy      String
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@unique([agencyId, reference])
+  @@index([agencyId, status])
+  @@index([patientSub])
+}
+
+model TravelItineraryItem {
+  id              String    @id @default(cuid())
+  agencyId        String
+  tripId          String
+  kind            String
+  title           String
+  responsibleKind String
+  responsibleRef  String    @default("")
+  status          String    @default("PLANNED")
+  startsAt        DateTime
+  endsAt          DateTime?
+  location        String    @default("")
+  dependsOn       String[]  @default([])
+  instructions    String    @default("")
+  confirmationRef String?
+  atRisk          Boolean   @default(false)
+  historyJson     Json      @default("[]")
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@index([tripId, startsAt])
+}
+
+model TravelAccommodation {
+  id            String    @id @default(cuid())
+  agencyId      String
+  tripId        String
+  supplierId    String
+  roomCategory  String
+  checkIn       DateTime
+  checkOut      DateTime
+  companionRooms Int      @default(0)
+  status        String    @default("REQUESTED")
+  bookingRef    String?
+  rateMinor     Int?
+  currency      String    @default("EGP")
+  invoiceRef    String?
+  invoiceMinor  Int?
+  createdBy     String
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@index([agencyId, tripId])
+}
+
+model TravelVehicle {
+  id            String    @id @default(cuid())
+  agencyId      String
+  plate         String
+  category      String
+  capacity      Int
+  status        String    @default("AVAILABLE")
+  documentsValidTo DateTime?
+  maintenanceDueAt DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@unique([agencyId, plate])
+}
+
+model TravelDriver {
+  id             String    @id @default(cuid())
+  agencyId       String
+  /// Account of the driver, when linked, so they see only their own dispatch.
+  sub            String?
+  name           String
+  phone          String    @default("")
+  licenceValidTo DateTime?
+  active         Boolean   @default(true)
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@index([agencyId])
+  @@index([sub])
+}
+
+/// A transfer task, by the agency's own vehicle and driver or by its contracted transport supplier.
+model TravelDispatch {
+  id           String    @id @default(cuid())
+  agencyId     String
+  tripId       String
+  kind         String
+  pickup       String
+  dropoff      String
+  startsAt     DateTime
+  endsAt       DateTime
+  passengers   Int       @default(1)
+  vehicleId    String?
+  driverId     String?
+  supplierId   String?
+  status       String    @default("PLANNED")
+  flightRef    String    @default("")
+  notes        String    @default("")
+  expenseMinor Int?
+  currency     String    @default("EGP")
+  incident     String?
+  createdBy    String
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  @@index([agencyId, startsAt])
+  @@index([driverId, startsAt])
+  @@index([vehicleId, startsAt])
 }

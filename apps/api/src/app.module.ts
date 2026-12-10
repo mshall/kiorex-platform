@@ -52,6 +52,7 @@ import { PatientAcquisitionModule } from './patient-acquisition/patient-acquisit
 import { RelationshipsModule } from './relationships/relationships-public';
 import { SurgicalCareModule } from './surgical-care/surgical-care-public';
 import { OrganizationRegistryModule } from './organization-registry/organization-registry-public';
+import { MedicalTravelModule } from './medical-travel/medical-travel-public';
 import { CareHubModule } from './care-hub/care-hub-public';
 import { PatientModule } from './patient/patient-public';
 import { PayModule } from './pay/pay-public';
@@ -64,6 +65,7 @@ import { TrustModule } from './trust/trust-public';
 import { OnboardingKpisModule } from './onboarding-kpis/onboarding-kpis-public';
 import { ProviderSuccessModule } from './provider-success/provider-success-public';
 import { FeedbackModule } from './feedback/feedback-public';
+import { ProfessionalModule } from './professional/professional-public';
 import { ApplicantPortalModule } from './applicant-portal/applicant-portal-public';
 import { ReliabilityModule } from './reliability/reliability-public';
 import { WebhooksModule } from './webhooks/webhooks.module';
@@ -72,6 +74,6 @@ import { QualificationModule } from './qualification/qualification-public';
 
 /** Modular monolith: order matters for APP_GUARD (auth before flag guard). Modules reach each other only via *-public.ts. */
 @Module({
-  imports: [PrismaModule, OutboxModule, MessagingModule, ChannelConfigModule, ProvidersModule, MarketModule, KiorlyMarketsModule, PolicyModule, AnalyticsModule, AuthModule, ControlPlaneModule, KiorlyModule, PatientModule, PatientAcquisitionModule, SurgicalCareModule, CareHubModule, AddressModule, CatalogModule, EngagementModule, PayModule, PatientPayModule, CommissionsModule, FinanceDocumentsModule, BookingModule, TrustModule, FeedbackModule, ApplicantPortalModule, ReliabilityModule, AiGatewayModule, WebhooksModule, OpsModule, CommsModule, OnboardingImportModule, PartnerOnboardingModule, ProviderApplicationsModule, ProviderOpsModule, ProviderProvisioningModule, PartnerLeadsModule, LeadsModule, SitePlansModule, SeoSettingsModule, ReferenceCatalogueModule, RecordsModule, RxRelayModule, PassportModule, WaitlistModule, ChannelsModule, PharmacyModule, LabModule, ImagingModule, DentalCareModule, VerticalsModule, DiagnosticsModule, PartnersModule, TelemedicineModule, HomeCareModule, GrowthModule, CampaignsModule, ReferralModule, RewardsModule, LifecycleModule, IntegrationsModule, AttributionModelsModule, ExperimentsModule, SponsoredPromotionsModule, FraudModule, SeoAutomationModule, AutomationModule, RecommendationsModule, CohortsModule, MarketOnboardingModule, CorporateModule, LoyaltyModule, PaymentSignalsModule, AssistantModule, PublicSiteModule, WidgetModule, OnboardingKpisModule, ProviderSuccessModule, InsuranceModule, HealthModule, EmpiModule, QualificationModule, OrganizationRegistryModule, RelationshipsModule],
+  imports: [PrismaModule, OutboxModule, MessagingModule, ChannelConfigModule, ProvidersModule, MarketModule, KiorlyMarketsModule, PolicyModule, AnalyticsModule, AuthModule, ControlPlaneModule, KiorlyModule, PatientModule, PatientAcquisitionModule, SurgicalCareModule, MedicalTravelModule, CareHubModule, AddressModule, CatalogModule, EngagementModule, PayModule, PatientPayModule, CommissionsModule, FinanceDocumentsModule, BookingModule, TrustModule, FeedbackModule, ApplicantPortalModule, ReliabilityModule, AiGatewayModule, WebhooksModule, OpsModule, CommsModule, OnboardingImportModule, PartnerOnboardingModule, ProviderApplicationsModule, ProviderOpsModule, ProviderProvisioningModule, PartnerLeadsModule, LeadsModule, SitePlansModule, SeoSettingsModule, ReferenceCatalogueModule, RecordsModule, RxRelayModule, PassportModule, WaitlistModule, ChannelsModule, PharmacyModule, LabModule, ImagingModule, DentalCareModule, VerticalsModule, DiagnosticsModule, PartnersModule, TelemedicineModule, HomeCareModule, GrowthModule, CampaignsModule, ReferralModule, RewardsModule, LifecycleModule, IntegrationsModule, AttributionModelsModule, ExperimentsModule, SponsoredPromotionsModule, FraudModule, SeoAutomationModule, AutomationModule, RecommendationsModule, CohortsModule, MarketOnboardingModule, CorporateModule, LoyaltyModule, PaymentSignalsModule, AssistantModule, PublicSiteModule, WidgetModule, OnboardingKpisModule, ProviderSuccessModule, InsuranceModule, HealthModule, EmpiModule, QualificationModule, ProfessionalModule, RelationshipsModule, OrganizationRegistryModule],
 })
 export class AppModule {}
