@@ -138,5 +138,6 @@
     "rating": "{{average}} out of 5 from {{count}} reviews",
     "verifiedPatient": "Verified patient",
     "disclaimer": "Reviews describe patients' experience. They are not a measure of clinical skill or a promise of results."
-  }
+  },
+  "navHint": "For healthcare professionals: calendar, tasks and cases"
 }
