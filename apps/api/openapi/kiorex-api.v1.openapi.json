@@ -42242,7 +42242,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/DeviceBody"
+                "$ref": "#/components/schemas/QualificationDeviceBody"
               }
             }
           }
@@ -42289,7 +42289,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/ProfileBody"
+                "$ref": "#/components/schemas/QualificationProfileBody"
               }
             }
           }
@@ -44624,19 +44624,44 @@
       "ProfileBody": {
         "type": "object",
         "properties": {
-          "ownerRef": {
+          "nameEn": {
             "type": "string",
-            "minLength": 2,
-            "maxLength": 100
+            "maxLength": 120
           },
-          "knownLimitations": {
+          "nameAr": {
             "type": "string",
-            "maxLength": 1000
+            "maxLength": 120
+          },
+          "dateOfBirth": {
+            "type": "string"
+          },
+          "gender": {
+            "type": "string",
+            "enum": [
+              "MALE",
+              "FEMALE"
+            ]
+          },
+          "nationalId": {
+            "type": "string",
+            "nullable": true
+          },
+          "preferredLocale": {
+            "type": "string",
+            "enum": [
+              "ar",
+              "en"
+            ]
+          },
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "market": {
+            "type": "string",
+            "maxLength": 2
           }
-        },
-        "required": [
-          "ownerRef"
-        ]
+        }
       },
       "DependantDto": {
         "type": "object",
@@ -47738,69 +47763,34 @@
       "DeviceBody": {
         "type": "object",
         "properties": {
-          "category": {
+          "platform": {
             "type": "string",
             "enum": [
-              "BARCODE_SCANNER",
-              "POS_PRINTER",
-              "CLINICAL_PRINTER",
-              "DENTAL_CAMERA",
-              "DENTAL_IMAGING",
-              "LAB_ANALYZER",
-              "RADIOLOGY_MODALITY",
-              "STAFF_MOBILE",
-              "OTHER"
+              "IOS",
+              "ANDROID",
+              "WEB"
             ]
           },
-          "manufacturer": {
+          "token": {
             "type": "string",
-            "minLength": 2,
-            "maxLength": 80
+            "minLength": 16,
+            "maxLength": 4096
           },
-          "model": {
+          "appVersion": {
             "type": "string",
-            "minLength": 1,
-            "maxLength": 80
+            "maxLength": 40
           },
-          "firmware": {
+          "locale": {
             "type": "string",
-            "maxLength": 60
-          },
-          "protocol": {
-            "type": "string",
-            "minLength": 2,
-            "maxLength": 60
-          },
-          "capabilities": {
-            "maxItems": 30,
-            "type": "array",
-            "items": {
-              "type": "string",
-              "maxLength": 60
-            }
-          },
-          "configuration": {
-            "type": "string",
-            "maxLength": 1000
-          },
-          "knownLimitations": {
-            "type": "string",
-            "maxLength": 1000
-          },
-          "productVersions": {
-            "maxItems": 30,
-            "type": "array",
-            "items": {
-              "type": "string",
-              "maxLength": 60
-            }
+            "enum": [
+              "ar",
+              "en"
+            ]
           }
         },
         "required": [
-          "category",
-          "manufacturer",
-          "model",
-          "protocol"
+          "platform",
+          "token"
         ]
       },
       "DeviceDto": {
@@ -60275,6 +60265,91 @@
         },
         "required": [
           "status"
+        ]
+      },
+      "QualificationDeviceBody": {
+        "type": "object",
+        "properties": {
+          "category": {
+            "type": "string",
+            "enum": [
+              "BARCODE_SCANNER",
+              "POS_PRINTER",
+              "CLINICAL_PRINTER",
+              "DENTAL_CAMERA",
+              "DENTAL_IMAGING",
+              "LAB_ANALYZER",
+              "RADIOLOGY_MODALITY",
+              "STAFF_MOBILE",
+              "OTHER"
+            ]
+          },
+          "manufacturer": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 80
+          },
+          "model": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "firmware": {
+            "type": "string",
+            "maxLength": 60
+          },
+          "protocol": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 60
+          },
+          "capabilities": {
+            "maxItems": 30,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 60
+            }
+          },
+          "configuration": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "knownLimitations": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "productVersions": {
+            "maxItems": 30,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 60
+            }
+          }
+        },
+        "required": [
+          "category",
+          "manufacturer",
+          "model",
+          "protocol"
+        ]
+      },
+      "QualificationProfileBody": {
+        "type": "object",
+        "properties": {
+          "ownerRef": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 100
+          },
+          "knownLimitations": {
+            "type": "string",
+            "maxLength": 1000
+          }
+        },
+        "required": [
+          "ownerRef"
         ]
       },
       "EvidenceBody": {

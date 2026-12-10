@@ -1,7 +1,7 @@
 import { Body, Controller, Get, HttpCode, Param, Post, Put } from '@nestjs/common';
 import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { AuthUser, CurrentUser, Roles, StepUp } from '../common/auth';
-import { DeviceBody, EvidenceBody, ProfileBody } from './qualification.dto';
+import { QualificationDeviceBody, EvidenceBody, QualificationProfileBody } from './qualification.dto';
 import { QualificationService } from './qualification.service';
 
 const OBJ = { schema: { type: 'object', additionalProperties: true } } as const;
@@ -17,10 +17,10 @@ export class QualificationController {
   overview() { return this.svc.overview(); }
 
   @Roles(...WRITE) @Post('devices') @ApiOkResponse(OBJ) @ApiOperation({ summary: 'Register a device model; it starts UNVERIFIED' })
-  addDevice(@CurrentUser() u: AuthUser, @Body() b: DeviceBody) { return this.svc.addDevice(u.sub, b); }
+  addDevice(@CurrentUser() u: AuthUser, @Body() b: QualificationDeviceBody) { return this.svc.addDevice(u.sub, b); }
 
   @Roles(...WRITE) @Put('integrations/:key') @ApiOkResponse(OBJ) @ApiOperation({ summary: 'Set the owner and known limitations of an integration' })
-  profile(@CurrentUser() u: AuthUser, @Param('key') key: string, @Body() b: ProfileBody) { return this.svc.setProfile(u.sub, key, b); }
+  profile(@CurrentUser() u: AuthUser, @Param('key') key: string, @Body() b: QualificationProfileBody) { return this.svc.setProfile(u.sub, key, b); }
 
   @Roles(...WRITE) @Post('evidence') @ApiOkResponse(OBJ) @ApiOperation({ summary: 'Record a piece of proof; it counts only after a second person approves it' })
   record(@CurrentUser() u: AuthUser, @Body() b: EvidenceBody) { return this.svc.record(u.sub, b); }

@@ -4,7 +4,7 @@ import { badRequest, conflict, forbidden, notFound } from '../common/errors';
 import { INTEGRATIONS } from '../growth/growth-public';
 import { PrismaService } from '../prisma/prisma.service';
 import { DEVICE_LEVELS, INTEGRATION_PROOF_LEVELS, deviceLevel, integrationStatus } from './qualification-core';
-import type { DeviceBody, EvidenceBody, ProfileBody } from './qualification.dto';
+import type { QualificationDeviceBody, EvidenceBody, QualificationProfileBody } from './qualification.dto';
 
 @Injectable()
 export class QualificationService {
@@ -31,7 +31,7 @@ export class QualificationService {
     };
   }
 
-  async addDevice(actor: string, b: DeviceBody) {
+  async addDevice(actor: string, b: QualificationDeviceBody) {
     try {
       return await this.prisma.deviceModel.create({ data: { id: `kx_dev_${randomUUID()}`, ...b, firmware: b.firmware ?? '', capabilities: b.capabilities ?? [], productVersions: b.productVersions ?? [], createdBy: actor } });
     } catch (e) {
@@ -40,7 +40,7 @@ export class QualificationService {
     }
   }
 
-  async setProfile(actor: string, key: string, b: ProfileBody) {
+  async setProfile(actor: string, key: string, b: QualificationProfileBody) {
     this.integration(key);
     const data = { ownerRef: b.ownerRef, knownLimitations: b.knownLimitations ?? null, updatedBy: actor };
     return this.prisma.integrationProfile.upsert({ where: { integrationKey: key }, create: { integrationKey: key, ...data }, update: data });

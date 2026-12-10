@@ -1,7 +1,7 @@
 import { ArrayMaxSize, IsArray, IsIn, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
 import { DEVICE_CATEGORIES } from './qualification-core';
 
-export class DeviceBody {
+export class QualificationDeviceBody {
   @IsIn(DEVICE_CATEGORIES) category!: string;
   @IsString() @MinLength(2) @MaxLength(80) manufacturer!: string;
   @IsString() @MinLength(1) @MaxLength(80) model!: string;
@@ -12,7 +12,7 @@ export class DeviceBody {
   @IsOptional() @IsString() @MaxLength(1000) knownLimitations?: string;
   @IsOptional() @IsArray() @ArrayMaxSize(30) @IsString({ each: true }) @MaxLength(60, { each: true }) productVersions?: string[];
 }
-export class ProfileBody {
+export class QualificationProfileBody {
   @IsString() @MinLength(2) @MaxLength(100) ownerRef!: string;
   @IsOptional() @IsString() @MaxLength(1000) knownLimitations?: string;
 }
