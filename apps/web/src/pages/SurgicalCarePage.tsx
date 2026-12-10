@@ -38,6 +38,11 @@ function SurgicalCareBody() {
         <p className="mt-1 text-sm">{t("surgical.emergency")}</p>
       </StatusBanner>
 
+      <nav className="flex flex-wrap gap-3 text-sm font-medium">
+        <Link className="underline underline-offset-4" to="/surgical-care/discover">{t("mt.discovery.title")}</Link>
+        <Link className="underline underline-offset-4" to="/medical-travel">{t("mt.market.title")}</Link>
+      </nav>
+
       {mine.data?.length ? (
         <section className="space-y-2" aria-labelledby="surgical-mine-h">
           <h2 id="surgical-mine-h" className="text-lg font-semibold">{t("surgical.myCases")}</h2>

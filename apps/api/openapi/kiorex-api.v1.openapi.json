@@ -8276,6 +8276,2979 @@
         ]
       }
     },
+    "/api/v1/surgical-care/discovery/procedures/{procedureId}": {
+      "get": {
+        "operationId": "SurgicalDiscoveryController_byProcedure",
+        "parameters": [
+          {
+            "name": "procedureId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "market",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Procedure first: eligible surgeon and facility combinations",
+        "tags": [
+          "surgical-discovery"
+        ]
+      }
+    },
+    "/api/v1/surgical-care/discovery/surgeons": {
+      "get": {
+        "operationId": "SurgicalDiscoveryController_surgeons",
+        "parameters": [
+          {
+            "name": "market",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "specialty",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Verified surgeons",
+        "tags": [
+          "surgical-discovery"
+        ]
+      }
+    },
+    "/api/v1/surgical-care/discovery/surgeons/{id}": {
+      "get": {
+        "operationId": "SurgicalDiscoveryController_surgeon",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "market",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Surgeon first: bookable procedures and authorised facilities only",
+        "tags": [
+          "surgical-discovery"
+        ]
+      }
+    },
+    "/api/v1/surgical-care/discovery/hospitals": {
+      "get": {
+        "operationId": "SurgicalDiscoveryController_hospitals",
+        "parameters": [
+          {
+            "name": "market",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Verified hospitals and branches",
+        "tags": [
+          "surgical-discovery"
+        ]
+      }
+    },
+    "/api/v1/surgical-care/discovery/hospitals/{id}": {
+      "get": {
+        "operationId": "SurgicalDiscoveryController_hospital",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "market",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Hospital first: bookable procedures and authorised surgeons only",
+        "tags": [
+          "surgical-discovery"
+        ]
+      }
+    },
+    "/api/v1/surgical-care/discovery/bookings": {
+      "post": {
+        "operationId": "SurgicalDiscoveryController_book",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DirectBookingDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Patient asks for a surgeon at a facility (opens a case; the facility confirms)",
+        "tags": [
+          "surgical-discovery"
+        ]
+      },
+      "get": {
+        "operationId": "SurgicalDiscoveryController_mine",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "My booking requests",
+        "tags": [
+          "surgical-discovery"
+        ]
+      }
+    },
+    "/api/v1/surgical-care/discovery/facilities/{facilityId}/bookings": {
+      "get": {
+        "operationId": "SurgicalDiscoveryController_facilityBookings",
+        "parameters": [
+          {
+            "name": "facilityId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Facility: booking requests",
+        "tags": [
+          "surgical-discovery"
+        ]
+      }
+    },
+    "/api/v1/surgical-care/discovery/facilities/{facilityId}/bookings/{id}/decision": {
+      "post": {
+        "operationId": "SurgicalDiscoveryController_decide",
+        "parameters": [
+          {
+            "name": "facilityId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BookingDecisionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Facility confirms or declines a booking request",
+        "tags": [
+          "surgical-discovery"
+        ]
+      }
+    },
+    "/api/v1/surgical-care/discovery/facilities/{facilityId}/offers": {
+      "get": {
+        "operationId": "SurgicalDiscoveryController_offers",
+        "parameters": [
+          {
+            "name": "facilityId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Facility: its indicative offers",
+        "tags": [
+          "surgical-discovery"
+        ]
+      },
+      "put": {
+        "operationId": "SurgicalDiscoveryController_offer",
+        "parameters": [
+          {
+            "name": "facilityId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OfferDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Facility publishes or withdraws an indicative offer",
+        "tags": [
+          "surgical-discovery"
+        ]
+      }
+    },
+    "/api/v1/medical-travel/packages": {
+      "get": {
+        "operationId": "MedicalTravelMarketController_search",
+        "parameters": [
+          {
+            "name": "market",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "procedureId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "language",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Published agency packages (eligibility re-checked)",
+        "tags": [
+          "medical-travel-marketplace"
+        ]
+      }
+    },
+    "/api/v1/medical-travel/packages/compare": {
+      "get": {
+        "operationId": "MedicalTravelMarketController_compare",
+        "parameters": [
+          {
+            "name": "ids",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Compare packages side by side",
+        "tags": [
+          "medical-travel-marketplace"
+        ]
+      }
+    },
+    "/api/v1/medical-travel/inquiries": {
+      "post": {
+        "operationId": "MedicalTravelMarketController_inquire",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InquiryDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Ask one or more companies for an offer",
+        "tags": [
+          "medical-travel-marketplace"
+        ]
+      },
+      "get": {
+        "operationId": "MedicalTravelMarketController_mine",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "My requests and their quotations",
+        "tags": [
+          "medical-travel-marketplace"
+        ]
+      }
+    },
+    "/api/v1/medical-travel/inquiries/{id}/cancel": {
+      "post": {
+        "operationId": "MedicalTravelMarketController_cancel",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Withdraw a request",
+        "tags": [
+          "medical-travel-marketplace"
+        ]
+      }
+    },
+    "/api/v1/medical-travel/quotations/{id}/accept": {
+      "post": {
+        "operationId": "MedicalTravelMarketController_accept",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Accept a quotation (opens the surgical case; the hospital still confirms)",
+        "tags": [
+          "medical-travel-marketplace"
+        ]
+      }
+    },
+    "/api/v1/medical-travel/trips": {
+      "get": {
+        "operationId": "MedicalTravelMarketController_trips",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "My travel itinerary",
+        "tags": [
+          "medical-travel-marketplace"
+        ]
+      }
+    },
+    "/api/v1/medical-travel/facilities/{facilityId}/agreements": {
+      "get": {
+        "operationId": "MedicalTravelPartnerController_facilityAgreements",
+        "parameters": [
+          {
+            "name": "facilityId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Facility: agreements proposed by agencies",
+        "tags": [
+          "medical-travel-partners"
+        ]
+      }
+    },
+    "/api/v1/medical-travel/facilities/{facilityId}/agreements/{id}/decision": {
+      "post": {
+        "operationId": "MedicalTravelPartnerController_facilityDecide",
+        "parameters": [
+          {
+            "name": "facilityId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgreementDecisionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Facility accepts or rejects an agreement",
+        "tags": [
+          "medical-travel-partners"
+        ]
+      }
+    },
+    "/api/v1/medical-travel/practitioner/agreements": {
+      "get": {
+        "operationId": "MedicalTravelPartnerController_practitionerAgreements",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Surgeon: my agency agreements",
+        "tags": [
+          "medical-travel-partners"
+        ]
+      }
+    },
+    "/api/v1/medical-travel/practitioner/agreements/{id}/decision": {
+      "post": {
+        "operationId": "MedicalTravelPartnerController_practitionerDecide",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgreementDecisionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Surgeon accepts or rejects an agreement",
+        "tags": [
+          "medical-travel-partners"
+        ]
+      }
+    },
+    "/api/v1/medical-travel/review/agencies": {
+      "get": {
+        "operationId": "MedicalTravelPartnerController_agencyQueue",
+        "parameters": [
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Operations: agencies awaiting review",
+        "tags": [
+          "medical-travel-partners"
+        ]
+      }
+    },
+    "/api/v1/medical-travel/review/agencies/{id}": {
+      "post": {
+        "operationId": "MedicalTravelPartnerController_decide",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgencyDecisionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Operations: approve, reject or suspend an agency",
+        "tags": [
+          "medical-travel-partners"
+        ]
+      }
+    },
+    "/api/v1/medical-travel/review/packages": {
+      "get": {
+        "operationId": "MedicalTravelPartnerController_packageQueue",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Operations: packages awaiting publication",
+        "tags": [
+          "medical-travel-partners"
+        ]
+      }
+    },
+    "/api/v1/medical-travel/review/packages/{id}": {
+      "post": {
+        "operationId": "MedicalTravelPartnerController_review",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PackageReviewDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Operations: publish or return a package",
+        "tags": [
+          "medical-travel-partners"
+        ]
+      }
+    },
+    "/api/v1/medical-travel/agencies": {
+      "post": {
+        "operationId": "MedicalTravelPartnerController_register",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgencyRegisterDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Register a medical tourism company (approval is separate)",
+        "tags": [
+          "medical-travel-partners"
+        ]
+      },
+      "get": {
+        "operationId": "MedicalTravelPartnerController_mine",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Companies I belong to",
+        "tags": [
+          "medical-travel-partners"
+        ]
+      }
+    },
+    "/api/v1/medical-travel/agencies/{agencyId}": {
+      "get": {
+        "operationId": "AgencyWorkspaceController_profile",
+        "parameters": [
+          {
+            "name": "agencyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Agency profile and my role",
+        "tags": [
+          "medical-travel-agency"
+        ]
+      },
+      "patch": {
+        "operationId": "AgencyWorkspaceController_update",
+        "parameters": [
+          {
+            "name": "agencyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgencyUpdateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Update profile",
+        "tags": [
+          "medical-travel-agency"
+        ]
+      }
+    },
+    "/api/v1/medical-travel/agencies/{agencyId}/submit": {
+      "post": {
+        "operationId": "AgencyWorkspaceController_submit",
+        "parameters": [
+          {
+            "name": "agencyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Submit for qualification review",
+        "tags": [
+          "medical-travel-agency"
+        ]
+      }
+    },
+    "/api/v1/medical-travel/agencies/{agencyId}/members": {
+      "get": {
+        "operationId": "AgencyWorkspaceController_members",
+        "parameters": [
+          {
+            "name": "agencyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Members",
+        "tags": [
+          "medical-travel-agency"
+        ]
+      },
+      "put": {
+        "operationId": "AgencyWorkspaceController_member",
+        "parameters": [
+          {
+            "name": "agencyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MemberDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Add or change a member",
+        "tags": [
+          "medical-travel-agency"
+        ]
+      }
+    },
+    "/api/v1/medical-travel/agencies/{agencyId}/agreements": {
+      "get": {
+        "operationId": "AgencyWorkspaceController_agreements",
+        "parameters": [
+          {
+            "name": "agencyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Clinical partner agreements",
+        "tags": [
+          "medical-travel-agency"
+        ]
+      },
+      "post": {
+        "operationId": "AgencyWorkspaceController_propose",
+        "parameters": [
+          {
+            "name": "agencyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgreementDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Propose an agreement or a new version",
+        "tags": [
+          "medical-travel-agency"
+        ]
+      }
+    },
+    "/api/v1/medical-travel/agencies/{agencyId}/agreements/{id}/terminate": {
+      "post": {
+        "operationId": "AgencyWorkspaceController_terminate",
+        "parameters": [
+          {
+            "name": "agencyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReasonDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Terminate an agreement (existing care continues)",
+        "tags": [
+          "medical-travel-agency"
+        ]
+      }
+    },
+    "/api/v1/medical-travel/agencies/{agencyId}/packages": {
+      "get": {
+        "operationId": "AgencyWorkspaceController_list",
+        "parameters": [
+          {
+            "name": "agencyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "My packages",
+        "tags": [
+          "medical-travel-agency"
+        ]
+      },
+      "post": {
+        "operationId": "AgencyWorkspaceController_create",
+        "parameters": [
+          {
+            "name": "agencyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PackageDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Create a draft package",
+        "tags": [
+          "medical-travel-agency"
+        ]
+      }
+    },
+    "/api/v1/medical-travel/agencies/{agencyId}/packages/{id}": {
+      "patch": {
+        "operationId": "AgencyWorkspaceController_edit",
+        "parameters": [
+          {
+            "name": "agencyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PackageDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Edit a draft",
+        "tags": [
+          "medical-travel-agency"
+        ]
+      }
+    },
+    "/api/v1/medical-travel/agencies/{agencyId}/packages/{id}/problems": {
+      "get": {
+        "operationId": "AgencyWorkspaceController_problems",
+        "parameters": [
+          {
+            "name": "agencyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "What blocks publication",
+        "tags": [
+          "medical-travel-agency"
+        ]
+      }
+    },
+    "/api/v1/medical-travel/agencies/{agencyId}/packages/{id}/submit": {
+      "post": {
+        "operationId": "AgencyWorkspaceController_submitPackage",
+        "parameters": [
+          {
+            "name": "agencyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Send for publication review",
+        "tags": [
+          "medical-travel-agency"
+        ]
+      }
+    },
+    "/api/v1/medical-travel/agencies/{agencyId}/packages/{id}/new-version": {
+      "post": {
+        "operationId": "AgencyWorkspaceController_newVersion",
+        "parameters": [
+          {
+            "name": "agencyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Start the next version",
+        "tags": [
+          "medical-travel-agency"
+        ]
+      }
+    },
+    "/api/v1/medical-travel/agencies/{agencyId}/packages/{id}/withdraw": {
+      "post": {
+        "operationId": "AgencyWorkspaceController_withdraw",
+        "parameters": [
+          {
+            "name": "agencyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Withdraw from the marketplace",
+        "tags": [
+          "medical-travel-agency"
+        ]
+      }
+    },
+    "/api/v1/medical-travel/agencies/{agencyId}/inquiries": {
+      "get": {
+        "operationId": "AgencyWorkspaceController_inbox",
+        "parameters": [
+          {
+            "name": "agencyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Requests received",
+        "tags": [
+          "medical-travel-agency"
+        ]
+      }
+    },
+    "/api/v1/medical-travel/agencies/{agencyId}/inquiries/{id}/coordinator": {
+      "post": {
+        "operationId": "AgencyWorkspaceController_assign",
+        "parameters": [
+          {
+            "name": "agencyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CoordinatorAssignDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Assign a coordinator",
+        "tags": [
+          "medical-travel-agency"
+        ]
+      }
+    },
+    "/api/v1/medical-travel/agencies/{agencyId}/inquiries/{id}/quotations": {
+      "post": {
+        "operationId": "AgencyWorkspaceController_quote",
+        "parameters": [
+          {
+            "name": "agencyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuoteDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Issue a quotation (new revision)",
+        "tags": [
+          "medical-travel-agency"
+        ]
+      }
+    },
+    "/api/v1/medical-travel/agencies/{agencyId}/leads": {
+      "get": {
+        "operationId": "AgencyWorkspaceController_leads",
+        "parameters": [
+          {
+            "name": "agencyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Private leads and funnel",
+        "tags": [
+          "medical-travel-agency"
+        ]
+      },
+      "post": {
+        "operationId": "AgencyWorkspaceController_lead",
+        "parameters": [
+          {
+            "name": "agencyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LeadDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Add a lead",
+        "tags": [
+          "medical-travel-agency"
+        ]
+      }
+    },
+    "/api/v1/medical-travel/agencies/{agencyId}/leads/{id}": {
+      "get": {
+        "operationId": "AgencyWorkspaceController_leadDetail",
+        "parameters": [
+          {
+            "name": "agencyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Lead history",
+        "tags": [
+          "medical-travel-agency"
+        ]
+      },
+      "patch": {
+        "operationId": "AgencyWorkspaceController_updateLead",
+        "parameters": [
+          {
+            "name": "agencyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LeadUpdateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Update a lead",
+        "tags": [
+          "medical-travel-agency"
+        ]
+      }
+    },
+    "/api/v1/medical-travel/agencies/{agencyId}/leads/{id}/activities": {
+      "post": {
+        "operationId": "AgencyWorkspaceController_activity",
+        "parameters": [
+          {
+            "name": "agencyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ActivityDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Log contact or a follow-up task",
+        "tags": [
+          "medical-travel-agency"
+        ]
+      }
+    },
+    "/api/v1/medical-travel/agencies/{agencyId}/activities/{id}/done": {
+      "post": {
+        "operationId": "AgencyWorkspaceController_done",
+        "parameters": [
+          {
+            "name": "agencyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Close a follow-up task",
+        "tags": [
+          "medical-travel-agency"
+        ]
+      }
+    },
+    "/api/v1/medical-travel/agencies/{agencyId}/suppliers": {
+      "get": {
+        "operationId": "AgencyWorkspaceController_suppliers",
+        "parameters": [
+          {
+            "name": "agencyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "kind",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Private suppliers and contracts",
+        "tags": [
+          "medical-travel-agency"
+        ]
+      },
+      "post": {
+        "operationId": "AgencyWorkspaceController_supplier",
+        "parameters": [
+          {
+            "name": "agencyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SupplierDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Add a supplier",
+        "tags": [
+          "medical-travel-agency"
+        ]
+      }
+    },
+    "/api/v1/medical-travel/agencies/{agencyId}/suppliers/{id}": {
+      "patch": {
+        "operationId": "AgencyWorkspaceController_supplierActive",
+        "parameters": [
+          {
+            "name": "agencyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ActiveDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Suspend or restore a supplier",
+        "tags": [
+          "medical-travel-agency"
+        ]
+      }
+    },
+    "/api/v1/medical-travel/agencies/{agencyId}/suppliers/{id}/contracts": {
+      "post": {
+        "operationId": "AgencyWorkspaceController_contract",
+        "parameters": [
+          {
+            "name": "agencyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SupplierContractDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "New supplier contract version",
+        "tags": [
+          "medical-travel-agency"
+        ]
+      }
+    },
+    "/api/v1/medical-travel/agencies/{agencyId}/supplier-contracts/{id}": {
+      "patch": {
+        "operationId": "AgencyWorkspaceController_contractStatus",
+        "parameters": [
+          {
+            "name": "agencyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ContractStatusDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Suspend, restore or terminate a contract",
+        "tags": [
+          "medical-travel-agency"
+        ]
+      }
+    },
+    "/api/v1/medical-travel/agencies/{agencyId}/workspace": {
+      "get": {
+        "operationId": "AgencyWorkspaceController_workspace",
+        "parameters": [
+          {
+            "name": "agencyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Coordinator day: today, at risk, follow-ups, workload",
+        "tags": [
+          "medical-travel-agency"
+        ]
+      }
+    },
+    "/api/v1/medical-travel/agencies/{agencyId}/trips": {
+      "get": {
+        "operationId": "AgencyWorkspaceController_trips",
+        "parameters": [
+          {
+            "name": "agencyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Trips",
+        "tags": [
+          "medical-travel-agency"
+        ]
+      },
+      "post": {
+        "operationId": "AgencyWorkspaceController_trip",
+        "parameters": [
+          {
+            "name": "agencyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TripDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Open a trip for a direct customer",
+        "tags": [
+          "medical-travel-agency"
+        ]
+      }
+    },
+    "/api/v1/medical-travel/agencies/{agencyId}/trips/{id}": {
+      "get": {
+        "operationId": "AgencyWorkspaceController_tripDetail",
+        "parameters": [
+          {
+            "name": "agencyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Trip with itinerary, stays and transfers",
+        "tags": [
+          "medical-travel-agency"
+        ]
+      },
+      "patch": {
+        "operationId": "AgencyWorkspaceController_updateTrip",
+        "parameters": [
+          {
+            "name": "agencyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TripUpdateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Update status, coordinator or handover",
+        "tags": [
+          "medical-travel-agency"
+        ]
+      }
+    },
+    "/api/v1/medical-travel/agencies/{agencyId}/trips/{id}/items": {
+      "post": {
+        "operationId": "AgencyWorkspaceController_item",
+        "parameters": [
+          {
+            "name": "agencyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ItineraryItemDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Add an itinerary item",
+        "tags": [
+          "medical-travel-agency"
+        ]
+      }
+    },
+    "/api/v1/medical-travel/agencies/{agencyId}/items/{id}": {
+      "patch": {
+        "operationId": "AgencyWorkspaceController_changeItem",
+        "parameters": [
+          {
+            "name": "agencyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ItineraryChangeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Change an item; dependents are flagged at risk",
+        "tags": [
+          "medical-travel-agency"
+        ]
+      }
+    },
+    "/api/v1/medical-travel/agencies/{agencyId}/trips/{id}/accommodation": {
+      "post": {
+        "operationId": "AgencyWorkspaceController_stay",
+        "parameters": [
+          {
+            "name": "agencyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AccommodationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Record an accommodation request",
+        "tags": [
+          "medical-travel-agency"
+        ]
+      }
+    },
+    "/api/v1/medical-travel/agencies/{agencyId}/accommodation/{id}": {
+      "patch": {
+        "operationId": "AgencyWorkspaceController_changeStay",
+        "parameters": [
+          {
+            "name": "agencyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AccommodationChangeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Confirm, check in/out, cancel, invoice",
+        "tags": [
+          "medical-travel-agency"
+        ]
+      }
+    },
+    "/api/v1/medical-travel/agencies/{agencyId}/fleet": {
+      "get": {
+        "operationId": "AgencyWorkspaceController_fleet",
+        "parameters": [
+          {
+            "name": "agencyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Vehicles and drivers",
+        "tags": [
+          "medical-travel-agency"
+        ]
+      }
+    },
+    "/api/v1/medical-travel/agencies/{agencyId}/vehicles": {
+      "post": {
+        "operationId": "AgencyWorkspaceController_vehicle",
+        "parameters": [
+          {
+            "name": "agencyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VehicleDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Add a vehicle",
+        "tags": [
+          "medical-travel-agency"
+        ]
+      }
+    },
+    "/api/v1/medical-travel/agencies/{agencyId}/vehicles/{id}": {
+      "patch": {
+        "operationId": "AgencyWorkspaceController_updateVehicle",
+        "parameters": [
+          {
+            "name": "agencyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VehicleUpdateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Status, documents, maintenance",
+        "tags": [
+          "medical-travel-agency"
+        ]
+      }
+    },
+    "/api/v1/medical-travel/agencies/{agencyId}/drivers": {
+      "post": {
+        "operationId": "AgencyWorkspaceController_driver",
+        "parameters": [
+          {
+            "name": "agencyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DriverDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Add a driver",
+        "tags": [
+          "medical-travel-agency"
+        ]
+      }
+    },
+    "/api/v1/medical-travel/agencies/{agencyId}/dispatch": {
+      "get": {
+        "operationId": "AgencyWorkspaceController_board",
+        "parameters": [
+          {
+            "name": "agencyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Dispatch board",
+        "tags": [
+          "medical-travel-agency"
+        ]
+      }
+    },
+    "/api/v1/medical-travel/agencies/{agencyId}/trips/{id}/dispatch": {
+      "post": {
+        "operationId": "AgencyWorkspaceController_dispatch",
+        "parameters": [
+          {
+            "name": "agencyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DispatchDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Assign a transfer (own fleet or supplier)",
+        "tags": [
+          "medical-travel-agency"
+        ]
+      }
+    },
+    "/api/v1/medical-travel/agencies/{agencyId}/dispatch/{id}": {
+      "patch": {
+        "operationId": "AgencyWorkspaceController_changeDispatch",
+        "parameters": [
+          {
+            "name": "agencyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DispatchChangeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Change a transfer",
+        "tags": [
+          "medical-travel-agency"
+        ]
+      }
+    },
+    "/api/v1/medical-travel/agencies/{agencyId}/my-tasks": {
+      "get": {
+        "operationId": "AgencyWorkspaceController_myTasks",
+        "parameters": [
+          {
+            "name": "agencyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Driver: my transfers only",
+        "tags": [
+          "medical-travel-agency"
+        ]
+      }
+    },
+    "/api/v1/medical-travel/agencies/{agencyId}/my-tasks/{id}": {
+      "post": {
+        "operationId": "AgencyWorkspaceController_myTask",
+        "parameters": [
+          {
+            "name": "agencyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DriverUpdateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Driver: progress or incident",
+        "tags": [
+          "medical-travel-agency"
+        ]
+      }
+    },
     "/api/v1/me/care/loops": {
       "get": {
         "operationId": "CareHubPatientController_myLoops",
@@ -48737,6 +51710,1472 @@
           "decision",
           "reason"
         ]
+      },
+      "DirectBookingDto": {
+        "type": "object",
+        "properties": {
+          "practitionerId": {
+            "type": "string"
+          },
+          "facilityId": {
+            "type": "string"
+          },
+          "procedureId": {
+            "type": "string",
+            "pattern": "^[a-z0-9_]{3,64}$"
+          },
+          "market": {
+            "type": "string",
+            "pattern": "^[A-Z]{2}$"
+          },
+          "preferredLanguage": {
+            "type": "string",
+            "enum": [
+              "ar",
+              "en"
+            ]
+          }
+        },
+        "required": [
+          "practitionerId",
+          "facilityId",
+          "procedureId",
+          "market"
+        ]
+      },
+      "BookingDecisionDto": {
+        "type": "object",
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "ACCEPTED",
+              "DECLINED"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "decision"
+        ]
+      },
+      "OfferDto": {
+        "type": "object",
+        "properties": {
+          "practitionerId": {
+            "type": "string"
+          },
+          "procedureId": {
+            "type": "string",
+            "pattern": "^[a-z0-9_]{3,64}$"
+          },
+          "market": {
+            "type": "string",
+            "pattern": "^[A-Z]{2}$"
+          },
+          "currency": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$"
+          },
+          "priceFromMinor": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 2000000000
+          },
+          "priceToMinor": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 2000000000
+          },
+          "includes": {
+            "maxItems": 30,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 120
+            }
+          },
+          "excludes": {
+            "maxItems": 30,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 120
+            }
+          },
+          "priceValidTo": {
+            "type": "string"
+          },
+          "withdraw": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "practitionerId",
+          "procedureId",
+          "market",
+          "currency"
+        ]
+      },
+      "InquiryDto": {
+        "type": "object",
+        "properties": {
+          "agencyIds": {
+            "minItems": 1,
+            "maxItems": 5,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "procedureId": {
+            "type": "string",
+            "pattern": "^[a-z0-9_]{3,64}$"
+          },
+          "packageId": {
+            "type": "string"
+          },
+          "market": {
+            "type": "string",
+            "pattern": "^[A-Z]{2}$"
+          },
+          "sourceCountry": {
+            "type": "string",
+            "pattern": "^[A-Z]{2}$"
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "ar",
+              "en",
+              "fr",
+              "de",
+              "ru",
+              "it"
+            ]
+          }
+        },
+        "required": [
+          "agencyIds",
+          "procedureId",
+          "sourceCountry"
+        ]
+      },
+      "AgreementDecisionDto": {
+        "type": "object",
+        "properties": {
+          "decision": {
+            "enum": [
+              "ACTIVE",
+              "REJECTED"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "decision"
+        ]
+      },
+      "AgencyDecisionDto": {
+        "type": "object",
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "APPROVED",
+              "REJECTED",
+              "SUSPENDED"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 500
+          },
+          "kiorexAgreementRef": {
+            "type": "string",
+            "maxLength": 120
+          }
+        },
+        "required": [
+          "decision",
+          "reason"
+        ]
+      },
+      "PackageReviewDto": {
+        "type": "object",
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "PUBLISHED",
+              "DRAFT"
+            ]
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 1000
+          }
+        },
+        "required": [
+          "decision"
+        ]
+      },
+      "AgencyRegisterDto": {
+        "type": "object",
+        "properties": {
+          "country": {
+            "type": "string",
+            "pattern": "^[A-Z]{2}$"
+          },
+          "legalName": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "nameEn": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "nameAr": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "licenceAuthority": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "licenceNumber": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "licenceScope": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "licenceValidTo": {
+            "type": "string"
+          },
+          "insuranceEvidenceRef": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "languages": {
+            "maxItems": 30,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 120
+            }
+          },
+          "sourceMarkets": {
+            "maxItems": 60,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 120
+            }
+          },
+          "destinations": {
+            "maxItems": 60,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 120
+            }
+          },
+          "services": {
+            "maxItems": 30,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 120
+            }
+          },
+          "supportContact": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "operatingMode": {
+            "type": "string",
+            "enum": [
+              "STANDALONE",
+              "MARKETPLACE",
+              "WHITE_LABEL",
+              "ENTERPRISE"
+            ]
+          },
+          "market": {
+            "type": "string",
+            "pattern": "^[A-Z]{2}$"
+          }
+        },
+        "required": [
+          "country",
+          "legalName",
+          "nameEn",
+          "nameAr",
+          "licenceAuthority",
+          "licenceNumber"
+        ]
+      },
+      "AgencyUpdateDto": {
+        "type": "object",
+        "properties": {
+          "country": {
+            "type": "string",
+            "pattern": "^[A-Z]{2}$"
+          },
+          "legalName": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "nameEn": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "nameAr": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "licenceAuthority": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "licenceNumber": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "licenceScope": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "licenceValidTo": {
+            "type": "string"
+          },
+          "insuranceEvidenceRef": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "languages": {
+            "maxItems": 30,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 120
+            }
+          },
+          "sourceMarkets": {
+            "maxItems": 60,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 120
+            }
+          },
+          "destinations": {
+            "maxItems": 60,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 120
+            }
+          },
+          "services": {
+            "maxItems": 30,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 120
+            }
+          },
+          "supportContact": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "operatingMode": {
+            "type": "string",
+            "enum": [
+              "STANDALONE",
+              "MARKETPLACE",
+              "WHITE_LABEL",
+              "ENTERPRISE"
+            ]
+          },
+          "market": {
+            "type": "string",
+            "pattern": "^[A-Z]{2}$"
+          }
+        }
+      },
+      "MemberDto": {
+        "type": "object",
+        "properties": {
+          "sub": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "OWNER",
+              "ADMIN",
+              "SALES",
+              "COORDINATOR",
+              "OPERATIONS",
+              "TRAVEL",
+              "DISPATCH",
+              "FINANCE",
+              "SUPPORT",
+              "DRIVER"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "languages": {
+            "maxItems": 10,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 120
+            }
+          },
+          "active": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "sub",
+          "role"
+        ]
+      },
+      "AgreementDto": {
+        "type": "object",
+        "properties": {
+          "counterpartyKind": {
+            "type": "string",
+            "enum": [
+              "PRACTITIONER",
+              "FACILITY",
+              "FACILITY_GROUP"
+            ]
+          },
+          "counterpartyId": {
+            "type": "string"
+          },
+          "coversPractitionerServices": {
+            "type": "boolean"
+          },
+          "exclusive": {
+            "type": "boolean"
+          },
+          "procedureIds": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 120
+            }
+          },
+          "priceTerms": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "settlementSchedule": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "cancellationPolicy": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "validFrom": {
+            "type": "string"
+          },
+          "validTo": {
+            "type": "string"
+          },
+          "agreementRef": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "counterpartyKind",
+          "counterpartyId",
+          "validFrom"
+        ]
+      },
+      "ReasonDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "reason"
+        ]
+      },
+      "PairDto": {
+        "type": "object",
+        "properties": {
+          "practitionerId": {
+            "type": "string"
+          },
+          "facilityId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "practitionerId",
+          "facilityId"
+        ]
+      },
+      "ComponentDto": {
+        "type": "object",
+        "properties": {
+          "componentId": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "PROCEDURE",
+              "DIAGNOSTICS",
+              "HOSPITAL_STAY",
+              "AIRPORT_RECEPTION",
+              "ACCOMMODATION",
+              "TRANSPORT",
+              "INTERPRETER",
+              "COMPANION",
+              "COORDINATOR",
+              "RECOVERY",
+              "RETURN_JOURNEY",
+              "POST_RETURN",
+              "OTHER"
+            ]
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "responsibleKind": {
+            "type": "string",
+            "enum": [
+              "AGENCY",
+              "SUPPLIER",
+              "FACILITY",
+              "PRACTITIONER"
+            ]
+          },
+          "responsibleRef": {
+            "type": "string"
+          },
+          "supplierRef": {
+            "type": "string"
+          },
+          "contractingParty": {
+            "type": "string",
+            "enum": [
+              "AGENCY",
+              "FACILITY",
+              "PRACTITIONER"
+            ]
+          },
+          "inclusion": {
+            "type": "string",
+            "enum": [
+              "INCLUDED",
+              "OPTIONAL",
+              "EXCLUDED"
+            ]
+          },
+          "quantity": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 365
+          },
+          "unitPriceMinor": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 2000000000
+          },
+          "taxMinor": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 2000000000
+          },
+          "internalCostMinor": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 2000000000
+          },
+          "cancellationTerms": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "refundTerms": {
+            "type": "string",
+            "maxLength": 1000
+          }
+        },
+        "required": [
+          "componentId",
+          "kind",
+          "description",
+          "responsibleKind",
+          "inclusion"
+        ]
+      },
+      "PackageDto": {
+        "type": "object",
+        "properties": {
+          "procedureId": {
+            "type": "string",
+            "pattern": "^[a-z0-9_]{3,64}$"
+          },
+          "market": {
+            "type": "string",
+            "pattern": "^[A-Z]{2}$"
+          },
+          "titleEn": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "titleAr": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "currency": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$"
+          },
+          "options": {
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PairDto"
+            }
+          },
+          "components": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ComponentDto"
+            }
+          },
+          "discountMinor": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 2000000000
+          },
+          "priceValidTo": {
+            "type": "string"
+          },
+          "cancellationTerms": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "refundTerms": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "accommodationCategory": {
+            "type": "string",
+            "maxLength": 60
+          },
+          "transportCategory": {
+            "type": "string",
+            "maxLength": 60
+          }
+        },
+        "required": [
+          "procedureId",
+          "titleEn",
+          "titleAr",
+          "currency"
+        ]
+      },
+      "CoordinatorAssignDto": {
+        "type": "object",
+        "properties": {
+          "coordinatorSub": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "coordinatorSub"
+        ]
+      },
+      "QuoteLineDto": {
+        "type": "object",
+        "properties": {
+          "description": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "PROCEDURE",
+              "DIAGNOSTICS",
+              "HOSPITAL_STAY",
+              "AIRPORT_RECEPTION",
+              "ACCOMMODATION",
+              "TRANSPORT",
+              "INTERPRETER",
+              "COMPANION",
+              "COORDINATOR",
+              "RECOVERY",
+              "RETURN_JOURNEY",
+              "POST_RETURN",
+              "OTHER"
+            ]
+          },
+          "responsibleKind": {
+            "type": "string",
+            "enum": [
+              "AGENCY",
+              "SUPPLIER",
+              "FACILITY",
+              "PRACTITIONER"
+            ]
+          },
+          "quantity": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 365
+          },
+          "unitPriceMinor": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 2000000000
+          },
+          "taxMinor": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 2000000000
+          }
+        },
+        "required": [
+          "description",
+          "kind",
+          "responsibleKind",
+          "quantity",
+          "unitPriceMinor"
+        ]
+      },
+      "QuoteDto": {
+        "type": "object",
+        "properties": {
+          "practitionerId": {
+            "type": "string"
+          },
+          "facilityId": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$"
+          },
+          "lines": {
+            "minItems": 1,
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/QuoteLineDto"
+            }
+          },
+          "validUntil": {
+            "type": "string"
+          },
+          "cancellationTerms": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "refundTerms": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "amendmentReason": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "practitionerId",
+          "facilityId",
+          "currency",
+          "lines",
+          "validUntil",
+          "cancellationTerms",
+          "refundTerms"
+        ]
+      },
+      "LeadDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "phone": {
+            "type": "string",
+            "maxLength": 30
+          },
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "DIRECT",
+              "REFERRAL",
+              "WEBSITE",
+              "SOCIAL",
+              "PARTNER",
+              "OTHER"
+            ]
+          },
+          "referralSource": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "language": {
+            "type": "string",
+            "maxLength": 10
+          },
+          "preferredChannel": {
+            "type": "string",
+            "enum": [
+              "PHONE",
+              "WHATSAPP",
+              "EMAIL",
+              "SMS"
+            ]
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "LeadUpdateDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "NEW",
+              "CONTACTED",
+              "QUALIFIED",
+              "PROPOSAL",
+              "WON",
+              "LOST"
+            ]
+          },
+          "coordinatorSub": {
+            "type": "string"
+          },
+          "lostReason": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "qualification": {
+            "type": "string",
+            "enum": [
+              "UNQUALIFIED",
+              "QUALIFIED",
+              "DISQUALIFIED"
+            ]
+          },
+          "preferredChannel": {
+            "type": "string",
+            "enum": [
+              "PHONE",
+              "WHATSAPP",
+              "EMAIL",
+              "SMS"
+            ]
+          }
+        }
+      },
+      "ActivityDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "CALL",
+              "MESSAGE",
+              "MEETING",
+              "NOTE",
+              "TASK"
+            ]
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "dueAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
+      "SupplierDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "HOTEL",
+              "TRANSPORT",
+              "INTERPRETER",
+              "RECOVERY",
+              "OTHER"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "city": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "contact": {
+            "type": "string",
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "kind",
+          "name"
+        ]
+      },
+      "ActiveDto": {
+        "type": "object",
+        "properties": {
+          "active": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "active"
+        ]
+      },
+      "RateDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "unitPriceMinor": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 2000000000
+          },
+          "currency": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "unitPriceMinor",
+          "currency"
+        ]
+      },
+      "SupplierContractDto": {
+        "type": "object",
+        "properties": {
+          "serviceScope": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "rates": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RateDto"
+            }
+          },
+          "availabilityRules": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "paymentTerms": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "cancellationTerms": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "slaTerms": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "liabilityTerms": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "documentRefs": {
+            "maxItems": 20,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 120
+            }
+          },
+          "validFrom": {
+            "type": "string"
+          },
+          "validTo": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "serviceScope",
+          "validFrom"
+        ]
+      },
+      "ContractStatusDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ACTIVE",
+              "SUSPENDED",
+              "TERMINATED"
+            ]
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "TripDto": {
+        "type": "object",
+        "properties": {
+          "travellerName": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "leadId": {
+            "type": "string"
+          },
+          "companions": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 10
+          },
+          "language": {
+            "type": "string",
+            "maxLength": 10
+          }
+        },
+        "required": [
+          "travellerName"
+        ]
+      },
+      "TripUpdateDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "PLANNING",
+              "CONFIRMED",
+              "IN_PROGRESS",
+              "COMPLETED",
+              "CLOSED",
+              "CANCELLED"
+            ]
+          },
+          "coordinatorSub": {
+            "type": "string"
+          },
+          "handoverNote": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "companions": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 10
+          }
+        }
+      },
+      "ItineraryItemDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "ARRIVAL",
+              "AIRPORT_RECEPTION",
+              "ACCOMMODATION",
+              "CONSULTATION",
+              "DIAGNOSTICS",
+              "ADMISSION",
+              "PROCEDURE",
+              "RECOVERY",
+              "FOLLOW_UP",
+              "RETURN_TRANSFER",
+              "DEPARTURE",
+              "TRANSFER",
+              "OTHER"
+            ]
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "responsibleKind": {
+            "type": "string",
+            "enum": [
+              "AGENCY",
+              "SUPPLIER",
+              "FACILITY",
+              "PRACTITIONER"
+            ]
+          },
+          "responsibleRef": {
+            "type": "string"
+          },
+          "startsAt": {
+            "type": "string"
+          },
+          "endsAt": {
+            "type": "string"
+          },
+          "location": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "dependsOn": {
+            "maxItems": 20,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "instructions": {
+            "type": "string",
+            "maxLength": 1000
+          }
+        },
+        "required": [
+          "kind",
+          "title",
+          "responsibleKind",
+          "startsAt"
+        ]
+      },
+      "ItineraryChangeDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "PLANNED",
+              "REQUESTED",
+              "CONFIRMED",
+              "IN_PROGRESS",
+              "DONE",
+              "DELAYED",
+              "MISSED",
+              "CANCELLED",
+              "SUBSTITUTED"
+            ]
+          },
+          "startsAt": {
+            "type": "string"
+          },
+          "endsAt": {
+            "type": "string"
+          },
+          "location": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "confirmationRef": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "instructions": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500
+          }
+        }
+      },
+      "AccommodationDto": {
+        "type": "object",
+        "properties": {
+          "supplierId": {
+            "type": "string"
+          },
+          "roomCategory": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "checkIn": {
+            "type": "string"
+          },
+          "checkOut": {
+            "type": "string"
+          },
+          "companionRooms": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 10
+          },
+          "rateMinor": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 2000000000
+          },
+          "currency": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$"
+          }
+        },
+        "required": [
+          "supplierId",
+          "roomCategory",
+          "checkIn",
+          "checkOut"
+        ]
+      },
+      "AccommodationChangeDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "CONFIRMED",
+              "CHECKED_IN",
+              "CHECKED_OUT",
+              "CANCELLED"
+            ]
+          },
+          "bookingRef": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "checkOut": {
+            "type": "string"
+          },
+          "invoiceRef": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "invoiceMinor": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 2000000000
+          }
+        }
+      },
+      "VehicleDto": {
+        "type": "object",
+        "properties": {
+          "plate": {
+            "type": "string",
+            "maxLength": 30
+          },
+          "category": {
+            "type": "string",
+            "maxLength": 60
+          },
+          "capacity": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 60
+          },
+          "documentsValidTo": {
+            "type": "string"
+          },
+          "maintenanceDueAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "plate",
+          "category",
+          "capacity"
+        ]
+      },
+      "VehicleUpdateDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "AVAILABLE",
+              "MAINTENANCE",
+              "OUT_OF_SERVICE"
+            ]
+          },
+          "documentsValidTo": {
+            "type": "string"
+          },
+          "maintenanceDueAt": {
+            "type": "string"
+          }
+        }
+      },
+      "DriverDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "phone": {
+            "type": "string",
+            "maxLength": 30
+          },
+          "sub": {
+            "type": "string"
+          },
+          "licenceValidTo": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "DispatchDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "AIRPORT_PICKUP",
+              "AIRPORT_DROPOFF",
+              "HOSPITAL_TRANSFER",
+              "HOTEL_TRANSFER",
+              "OTHER"
+            ]
+          },
+          "pickup": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "dropoff": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "startsAt": {
+            "type": "string"
+          },
+          "endsAt": {
+            "type": "string"
+          },
+          "passengers": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 60
+          },
+          "vehicleId": {
+            "type": "string"
+          },
+          "driverId": {
+            "type": "string"
+          },
+          "supplierId": {
+            "type": "string"
+          },
+          "flightRef": {
+            "type": "string",
+            "maxLength": 30
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "kind",
+          "pickup",
+          "dropoff",
+          "startsAt",
+          "endsAt"
+        ]
+      },
+      "DispatchChangeDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "PLANNED",
+              "EN_ROUTE",
+              "ON_BOARD",
+              "COMPLETED",
+              "CANCELLED"
+            ]
+          },
+          "startsAt": {
+            "type": "string"
+          },
+          "endsAt": {
+            "type": "string"
+          },
+          "vehicleId": {
+            "type": "string"
+          },
+          "driverId": {
+            "type": "string"
+          },
+          "expenseMinor": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 2000000000
+          },
+          "incident": {
+            "type": "string",
+            "maxLength": 1000
+          }
+        }
+      },
+      "DriverUpdateDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "EN_ROUTE",
+              "ON_BOARD",
+              "COMPLETED"
+            ]
+          },
+          "incident": {
+            "type": "string",
+            "maxLength": 1000
+          }
+        }
       },
       "ReminderBody": {
         "type": "object",

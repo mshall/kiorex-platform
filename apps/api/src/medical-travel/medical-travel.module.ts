@@ -1,0 +1,19 @@
+import { Module } from '@nestjs/common';
+import { SurgicalCareModule } from '../surgical-care/surgical-care-public';
+import { AgencyService } from './agency.service';
+import { DiscoveryService } from './discovery.service';
+import { InquiryService } from './inquiry.service';
+import { AgencyWorkspaceController, MedicalTravelMarketController, MedicalTravelPartnerController, SurgicalDiscoveryController } from './medical-travel.controller';
+import { AgencyGuard } from './medical-travel.policy';
+import { OperationsService } from './operations.service';
+import { PackageService } from './package.service';
+import { MedicalTravelReadService } from './read.service';
+import { RouteService } from './route.service';
+
+@Module({
+  imports: [SurgicalCareModule],
+  controllers: [SurgicalDiscoveryController, MedicalTravelMarketController, MedicalTravelPartnerController, AgencyWorkspaceController],
+  providers: [AgencyGuard, AgencyService, DiscoveryService, InquiryService, OperationsService, PackageService, MedicalTravelReadService, RouteService],
+  exports: [MedicalTravelReadService],
+})
+export class MedicalTravelModule {}
