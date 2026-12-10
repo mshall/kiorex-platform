@@ -1,6 +1,7 @@
 import { defineConfig } from "vitest/config";
 import type { Plugin } from "vite";
 import react from "@vitejs/plugin-react-swc";
+import healthTwinAssets from "@kiorex/health-twin/vite";
 import { execSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
@@ -42,7 +43,7 @@ const contentSecurityPolicy: Plugin = { name: "kx-csp", apply: "build", transfor
 
 export default defineConfig({
   define: { "import.meta.env.VITE_BUILD_ID": JSON.stringify(buildId) },
-  plugins: [react(), shareTags, buildIdMarker, servePrerender, contentSecurityPolicy],
+  plugins: [react(), shareTags, buildIdMarker, servePrerender, contentSecurityPolicy, healthTwinAssets()],
   resolve: { alias: { "@": path.resolve(import.meta.dirname, "src") } },
   // maplibre-gl 6 spawns its ESM worker via import.meta.url: pre-bundling moves the module and breaks that URL ("Worker failed to load", blank map in dev)
   optimizeDeps: { exclude: ["maplibre-gl"] },

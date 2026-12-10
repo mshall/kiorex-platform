@@ -34,6 +34,8 @@ const ReviewPage = lazy(() => import("@/pages/ReviewPage"));
 const WaitlistPage = lazy(() => import("@/pages/WaitlistPage"));
 const RecordsPage = lazy(() => import("@/pages/RecordsPage"));
 const RecordDetailPage = lazy(() => import("@/pages/RecordDetailPage"));
+// Health Twin 3D (shared engine E51). Off unless the build sets VITE_HEALTH_TWIN=1; the engine is a private package.
+const HealthTwinPage = import.meta.env.VITE_HEALTH_TWIN === "1" ? lazy(() => import("@/features/health-twin/HealthTwinPage")) : null;
 const ServicesPage = lazy(() => import("@/pages/ServicesPage"));
 const PharmacyPage = lazy(() => import("@/pages/PharmacyPage"));
 const PharmacyOrdersPage = lazy(() => import("@/pages/PharmacyOrdersPage").then((m) => ({ default: m.PharmacyOrdersPage })));
@@ -122,6 +124,7 @@ export function AppRoutes() {
           <Route path="services" element={<ServicesPage />} />
           <Route path="waitlist" element={guard(<WaitlistPage />)} />
           <Route path="records" element={guard(<RecordsPage />)} />
+          {HealthTwinPage && <Route path="records/health-twin" element={guard(<HealthTwinPage />)} />}
           <Route path="records/:id" element={guard(<RecordDetailPage />)} />
           <Route path="pharmacy" element={guard(<PharmacyPage />)} />
           <Route path="pharmacy/orders" element={guard(<PharmacyOrdersPage />)} />
