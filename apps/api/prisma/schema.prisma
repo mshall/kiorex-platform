@@ -7149,3 +7149,375 @@ model TravelDispatch {
   @@index([driverId, startsAt])
   @@index([vehicleId, startsAt])
 }
+
+// ───────────────────────── Surgical V2 wave 4: revenue assurance (kiorex.revenue_assurance, launch-locked) ─────────────────────────
+// The canonical Surgical Case ID is SurgicalCase.id. Nothing here is a ledger: money moves only through the Kiorly Pay ledger.
+// Opaque organisation refs are canonical organisation ids; no patient identifier is stored on a commercial row.
+
+/// Commercial face of one surgical case: a safe external reference and the responsible agency. Never deleted.
+model RaCase {
+  caseId      String   @id
+  externalRef String   @unique
+  market      String
+  agencyRef   String?
+  openedBy    String
+  createdAt   DateTime @default(now())
+
+  @@index([agencyRef])
+}
+
+/// Append-only attribution history (DB trigger refuses update/delete). The highest version is in force.
+model RaAttribution {
+  id               String   @id @default(cuid())
+  caseId           String
+  version          Int
+  source           String
+  originatingOrgRef String?
+  channel          String?
+  campaignRef      String?
+  authoritativeAt  DateTime
+  evidenceSource   String
+  evidenceRef      String
+  agreementKey     String?
+  policyId         String?
+  windowDays       Int?
+  windowEndsAt     DateTime?
+  status           String // RECORDED | CORRECTED
+  reason           String?
+  recordedBy       String
+  approvedBy       String?
+  createdAt        DateTime @default(now())
+
+  @@unique([caseId, version])
+  @@index([source])
+  @@index([originatingOrgRef])
+}
+
+model RaAttributionCorrection {
+  id                String    @id @default(cuid())
+  caseId            String
+  fromVersion       Int
+  proposedSource    String
+  proposedOrgRef    String?
+  reason            String
+  evidenceRef       String
+  state             String    @default("PENDING") // PENDING | APPROVED | REJECTED
+  requestedBy       String
+  decidedBy         String?
+  decidedAt         DateTime?
+  createdAt         DateTime  @default(now())
+
+  @@index([caseId, state])
+}
+
+/// Effective-dated protection window. No default exists: without an APPROVED policy the window is unknown and no fee is eligible.
+model RaAttributionPolicy {
+  id              String    @id @default(cuid())
+  market          String
+  partnerRef      String?
+  serviceCategory String?
+  caseType        String?
+  source          String?
+  agreementKey    String?
+  windowDays      Int
+  effectiveFrom   DateTime
+  effectiveTo     DateTime?
+  status          String    @default("DRAFT") // DRAFT | APPROVED
+  legalApprovalRef String?
+  createdBy       String
+  approvedBy      String?
+  createdAt       DateTime  @default(now())
+
+  @@index([market, status])
+}
+
+/// Structured terms of a signed commercial agreement. An approved version is immutable (DB trigger); a change is a new version.
+model RaAgreement {
+  id                String    @id @default(cuid())
+  agreementKey      String
+  version           Int
+  providerPartyRef  String // who is owed the fee (KIOREX or an organisation ref)
+  payerPartyRef     String // who owes it
+  partnerKind       String // HOSPITAL | AGENCY | PRACTITIONER | PARTNER
+  market            String
+  currency          String
+  feeType           String // NONE | FIXED | PER_CASE | PERCENT | TIERED | SUBSCRIPTION
+  coveredSources    String[]
+  coveredProcedures String[]  @default([])
+  basisComponents   String[]  @default([])
+  terms             Json
+  signedDocumentRef String
+  signedDocumentHash String
+  legalApprovalRef  String?
+  effectiveFrom     DateTime
+  effectiveTo       DateTime?
+  status            String    @default("DRAFT") // DRAFT | APPROVED | TERMINATED
+  createdBy         String
+  approvedBy        String?
+  createdAt         DateTime  @default(now())
+
+  @@unique([agreementKey, version])
+  @@index([payerPartyRef, status])
+}
+
+/// Immutable snapshot of the terms in force at a commercial commitment (DB trigger).
+model RaContractSnapshot {
+  id                 String   @id @default(cuid())
+  caseId             String
+  quotationId        String
+  quotationRevision  Int
+  agreementKey       String
+  agreementVersion   Int
+  attributionVersion Int
+  terms              Json
+  hash               String
+  createdBy          String
+  createdAt          DateTime @default(now())
+
+  @@unique([caseId, quotationId, agreementKey])
+}
+
+/// Append-only completion evidence with provenance (DB trigger). A revocation or correction is a new row that supersedes.
+model RaEvidence {
+  id           String   @id @default(cuid())
+  caseId       String
+  category     String
+  sourceKind   String
+  sourceOrgRef String?
+  /// The underlying record the statement comes from: two rows with the same origin are ONE source, never two.
+  originRef    String
+  claim        String // OCCURRED | DID_NOT_OCCUR
+  occurredAt   DateTime
+  evidenceRef  String
+  supersedesId String?  @unique
+  revoked      Boolean  @default(false)
+  actorSub     String
+  createdAt    DateTime @default(now())
+
+  @@index([caseId, category])
+}
+
+model RaExistingPatientClaim {
+  id              String    @id @default(cuid())
+  caseId          String
+  claimantOrgRef  String
+  relationshipSince DateTime
+  evidenceKind    String
+  evidenceRef     String
+  state           String    @default("PENDING") // PENDING | APPROVED | REJECTED
+  requestedBy     String
+  decidedBy       String?
+  decidedAt       DateTime?
+  createdAt       DateTime  @default(now())
+
+  @@index([caseId, state])
+}
+
+/// One fee obligation per case and agreement: further quotations, hospitals or status events never create a second one.
+model RaFee {
+  id                 String   @id @default(cuid())
+  caseId             String
+  agreementKey       String
+  snapshotId         String
+  payerPartyRef      String
+  providerPartyRef   String
+  currency           String
+  basisMinor         Int
+  amountMinor        Int
+  state              String // ELIGIBLE | PENDING_APPROVAL | INVOICED | COLLECTED | DISPUTED | WAIVED | REVERSED | WRITTEN_OFF
+  collectedMinor     Int      @default(0)
+  invoiceRef         String?  @unique
+  dueAt              DateTime?
+  preparedBy         String?
+  version            Int      @default(1)
+  explanation        Json
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  @@unique([caseId, agreementKey])
+  @@index([payerPartyRef, state])
+}
+
+/// Append-only fee history (DB trigger); entryKey makes every movement idempotent.
+model RaFeeEvent {
+  id          String   @id @default(cuid())
+  feeId       String
+  entryKey    String   @unique
+  kind        String
+  amountMinor Int      @default(0)
+  actorSub    String
+  reason      String?
+  evidenceRef String?
+  ledgerKey   String?
+  at          DateTime @default(now())
+
+  @@index([feeId])
+}
+
+model RaStatement {
+  id            String    @id @default(cuid())
+  partnerRef    String
+  partnerKind   String // HOSPITAL | AGENCY
+  currency      String
+  periodStart   DateTime
+  periodEnd     DateTime
+  fileHash      String
+  version       Int
+  openingMinor  Int
+  closingMinor  Int
+  state         String    @default("SUBMITTED") // SUBMITTED | APPROVED | REJECTED
+  rejectedLines Int       @default(0)
+  reconciliation Json?
+  submittedBy   String
+  approvedBy    String?
+  approvedAt    DateTime?
+  createdAt     DateTime  @default(now())
+
+  @@unique([partnerRef, fileHash])
+  @@unique([partnerRef, periodStart, version])
+}
+
+model RaStatementLine {
+  id                 String    @id @default(cuid())
+  statementId        String
+  lineNo             Int
+  caseId             String
+  serviceCompleted   Boolean
+  completedOn        DateTime?
+  invoiceRef         String?
+  invoiceAmountMinor Int?
+  feeMinor           Int       @default(0)
+  refundMinor        Int       @default(0)
+  paidMinor          Int       @default(0)
+
+  @@unique([statementId, lineNo])
+  @@index([caseId])
+}
+
+model RaAlert {
+  id             String    @id @default(cuid())
+  ruleId         String
+  severity       String // CRITICAL | HIGH | ANALYTICAL
+  category       String // taxonomy
+  caseId         String?
+  partnerRef     String?
+  fingerprint    String    @unique
+  evidence       Json
+  currency       String?
+  exposureMinor  Int?
+  status         String    @default("SUSPECTED") // SUSPECTED | UNDER_REVIEW | CONFIRMED | DISMISSED
+  investigationId String?
+  detectedAt     DateTime  @default(now())
+  resolvedAt     DateTime?
+
+  @@index([status, severity])
+  @@index([caseId])
+  @@index([partnerRef])
+}
+
+model RaInvestigation {
+  id              String    @id @default(cuid())
+  alertId         String
+  caseId          String?
+  state           String    @default("DETECTED")
+  assigneeSub     String?
+  proposedOutcome String?
+  proposedCategory String?
+  recoveryMinor   Int?
+  recoveryCostMinor Int?
+  proposedBy      String?
+  approvedBy      String?
+  version         Int       @default(1)
+  openedAt        DateTime  @default(now())
+  closedAt        DateTime?
+
+  @@index([state])
+  @@index([alertId])
+}
+
+/// Append-only investigation and dispute history (DB trigger).
+model RaTimeline {
+  id        String   @id @default(cuid())
+  subjectKind String // INVESTIGATION | DISPUTE | REMEDY
+  subjectId String
+  fromState String?
+  toState   String
+  actorSub  String
+  note      String
+  evidenceRef String?
+  at        DateTime @default(now())
+
+  @@index([subjectKind, subjectId])
+}
+
+model RaDispute {
+  id            String    @id @default(cuid())
+  kind          String
+  caseId        String
+  feeId         String?
+  raisedByOrgRef String
+  evidenceRef   String
+  description   String
+  state         String    @default("OPEN") // OPEN | UNDER_REVIEW | ESCALATED | UPHELD | REJECTED
+  ownerSub      String?
+  reviewDueAt   DateTime
+  raisedBy      String
+  decidedBy     String?
+  decidedAt     DateTime?
+  createdAt     DateTime  @default(now())
+
+  @@index([caseId, state])
+  @@index([raisedByOrgRef])
+}
+
+/// A contractual remedy is only ever proposed by one person and approved by another; nothing executes automatically.
+model RaRemedy {
+  id             String    @id @default(cuid())
+  agreementKey   String
+  partnerRef     String
+  kind           String
+  investigationId String
+  state          String    @default("PROPOSED") // PROPOSED | APPROVED | REJECTED
+  proposedBy     String
+  approvedBy     String?
+  createdAt      DateTime  @default(now())
+
+  @@index([partnerRef])
+}
+
+/// Agency-private cost of one case. Unknown costs are simply absent: never zero.
+model RaCaseCost {
+  id          String   @id @default(cuid())
+  orgRef      String
+  caseId      String
+  kind        String
+  amountMinor Int
+  currency    String
+  basis       String // ACTUAL | ESTIMATE
+  sourceRef   String
+  recordedBy  String
+  createdAt   DateTime @default(now())
+
+  @@unique([orgRef, caseId, kind, sourceRef])
+}
+
+/// Business Action Center item (lifecycle from @kiorex/engines businessMetrics). Completing is not value: only a verified measurement is.
+model RaAction {
+  id            String    @id @default(cuid())
+  orgRef        String
+  ruleId        String
+  issueKey      String    @unique
+  category      String
+  severity      String
+  evidence      Json
+  recommendation String
+  status        String    @default("DETECTED")
+  assigneeSub   String?
+  approvedBy    String?
+  measuredOutcome String?
+  verifiedBy    String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@index([orgRef, status])
+}

@@ -1638,6 +1638,72 @@
 | PUT | `/api/v1/me/reliability/badge` | Show or hide my valued-patient badge to providers I book with (kiorex.valued_patient_badge) |
 | POST | `/api/v1/me/account-sanctions/{id}/appeal` | Appeal a warning or suspension |
 
+## revenue-assurance
+
+| Method | Path | Summary |
+|---|---|---|
+| GET | `/api/v1/revenue-assurance/workspace` | Revenue assurance workspace |
+| POST | `/api/v1/revenue-assurance/cases/{caseId}` | Open the commercial face of a case |
+| GET | `/api/v1/revenue-assurance/cases/{caseId}/trace` | Drill-down: every figure of one case |
+| GET | `/api/v1/revenue-assurance/cases/{caseId}/summary` | Rule-based evidence summary |
+| POST | `/api/v1/revenue-assurance/cases/{caseId}/attribution` | Record acquisition attribution |
+| GET | `/api/v1/revenue-assurance/cases/{caseId}/attribution` | Attribution history |
+| POST | `/api/v1/revenue-assurance/cases/{caseId}/attribution/corrections` | Maker: request an attribution correction |
+| GET | `/api/v1/revenue-assurance/attribution/corrections` | Attribution corrections |
+| POST | `/api/v1/revenue-assurance/attribution/corrections/{id}/decision` | Checker: decide a correction |
+| POST | `/api/v1/revenue-assurance/attribution/policies` | Maker: draft an attribution window policy |
+| GET | `/api/v1/revenue-assurance/attribution/policies` | Window policies |
+| POST | `/api/v1/revenue-assurance/attribution/policies/{id}/approve` | Checker: approve a window policy |
+| POST | `/api/v1/revenue-assurance/existing-patient/{id}/decision` | Checker: decide an existing-patient claim |
+| POST | `/api/v1/revenue-assurance/agreements` | Maker: draft a commercial agreement version |
+| GET | `/api/v1/revenue-assurance/agreements` | Agreements |
+| POST | `/api/v1/revenue-assurance/agreements/{id}/approve` | Checker: approve an agreement version |
+| POST | `/api/v1/revenue-assurance/agreements/{id}/terminate` | Terminate an agreement |
+| POST | `/api/v1/revenue-assurance/cases/{caseId}/evidence` | Record completion evidence from a system source |
+| GET | `/api/v1/revenue-assurance/cases/{caseId}/evidence` | Evidence and confidence |
+| GET | `/api/v1/revenue-assurance/cases/{caseId}/entitlement` | Entitlement preview (not revenue) |
+| POST | `/api/v1/revenue-assurance/cases/{caseId}/fees` | Maker: post the fee obligation and snapshot the terms |
+| GET | `/api/v1/revenue-assurance/fees` | Fee obligations |
+| GET | `/api/v1/revenue-assurance/fees/{id}/events` | Fee history |
+| POST | `/api/v1/revenue-assurance/fees/{id}/invoice` | Maker: propose the invoice |
+| POST | `/api/v1/revenue-assurance/fees/{id}/invoice/approve` | Checker: approve the invoice |
+| POST | `/api/v1/revenue-assurance/fees/{id}/collections` | Record a collection |
+| POST | `/api/v1/revenue-assurance/fees/{id}/adjustments` | Maker: propose a waiver, reversal or write-off |
+| POST | `/api/v1/revenue-assurance/fees/{id}/adjustments/approve` | Checker: approve the adjustment |
+| GET | `/api/v1/revenue-assurance/statements` | Partner statements |
+| POST | `/api/v1/revenue-assurance/statements/{id}/decision` | Checker: approve and reconcile a statement |
+| POST | `/api/v1/revenue-assurance/scan` | Run the deterministic detection rules |
+| GET | `/api/v1/revenue-assurance/alerts` | Exceptions with evidence |
+| POST | `/api/v1/revenue-assurance/alerts/{id}/investigation` | Open an investigation |
+| GET | `/api/v1/revenue-assurance/investigations` | Investigation queue |
+| POST | `/api/v1/revenue-assurance/investigations/{id}/advance` | Advance one step (not approval) |
+| POST | `/api/v1/revenue-assurance/investigations/{id}/approve` | Checker: approve the proposed resolution |
+| GET | `/api/v1/revenue-assurance/investigations/{id}/history` | Investigation history |
+| GET | `/api/v1/revenue-assurance/disputes` | Commercial disputes |
+| POST | `/api/v1/revenue-assurance/disputes/{id}/decision` | Progress or decide a dispute |
+| GET | `/api/v1/revenue-assurance/disputes/{id}/history` | Dispute history |
+| POST | `/api/v1/revenue-assurance/remedies` | Maker: propose a contractual remedy |
+| GET | `/api/v1/revenue-assurance/remedies` | Remedies |
+| POST | `/api/v1/revenue-assurance/remedies/{id}/decision` | Checker: decide a remedy (nothing is executed) |
+| GET | `/api/v1/revenue-assurance/partners/{partnerRef}/indicators` | Explainable partner indicators |
+| POST | `/api/v1/revenue-assurance/access/agency` | Grant or revoke agency portal access |
+| GET | `/api/v1/revenue-assurance/partner/{partyRef}/overview` | Own cases, fees, agreements and disputes |
+| POST | `/api/v1/revenue-assurance/partner/cases/{caseId}/evidence` | Hospital or agency completion report |
+| POST | `/api/v1/revenue-assurance/partner/cases/{caseId}/attribution/corrections` | Partner requests an attribution correction |
+| POST | `/api/v1/revenue-assurance/partner/cases/{caseId}/existing-patient` | Existing-patient claim with minimum evidence |
+| POST | `/api/v1/revenue-assurance/partner/statements` | Submit a statement |
+| GET | `/api/v1/revenue-assurance/partner/{partyRef}/statements` | Own statements |
+| POST | `/api/v1/revenue-assurance/partner/disputes` | Raise a dispute with evidence |
+| GET | `/api/v1/revenue-assurance/agency/{orgRef}/command-center` | Agency executive command center |
+| POST | `/api/v1/revenue-assurance/agency/{orgRef}/costs` | Record a private case cost |
+| POST | `/api/v1/revenue-assurance/agency/{orgRef}/actions/refresh` | Detect action center items |
+| GET | `/api/v1/revenue-assurance/agency/{orgRef}/actions` | Action center |
+| POST | `/api/v1/revenue-assurance/agency/{orgRef}/actions/{id}/transition` | Move an action through its lifecycle |
+| POST | `/api/v1/revenue-assurance/agency/{orgRef}/twin` | Business twin simulation |
+| POST | `/api/v1/revenue-assurance/clinician/cases/{caseId}/evidence` | Assigned surgeon completion report |
+| POST | `/api/v1/revenue-assurance/my/cases/{caseId}/confirmation` | Optional patient confirmation |
+| GET | `/api/v1/revenue-assurance/my/cases/{caseId}/payments` | The patient own payment record |
+
 ## surgical-care
 
 | Method | Path | Summary |
