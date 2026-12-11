@@ -1,5 +1,5 @@
 import { contentToPublic, DEFAULT_CONTENT, mapClinicPlans, validateContent } from './site-plans.catalog';
-import { plansPublicCors, plansPublicOrigins } from './site-plans-cors';
+import { plansPublicCors, plansPublicOrigins, siteFlagsCors } from './site-plans-cors';
 
 const ent = (o: Record<string, unknown>) => Object.entries(o).map(([key, value]) => ({ key, value }));
 
@@ -63,5 +63,17 @@ describe('plans public CORS', () => {
     expect(run({ LEADS_PUBLIC_ORIGINS: 'https://a.example' }, { origin: 'https://evil.example' }).set['Access-Control-Allow-Origin']).toBeUndefined();
     const pre = run({ LEADS_PUBLIC_ORIGINS: 'https://a.example' }, { origin: 'https://a.example' }, 'OPTIONS');
     expect(pre.status).toBe(204); expect(pre.nexted).toBe(false);
+  });
+});
+
+describe('flag list for the Kiorly site', () => {
+  const call = (method: string, origin?: string) => {
+    const set: Record<string, string> = {}; let passed = false;
+    siteFlagsCors({ LEADS_PUBLIC_ORIGINS: 'https://site.example' })({ method, headers: { origin } }, { setHeader: (k: string, v: string) => { set[k] = v; }, status() { return this; }, end() {} }, () => { passed = true; });
+    return { set, passed };
+  };
+  it('allows only the site origin to read it, and always passes the request on', () => {
+    expect(call('GET', 'https://site.example')).toEqual({ set: { 'Access-Control-Allow-Origin': 'https://site.example', Vary: 'Origin' }, passed: true });
+    for (const c of [call('GET', 'https://other.example'), call('GET'), call('OPTIONS', 'https://site.example')]) expect(c).toEqual({ set: {}, passed: true });
   });
 });

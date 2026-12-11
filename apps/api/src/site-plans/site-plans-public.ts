@@ -1,2 +1,2 @@
 export { SitePlansModule } from './site-plans.module';
-export { plansPublicCors } from './site-plans-cors';
+export { plansPublicCors, siteFlagsCors } from './site-plans-cors';

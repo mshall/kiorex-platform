@@ -25,3 +25,12 @@ export function plansPublicCors(env: Env = process.env) {
     next();
   };
 }
+
+/** The Kiorly site also reads the public flag list (to know whether the applicant portal is open). A plain GET needs no preflight, so everything else about that route stays as it was. */
+export function siteFlagsCors(env: Env = process.env) {
+  return (req: Req, res: Res, next: () => void): void => {
+    const origin = typeof req.headers.origin === 'string' ? req.headers.origin.replace(/\/+$/, '') : undefined;
+    if (req.method === 'GET' && origin && plansPublicOrigins(env).includes(origin)) { res.setHeader('Access-Control-Allow-Origin', origin); res.setHeader('Vary', 'Origin'); }
+    next();
+  };
+}
