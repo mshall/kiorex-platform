@@ -33,4 +33,25 @@ export class MedicalTravelReadService {
     ]);
     return { inquiryId: inquiry.id, agencyId: inquiry.agencyId, origin: inquiry.origin, inquiredAt: inquiry.createdAt, quotation, trip };
   }
+
+  /**
+   * Supplier facts for leakage detection: rate lines that went up between the last two contract versions, and recorded invoices past their due date
+   * with no recorded payment. Amounts are what the agency typed in; nothing here is a ledger.
+   */
+  async supplierSignals(agencyId: string, now = new Date()) {
+    const contracts = await this.prisma.travelSupplierContract.findMany({ where: { agencyId }, orderBy: [{ supplierId: 'asc' }, { version: 'desc' }] });
+    const priceIncreases: Array<{ supplierId: string; key: string; fromMinor: number; toMinor: number; version: number }> = [];
+    const bySupplier = new Map<string, typeof contracts>();
+    for (const c of contracts) bySupplier.set(c.supplierId, [...(bySupplier.get(c.supplierId) ?? []), c]);
+    for (const [supplierId, [latest, previous]] of bySupplier) {
+      if (!previous) continue;
+      type Rate = { key: string; unitPriceMinor: number; currency: string };
+      for (const r of latest.ratesJson as unknown as Rate[]) {
+        const old = (previous.ratesJson as unknown as Rate[]).find((x) => x.key === r.key && x.currency === r.currency);
+        if (old && r.unitPriceMinor > old.unitPriceMinor) priceIncreases.push({ supplierId, key: r.key, fromMinor: old.unitPriceMinor, toMinor: r.unitPriceMinor, version: latest.version });
+      }
+    }
+    const overdue = await this.prisma.travelAccommodation.findMany({ where: { agencyId, invoiceDueAt: { lt: now }, invoicePaidAt: null, invoiceMinor: { gt: 0 }, status: { not: 'CANCELLED' } }, select: { id: true, supplierId: true, tripId: true, invoiceRef: true, invoiceMinor: true, currency: true, invoiceDueAt: true } });
+    return { priceIncreases, overdueInvoices: overdue };
+  }
 }

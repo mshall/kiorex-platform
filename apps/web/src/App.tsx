@@ -96,6 +96,7 @@ const SurgicalDiscoveryPage = lazy(() => import("@/pages/medical-travel/Discover
 const RevenuePartnerPage = lazy(() => import("@/pages/RevenuePartnerPage"));
 const MedicalTravelPage = lazy(() => import("@/pages/medical-travel/PackagesPage"));
 const AgencyPortalPage = lazy(() => import("@/pages/medical-travel/AgencyPortalPage"));
+const MedicalTravelPortalPage = lazy(() => import("@/pages/medical-travel/PortalPage"));
 const MedicalTravelReviewPage = lazy(() => import("@/pages/medical-travel/ReviewPage"));
 const CorporateRedeem = lazy(() => import("@/pages/corporate/RedeemCode")); // GRW-P4-C
 const LoyaltyHome = lazy(() => import("@/pages/loyalty/LoyaltyHome")); // GRW-P4-D
@@ -201,6 +202,7 @@ export function AppRoutes() {
           <Route path="surgical-care/discover" element={guard(<SurgicalDiscoveryPage />)} />
           <Route path="medical-travel" element={guard(<MedicalTravelPage />)} />
           <Route path="medical-travel/agency" element={guard(<AgencyPortalPage />)} />
+          <Route path="medical-travel/p/:slug" element={<MedicalTravelPortalPage />} />
           <Route path="medical-travel/review" element={guard(<MedicalTravelReviewPage />)} />
           <Route path="pro" element={guard(<ProHomePage />)} />
           <Route path="pro/calendar" element={guard(<ProCalendarPage />)} />

@@ -70,6 +70,11 @@ export class OperationsService {
     return c;
   }
 
+  private async assertNotBlocked(agencyId: string, supplierId: string, from: Date, to: Date) {
+    const block = await this.prisma.travelSupplierBlock.findFirst({ where: { agencyId, supplierId, startsAt: { lt: to }, endsAt: { gt: from } } });
+    if (block) throw conflict('SUPPLIER_UNAVAILABLE', 'The supplier is marked unavailable for those dates');
+  }
+
   // ── trips ─────────────────────────────────────────────────────────────────
 
   async trip(agencyId: string, id: string) {
@@ -110,7 +115,7 @@ export class OperationsService {
     ]);
     const hide = <T extends object>(rows: T[], keys: string[]) => (money(role) ? rows : rows.map((r) => Object.fromEntries(Object.entries(r).filter(([k]) => !keys.includes(k)))));
     return {
-      ...t, items, accommodation: hide(accommodation, ['rateMinor', 'invoiceMinor', 'invoiceRef']), dispatch: hide(dispatch, ['expenseMinor']),
+      ...t, items, accommodation: hide(accommodation, ['rateMinor', 'invoiceMinor', 'invoiceRef', 'invoiceDueAt', 'invoicePaidAt']), dispatch: hide(dispatch, ['expenseMinor']),
       // read-only and minimal: whether the clinicians have cleared the patient, decided only by them
       clinical: clinical ? { medicallyReady: clinical.medicalReadiness === 'APPROVED', journeyStatus: clinical.journeyStatus, hospitalConfirmation: booking?.status ?? null } : null,
       ...(money(role) ? { expensesMinor: accommodation.reduce((s, a) => s + (a.invoiceMinor ?? 0), 0) + dispatch.reduce((s, d) => s + (d.expenseMinor ?? 0), 0) } : {}),
@@ -157,17 +162,18 @@ export class OperationsService {
     const checkOut = new Date(input.checkOut);
     if (!(checkOut > checkIn)) throw badRequest('STAY_DATES_INVALID', 'check-out must be after check-in');
     await this.liveContract(agencyId, input.supplierId, checkIn);
+    await this.assertNotBlocked(agencyId, input.supplierId, checkIn, checkOut);
     return this.prisma.travelAccommodation.create({ data: { ...input, checkIn, checkOut, agencyId, tripId, createdBy: u.sub } });
   }
 
-  async changeAccommodation(agencyId: string, id: string, input: { status?: string; bookingRef?: string; checkOut?: string; invoiceRef?: string; invoiceMinor?: number }) {
+  async changeAccommodation(agencyId: string, id: string, input: { status?: string; bookingRef?: string; checkOut?: string; invoiceRef?: string; invoiceMinor?: number; invoiceDueAt?: string; invoicePaidAt?: string }) {
     const row = await this.prisma.travelAccommodation.findFirst({ where: { id, agencyId } });
     if (!row) throw notFound('ACCOMMODATION_NOT_FOUND', 'Accommodation request not found');
     const next: Record<string, string[]> = { REQUESTED: ['CONFIRMED', 'CANCELLED'], CONFIRMED: ['CHECKED_IN', 'CANCELLED'], CHECKED_IN: ['CHECKED_OUT'], CHECKED_OUT: [], CANCELLED: [] };
     if (input.status && !next[row.status]?.includes(input.status)) throw conflict('ACCOMMODATION_TRANSITION', `Cannot go from ${row.status} to ${input.status}`);
     if (input.status === 'CONFIRMED' && !(input.bookingRef || row.bookingRef)) throw badRequest('CONFIRMATION_EVIDENCE_REQUIRED', "A confirmed stay needs the hotel's booking reference");
     if (input.checkOut && !(new Date(input.checkOut) > row.checkIn)) throw badRequest('STAY_DATES_INVALID', 'check-out must be after check-in');
-    return this.prisma.travelAccommodation.update({ where: { id }, data: { ...input, ...(input.checkOut ? { checkOut: new Date(input.checkOut) } : {}) } });
+    return this.prisma.travelAccommodation.update({ where: { id }, data: { ...input, ...(input.checkOut ? { checkOut: new Date(input.checkOut) } : {}), ...(input.invoiceDueAt ? { invoiceDueAt: new Date(input.invoiceDueAt) } : {}), ...(input.invoicePaidAt ? { invoicePaidAt: new Date(input.invoicePaidAt) } : {}) } });
   }
 
   // ── fleet, drivers, dispatch ──────────────────────────────────────────────
@@ -227,6 +233,7 @@ export class OperationsService {
     if (input.supplierId) {
       await this.supplier(agencyId, input.supplierId, 'TRANSPORT');
       await this.liveContract(agencyId, input.supplierId, startsAt);
+      await this.assertNotBlocked(agencyId, input.supplierId, startsAt, endsAt);
     }
     return this.prisma.$transaction(async (tx) => {
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`travel-fleet:${agencyId}`}))`;

@@ -15818,6 +15818,38 @@
         ]
       }
     },
+    "/api/v1/medical-travel/quotations/{id}/reject": {
+      "post": {
+        "operationId": "MedicalTravelMarketController_reject",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Decline a quotation; the request reopens",
+        "tags": [
+          "medical-travel-marketplace"
+        ]
+      }
+    },
     "/api/v1/medical-travel/trips": {
       "get": {
         "operationId": "MedicalTravelMarketController_trips",
@@ -18174,6 +18206,1245 @@
         "summary": "Driver: progress or incident",
         "tags": [
           "medical-travel-agency"
+        ]
+      }
+    },
+    "/api/v1/surgical-care/discovery/my-facilities": {
+      "get": {
+        "operationId": "HospitalWorkspaceController_facilities",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "The facilities I act for",
+        "tags": [
+          "surgical-discovery"
+        ]
+      }
+    },
+    "/api/v1/surgical-care/discovery/facilities/{facilityId}/affiliations": {
+      "get": {
+        "operationId": "HospitalWorkspaceController_affiliations",
+        "parameters": [
+          {
+            "name": "facilityId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Facility: surgeon affiliation requests and links",
+        "tags": [
+          "surgical-discovery"
+        ]
+      }
+    },
+    "/api/v1/medical-travel/inquiries/{id}/documents": {
+      "get": {
+        "operationId": "TravelPatientExtrasController_shared",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Documents I shared for this request",
+        "tags": [
+          "medical-travel-marketplace"
+        ]
+      },
+      "post": {
+        "operationId": "TravelPatientExtrasController_share",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DocumentShareDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Share one of my documents with the company, with consent",
+        "tags": [
+          "medical-travel-marketplace"
+        ]
+      }
+    },
+    "/api/v1/medical-travel/document-shares/{id}": {
+      "delete": {
+        "operationId": "TravelPatientExtrasController_revoke",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Stop sharing a document",
+        "tags": [
+          "medical-travel-marketplace"
+        ]
+      }
+    },
+    "/api/v1/medical-travel/portals/{slug}": {
+      "get": {
+        "operationId": "TravelPatientExtrasController_portal",
+        "parameters": [
+          {
+            "name": "slug",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "A company's own branded page",
+        "tags": [
+          "medical-travel-marketplace"
+        ]
+      }
+    },
+    "/api/v1/medical-travel/agencies/{agencyId}/coverage": {
+      "get": {
+        "operationId": "AgencyExtrasController_coverage",
+        "parameters": [
+          {
+            "name": "agencyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Shifts and uncovered arrivals and transfers, next 7 days",
+        "tags": [
+          "medical-travel-agency"
+        ]
+      }
+    },
+    "/api/v1/medical-travel/agencies/{agencyId}/shifts": {
+      "post": {
+        "operationId": "AgencyExtrasController_shift",
+        "parameters": [
+          {
+            "name": "agencyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShiftDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Add a coordinator shift",
+        "tags": [
+          "medical-travel-agency"
+        ]
+      }
+    },
+    "/api/v1/medical-travel/agencies/{agencyId}/shifts/{id}": {
+      "delete": {
+        "operationId": "AgencyExtrasController_removeShift",
+        "parameters": [
+          {
+            "name": "agencyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Remove a shift",
+        "tags": [
+          "medical-travel-agency"
+        ]
+      }
+    },
+    "/api/v1/medical-travel/agencies/{agencyId}/suppliers/{id}/unavailable": {
+      "get": {
+        "operationId": "AgencyExtrasController_blocks",
+        "parameters": [
+          {
+            "name": "agencyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "When a supplier is not available",
+        "tags": [
+          "medical-travel-agency"
+        ]
+      },
+      "post": {
+        "operationId": "AgencyExtrasController_block",
+        "parameters": [
+          {
+            "name": "agencyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SupplierBlockDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Mark a supplier unavailable for a period",
+        "tags": [
+          "medical-travel-agency"
+        ]
+      }
+    },
+    "/api/v1/medical-travel/agencies/{agencyId}/unavailable/{id}": {
+      "delete": {
+        "operationId": "AgencyExtrasController_unblock",
+        "parameters": [
+          {
+            "name": "agencyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Remove an unavailable period",
+        "tags": [
+          "medical-travel-agency"
+        ]
+      }
+    },
+    "/api/v1/medical-travel/agencies/{agencyId}/inquiries/{id}/documents": {
+      "get": {
+        "operationId": "AgencyExtrasController_shared",
+        "parameters": [
+          {
+            "name": "agencyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Documents the patient shared for this request",
+        "tags": [
+          "medical-travel-agency"
+        ]
+      }
+    },
+    "/api/v1/medical-travel/agencies/{agencyId}/documents/{id}/content": {
+      "get": {
+        "operationId": "AgencyExtrasController_content",
+        "parameters": [
+          {
+            "name": "agencyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The shared file (application/pdf, image/jpeg, image/png)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Open a shared document (logged)",
+        "tags": [
+          "medical-travel-agency"
+        ]
+      }
+    },
+    "/api/v1/medical-travel/agencies/{agencyId}/portal": {
+      "get": {
+        "operationId": "AgencyExtrasController_portal",
+        "parameters": [
+          {
+            "name": "agencyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "My branded page settings",
+        "tags": [
+          "medical-travel-agency"
+        ]
+      },
+      "put": {
+        "operationId": "AgencyExtrasController_savePortal",
+        "parameters": [
+          {
+            "name": "agencyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PortalDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Save my branded page",
+        "tags": [
+          "medical-travel-agency"
+        ]
+      }
+    },
+    "/api/v1/medical-travel/agencies/{agencyId}/api-keys": {
+      "get": {
+        "operationId": "AgencyExtrasController_apiKeys",
+        "parameters": [
+          {
+            "name": "agencyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Integration keys",
+        "tags": [
+          "medical-travel-agency"
+        ]
+      },
+      "post": {
+        "operationId": "AgencyExtrasController_createKey",
+        "parameters": [
+          {
+            "name": "agencyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApiKeyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Create an integration key (shown once)",
+        "tags": [
+          "medical-travel-agency"
+        ]
+      }
+    },
+    "/api/v1/medical-travel/agencies/{agencyId}/api-keys/{id}": {
+      "delete": {
+        "operationId": "AgencyExtrasController_revokeKey",
+        "parameters": [
+          {
+            "name": "agencyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Revoke an integration key",
+        "tags": [
+          "medical-travel-agency"
+        ]
+      }
+    },
+    "/api/v1/medical-travel/agencies/{agencyId}/supplier-signals": {
+      "get": {
+        "operationId": "AgencyExtrasController_signals",
+        "parameters": [
+          {
+            "name": "agencyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Supplier price rises and overdue recorded invoices",
+        "tags": [
+          "medical-travel-agency"
+        ]
+      }
+    },
+    "/api/v1/medical-travel/partner-api/leads": {
+      "post": {
+        "operationId": "AgencyApiController_lead",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApiLeadDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Add a lead to the agency's private CRM",
+        "tags": [
+          "medical-travel-agency-api"
+        ]
+      }
+    },
+    "/api/v1/medical-travel/partner-api/trips": {
+      "get": {
+        "operationId": "AgencyApiController_trips",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Trip references and statuses",
+        "tags": [
+          "medical-travel-agency-api"
+        ]
+      }
+    },
+    "/api/v1/medical-travel/partner-api/packages": {
+      "get": {
+        "operationId": "AgencyApiController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "The agency's packages and their status",
+        "tags": [
+          "medical-travel-agency-api"
+        ]
+      }
+    },
+    "/api/v1/me/vault": {
+      "get": {
+        "operationId": "VaultController_list",
+        "parameters": [
+          {
+            "name": "kind",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VaultListDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "KXM-RC-01 patient vault: shared + uploaded records (always readable; readOnly=true when kiorex.record_vault is OFF)",
+        "tags": [
+          "records"
+        ]
+      }
+    },
+    "/api/v1/me/vault/uploads": {
+      "post": {
+        "operationId": "VaultController_upload",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UploadBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VaultItemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "KXM-RC-01 upload a PDF/JPEG/PNG to the vault (flag kiorex.record_vault; JSON base64, stored encrypted via the storage adapter)",
+        "tags": [
+          "records"
+        ]
+      }
+    },
+    "/api/v1/me/vault/{id}": {
+      "get": {
+        "operationId": "VaultController_detail",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VaultDetailDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "KXM-RC-01 view a record (owner only; prescriptions include the verification QR payload)",
+        "tags": [
+          "records"
+        ]
+      },
+      "delete": {
+        "operationId": "VaultController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OkDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "KXM-RC-01 revoke/delete a record from the vault (always allowed, even when the vault flag is OFF)",
+        "tags": [
+          "records"
+        ]
+      }
+    },
+    "/api/v1/me/vault/{id}/content": {
+      "get": {
+        "operationId": "VaultController_content",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The uploaded file (application/pdf, image/jpeg, image/png)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Download an uploaded file (decrypted on the fly, owner only)",
+        "tags": [
+          "records"
+        ]
+      }
+    },
+    "/api/v1/me/record-sharing": {
+      "get": {
+        "operationId": "VaultController_sharing",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecordSharingDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "KXM-RC-01 record-share consent per scope (VISIT_SUMMARY, PRESCRIPTIONS, LAB_RESULTS, SHARE_WITH_OTHER_CLINICS)",
+        "tags": [
+          "records"
+        ]
+      }
+    },
+    "/api/v1/me/record-sharing/{scope}": {
+      "put": {
+        "operationId": "VaultController_setSharing",
+        "parameters": [
+          {
+            "name": "scope",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordShareBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecordSharingDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Grant (needs flags kiorex.record_vault + clinic.record_share_patient_app) or revoke (always allowed; deletes Kiorex copies and tells Kiorly)",
+        "tags": [
+          "records"
+        ]
+      }
+    },
+    "/api/v1/me/prescriptions": {
+      "get": {
+        "operationId": "VaultController_prescriptions",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PrescriptionItemDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "KXM-RC-02 prescriptions with verification QR payloads",
+        "tags": [
+          "records"
+        ]
+      }
+    },
+    "/api/v1/rx/verify": {
+      "get": {
+        "operationId": "VaultController_verify",
+        "parameters": [
+          {
+            "name": "t",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Uniform UNKNOWN for anything not validly signed; 429 RATE_LIMITED + Retry-After when throttled",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RxVerifyResultDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "KXM-RC-02 pharmacist check of a prescription QR token: validity, issuing clinic id and signed date only (no patient data)",
+        "tags": [
+          "records"
+        ]
+      }
+    },
+    "/api/v1/me/vault/{id}/rx-token": {
+      "post": {
+        "operationId": "VaultController_rxToken",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RxTokenBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RxTokenIssuedDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "eRx P0-4 a fresh expiring Rx token, optionally bound to one pharmacy (the verifier then passes p=<pharmacyId>)",
+        "tags": [
+          "records"
+        ]
+      }
+    },
+    "/api/v1/me/vault/{id}/rx-token/revoke": {
+      "post": {
+        "operationId": "VaultController_revokeRxToken",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RxTokensRevokedDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "eRx P0-4 revoke every Rx token issued so far for this prescription; returns a fresh one",
+        "tags": [
+          "records"
+        ]
+      }
+    },
+    "/api/v1/me/follow-ups": {
+      "get": {
+        "operationId": "VaultController_followUps",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FollowUpDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "KXM-RC-03 follow-up reminders (doctor-specified or patient-set)",
+        "tags": [
+          "records"
+        ]
+      },
+      "post": {
+        "operationId": "VaultController_createFollowUp",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FollowUpCreateBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FollowUpDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "KXM-RC-03 set a follow-up reminder N days from now (optionally tied to a vault record)",
+        "tags": [
+          "records"
+        ]
+      }
+    },
+    "/api/v1/me/follow-ups/{id}": {
+      "delete": {
+        "operationId": "VaultController_cancelFollowUp",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OkDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "records"
         ]
       }
     },
@@ -33786,437 +35057,6 @@
         "summary": "Super admin: switch export on or off for a catalogue, with a reason (a record of the licence or counsel decision); audited",
         "tags": [
           "ops"
-        ]
-      }
-    },
-    "/api/v1/me/vault": {
-      "get": {
-        "operationId": "VaultController_list",
-        "parameters": [
-          {
-            "name": "kind",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/VaultListDto"
-                }
-              }
-            }
-          }
-        },
-        "summary": "KXM-RC-01 patient vault: shared + uploaded records (always readable; readOnly=true when kiorex.record_vault is OFF)",
-        "tags": [
-          "records"
-        ]
-      }
-    },
-    "/api/v1/me/vault/uploads": {
-      "post": {
-        "operationId": "VaultController_upload",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/UploadBody"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/VaultItemDto"
-                }
-              }
-            }
-          }
-        },
-        "summary": "KXM-RC-01 upload a PDF/JPEG/PNG to the vault (flag kiorex.record_vault; JSON base64, stored encrypted via the storage adapter)",
-        "tags": [
-          "records"
-        ]
-      }
-    },
-    "/api/v1/me/vault/{id}": {
-      "get": {
-        "operationId": "VaultController_detail",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/VaultDetailDto"
-                }
-              }
-            }
-          }
-        },
-        "summary": "KXM-RC-01 view a record (owner only; prescriptions include the verification QR payload)",
-        "tags": [
-          "records"
-        ]
-      },
-      "delete": {
-        "operationId": "VaultController_remove",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/OkDto"
-                }
-              }
-            }
-          }
-        },
-        "summary": "KXM-RC-01 revoke/delete a record from the vault (always allowed, even when the vault flag is OFF)",
-        "tags": [
-          "records"
-        ]
-      }
-    },
-    "/api/v1/me/vault/{id}/content": {
-      "get": {
-        "operationId": "VaultController_content",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "The uploaded file (application/pdf, image/jpeg, image/png)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "string",
-                  "format": "binary"
-                }
-              }
-            }
-          }
-        },
-        "summary": "Download an uploaded file (decrypted on the fly, owner only)",
-        "tags": [
-          "records"
-        ]
-      }
-    },
-    "/api/v1/me/record-sharing": {
-      "get": {
-        "operationId": "VaultController_sharing",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/RecordSharingDto"
-                }
-              }
-            }
-          }
-        },
-        "summary": "KXM-RC-01 record-share consent per scope (VISIT_SUMMARY, PRESCRIPTIONS, LAB_RESULTS, SHARE_WITH_OTHER_CLINICS)",
-        "tags": [
-          "records"
-        ]
-      }
-    },
-    "/api/v1/me/record-sharing/{scope}": {
-      "put": {
-        "operationId": "VaultController_setSharing",
-        "parameters": [
-          {
-            "name": "scope",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/RecordShareBody"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/RecordSharingDto"
-                }
-              }
-            }
-          }
-        },
-        "summary": "Grant (needs flags kiorex.record_vault + clinic.record_share_patient_app) or revoke (always allowed; deletes Kiorex copies and tells Kiorly)",
-        "tags": [
-          "records"
-        ]
-      }
-    },
-    "/api/v1/me/prescriptions": {
-      "get": {
-        "operationId": "VaultController_prescriptions",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/PrescriptionItemDto"
-                  }
-                }
-              }
-            }
-          }
-        },
-        "summary": "KXM-RC-02 prescriptions with verification QR payloads",
-        "tags": [
-          "records"
-        ]
-      }
-    },
-    "/api/v1/rx/verify": {
-      "get": {
-        "operationId": "VaultController_verify",
-        "parameters": [
-          {
-            "name": "t",
-            "required": true,
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Uniform UNKNOWN for anything not validly signed; 429 RATE_LIMITED + Retry-After when throttled",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/RxVerifyResultDto"
-                }
-              }
-            }
-          }
-        },
-        "summary": "KXM-RC-02 pharmacist check of a prescription QR token: validity, issuing clinic id and signed date only (no patient data)",
-        "tags": [
-          "records"
-        ]
-      }
-    },
-    "/api/v1/me/vault/{id}/rx-token": {
-      "post": {
-        "operationId": "VaultController_rxToken",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/RxTokenBody"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/RxTokenIssuedDto"
-                }
-              }
-            }
-          }
-        },
-        "summary": "eRx P0-4 a fresh expiring Rx token, optionally bound to one pharmacy (the verifier then passes p=<pharmacyId>)",
-        "tags": [
-          "records"
-        ]
-      }
-    },
-    "/api/v1/me/vault/{id}/rx-token/revoke": {
-      "post": {
-        "operationId": "VaultController_revokeRxToken",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/RxTokensRevokedDto"
-                }
-              }
-            }
-          }
-        },
-        "summary": "eRx P0-4 revoke every Rx token issued so far for this prescription; returns a fresh one",
-        "tags": [
-          "records"
-        ]
-      }
-    },
-    "/api/v1/me/follow-ups": {
-      "get": {
-        "operationId": "VaultController_followUps",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/FollowUpDto"
-                  }
-                }
-              }
-            }
-          }
-        },
-        "summary": "KXM-RC-03 follow-up reminders (doctor-specified or patient-set)",
-        "tags": [
-          "records"
-        ]
-      },
-      "post": {
-        "operationId": "VaultController_createFollowUp",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/FollowUpCreateBody"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/FollowUpDto"
-                }
-              }
-            }
-          }
-        },
-        "summary": "KXM-RC-03 set a follow-up reminder N days from now (optionally tied to a vault record)",
-        "tags": [
-          "records"
-        ]
-      }
-    },
-    "/api/v1/me/follow-ups/{id}": {
-      "delete": {
-        "operationId": "VaultController_cancelFollowUp",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/OkDto"
-                }
-              }
-            }
-          }
-        },
-        "tags": [
-          "records"
         ]
       }
     },
@@ -58803,6 +59643,25 @@
           "role"
         ]
       },
+      "AgreementPartyDto": {
+        "type": "object",
+        "properties": {
+          "partyKind": {
+            "type": "string",
+            "enum": [
+              "PRACTITIONER",
+              "FACILITY"
+            ]
+          },
+          "partyId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "partyKind",
+          "partyId"
+        ]
+      },
       "AgreementDto": {
         "type": "object",
         "properties": {
@@ -58851,6 +59710,13 @@
           },
           "agreementRef": {
             "type": "string"
+          },
+          "parties": {
+            "maxItems": 10,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AgreementPartyDto"
+            }
           }
         },
         "required": [
@@ -59620,6 +60486,12 @@
       "AccommodationChangeDto": {
         "type": "object",
         "properties": {
+          "invoiceDueAt": {
+            "type": "string"
+          },
+          "invoicePaidAt": {
+            "type": "string"
+          },
           "status": {
             "type": "string",
             "enum": [
@@ -59827,6 +60699,876 @@
             "maxLength": 1000
           }
         }
+      },
+      "DocumentShareDto": {
+        "type": "object",
+        "properties": {
+          "recordId": {
+            "type": "string"
+          },
+          "consent": {
+            "type": "boolean"
+          },
+          "days": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 180
+          }
+        },
+        "required": [
+          "recordId",
+          "consent"
+        ]
+      },
+      "ShiftDto": {
+        "type": "object",
+        "properties": {
+          "sub": {
+            "type": "string"
+          },
+          "startsAt": {
+            "type": "string"
+          },
+          "endsAt": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 300
+          }
+        },
+        "required": [
+          "sub",
+          "startsAt",
+          "endsAt"
+        ]
+      },
+      "SupplierBlockDto": {
+        "type": "object",
+        "properties": {
+          "startsAt": {
+            "type": "string"
+          },
+          "endsAt": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 300
+          }
+        },
+        "required": [
+          "startsAt",
+          "endsAt"
+        ]
+      },
+      "PortalDto": {
+        "type": "object",
+        "properties": {
+          "slug": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 60,
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+          },
+          "published": {
+            "type": "boolean"
+          },
+          "headlineEn": {
+            "type": "string",
+            "maxLength": 160
+          },
+          "headlineAr": {
+            "type": "string",
+            "maxLength": 160
+          },
+          "aboutEn": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "aboutAr": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "accent": {
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}$"
+          }
+        },
+        "required": [
+          "slug",
+          "published"
+        ]
+      },
+      "ApiKeyDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 80
+          },
+          "scopes": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "enum": [
+                "leads:write",
+                "trips:read",
+                "packages:read"
+              ]
+            }
+          },
+          "days": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 365
+          }
+        },
+        "required": [
+          "name",
+          "scopes"
+        ]
+      },
+      "ApiLeadDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 120
+          },
+          "phone": {
+            "type": "string",
+            "maxLength": 30
+          },
+          "email": {
+            "type": "string",
+            "format": "email"
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "VaultItemDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "VISIT_SUMMARY",
+              "PRESCRIPTION",
+              "LAB_RESULT",
+              "UPLOAD"
+            ]
+          },
+          "title": {
+            "type": "string",
+            "nullable": true
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "CLINIC",
+              "LAB",
+              "PATIENT"
+            ],
+            "description": "Where the record came from"
+          },
+          "clinicId": {
+            "type": "string",
+            "nullable": true
+          },
+          "dependantId": {
+            "type": "string",
+            "nullable": true
+          },
+          "signedAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
+          },
+          "hasFile": {
+            "type": "boolean"
+          },
+          "fileName": {
+            "type": "string",
+            "nullable": true
+          },
+          "mimeType": {
+            "type": "string",
+            "nullable": true
+          },
+          "sizeBytes": {
+            "type": "number",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "rxState": {
+            "type": "string",
+            "enum": [
+              "CANCELLED",
+              "SUPERSEDED"
+            ],
+            "description": "Prescriptions only: set when the issuing clinic cancelled or replaced it (eRx P2-4). Absent = still valid."
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "title",
+          "source",
+          "clinicId",
+          "dependantId",
+          "signedAt",
+          "hasFile",
+          "fileName",
+          "mimeType",
+          "sizeBytes",
+          "createdAt"
+        ]
+      },
+      "VaultListDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VaultItemDto"
+            }
+          },
+          "readOnly": {
+            "type": "boolean",
+            "description": "true when kiorex.record_vault is OFF: existing records stay readable/deletable, no uploads or new shares"
+          }
+        },
+        "required": [
+          "items",
+          "readOnly"
+        ]
+      },
+      "UploadBody": {
+        "type": "object",
+        "properties": {
+          "fileName": {
+            "type": "string",
+            "maxLength": 160
+          },
+          "mimeType": {
+            "type": "string"
+          },
+          "contentBase64": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 120
+          }
+        },
+        "required": [
+          "fileName",
+          "mimeType",
+          "contentBase64"
+        ]
+      },
+      "VaultSoapDto": {
+        "type": "object",
+        "properties": {
+          "subjective": {
+            "type": "string",
+            "nullable": true
+          },
+          "objective": {
+            "type": "string",
+            "nullable": true
+          },
+          "assessment": {
+            "type": "string",
+            "nullable": true
+          },
+          "plan": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "VaultVisitContentDto": {
+        "type": "object",
+        "properties": {
+          "encounterId": {
+            "type": "string"
+          },
+          "soap": {
+            "$ref": "#/components/schemas/VaultSoapDto"
+          }
+        }
+      },
+      "VaultRxItemDto": {
+        "type": "object",
+        "properties": {
+          "activeIngredient": {
+            "type": "string"
+          },
+          "strength": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "number"
+          },
+          "directions": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "activeIngredient"
+        ]
+      },
+      "VaultPrescriptionDto": {
+        "type": "object",
+        "properties": {
+          "encounterId": {
+            "type": "string"
+          },
+          "clinicId": {
+            "type": "string"
+          },
+          "signedAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
+          },
+          "items": {
+            "nullable": true,
+            "description": "null until Kiorly shares line items (NEEDS_HUMAN #21)",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VaultRxItemDto"
+            }
+          },
+          "itemsAvailable": {
+            "type": "boolean"
+          },
+          "pdf": {
+            "type": "object",
+            "properties": {
+              "url": {
+                "type": "string"
+              },
+              "expiresAt": {
+                "type": "string",
+                "format": "date-time"
+              }
+            },
+            "description": "Signed expiring Rx PDF link"
+          }
+        },
+        "required": [
+          "items",
+          "itemsAvailable"
+        ]
+      },
+      "RxVerificationDto": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "description": "Opaque signed token"
+          },
+          "qrPayload": {
+            "type": "string",
+            "description": "Encode this string as the QR code"
+          },
+          "verifyUrl": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "The token stops verifying at this instant (eRx P0-4); open the card again for a fresh one"
+          },
+          "purpose": {
+            "type": "string",
+            "enum": [
+              "PATIENT_QR"
+            ]
+          }
+        },
+        "required": [
+          "token",
+          "qrPayload",
+          "verifyUrl"
+        ]
+      },
+      "VaultLabReportDto": {
+        "type": "object",
+        "properties": {
+          "reportId": {
+            "type": "string"
+          },
+          "orderId": {
+            "type": "string"
+          },
+          "labId": {
+            "type": "string"
+          },
+          "reportVersion": {
+            "type": "number"
+          },
+          "signedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "secureLink": {
+            "type": "string",
+            "description": "Signed secure link only; never raw values (KLCRIT03)"
+          }
+        },
+        "required": [
+          "reportId",
+          "orderId",
+          "labId",
+          "reportVersion",
+          "signedAt",
+          "secureLink"
+        ]
+      },
+      "VaultDetailDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "VISIT_SUMMARY",
+              "PRESCRIPTION",
+              "LAB_RESULT",
+              "UPLOAD"
+            ]
+          },
+          "title": {
+            "type": "string",
+            "nullable": true
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "CLINIC",
+              "LAB",
+              "PATIENT"
+            ],
+            "description": "Where the record came from"
+          },
+          "clinicId": {
+            "type": "string",
+            "nullable": true
+          },
+          "dependantId": {
+            "type": "string",
+            "nullable": true
+          },
+          "signedAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
+          },
+          "hasFile": {
+            "type": "boolean"
+          },
+          "fileName": {
+            "type": "string",
+            "nullable": true
+          },
+          "mimeType": {
+            "type": "string",
+            "nullable": true
+          },
+          "sizeBytes": {
+            "type": "number",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "rxState": {
+            "type": "string",
+            "enum": [
+              "CANCELLED",
+              "SUPERSEDED"
+            ],
+            "description": "Prescriptions only: set when the issuing clinic cancelled or replaced it (eRx P2-4). Absent = still valid."
+          },
+          "content": {
+            "description": "VISIT_SUMMARY: SOAP note as shared by the clinic (clinical content)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/VaultVisitContentDto"
+              }
+            ]
+          },
+          "prescription": {
+            "description": "PRESCRIPTION",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/VaultPrescriptionDto"
+              }
+            ]
+          },
+          "verification": {
+            "$ref": "#/components/schemas/RxVerificationDto"
+          },
+          "report": {
+            "description": "LAB_RESULT: signed report secure link (no raw values)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/VaultLabReportDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "title",
+          "source",
+          "clinicId",
+          "dependantId",
+          "signedAt",
+          "hasFile",
+          "fileName",
+          "mimeType",
+          "sizeBytes",
+          "createdAt"
+        ]
+      },
+      "RecordShareScopeDto": {
+        "type": "object",
+        "properties": {
+          "scope": {
+            "type": "string",
+            "enum": [
+              "VISIT_SUMMARY",
+              "PRESCRIPTIONS",
+              "LAB_RESULTS",
+              "SHARE_WITH_OTHER_CLINICS"
+            ]
+          },
+          "granted": {
+            "type": "boolean"
+          },
+          "updatedAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "scope",
+          "granted",
+          "updatedAt"
+        ]
+      },
+      "RecordSharingDto": {
+        "type": "object",
+        "properties": {
+          "scopes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RecordShareScopeDto"
+            }
+          },
+          "canGrant": {
+            "type": "boolean",
+            "description": "false when clinic.record_share_patient_app is OFF: no NEW sharing can be granted; revoking always works"
+          }
+        },
+        "required": [
+          "scopes",
+          "canGrant"
+        ]
+      },
+      "RecordShareBody": {
+        "type": "object",
+        "properties": {
+          "granted": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "granted"
+        ]
+      },
+      "PrescriptionItemDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "VISIT_SUMMARY",
+              "PRESCRIPTION",
+              "LAB_RESULT",
+              "UPLOAD"
+            ]
+          },
+          "title": {
+            "type": "string",
+            "nullable": true
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "CLINIC",
+              "LAB",
+              "PATIENT"
+            ],
+            "description": "Where the record came from"
+          },
+          "clinicId": {
+            "type": "string",
+            "nullable": true
+          },
+          "dependantId": {
+            "type": "string",
+            "nullable": true
+          },
+          "signedAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
+          },
+          "hasFile": {
+            "type": "boolean"
+          },
+          "fileName": {
+            "type": "string",
+            "nullable": true
+          },
+          "mimeType": {
+            "type": "string",
+            "nullable": true
+          },
+          "sizeBytes": {
+            "type": "number",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "rxState": {
+            "type": "string",
+            "enum": [
+              "CANCELLED",
+              "SUPERSEDED"
+            ],
+            "description": "Prescriptions only: set when the issuing clinic cancelled or replaced it (eRx P2-4). Absent = still valid."
+          },
+          "verification": {
+            "description": "QR token the patient shows at the pharmacy",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RxVerificationDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "title",
+          "source",
+          "clinicId",
+          "dependantId",
+          "signedAt",
+          "hasFile",
+          "fileName",
+          "mimeType",
+          "sizeBytes",
+          "createdAt",
+          "verification"
+        ]
+      },
+      "RxVerifyResultDto": {
+        "type": "object",
+        "properties": {
+          "valid": {
+            "type": "boolean"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ACTIVE",
+              "REVOKED",
+              "EXPIRED",
+              "UNKNOWN"
+            ]
+          },
+          "clinicId": {
+            "type": "string"
+          },
+          "signedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "trustLevel": {
+            "type": "string",
+            "enum": [
+              "L0",
+              "L1",
+              "L2",
+              "L3",
+              "L4"
+            ],
+            "description": "Signature trust level of the prescription (D-1). L1 = token only; a managed-key signature (L2) is not issued yet."
+          }
+        },
+        "required": [
+          "valid",
+          "status"
+        ]
+      },
+      "RxTokenBody": {
+        "type": "object",
+        "properties": {
+          "pharmacyId": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "ttlMinutes": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 10080
+          }
+        }
+      },
+      "RxTokenIssuedDto": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "description": "Opaque signed token"
+          },
+          "qrPayload": {
+            "type": "string",
+            "description": "Encode this string as the QR code"
+          },
+          "verifyUrl": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "The token stops verifying at this instant (eRx P0-4); open the card again for a fresh one"
+          },
+          "purpose": {
+            "type": "string",
+            "enum": [
+              "PATIENT_QR"
+            ]
+          },
+          "pharmacyId": {
+            "type": "string",
+            "nullable": true,
+            "description": "Set when the token is bound to one pharmacy"
+          }
+        },
+        "required": [
+          "token",
+          "qrPayload",
+          "verifyUrl"
+        ]
+      },
+      "RxTokensRevokedDto": {
+        "type": "object",
+        "properties": {
+          "revoked": {
+            "type": "boolean"
+          },
+          "verification": {
+            "description": "A fresh token issued after the revocation",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RxVerificationDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "revoked",
+          "verification"
+        ]
+      },
+      "FollowUpDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "recordId": {
+            "type": "string",
+            "nullable": true
+          },
+          "clinicId": {
+            "type": "string",
+            "nullable": true
+          },
+          "dueAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "DOCTOR",
+              "PATIENT"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "SCHEDULED",
+              "DUE",
+              "CANCELLED"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "recordId",
+          "clinicId",
+          "dueAt",
+          "source",
+          "status"
+        ]
+      },
+      "FollowUpCreateBody": {
+        "type": "object",
+        "properties": {
+          "afterDays": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 730
+          },
+          "recordId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "afterDays"
+        ]
       },
       "ReminderBody": {
         "type": "object",
@@ -67567,724 +69309,6 @@
         },
         "required": [
           "text"
-        ]
-      },
-      "VaultItemDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "kind": {
-            "type": "string",
-            "enum": [
-              "VISIT_SUMMARY",
-              "PRESCRIPTION",
-              "LAB_RESULT",
-              "UPLOAD"
-            ]
-          },
-          "title": {
-            "type": "string",
-            "nullable": true
-          },
-          "source": {
-            "type": "string",
-            "enum": [
-              "CLINIC",
-              "LAB",
-              "PATIENT"
-            ],
-            "description": "Where the record came from"
-          },
-          "clinicId": {
-            "type": "string",
-            "nullable": true
-          },
-          "dependantId": {
-            "type": "string",
-            "nullable": true
-          },
-          "signedAt": {
-            "type": "string",
-            "nullable": true,
-            "format": "date-time"
-          },
-          "hasFile": {
-            "type": "boolean"
-          },
-          "fileName": {
-            "type": "string",
-            "nullable": true
-          },
-          "mimeType": {
-            "type": "string",
-            "nullable": true
-          },
-          "sizeBytes": {
-            "type": "number",
-            "nullable": true
-          },
-          "createdAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "rxState": {
-            "type": "string",
-            "enum": [
-              "CANCELLED",
-              "SUPERSEDED"
-            ],
-            "description": "Prescriptions only: set when the issuing clinic cancelled or replaced it (eRx P2-4). Absent = still valid."
-          }
-        },
-        "required": [
-          "id",
-          "kind",
-          "title",
-          "source",
-          "clinicId",
-          "dependantId",
-          "signedAt",
-          "hasFile",
-          "fileName",
-          "mimeType",
-          "sizeBytes",
-          "createdAt"
-        ]
-      },
-      "VaultListDto": {
-        "type": "object",
-        "properties": {
-          "items": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/VaultItemDto"
-            }
-          },
-          "readOnly": {
-            "type": "boolean",
-            "description": "true when kiorex.record_vault is OFF: existing records stay readable/deletable, no uploads or new shares"
-          }
-        },
-        "required": [
-          "items",
-          "readOnly"
-        ]
-      },
-      "UploadBody": {
-        "type": "object",
-        "properties": {
-          "fileName": {
-            "type": "string",
-            "maxLength": 160
-          },
-          "mimeType": {
-            "type": "string"
-          },
-          "contentBase64": {
-            "type": "string"
-          },
-          "title": {
-            "type": "string",
-            "maxLength": 120
-          }
-        },
-        "required": [
-          "fileName",
-          "mimeType",
-          "contentBase64"
-        ]
-      },
-      "VaultSoapDto": {
-        "type": "object",
-        "properties": {
-          "subjective": {
-            "type": "string",
-            "nullable": true
-          },
-          "objective": {
-            "type": "string",
-            "nullable": true
-          },
-          "assessment": {
-            "type": "string",
-            "nullable": true
-          },
-          "plan": {
-            "type": "string",
-            "nullable": true
-          }
-        }
-      },
-      "VaultVisitContentDto": {
-        "type": "object",
-        "properties": {
-          "encounterId": {
-            "type": "string"
-          },
-          "soap": {
-            "$ref": "#/components/schemas/VaultSoapDto"
-          }
-        }
-      },
-      "VaultRxItemDto": {
-        "type": "object",
-        "properties": {
-          "activeIngredient": {
-            "type": "string"
-          },
-          "strength": {
-            "type": "string"
-          },
-          "quantity": {
-            "type": "number"
-          },
-          "directions": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "activeIngredient"
-        ]
-      },
-      "VaultPrescriptionDto": {
-        "type": "object",
-        "properties": {
-          "encounterId": {
-            "type": "string"
-          },
-          "clinicId": {
-            "type": "string"
-          },
-          "signedAt": {
-            "type": "string",
-            "nullable": true,
-            "format": "date-time"
-          },
-          "items": {
-            "nullable": true,
-            "description": "null until Kiorly shares line items (NEEDS_HUMAN #21)",
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/VaultRxItemDto"
-            }
-          },
-          "itemsAvailable": {
-            "type": "boolean"
-          },
-          "pdf": {
-            "type": "object",
-            "properties": {
-              "url": {
-                "type": "string"
-              },
-              "expiresAt": {
-                "type": "string",
-                "format": "date-time"
-              }
-            },
-            "description": "Signed expiring Rx PDF link"
-          }
-        },
-        "required": [
-          "items",
-          "itemsAvailable"
-        ]
-      },
-      "RxVerificationDto": {
-        "type": "object",
-        "properties": {
-          "token": {
-            "type": "string",
-            "description": "Opaque signed token"
-          },
-          "qrPayload": {
-            "type": "string",
-            "description": "Encode this string as the QR code"
-          },
-          "verifyUrl": {
-            "type": "string"
-          },
-          "expiresAt": {
-            "type": "string",
-            "format": "date-time",
-            "description": "The token stops verifying at this instant (eRx P0-4); open the card again for a fresh one"
-          },
-          "purpose": {
-            "type": "string",
-            "enum": [
-              "PATIENT_QR"
-            ]
-          }
-        },
-        "required": [
-          "token",
-          "qrPayload",
-          "verifyUrl"
-        ]
-      },
-      "VaultLabReportDto": {
-        "type": "object",
-        "properties": {
-          "reportId": {
-            "type": "string"
-          },
-          "orderId": {
-            "type": "string"
-          },
-          "labId": {
-            "type": "string"
-          },
-          "reportVersion": {
-            "type": "number"
-          },
-          "signedAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "secureLink": {
-            "type": "string",
-            "description": "Signed secure link only; never raw values (KLCRIT03)"
-          }
-        },
-        "required": [
-          "reportId",
-          "orderId",
-          "labId",
-          "reportVersion",
-          "signedAt",
-          "secureLink"
-        ]
-      },
-      "VaultDetailDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "kind": {
-            "type": "string",
-            "enum": [
-              "VISIT_SUMMARY",
-              "PRESCRIPTION",
-              "LAB_RESULT",
-              "UPLOAD"
-            ]
-          },
-          "title": {
-            "type": "string",
-            "nullable": true
-          },
-          "source": {
-            "type": "string",
-            "enum": [
-              "CLINIC",
-              "LAB",
-              "PATIENT"
-            ],
-            "description": "Where the record came from"
-          },
-          "clinicId": {
-            "type": "string",
-            "nullable": true
-          },
-          "dependantId": {
-            "type": "string",
-            "nullable": true
-          },
-          "signedAt": {
-            "type": "string",
-            "nullable": true,
-            "format": "date-time"
-          },
-          "hasFile": {
-            "type": "boolean"
-          },
-          "fileName": {
-            "type": "string",
-            "nullable": true
-          },
-          "mimeType": {
-            "type": "string",
-            "nullable": true
-          },
-          "sizeBytes": {
-            "type": "number",
-            "nullable": true
-          },
-          "createdAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "rxState": {
-            "type": "string",
-            "enum": [
-              "CANCELLED",
-              "SUPERSEDED"
-            ],
-            "description": "Prescriptions only: set when the issuing clinic cancelled or replaced it (eRx P2-4). Absent = still valid."
-          },
-          "content": {
-            "description": "VISIT_SUMMARY: SOAP note as shared by the clinic (clinical content)",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/VaultVisitContentDto"
-              }
-            ]
-          },
-          "prescription": {
-            "description": "PRESCRIPTION",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/VaultPrescriptionDto"
-              }
-            ]
-          },
-          "verification": {
-            "$ref": "#/components/schemas/RxVerificationDto"
-          },
-          "report": {
-            "description": "LAB_RESULT: signed report secure link (no raw values)",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/VaultLabReportDto"
-              }
-            ]
-          }
-        },
-        "required": [
-          "id",
-          "kind",
-          "title",
-          "source",
-          "clinicId",
-          "dependantId",
-          "signedAt",
-          "hasFile",
-          "fileName",
-          "mimeType",
-          "sizeBytes",
-          "createdAt"
-        ]
-      },
-      "RecordShareScopeDto": {
-        "type": "object",
-        "properties": {
-          "scope": {
-            "type": "string",
-            "enum": [
-              "VISIT_SUMMARY",
-              "PRESCRIPTIONS",
-              "LAB_RESULTS",
-              "SHARE_WITH_OTHER_CLINICS"
-            ]
-          },
-          "granted": {
-            "type": "boolean"
-          },
-          "updatedAt": {
-            "type": "string",
-            "nullable": true,
-            "format": "date-time"
-          }
-        },
-        "required": [
-          "scope",
-          "granted",
-          "updatedAt"
-        ]
-      },
-      "RecordSharingDto": {
-        "type": "object",
-        "properties": {
-          "scopes": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/RecordShareScopeDto"
-            }
-          },
-          "canGrant": {
-            "type": "boolean",
-            "description": "false when clinic.record_share_patient_app is OFF: no NEW sharing can be granted; revoking always works"
-          }
-        },
-        "required": [
-          "scopes",
-          "canGrant"
-        ]
-      },
-      "RecordShareBody": {
-        "type": "object",
-        "properties": {
-          "granted": {
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "granted"
-        ]
-      },
-      "PrescriptionItemDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "kind": {
-            "type": "string",
-            "enum": [
-              "VISIT_SUMMARY",
-              "PRESCRIPTION",
-              "LAB_RESULT",
-              "UPLOAD"
-            ]
-          },
-          "title": {
-            "type": "string",
-            "nullable": true
-          },
-          "source": {
-            "type": "string",
-            "enum": [
-              "CLINIC",
-              "LAB",
-              "PATIENT"
-            ],
-            "description": "Where the record came from"
-          },
-          "clinicId": {
-            "type": "string",
-            "nullable": true
-          },
-          "dependantId": {
-            "type": "string",
-            "nullable": true
-          },
-          "signedAt": {
-            "type": "string",
-            "nullable": true,
-            "format": "date-time"
-          },
-          "hasFile": {
-            "type": "boolean"
-          },
-          "fileName": {
-            "type": "string",
-            "nullable": true
-          },
-          "mimeType": {
-            "type": "string",
-            "nullable": true
-          },
-          "sizeBytes": {
-            "type": "number",
-            "nullable": true
-          },
-          "createdAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "rxState": {
-            "type": "string",
-            "enum": [
-              "CANCELLED",
-              "SUPERSEDED"
-            ],
-            "description": "Prescriptions only: set when the issuing clinic cancelled or replaced it (eRx P2-4). Absent = still valid."
-          },
-          "verification": {
-            "description": "QR token the patient shows at the pharmacy",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/RxVerificationDto"
-              }
-            ]
-          }
-        },
-        "required": [
-          "id",
-          "kind",
-          "title",
-          "source",
-          "clinicId",
-          "dependantId",
-          "signedAt",
-          "hasFile",
-          "fileName",
-          "mimeType",
-          "sizeBytes",
-          "createdAt",
-          "verification"
-        ]
-      },
-      "RxVerifyResultDto": {
-        "type": "object",
-        "properties": {
-          "valid": {
-            "type": "boolean"
-          },
-          "status": {
-            "type": "string",
-            "enum": [
-              "ACTIVE",
-              "REVOKED",
-              "EXPIRED",
-              "UNKNOWN"
-            ]
-          },
-          "clinicId": {
-            "type": "string"
-          },
-          "signedAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "trustLevel": {
-            "type": "string",
-            "enum": [
-              "L0",
-              "L1",
-              "L2",
-              "L3",
-              "L4"
-            ],
-            "description": "Signature trust level of the prescription (D-1). L1 = token only; a managed-key signature (L2) is not issued yet."
-          }
-        },
-        "required": [
-          "valid",
-          "status"
-        ]
-      },
-      "RxTokenBody": {
-        "type": "object",
-        "properties": {
-          "pharmacyId": {
-            "type": "string",
-            "maxLength": 64
-          },
-          "ttlMinutes": {
-            "type": "number",
-            "minimum": 1,
-            "maximum": 10080
-          }
-        }
-      },
-      "RxTokenIssuedDto": {
-        "type": "object",
-        "properties": {
-          "token": {
-            "type": "string",
-            "description": "Opaque signed token"
-          },
-          "qrPayload": {
-            "type": "string",
-            "description": "Encode this string as the QR code"
-          },
-          "verifyUrl": {
-            "type": "string"
-          },
-          "expiresAt": {
-            "type": "string",
-            "format": "date-time",
-            "description": "The token stops verifying at this instant (eRx P0-4); open the card again for a fresh one"
-          },
-          "purpose": {
-            "type": "string",
-            "enum": [
-              "PATIENT_QR"
-            ]
-          },
-          "pharmacyId": {
-            "type": "string",
-            "nullable": true,
-            "description": "Set when the token is bound to one pharmacy"
-          }
-        },
-        "required": [
-          "token",
-          "qrPayload",
-          "verifyUrl"
-        ]
-      },
-      "RxTokensRevokedDto": {
-        "type": "object",
-        "properties": {
-          "revoked": {
-            "type": "boolean"
-          },
-          "verification": {
-            "description": "A fresh token issued after the revocation",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/RxVerificationDto"
-              }
-            ]
-          }
-        },
-        "required": [
-          "revoked",
-          "verification"
-        ]
-      },
-      "FollowUpDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "recordId": {
-            "type": "string",
-            "nullable": true
-          },
-          "clinicId": {
-            "type": "string",
-            "nullable": true
-          },
-          "dueAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "source": {
-            "type": "string",
-            "enum": [
-              "DOCTOR",
-              "PATIENT"
-            ]
-          },
-          "status": {
-            "type": "string",
-            "enum": [
-              "SCHEDULED",
-              "DUE",
-              "CANCELLED"
-            ]
-          }
-        },
-        "required": [
-          "id",
-          "recordId",
-          "clinicId",
-          "dueAt",
-          "source",
-          "status"
-        ]
-      },
-      "FollowUpCreateBody": {
-        "type": "object",
-        "properties": {
-          "afterDays": {
-            "type": "number",
-            "minimum": 1,
-            "maximum": 730
-          },
-          "recordId": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "afterDays"
         ]
       },
       "JoinWaitlistBody": {
