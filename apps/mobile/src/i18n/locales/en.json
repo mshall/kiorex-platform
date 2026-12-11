@@ -416,8 +416,13 @@
     "home": "Home",
     "appointments": "Appointments",
     "account": "Account",
-    "records": "Records"
+    "records": "Records",
+    "explore": "Explore",
+    "care": "My Care",
+    "passport": "Health Passport",
+    "profile": "Profile"
   },
+  "update": {"title": "Update Kiorly", "body": "This version is no longer supported. Install the latest version to continue.", "emergency": "In an emergency call {{number}}."},
   "common": {
     "back": "Back",
     "close": "Close",
