@@ -66,7 +66,7 @@ export class ReliabilityVerticalController {
   async excuse(@Req() req: PassportPartnerReq, @Body() b: ReliabilityExcuseBody) { const a = await this.auth.authenticate(req); return this.svc.excuse(a, b); }
   @Public() @SIGNED() @Post('badge') @HttpCode(200) @ApiOkResponse(OBJ) @ApiOperation({ summary: 'Recognise a patient who attended at your organisation as a valued patient (positive only; shown only with the patient\'s consent)' })
   async badge(@Req() req: PassportPartnerReq, @Body() b: ReliabilityBookingRefBody) { const a = await this.auth.authenticate(req); return this.svc.grantBadge(a, b); }
-  @Public() @SIGNED() @Post('conduct-reports') @HttpCode(200) @ApiOkResponse(OBJ) @ApiOperation({ summary: 'Privately report harassment or abuse to Kiorex Trust & Safety; never shown on any profile' })
+  @Public() @SIGNED() @Post('conduct-reports') @HttpCode(200) @ApiOkResponse(OBJ) @ApiOperation({ summary: 'Privately report harassment or abuse to Kiorly Trust & Safety; never shown on any profile' })
   async conduct(@Req() req: PassportPartnerReq, @Body() b: ReliabilityConductBody) { const a = await this.auth.authenticate(req); return this.svc.conductReport(a, b); }
 }
 

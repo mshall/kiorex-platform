@@ -102,7 +102,7 @@ export class LabOrdersService {
     const b = await this.prisma.bookingIntent.findUnique({ where: { id: bookingId } });
     if (!b) throw notFound('BOOKING_NOT_FOUND', 'Booking not found');
     await this.flags.assertEnabled(FLAG_ORDERS, { market: await this.market(b.sub) });
-    if (!b.telehealth) throw unprocessable('NOT_A_TELEMEDICINE_BOOKING', 'Lab orders from Kiorex come from video visits');
+    if (!b.telehealth) throw unprocessable('NOT_A_TELEMEDICINE_BOOKING', 'Lab orders from Kiorly come from video visits');
     if (!ACTIVE_BOOKING.includes(b.status)) throw conflict('BOOKING_NOT_ACTIVE', `Booking is ${b.status}`);
     const prov = await this.prisma.provider.findUnique({ where: { id: b.providerId }, select: { id: true, status: true } });
     if (!prov || prov.status !== 'LIVE') throw forbidden('PROVIDER_NOT_VERIFIED', 'The doctor is not a live verified provider');
@@ -114,7 +114,7 @@ export class LabOrdersService {
   /** External doctor intake (partner HMAC). The patient is addressed by a Kiorex patient reference the doctor was given by the patient (claim code), never by guesswork. */
   async intakeExternal(partnerKey: string, body: IssueBody & { patientRef?: string; facilityId?: string }) {
     const sub = subFromClaimCode(str(body.patientRef, 200) ?? '');
-    if (!sub) throw badRequest('PATIENT_CODE_INVALID', 'patientRef must be the lab-order code the patient shows in the Kiorex app (it expires after 24 hours)');
+    if (!sub) throw badRequest('PATIENT_CODE_INVALID', 'patientRef must be the lab-order code the patient shows in the Kiorly app (it expires after 24 hours)');
     await this.flags.assertEnabled(FLAG_INTAKE, { market: await this.market(sub) });
     if (!(await this.prisma.patientProfile.findUnique({ where: { sub }, select: { sub: true } }))) throw notFound('PATIENT_NOT_FOUND', 'Patient not found');
     const consent = await this.prisma.consentRecord.findFirst({ where: { sub, purpose: 'MARKETPLACE_PROCESSING' }, orderBy: { createdAt: 'desc' } });

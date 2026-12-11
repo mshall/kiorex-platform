@@ -151,7 +151,7 @@ export class MessagingHub implements OnModuleInit, OnModuleDestroy {
       const { ProvidersService } = await import('../providers/providers-public');
       const port = await this.moduleRef!.get(ProvidersService, { strict: false }).port<never>('push', { tenantId: 'platform', actor: m.sub ?? undefined }) as unknown as { send(x: { idempotencyKey: string; token: string; title: string; body: string; data?: Record<string, unknown> }): Promise<{ provenance: string; value: { accepted: boolean; providerRef?: string; invalidToken?: boolean } }> };
       const key = `push-${m.messageId ?? randomUUID()}`;
-      const r = await port.send({ idempotencyKey: key, token: m.to, title: m.subject ?? 'Kiorex', body: m.body, data: m.data });
+      const r = await port.send({ idempotencyKey: key, token: m.to, title: m.subject ?? 'Kiorly', body: m.body, data: m.data });
       const provider = `adapters:${r.provenance}`;
       return r.value.accepted ? { ok: true, providerRef: r.value.providerRef ?? key, provider } : { ok: false, providerRef: '', error: r.value.invalidToken ? 'INVALID_TOKEN' : 'PUSH_NOT_ACCEPTED', invalidToken: r.value.invalidToken, retryable: false, provider };
     } catch (e) {

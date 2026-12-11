@@ -104,7 +104,7 @@ describe('records & continuity — vault, record shares, prescriptions, follow-u
     expect(sharing.scopes.find((s: any) => s.scope === 'VISIT_SUMMARY').granted).toBe(false);
   });
 
-  it('RC-01 patient grants/revokes a scope in Kiorex: consent mirrored to Kiorly through the outbox; revoke deletes copies', async () => {
+  it('RC-01 patient grants/revokes a scope in Kiorly marketplace: consent mirrored to Kiorly through the outbox; revoke deletes copies', async () => {
     await c.http().put('/api/v1/me/record-sharing/BOGUS').set(auth).send({ granted: true }).expect(400);
     const g = await c.http().put('/api/v1/me/record-sharing/VISIT_SUMMARY').set(auth).send({ granted: true }).expect(200);
     expect(g.body.scopes.find((s: any) => s.scope === 'VISIT_SUMMARY').granted).toBe(true);

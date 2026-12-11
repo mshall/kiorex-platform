@@ -17,19 +17,19 @@ export const PATIENT_IDENTITY_EVENT_TYPES: ReadonlySet<string> = new Set([
  * its own consented profile, so only events that change WHO a link points at or WHETHER data may flow need behaviour.
  */
 export const KIORLY_IDENTITY_DISPOSITION: Readonly<Record<string, { kiorex: 'ACTS' | 'ACK_ONLY'; why: string }>> = {
-  PatientIdentityMerged: { kiorex: 'ACTS', why: 'links of the merged patient follow the survivor; never across two Kiorex accounts (MERGE_REVIEW)' },
+  PatientIdentityMerged: { kiorex: 'ACTS', why: 'links of the merged patient follow the survivor; never across two Kiorly accounts (MERGE_REVIEW)' },
   PatientConsentRevoked: { kiorex: 'ACTS', why: 'MARKETPLACE_SHARING stops every relay of the link and the viewer tokens; RECORD_SHARE_<scope> purges the scope; radiology referrals are cancelled (G-P0-02)' },
   PatientConsentGranted: { kiorex: 'ACTS', why: 'MARKETPLACE_SHARING re-opens a CONSENT_REVOKED link only (never a review state); nothing purged comes back' },
-  PatientRegistrationStarted: { kiorex: 'ACK_ONLY', why: 'a front-desk step inside the Clinic; no Kiorex account or link exists or changes' },
-  PatientRegistrationCompleted: { kiorex: 'ACK_ONLY', why: 'a Clinic patient record exists; a Kiorex link is made only by the patient (Passport scan or phone evidence), never from this event' },
+  PatientRegistrationStarted: { kiorex: 'ACK_ONLY', why: 'a front-desk step inside the Clinic; no Kiorly account or link exists or changes' },
+  PatientRegistrationCompleted: { kiorex: 'ACK_ONLY', why: 'a Clinic patient record exists; a Kiorly link is made only by the patient (Passport scan or phone evidence), never from this event' },
   PatientRegistrationFailed: { kiorex: 'ACK_ONLY', why: 'nothing was created in the Clinic' },
   PatientIdentityCreated: { kiorex: 'ACK_ONLY', why: 'as PatientRegistrationCompleted: no automatic link from a Clinic id' },
-  PatientIdentityVerified: { kiorex: 'ACK_ONLY', why: 'the Clinic level of assurance of its own record; the Kiorex link keeps the evidence it was made with and the Passport its own verification' },
+  PatientIdentityVerified: { kiorex: 'ACK_ONLY', why: 'the Clinic level of assurance of its own record; the Kiorly link keeps the evidence it was made with and the Passport its own verification' },
   PatientIdentityMatched: { kiorex: 'ACK_ONLY', why: 'a candidate match inside the Clinic; only a decided merge (PatientIdentityMerged) changes a link' },
   PatientIdentityConflictDetected: { kiorex: 'ACK_ONLY', why: 'opens a review inside the Clinic; its outcome arrives as PatientIdentityMerged or nothing; a link is not parked on a suspicion' },
-  PatientProfileUpdated: { kiorex: 'ACK_ONLY', why: 'field names only; Kiorex never mirrors Clinic demographics (the Passport profile is the patient\'s own)' },
-  PatientRecordLinked: { kiorex: 'ACK_ONLY', why: 'a Clinic-internal record association; record copies reach Kiorex only through the consented share events' },
-  PatientRelationshipCreated: { kiorex: 'ACK_ONLY', why: 'Clinic guardianship; Kiorex dependants and caregivers are granted by the account holder in Kiorex' },
+  PatientProfileUpdated: { kiorex: 'ACK_ONLY', why: 'field names only; Kiorly never mirrors Clinic demographics (the Passport profile is the patient\'s own)' },
+  PatientRecordLinked: { kiorex: 'ACK_ONLY', why: 'a Clinic-internal record association; record copies reach Kiorly only through the consented share events' },
+  PatientRelationshipCreated: { kiorex: 'ACK_ONLY', why: 'Clinic guardianship; Kiorly dependants and caregivers are granted by the account holder in Kiorly' },
   PatientMigrationCompleted: { kiorex: 'ACK_ONLY', why: 'counts of a Clinic data migration; no person and no link' },
 };
 

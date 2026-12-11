@@ -49,7 +49,7 @@ describe('patient credit safety rules S1 to S10 (repository guards)', () => {
     }
     expect(validateGrowthConfig('REWARD_RULES', GROWTH_DEFAULT_PAYLOADS.REWARD_RULES as object).valid).toBe(true);
   });
-  it('S6: no revenue, commission or analytics-revenue code reads a reward table (rewards are never Kiorex revenue)', () => {
+  it('S6: no revenue, commission or analytics-revenue code reads a reward table (rewards are never Kiorly revenue)', () => {
     const revenueFiles = [...prod(SRC)].filter((x) => /revenue|commission/i.test(relative(SRC, x)) && !/rewards\//.test(x)); // the reward COST (issued, redeemed) may feed blended CAC (P2-F); a revenue or commission query may not read it
     expect(revenueFiles.length).toBeGreaterThan(0);
     for (const f of [...revenueFiles, ...prod(join(SRC, 'pay')).filter((x) => /ledger\.ts$/.test(x))]) expect({ f: relative(SRC, f), reads: /rewardLot|rewardLedgerEntry|RewardLot|RewardLedgerEntry/.test(text(f)) }).toEqual({ f: relative(SRC, f), reads: false });

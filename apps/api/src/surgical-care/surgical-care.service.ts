@@ -308,7 +308,7 @@ export class SurgicalCareService implements OnModuleInit {
       facility: role === 'coordinator' || role === 'ops' ? { facilityRef: c.facilityRef, hold } : undefined,
       evidence, payments,
       milestones: { journeyStatus: c.journeyStatus, clinicalConsentRecorded: c.clinicalConsentRecorded, medicalReadiness: c.medicalReadiness, domainStates: this.domain(c) },
-      emergencyNote: 'Kiorex is not an emergency response service. Call local emergency services when needed.',
+      emergencyNote: 'Kiorly is not an emergency response service. Call local emergency services when needed.',
     };
   }
 

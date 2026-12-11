@@ -62,7 +62,7 @@ export class WebhooksService implements OnModuleInit {
   static scopeOf(source: string, registrationId: string | null) { return source === 'kiorly' ? 'kiorly' : `${source}:${registrationId ?? 'unregistered'}`; }
 
   private async finishReceipt(eventId: string, outcome: string) {
-    await this.prisma.webhookReceipt.update({ where: { eventId }, data: { status: outcome === 'IGNORED' || outcome === 'UNKNOWN_BOOKING' || outcome === 'SCOPE_MISMATCH' ? 'IGNORED' : 'PROCESSED', processedAt: new Date(), error: outcome === 'UNKNOWN_BOOKING' ? 'no matching Kiorex booking or linked patient' : outcome === 'SCOPE_MISMATCH' ? 'waitlist offer outside the entry scope' : null } });
+    await this.prisma.webhookReceipt.update({ where: { eventId }, data: { status: outcome === 'IGNORED' || outcome === 'UNKNOWN_BOOKING' || outcome === 'SCOPE_MISMATCH' ? 'IGNORED' : 'PROCESSED', processedAt: new Date(), error: outcome === 'UNKNOWN_BOOKING' ? 'no matching Kiorly booking or linked patient' : outcome === 'SCOPE_MISMATCH' ? 'waitlist offer outside the entry scope' : null } });
   }
 
   /** G-P1-05: the route under the shared inbox runner. Transient failure: the receipt is dropped and the sender retries (attempts counted); after
@@ -166,7 +166,7 @@ export class WebhooksService implements OnModuleInit {
       case 'CARE_PLAN_CONFIRMED': return this.carePlans.onConfirmed(data);
       case 'CARE_PLAN_ENDED': return this.carePlans.onEnded(data);
       case 'CARE_PLAN_SUGGESTED': return 'IGNORED'; // contracts 1.13.0: a prompt only; the cross-product consumer (after this route) offers the patient's own home-visit card, nothing else changes
-      case 'ReferralIssued': case 'MedicationOrderShared': return 'IGNORED'; // Kiorly-to-Kiorly via patient consent; Kiorex does not relay these yet
+      case 'ReferralIssued': case 'MedicationOrderShared': return 'IGNORED'; // Kiorly-to-Kiorly via patient consent; Kiorly marketplace does not relay these yet
       case 'REVIEW_INVITATION_ELIGIBLE': return this.trust.onInvitationEligible(data);
       case 'REVIEW_REPLY_POSTED': return this.trust.onReply(data);
       case 'VISIT_SUMMARY_SHARED':
@@ -185,14 +185,14 @@ export class WebhooksService implements OnModuleInit {
         await this.rxRelay.onClinicEvent(env); // eRx relay: the same fact, forwarded to the bound pharmacy (vault effect and relay are independent; either is idempotent on the event id)
         return o === 'APPLIED' ? 'APPLIED' : o === 'UNMAPPED_PATIENT' ? 'UNKNOWN_BOOKING' : 'IGNORED';
       }
-      case 'LabOrderPlaced': { // KNLAB01: Kiorly Nurse (edition of Kiorly Clinic) hands a collected sample to a lab; Kiorex relays it (Clinic-edition hand-offs are acknowledged and ignored)
+      case 'LabOrderPlaced': { // KNLAB01: Kiorly Nurse (edition of Kiorly Clinic) hands a collected sample to a lab; Kiorly marketplace relays it (Clinic-edition hand-offs are acknowledged and ignored)
         const o = await this.nurseLab.onOrderPlaced({ ...(data as any), orderId: data.orderId ?? (env as any).aggregateId });
         return o === 'APPLIED' || o === 'REFUSED' ? 'APPLIED' : 'IGNORED';
       }
       case 'LabResultReleased': {
         const nurse = await this.nurseLab.onResultReleased({ orderId: data.orderId, reportId: data.reportId, reportVersion: data.reportVersion, signedAt: data.signedAt, secureLink: data.secureLink }, ctx);
-        const o = await this.lab.onResultReleased({ patientRef: data.patientRef, reportId: data.reportId, orderId: data.orderId, labId: data.labId, reportVersion: data.reportVersion, signedAt: data.signedAt, secureLink: data.secureLink, channels: data.channels }, ctx); // vault link for a linked Kiorex patient (consented channel only)
-        await this.lab.forwardToClinic(type, data, (env as any).eventId); // contracts 1.18.0: a Clinic-issued order's doctor hears about it (the Kiorex subject never travels)
+        const o = await this.lab.onResultReleased({ patientRef: data.patientRef, reportId: data.reportId, orderId: data.orderId, labId: data.labId, reportVersion: data.reportVersion, signedAt: data.signedAt, secureLink: data.secureLink, channels: data.channels }, ctx); // vault link for a linked Kiorly patient (consented channel only)
+        await this.lab.forwardToClinic(type, data, (env as any).eventId); // contracts 1.18.0: a Clinic-issued order's doctor hears about it (the Kiorly subject never travels)
         if (nurse === 'APPLIED') return 'APPLIED';
         return o === 'APPLIED' ? 'APPLIED' : o === 'UNMAPPED_PATIENT' ? 'UNKNOWN_BOOKING' : 'IGNORED';
       }
@@ -215,7 +215,7 @@ export class WebhooksService implements OnModuleInit {
       }
       case 'LabOrderStatusChanged': {
         const nurse = await this.nurseLab.onStatusChanged({ orderId: data.orderId, sourceRef: data.sourceRef, nextStatus: data.nextStatus }, ctx);
-        if (nurse !== 'UNKNOWN_ORDER') return nurse; // a Nurse hand-off: never also a Kiorex booking
+        if (nurse !== 'UNKNOWN_ORDER') return nurse; // a Nurse hand-off: never also a Kiorly booking
         const o = await this.lab.onStatusChanged({ orderId: data.orderId, sourceRef: data.sourceRef, nextStatus: data.nextStatus }, ctx);
         await this.lab.forwardToClinic(type, data, (env as any).eventId); // sourceRef becomes the Clinic's order id on the way
         return o === 'APPLIED' ? 'APPLIED' : o === 'UNKNOWN_ORDER' ? 'UNKNOWN_BOOKING' : 'IGNORED';
@@ -257,7 +257,7 @@ export class WebhooksService implements OnModuleInit {
       case 'COMMISSION_CHARGE_REVERSED': // reporting only: Kiorly decides attendance/commission (KX-09 §06)
         await this.prisma.auditLog.create({ data: { actor: 'kiorly', action: `finance.${type.toLowerCase()}`, resource: 'Appointment', resourceId: env.aggregateId, metadata: data as any } });
         await this.commissionClaims.applyEvent(type, data, { tenantId: (env as any).tenantId, occurredAt: (env as any).occurredAt }).catch((e) => this.log.warn(`commission claim not recorded: ${(e as Error).message}`)); // COM-1
-        await this.revenue.recordFromEvent(type, data, (env as any).occurredAt); // GRW-P1-J: Kiorex revenue facts (charges only, never booking value)
+        await this.revenue.recordFromEvent(type, data, (env as any).occurredAt); // GRW-P1-J: Kiorly revenue facts (charges only, never booking value)
         return 'APPLIED';
       case 'ReferralLinkCreated': // link registry (contracts 1.11.0): code -> organisation mapping from the Clinic, known before the first signed token
         return (await this.linkRegistry.registerFromEvent({ ...data, orgRef: data.orgRef ?? data.tenantId ?? (env as any).tenantId })) === 'IGNORED' ? 'IGNORED' : 'APPLIED';
@@ -265,7 +265,7 @@ export class WebhooksService implements OnModuleInit {
         return (await this.linkRegistry.revokeFromEvent({ ...data, orgRef: data.orgRef ?? data.tenantId ?? (env as any).tenantId })) === 'IGNORED' ? 'IGNORED' : 'APPLIED';
       case 'ProviderVerificationUpdateRequested': // GRW-P2-C: a provider asks ops to update a verified field; queued for ops, the value stays in the Clinic
         return this.verificationUpdates.onRequested(data);
-      case 'PROVIDER_PROMOTION_UPDATED': { // GRW-P2-S: the Clinic's promotion changed; Kiorex keeps the public projection and opens the review when it reaches IN_REVIEW
+      case 'PROVIDER_PROMOTION_UPDATED': { // GRW-P2-S: the Clinic's promotion changed; Kiorly keeps the public projection and opens the review when it reaches IN_REVIEW
         const o = await this.promotionProjection.applyUpdated({ ...data, orgRef: data.orgRef ?? (env as any).tenantId });
         if (o === 'APPLIED' && data.status === 'IN_REVIEW') await this.promotionReviews.openReviews(String(data.promotionId), Number(data.version)).catch(() => undefined);
         return o;
@@ -275,7 +275,7 @@ export class WebhooksService implements OnModuleInit {
       case 'CorporateLeadReferred': // GRW-P4-C: a provider referred a company; stored as an enterprise lead (company data only, no reward, works with growth.corporate OFF)
         return this.corporateLeads.ingestFromClinic({ ...data, orgRef: data.orgRef ?? (env as any).tenantId });
       // G-P1-07 (contracts 1.21.0): only an event that matched its contract is acted on (an off-contract one is acknowledged, its data never stored or used).
-      case 'PatientIdentityMerged': // link awareness: the merged patient's Kiorex links follow the survivor (never across two Kiorex accounts)
+      case 'PatientIdentityMerged': // link awareness: the merged patient's Kiorly links follow the survivor (never across two Kiorly accounts)
         if (!ctx.identityValid) return 'IGNORED';
         return ctx.source === 'lab' ? this.labIdentity.onMerged(env as any, ctx.registrationId ?? null) : this.identityLinks.onMerged(env as any); // a Lab merge: recorded for survivor resolution (G-P1-07, flag OFF)
       case 'PatientConsentRevoked': case 'PatientConsentGranted': { // consent awareness: MARKETPLACE_SHARING switches every relay of the link off and on

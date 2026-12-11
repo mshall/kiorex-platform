@@ -340,7 +340,7 @@ export class ImagingService {
     const rows = await this.prisma.imagingReferral.findMany({ where: { referralId: root, clinicId: d.clinicId, version: { lte: d.version } } }); // the issuing clinic only
     if (!rows.length) return 'IGNORED';
     const live = rows.filter((r) => r.status === 'ISSUED');
-    const reason = localReason ?? (type === 'RadiologyReferralCancelled' ? (CANCEL_REASONS.includes(d.reasonCode) ? d.reasonCode : 'OTHER') : 'REFERRAL_SUPERSEDED'); // the centre gets the contract code; Kiorex records why
+    const reason = localReason ?? (type === 'RadiologyReferralCancelled' ? (CANCEL_REASONS.includes(d.reasonCode) ? d.reasonCode : 'OTHER') : 'REFERRAL_SUPERSEDED'); // the centre gets the contract code; Kiorly records why
     if (type === 'RadiologyReferralCancelled') await this.prisma.imagingReferral.updateMany({ where: { id: { in: live.map((r) => r.id) } }, data: { status: 'CANCELLED', cancelReason: reason, issuedEnvelopeEnc: null } });
     else await this.prisma.imagingReferral.updateMany({ where: { id: { in: live.map((r) => r.id) } }, data: { status: 'SUPERSEDED', supersededBy: typeof d.supersededBy === 'string' ? d.supersededBy : null, issuedEnvelopeEnc: null } });
     // an unfinished booking made on a withdrawn or replaced referral cannot stand: the centre is told, the booking is cancelled, the patient books again against the current referral
@@ -361,7 +361,7 @@ export class ImagingService {
     if (typeof d.reportId !== 'string' || typeof d.patientRef !== 'string' || typeof d.contentHash !== 'string') return 'IGNORED';
     let open = await this.prisma.imagingBooking.findMany({ where: { sub: d.patientRef, status: 'CONFIRMED' } });
     if (!open.length) open = await this.bookingsOfPseudonym(d.patientRef, registrationId); // a real centre names the patient by the per-centre pseudonym (G-XP-01)
-    if (d.bookingRef || d.sourceRef) open = open.filter((b) => b.id === (d.sourceRef ?? b.id)); // when the centre echoes the Kiorex booking id, it decides
+    if (d.bookingRef || d.sourceRef) open = open.filter((b) => b.id === (d.sourceRef ?? b.id)); // when the centre echoes the Kiorly booking id, it decides
     if (open.length !== 1) return 'UNKNOWN_BOOKING';
     await this.prisma.imagingBooking.update({ where: { id: open[0]!.id }, data: { status: 'REPORT_RELEASED', reportId: d.reportId, reportHash: createHash('sha256').update(d.contentHash).digest('hex').slice(0, 64) } });
     await this.engagement.notify(open[0]!.sub, { kind: 'IMAGING_REPORT_RELEASED', dedupeKey: `IMAGING_REPORT_RELEASED:${d.reportId}` }).catch((err) => this.log.warn(`notify failed: ${(err as Error).message}`));

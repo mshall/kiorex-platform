@@ -92,7 +92,7 @@ describe('WhatsApp (Meta Cloud API)', () => {
 });
 
 describe('Email (Amazon SES v2)', () => {
-  const env = { EMAIL_MODE: 'real', EMAIL_PROVIDER: 'ses', EMAIL_API_URL: 'https://email.eu-central-1.amazonaws.com', EMAIL_API_KEY: 'AKIAEXAMPLE:secretkeyexample', EMAIL_SENDER_ID: 'Kiorex <no-reply@kiorex.com>', EMAIL_WEBHOOK_SECRET: 'sns_basic_pw_0123456789' };
+  const env = { EMAIL_MODE: 'real', EMAIL_PROVIDER: 'ses', EMAIL_API_URL: 'https://email.eu-central-1.amazonaws.com', EMAIL_API_KEY: 'AKIAEXAMPLE:secretkeyexample', EMAIL_SENDER_ID: 'Kiorly <no-reply@kiorex.com>', EMAIL_WEBHOOK_SECRET: 'sns_basic_pw_0123456789' };
   it('validates region URL and key format', () => {
     expect(providerProblems('EMAIL', env)).toEqual([]);
     expect(providerProblems('EMAIL', { ...env, EMAIL_API_URL: 'https://mail.example.com' })).toContain('EMAIL_API_URL must be https://email.<region>.amazonaws.com when EMAIL_PROVIDER=ses');
@@ -297,7 +297,7 @@ describe('InstaPay (acquirer gateway contract)', () => {
 });
 
 describe('Video (no vendor: mock | clinic-p2p), Maps (Amazon Location), AI (OpenAI)', () => {
-  it('Video: only mock and clinic-p2p exist; the Clinic-owned mode never creates rooms or tokens (no media/vendor in Kiorex)', async () => {
+  it('Video: only mock and clinic-p2p exist; the Clinic-owned mode never creates rooms or tokens (no media/vendor in Kiorly)', async () => {
     const p2p = new ClinicP2pVideoAdapter();
     expect(p2p).toMatchObject({ mode: 'clinic-p2p', name: 'clinic-p2p' });
     await expect(p2p.createRoom()).rejects.toThrow('CLINIC_OWNS_CALL');

@@ -44,7 +44,7 @@ describe('patient feedback engine (contracts 1.64.0)', () => {
   };
   const rate = (id: string, body: object, who = amira) => c.http().post(`/api/v1/feedback/services/booking/${id}`).set(who).send(body);
 
-  it('a completed Kiorex visit: doctor dimensions, tags, personal data stripped, first name and initial only, one review per visit with an edit window', async () => {
+  it('a completed Kiorly visit: doctor dimensions, tags, personal data stripped, first name and initial only, one review per visit with an edit window', async () => {
     const open = await visit(false);
     expect((await rate(open, { overall: 5 })).body.code).toBe('NOT_A_COMPLETED_SERVICE');
     const done = await visit(true, 73);

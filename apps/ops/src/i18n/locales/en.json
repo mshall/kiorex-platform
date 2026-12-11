@@ -55,7 +55,7 @@
   "auth": {
     "signingIn": "Signing you in…",
     "noAccessTitle": "No access",
-    "noAccessBody": "This console is for Kiorex operations staff (ops_admin or super_admin)."
+    "noAccessBody": "This console is for Kiorly operations staff (ops_admin or super_admin)."
   },
   "common": {
     "actions": "Actions",
@@ -259,7 +259,7 @@
   },
   "fees": {
     "title": "Fee statements",
-    "hint": "Kiorex's own marketplace fee per partner. The VAT line is configuration, not a filing.",
+    "hint": "Kiorly's own marketplace fee per partner. The VAT line is configuration, not a filing.",
     "from": "From",
     "to": "To",
     "partner": "Partner",
@@ -651,7 +651,7 @@
   "leads": {
     "alerts": {
       "title": "Lead alerts",
-      "hint": "Who on the Kiorex team is told when a new partner lead arrives. Alerts use the shared notification layer (mock providers for now), respect quiet hours and never repeat for the same lead.",
+      "hint": "Who on the Kiorly team is told when a new partner lead arrives. Alerts use the shared notification layer (mock providers for now), respect quiet hours and never repeat for the same lead.",
       "enabled": "Send alerts for new leads",
       "channels": "Channels",
       "ch": {
@@ -724,7 +724,7 @@
   },
   "pob": {
     "title": "Partner onboarding",
-    "hint": "Standalone clinics, nurses, pharmacies and labs asking to join Kiorex. Automated checks run themselves; steps that need a person are highlighted.",
+    "hint": "Standalone clinics, nurses, pharmacies and labs asking to join Kiorly. Automated checks run themselves; steps that need a person are highlighted.",
     "none": "No connection requests yet",
     "partner": "Partner",
     "status": "Status",
@@ -820,11 +820,11 @@
       },
       "handshake": {
         "title": "Signed handshake",
-        "hint": "Kiorex sends a signed ping to the partner API to prove the credentials work end to end."
+        "hint": "Kiorly sends a signed ping to the partner API to prove the credentials work end to end."
       },
       "sync_dry_run": {
         "title": "Catalogue / provider dry run",
-        "hint": "Counts what Kiorex would list. Nothing is imported or published."
+        "hint": "Counts what Kiorly would list. Nothing is imported or published."
       },
       "flags": {
         "title": "Feature flags and launch gates",
@@ -840,7 +840,7 @@
       },
       "documents": {
         "title": "Required documents and terms",
-        "hint": "The partner product reports licence/credential documents and accepted terms. Only statuses reach Kiorex."
+        "hint": "The partner product reports licence/credential documents and accepted terms. Only statuses reach Kiorly."
       },
       "review_documents": {
         "title": "Review documents",
@@ -1016,7 +1016,7 @@
       "providerLed": "Provider-led share",
       "attended": "Booking to attended",
       "gbv": "Gross booking value (not revenue)",
-      "revenue": "Kiorex revenue",
+      "revenue": "Kiorly revenue",
       "spend": "Approved spend",
       "cac": "Blended patient CAC",
       "mer": "MER",
@@ -1024,7 +1024,7 @@
       "search": "Search to booking",
       "pending": "Commission pending (not yet revenue)"
     },
-    "gbvNote": "Gross booking value is the sum of visit fees of confirmed bookings: a volume indicator, never Kiorex revenue. Revenue is commission charges net of reversals; deposits, promotional credits, taxes and provider settlements are not counted.",
+    "gbvNote": "Gross booking value is the sum of visit fees of confirmed bookings: a volume indicator, never Kiorly revenue. Revenue is commission charges net of reversals; deposits, promotional credits, taxes and provider settlements are not counted.",
     "coverageNote": "Place, specialty, provider and origin filters apply to booking stages only: the anonymous visitor stream has none of them.",
     "col": {
       "stage": "Stage",
@@ -1098,10 +1098,10 @@
   },
   "acq": {
     "title": "Acquisition",
-    "hint": "Who brought the booking: the provider, the Kiorex marketplace, or nobody we can show. Provider-led bookings never carry the Kiorex fee.",
+    "hint": "Who brought the booking: the provider, the Kiorly marketplace, or nobody we can show. Provider-led bookings never carry the Kiorly fee.",
     "mix": "Origin mix",
     "providerLed": "Provider-led bookings",
-    "providerLedHint": "No Kiorex fee",
+    "providerLedHint": "No Kiorly fee",
     "marketplace": "Kiorex-originated bookings",
     "marketplaceHint": "Fee applies to attended new patients",
     "unattributed": "Unattributed bookings",
@@ -1179,7 +1179,7 @@
       "overview": {
         "nav": "Executive overview",
         "title": "Executive overview",
-        "hint": "How patients reach Kiorex and its providers, who brought each booking, and whether every growth rule is in force."
+        "hint": "How patients reach Kiorly and its providers, who brought each booking, and whether every growth rule is in force."
       },
       "campaigns": {
         "nav": "Campaigns",
@@ -1353,7 +1353,7 @@
       "finance": {
         "nav": "Financial performance",
         "title": "Financial performance",
-        "hint": "Who brought the bookings that can carry a fee, and Kiorex revenue facts. Finance role."
+        "hint": "Who brought the bookings that can carry a fee, and Kiorly revenue facts. Finance role."
       },
       "markets": {
         "nav": "Market configurations",
@@ -1380,7 +1380,7 @@
       "badge": "Planned: Phase {{phase}}",
       "title": "Planned: Phase {{phase}}",
       "statusNotBuilt": "Not built",
-      "honest": "This page is a plan, not a feature. There is no data, no setting and no action behind it, so nothing here can change how Kiorex behaves.",
+      "honest": "This page is a plan, not a feature. There is no data, no setting and no action behind it, so nothing here can change how Kiorly behaves.",
       "scope": "Scope",
       "dependencies": "Dependencies",
       "today": "What exists today",
@@ -1721,7 +1721,7 @@
       "noFacts": "No revenue facts recorded yet.",
       "analyticsV1": "Analytics v1",
       "analyticsV1Hint": "Groups under {{k}} are masked.",
-      "kiorexRevenue": "Kiorex revenue",
+      "kiorexRevenue": "Kiorly revenue",
       "notGbv": "Fees only, not booking value",
       "pending": "Commission pending",
       "spend": "Approved spend",

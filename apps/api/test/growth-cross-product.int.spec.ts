@@ -265,7 +265,7 @@ describe('cross-product journeys (GRW-P4-A)', () => {
       await rxWith({}); // no hint: the old inference (latest attended visit within 7 days)
       expect((await entryOf('RX_TO_PHARMACY'))!.parentBookingId).toBe(newer.id);
     });
-    it('an appointmentId that is not the patient own Kiorex booking has no parent (no guess); the order is then decided on its own evidence', async () => {
+    it('an appointmentId that is not the patient own Kiorly booking has no parent (no guess); the order is then decided on its own evidence', async () => {
       await openAll(); await consent(true);
       await visit('sub_amira', { hoursAgo: 3 });
       const other = await seedBooking(c, { sub: 'sub_other' }); await c.prisma.bookingIntent.update({ where: { id: other.id }, data: { kiorlyAppointmentId: 'apt_foreign', status: 'COMPLETED' } });
@@ -296,7 +296,7 @@ describe('cross-product journeys (GRW-P4-A)', () => {
       expect(e).toHaveLength(1); expect(e[0]!.parentBookingId).toBe(v.id);
       await sugg({}, 'enc_cp2'); // no hint: follows the latest attended visit
       expect(await c.prisma.crossProductEntryPoint.count({ where: { sub: 'sub_amira', kind: 'CARE_PLAN_TO_HOME_VISIT', factRef: factRef('CLINIC_BOOKING', later.id) } })).toBe(1);
-      await sugg({ appointmentId: 'apt_unknown' }, 'enc_cp3'); // a visit that is not a Kiorex booking: nothing
+      await sugg({ appointmentId: 'apt_unknown' }, 'enc_cp3'); // a visit that is not a Kiorly booking: nothing
       expect(await c.prisma.crossProductEntryPoint.count({ where: { kind: 'CARE_PLAN_TO_HOME_VISIT' } })).toBe(2);
       expect(JSON.stringify(await c.prisma.crossProductEntryPoint.findMany())).not.toMatch(/enc_cp|apt_cp|cl_1/);
     });

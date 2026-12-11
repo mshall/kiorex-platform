@@ -112,8 +112,8 @@ export class MessagingOpsService {
     }
     hist.push(t); this.testSends.set(key, hist);
     const stamp = new Date(t).toISOString().slice(11, 16);
-    const body = `Kiorex test message ${stamp} UTC. No action needed.`;
-    const r = await this.hub.send({ channel: ch, to, templateId: 'MSG_TEST', locale: 'en', body, subject: 'Kiorex test message', market, messageClass: 'TRANSACTIONAL', variables: { time: stamp }, data: ch === 'PUSH' ? { kind: 'test' } : undefined, conversational: false });
+    const body = `Kiorly test message ${stamp} UTC. No action needed.`;
+    const r = await this.hub.send({ channel: ch, to, templateId: 'MSG_TEST', locale: 'en', body, subject: 'Kiorly test message', market, messageClass: 'TRANSACTIONAL', variables: { time: stamp }, data: ch === 'PUSH' ? { kind: 'test' } : undefined, conversational: false });
     await this.audit(actor, 'messaging.test_send', ch, { ok: r.ok, status: r.status, error: r.error ?? null, mode: r.mode, logId: r.id });
     const hint = r.error === 'WA_NO_TEMPLATE' ? 'No approved template and no open 24 h window: send "hi" to the business number from this phone first, or approve kx_msg_test_v1.' : r.error === 'WA_TEMPLATE_NOT_APPROVED' ? 'The test template is not APPROVED yet.' : undefined;
     return { ok: r.ok, logId: r.id, status: r.status, mode: r.mode, error: r.error ?? null, providerRef: r.providerRef ?? null, hint };

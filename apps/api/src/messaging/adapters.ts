@@ -153,7 +153,7 @@ export class PushAdapter implements MessagingAdapter {
     const deepLink = pushDeepLink(m.data, push.deepLinkSchemes);
     const badge = push.badge !== false && typeof m.data?.badge === 'number' ? (m.data.badge as number) : undefined;
     const r = await this.sender.send({
-      token: m.to, title: m.subject ?? 'Kiorex', body: m.body, data: { ...(m.data ?? {}), templateId: m.templateId, ...(deepLink ? { deepLink } : { deepLink: undefined }) },
+      token: m.to, title: m.subject ?? 'Kiorly', body: m.body, data: { ...(m.data ?? {}), templateId: m.templateId, ...(deepLink ? { deepLink } : { deepLink: undefined }) },
       channelId: pushChannelFor(m.templateId, push.androidChannels), badge, ttlSeconds: push.ttlSeconds, collapseId: typeof m.data?.collapseId === 'string' ? m.data.collapseId : undefined,
     });
     if (r.ok && r.providerRef && isExpoToken(m.to)) { this.tickets.set(r.providerRef, { token: m.to, at: this.now() }); if (this.tickets.size > 20_000) this.tickets.delete(this.tickets.keys().next().value as string); }

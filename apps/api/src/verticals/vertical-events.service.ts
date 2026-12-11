@@ -43,7 +43,7 @@ export class VerticalEventsService {
 
   async apply(type: string, data: Record<string, any>, src: VerticalSource): Promise<'APPLIED' | 'IGNORED'> {
     if (!(await this.flags.isEnabled('kiorex.vertical_events', { market: MARKET }))) return 'IGNORED';
-    if (type === 'SerialDispensed' || type === 'InsuranceClaimStateChanged' || type === 'AssessmentScored') return 'IGNORED'; // no patient-facing read model in Kiorex yet: recorded only
+    if (type === 'SerialDispensed' || type === 'InsuranceClaimStateChanged' || type === 'AssessmentScored') return 'IGNORED'; // no patient-facing read model in Kiorly yet: recorded only
     const product = this.productOf(src, data);
     if (!product) return 'IGNORED';
     const t = this.target(src, product, data);
@@ -60,7 +60,7 @@ export class VerticalEventsService {
     return this.prisma.verticalBooking.findFirst({ where: { holdId, product: t.product, registrationId: t.registrationId, orgRef: t.orgRef } });
   }
   private async held(t: { product: string; registrationId: string | null; orgRef: string }, d: Record<string, any>) {
-    if (d.channel !== 'KIOREX_APP') return 'IGNORED'; // a desk or widget hold is not the patient's Kiorex booking
+    if (d.channel !== 'KIOREX_APP') return 'IGNORED'; // a desk or widget hold is not the patient's Kiorly booking
     const b = await this.booking(t, d.holdId);
     const exp = ISO(d.holdExpiresAt);
     if (!b || b.status !== 'HELD' || !exp) return 'IGNORED';

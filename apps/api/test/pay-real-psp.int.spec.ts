@@ -17,7 +17,7 @@ const H = { marketplaceConsent: true, remindersConsent: true };
  * Covers: hosted checkout, signed callbacks, replay, forgery and amount tampering, refunds (full, partial, double), chargebacks (open, won, lost), status polling, settlement import and
  * reconciliation, the corporate benefit in the tender order, and both postToPayLedger paths with the ledger identity.
  */
-describe('Kiorex Pay with real PSP adapters (PAY-READY)', () => {
+describe('Kiorly Pay with real PSP adapters (PAY-READY)', () => {
   let c: TestCtx; let patient: Auth; let pid: string; let vendor: ReturnType<typeof fakeVendor>;
   const flush = async () => { for (let i = 0; i < 5; i++) await c.get(OutboxService).processBatch(200); };
   const pay = () => c.get(PayService);
@@ -141,7 +141,7 @@ describe('Kiorex Pay with real PSP adapters (PAY-READY)', () => {
       expect(await c.prisma.paymentIntent.findUniqueOrThrow({ where: { id: p.id } })).toMatchObject({ status: 'CAPTURED', disputeState: 'WON' });
       await pay().releaseForBooking(p.bookingId!, 'COMPLETED'); expect((await pay().runPayouts()).payouts).toHaveLength(1);
     });
-    it('chargeback AFTER the payout books CHARGEBACK_LOSS (Kiorex out of pocket) and the identity still holds; ops can record a dispute from the PSP dashboard', async () => {
+    it('chargeback AFTER the payout books CHARGEBACK_LOSS (Kiorly out of pocket) and the identity still holds; ops can record a dispute from the PSP dashboard', async () => {
       const { p } = await mkCard(); await cardHook(cardgwEvent('cardgw-webhook-captured.json', p.id, p.pspRef!, { amountMinor: 50000 })).expect(200);
       await pay().releaseForBooking(p.bookingId!, 'COMPLETED'); await pay().runPayouts();
       const ops = await c.as('sub_ops', { roles: ['ops_admin'] });

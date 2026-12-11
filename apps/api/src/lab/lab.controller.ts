@@ -48,7 +48,7 @@ export class LabController {
   }
 
   @Post('lab/bookings') @HttpCode(201) @RequiresFlag('kiorex.lab_bookings')
-  @ApiOperation({ summary: 'Book tests + collection slot; returns the booking with a Kiorex Pay checkout. After payment the order is sent to Kiorly Lab' })
+  @ApiOperation({ summary: 'Book tests + collection slot; returns the booking with a Kiorly Pay checkout. After payment the order is sent to Kiorly Lab' })
   @ApiCreatedResponse({ type: LabBookingDto })
   @ApiContinuityHeader()
   book(@CurrentUser() u: AuthUser, @Body() b: LabBookBody, @ContinuityHeader() cont?: string) { return this.svc.book(u.sub, b, { continuityId: continuityIdFrom(cont) }); }

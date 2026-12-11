@@ -44,7 +44,7 @@ export class CreateOrderBody { @IsOptional() @IsString() prescriptionRecordId?: 
 export class PharmacyController {
   constructor(private readonly svc: PharmacyService) {}
 
-  @Get('pharmacy/pharmacies') @RequiresFlag('kiorex.pharmacy_orders') @ApiOperation({ summary: 'Pharmacies that accept Kiorex orders (from Kiorly Pharmacy)' })
+  @Get('pharmacy/pharmacies') @RequiresFlag('kiorex.pharmacy_orders') @ApiOperation({ summary: 'Pharmacies that accept Kiorly marketplace orders (from Kiorly Pharmacy)' })
   @ApiOkResponse({ type: PharmacyDto, isArray: true })
   pharmacies(@Query('partnerId') partnerId?: string) { return this.svc.pharmacies(partnerId); }
 
@@ -62,7 +62,7 @@ export class PharmacyController {
   @Delete('pharmacy/cart') @RequiresFlag('kiorex.pharmacy_orders') @ApiOkResponse({ type: OkDto }) clear(@CurrentUser() u: AuthUser) { return this.svc.clearCart(u.sub); }
 
   @Post('pharmacy/orders') @HttpCode(201) @RequiresFlag('kiorex.pharmacy_orders')
-  @ApiOperation({ summary: 'Create the order intent from the cart + Kiorex Pay checkout. Rx items need prescriptionRecordId (vault). After payment the order is sent to Kiorly Pharmacy for Rx validation' })
+  @ApiOperation({ summary: 'Create the order intent from the cart + Kiorly Pay checkout. Rx items need prescriptionRecordId (vault). After payment the order is sent to Kiorly Pharmacy for Rx validation' })
   @ApiCreatedResponse({ type: PharmacyOrderDto })
   @ApiContinuityHeader()
   create(@CurrentUser() u: AuthUser, @Body() b: CreateOrderBody, @ContinuityHeader() cont?: string) { return this.svc.createOrder(u.sub, b, { continuityId: continuityIdFrom(cont) }); }

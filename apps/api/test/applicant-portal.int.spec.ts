@@ -101,7 +101,7 @@ describe('applicant portal (OB-14)', () => {
     await c.http().get(`${B}/drafts/${id}`).set(other).expect(404);
   });
 
-  it('submit needs everything and the declaration; after submit nothing changes; Kiorex asks for a correction, the applicant replaces the document and sends it back', async () => {
+  it('submit needs everything and the declaration; after submit nothing changes; Kiorly asks for a correction, the applicant replaces the document and sends it back', async () => {
     const v = await ready(); const id = v.draftId; const appId = v.application.applicationId;
     await upload(id, 'national_id').expect(201);
     const incomplete = await c.http().post(`${B}/drafts/${id}/submit`).set(mona).send({ declaration: true }).expect(422);

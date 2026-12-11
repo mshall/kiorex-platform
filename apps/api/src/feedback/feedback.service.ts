@@ -195,7 +195,7 @@ export class FeedbackService implements OnModuleInit {
     return {
       providerType: s.providerType, providerName: s.providerName, source: s.source, completed: s.completed,
       config: await this.formConfig(s.providerType),
-      askRecommend: s.source === 'PRODUCT_INVITATION', // product links also feed the product's own 0-10 survey; Kiorex bookings use the "would recommend" stars
+      askRecommend: s.source === 'PRODUCT_INVITATION', // product links also feed the product's own 0-10 survey; Kiorly bookings use the "would recommend" stars
       review: r ? this.presentOwn(r) : null,
       editable: r ? r.editableUntil > now : s.completed,
     };

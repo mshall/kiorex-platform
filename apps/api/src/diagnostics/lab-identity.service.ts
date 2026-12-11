@@ -63,7 +63,7 @@ export class LabIdentityService {
     const { ref, mergeId } = typeof d.patientRef === 'string' ? await this.survivorOf(d.patientRef, registrationId) : { ref: d.patientRef, mergeId: null };
     const data = { ...d, patientRef: ref };
     const booking = d.orderId ? await this.prisma.labBooking.findFirst({ where: { OR: [{ partnerOrderId: String(d.orderId) }, { id: String(d.orderId) }] }, select: { sub: true } }) : null;
-    if (!booking) return this.wallet.onStructuredResults(data); // not a Kiorex order: the reference is the only routing there is
+    if (!booking) return this.wallet.onStructuredResults(data); // not a Kiorly order: the reference is the only routing there is
     const named = await this.namedSubs(String(ref));
     if (named.includes(booking.sub)) return this.wallet.onStructuredResults(data, { onlySub: booking.sub });
     return this.hold(data, booking.sub, registrationId, mergeId, String(d.patientRef ?? ''));

@@ -14,7 +14,7 @@ const AXE = [process.env.AXE_CORE_PATH, path.resolve(process.cwd(), "../../../ki
 // This spec WRITES fixtures (campaigns, spend rows, dev gate rows) through the API and the database it is pointed at: there is no default, so it can never touch the shared stack by accident.
 const API = process.env.KIOREX_API_URL ?? "";
 const DB = process.env.PW_DB ?? "";
-test.skip(!API || !DB, "growth-automation.spec.ts writes fixtures: set KIOREX_API_URL (a PRIVATE Kiorex API) and PW_DB (its database); there is no default");
+test.skip(!API || !DB, "growth-automation.spec.ts writes fixtures: set KIOREX_API_URL (a PRIVATE Kiorly API) and PW_DB (its database); there is no default");
 const RUN = Date.now().toString(36); const KEY = `pw-auto-${RUN}`;
 const prefs = ([l, t]: string[]) => { try { localStorage.setItem("kx-lang", l!); localStorage.setItem("kx-theme", t!); } catch { /* storage unavailable */ } };
 const OIDC_KEY = `oidc.user:${process.env.PW_OIDC_AUTHORITY ?? "http://localhost:4400"}:kiorex-ops`; // PW_OIDC_AUTHORITY: the private Passport of the stack under test

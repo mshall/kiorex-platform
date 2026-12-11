@@ -229,10 +229,10 @@ describe('public site SSR (GRW-P1-E)', () => {
       expect(withCookie.headers.location).toBe('/en/eg/doctor/sara-hassan');
       expect(withCookie.headers['cache-control']).toBe('private, no-cache'); // locale-negotiated: never shared
       const book = await get(`/doctors/${ids.a}?book=1`).expect(200); // the public page's own booking link must not loop
-      expect(book.text).toContain('Kiorex SPA shell');
+      expect(book.text).toContain('Kiorly SPA shell');
       const noSlug = await c.prisma.growthSlug.deleteMany({ where: { entityId: ids.b } });
       expect(noSlug.count).toBe(1);
-      expect((await get(`/doctors/${ids.b}`).expect(200)).text).toContain('Kiorex SPA shell');
+      expect((await get(`/doctors/${ids.b}`).expect(200)).text).toContain('Kiorly SPA shell');
     });
   });
 
@@ -242,7 +242,7 @@ describe('public site SSR (GRW-P1-E)', () => {
       await c.http().put('/api/v1/admin/flags/growth.ssr_public_pages/values').set(admin).send({ reason: 'test', ticket: 'T-1', emergency: true, scope: 'GLOBAL', value: 'OFF' }).expect(200);
       c.flags.invalidate();
       const r = await get('/en/eg/doctor/sara-hassan').expect(200);
-      expect(r.text).toContain('Kiorex SPA shell');
+      expect(r.text).toContain('Kiorly SPA shell');
       expect(r.headers['x-robots-tag']).toBe('noindex');
       expect(r.headers['x-site-fallback']).toBe('FLAG_OFF');
       await get('/robots.txt').expect(200);
@@ -254,7 +254,7 @@ describe('public site SSR (GRW-P1-E)', () => {
       const spy = jest.spyOn(renderer, 'render').mockRejectedValue(new Error('boom'));
       try {
         const r = await get('/en/eg/doctor/sara-hassan').expect(200);
-        expect(r.text).toContain('Kiorex SPA shell');
+        expect(r.text).toContain('Kiorly SPA shell');
         expect(r.headers['x-site-fallback']).toBe('RENDER_ERROR');
         expect(r.headers['cache-control']).toBe('no-store');
       } finally { spy.mockRestore(); }
@@ -273,7 +273,7 @@ describe('public site SSR (GRW-P1-E)', () => {
 
     it('the SPA-rendered preference centre inside the namespace gets the SPA shell (noindex), not a 404', async () => {
       const r = await get('/ar/eg/preferences').expect(200);
-      expect(r.text).toContain('Kiorex SPA shell');
+      expect(r.text).toContain('Kiorly SPA shell');
       expect(r.headers['x-robots-tag']).toBe('noindex');
       expect(r.headers['x-site-fallback']).toBe('SPA_PAGE');
     });

@@ -37,7 +37,7 @@ export const FAMILY_PROVIDERS: readonly ProviderSpec[] = [
     vendorSteps: [{ title: 'Contract with a licensed trust service provider and a signing credential issued', owner: 'founder', evidence: 'credential id in hand and certificate chain reviewed by counsel' }] },
 
   // ───────────── identity: national id lookup and OTP ─────────────
-  { id: 'nid_partner', channel: 'identity_nid', label: 'National-ID verification partner (contract-defined REST API)', modes: MODES, ...base(), needsHuman: ['NH-NID'], note: `${FIXTURE_NOTE} No public Egyptian national-ID API exists: this adapter implements Kiorex's neutral contract; the partner's real request mapping is added once a contract and sandbox exist.`,
+  { id: 'nid_partner', channel: 'identity_nid', label: 'National-ID verification partner (contract-defined REST API)', modes: MODES, ...base(), needsHuman: ['NH-NID'], note: `${FIXTURE_NOTE} No public Egyptian national-ID API exists: this adapter implements Kiorly's neutral contract; the partner's real request mapping is added once a contract and sandbox exist.`,
     fields: [url('baseUrl', 'Partner API base URL from the contract.'), sec('apiKey', 'nid-api-key', 'Partner API key.'), sec('signingSecret', 'nid-signing-secret', 'Shared secret used to sign requests and webhooks (HMAC-SHA256).')],
     webhook: { path: '/api/v1/admin/provider-adapters/webhooks/identity_nid/nid_partner', scheme: 'X-Webhook-Timestamp + X-Webhook-Signature = sha256=HMAC-SHA256(secret, "<ts>.<rawBody>")', register: 'Partner portal' },
     vendorSteps: [{ title: 'Data-processing agreement and lawful basis for national-ID lookups approved by counsel', owner: 'founder', evidence: 'counsel gate recorded' }, { title: 'Partner contract, sandbox account and IP allow-list entry', owner: 'founder', evidence: 'sandbox call succeeds from the allow-listed address' }] },
@@ -82,7 +82,7 @@ export const FAMILY_PROVIDERS: readonly ProviderSpec[] = [
     fields: [url('baseUrl', 'API base URL (region host from the vendor).'), sec('apiToken', 'kyc-api-token', 'API token.'), sec('webhookToken', 'kyc-webhook-token', 'Webhook signing token (HMAC-SHA256).')],
     webhook: { path: '/api/v1/admin/provider-adapters/webhooks/kyc_identity/onfido', scheme: 'X-SHA2-Signature = hex HMAC-SHA256 of the raw body', register: 'Vendor dashboard > Webhooks' },
     vendorSteps: [{ title: 'Vendor account, sandbox token and data-residency decision', owner: 'founder', evidence: 'sandbox applicant can be created' }] },
-  { id: 'licence_registry', channel: 'kyc_licence', label: 'Professional licence registry (medical syndicate; contract-defined REST API)', modes: MODES, ...base(), needsHuman: ['NH-LICENCE'], note: `${FIXTURE_NOTE} No public registry API is documented: this implements Kiorex's neutral contract; a verified result only ever RECOMMENDS, the human review decision stays with ops.`,
+  { id: 'licence_registry', channel: 'kyc_licence', label: 'Professional licence registry (medical syndicate; contract-defined REST API)', modes: MODES, ...base(), needsHuman: ['NH-LICENCE'], note: `${FIXTURE_NOTE} No public registry API is documented: this implements Kiorly's neutral contract; a verified result only ever RECOMMENDS, the human review decision stays with ops.`,
     fields: [url('baseUrl', 'Registry or partner API base URL.'), sec('apiKey', 'licence-api-key', 'Registry or partner API key.')],
     vendorSteps: [{ title: 'Written agreement with the registry (or its licensed data partner) and a sandbox', owner: 'founder', evidence: 'sandbox lookup succeeds' }] },
 
@@ -90,7 +90,7 @@ export const FAMILY_PROVIDERS: readonly ProviderSpec[] = [
   { id: 'clamd', channel: 'malware_scan', label: 'ClamAV clamd (INSTREAM over TCP)', modes: MODES, ...base(), needsHuman: ['NH-SCAN'], note: FIXTURE_NOTE,
     fields: [txt('host', 'clamd host (a sidecar or private service).', true, /^[a-z0-9.-]+$/i, 'host name'), txt('port', 'clamd TCP port (default 3310).', false, /^\d{2,5}$/, 'port')],
     vendorSteps: [{ title: 'clamd deployed as a sidecar or private service with fresh signatures', owner: 'engineer', evidence: 'PING returns PONG and the EICAR test file is detected' }] },
-  { id: 'virustotal_hash', channel: 'malware_scan', label: 'VirusTotal v3 hash lookup (file contents never leave Kiorex)', modes: MODES, ...base(), needsHuman: ['NH-SCAN'], note: `${FIXTURE_NOTE} A hash that is unknown to the service is reported UNKNOWN, never CLEAN.`,
+  { id: 'virustotal_hash', channel: 'malware_scan', label: 'VirusTotal v3 hash lookup (file contents never leave Kiorly)', modes: MODES, ...base(), needsHuman: ['NH-SCAN'], note: `${FIXTURE_NOTE} A hash that is unknown to the service is reported UNKNOWN, never CLEAN.`,
     fields: [sec('apiKey', 'virustotal-api-key', 'VirusTotal API key.'), url('baseUrl', 'Optional override (default https://www.virustotal.com).', false)], vendorSteps: [{ title: 'API key with an acceptable quota', owner: 'founder', evidence: 'quota shown in the account' }] },
 
   // ───────────── bank statement feeds ─────────────
@@ -99,5 +99,5 @@ export const FAMILY_PROVIDERS: readonly ProviderSpec[] = [
     vendorSteps: [{ title: 'Bank onboarding as an account information service provider, consent established by the account holder', owner: 'founder', evidence: 'consent status valid' }] },
   { id: 'camt053_sftp', channel: 'bank_feed', label: 'ISO 20022 camt.053 / MT940 statement files (bank host-to-host drop)', modes: MODES, ...base(), needsHuman: ['NH-BANK'], note: `${FIXTURE_NOTE} The file source (SFTP drop or bucket) is injected; the parser is the contract.`,
     fields: [txt('host', 'SFTP host of the bank drop.', true, /^[a-z0-9.-]+$/i, 'host name'), txt('user', 'SFTP user.'), sec('privateKey', 'bank-sftp-private-key', 'SFTP private key.'), txt('directory', 'Remote directory of statement files.', true, /^\/[A-Za-z0-9_./-]{0,200}$/, 'absolute path')],
-    vendorSteps: [{ title: 'Bank enables statement file delivery and registers the Kiorex key and source address', owner: 'founder', evidence: 'a test camt.053 file arrives' }] },
+    vendorSteps: [{ title: 'Bank enables statement file delivery and registers the Kiorly key and source address', owner: 'founder', evidence: 'a test camt.053 file arrives' }] },
 ];

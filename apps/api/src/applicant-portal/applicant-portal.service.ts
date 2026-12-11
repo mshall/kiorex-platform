@@ -151,7 +151,7 @@ export class ApplicantPortalService {
     const a = await this.access(u, draftId); this.ownerOnly(a);
     const s = this.setupOf(a.draft);
     await this.on(s.market);
-    if (!isVerifiedAccount(u)) throw forbidden('ACCOUNT_NOT_VERIFIED', 'Verify your e-mail or phone number in your Kiorex account first');
+    if (!isVerifiedAccount(u)) throw forbidden('ACCOUNT_NOT_VERIFIED', 'Verify your e-mail or phone number in your Kiorly account first');
     if (a.draft.applicationId) return this.view(a, u);
     const probs = setupProblems(s);
     if (probs.length) throw badRequest('SETUP_INCOMPLETE', 'Finish choosing what you apply for', { fields: probs });
@@ -248,9 +248,9 @@ export class ApplicantPortalService {
     const a = await this.access(u, draftId); this.ownerOnly(a);
     await this.on(this.setupOf(a.draft).market);
     const app = await this.application(a.draft);
-    if (!app || app.status !== 'AWAITING_PROVIDER_ACTION') throw conflict('NOTHING_TO_RESUBMIT', 'Kiorex has not asked for changes');
+    if (!app || app.status !== 'AWAITING_PROVIDER_ACTION') throw conflict('NOTHING_TO_RESUBMIT', 'Kiorly has not asked for changes');
     const open = app.tasks.filter((t) => t.kind === 'DOCUMENT' && t.required && ['REQUIRED', 'REJECTED', 'EXPIRED', 'UNVERIFIED', 'INCONCLUSIVE', 'REVOKED'].includes(t.status)).map((t) => t.taskKey);
-    if (open.length) throw unprocessable('CORRECTIONS_MISSING', 'Upload the documents Kiorex asked for first', { missingDocuments: open });
+    if (open.length) throw unprocessable('CORRECTIONS_MISSING', 'Upload the documents Kiorly asked for first', { missingDocuments: open });
     await this.apps.command(u.sub, app.applicationId, { type: 'TRANSITION', to: 'DOCUMENTS_PROCESSING', reason: 'applicant resubmitted corrections' }, `resubmit:${app.applicationId}:${app.revision}`);
     await this.audit(a, 'resubmitted', draftId, { applicationId: app.applicationId });
     return this.view(a, u);
@@ -280,10 +280,10 @@ export class ApplicantPortalService {
   }
   /** A Kiorex support person redeems a code the applicant gave them (one use, 30 minutes). They then act as themselves for 24 hours. */
   async redeemAssistCode(u: AuthUser, code: string) {
-    if (!u.roles.some((r) => ASSIST_ROLES.includes(r))) throw forbidden('NOT_SUPPORT_STAFF', 'Only Kiorex support can help an applicant');
+    if (!u.roles.some((r) => ASSIST_ROLES.includes(r))) throw forbidden('NOT_SUPPORT_STAFF', 'Only Kiorly support can help an applicant');
     const g = await this.prisma.providerApplicantAssist.findUnique({ where: { codeHash: sha(`assist|${String(code ?? '').trim().toUpperCase()}`) } });
     if (!g || g.revokedAt || g.acceptedAt || g.codeExpiresAt < new Date()) throw notFound('ASSIST_CODE_INVALID', 'This code is not valid or has expired');
-    const upd = await this.prisma.providerApplicantAssist.updateMany({ where: { id: g.id, acceptedAt: null }, data: { assistantSub: u.sub, assistantName: (u.name ?? 'Kiorex support').slice(0, 80), acceptedAt: new Date(), expiresAt: new Date(Date.now() + ASSIST_TTL_MS) } });
+    const upd = await this.prisma.providerApplicantAssist.updateMany({ where: { id: g.id, acceptedAt: null }, data: { assistantSub: u.sub, assistantName: (u.name ?? 'Kiorly support').slice(0, 80), acceptedAt: new Date(), expiresAt: new Date(Date.now() + ASSIST_TTL_MS) } });
     if (!upd.count) throw notFound('ASSIST_CODE_INVALID', 'This code is not valid or has expired');
     await this.audit({ actor: u.sub }, 'assist_started', g.draftId, { assistId: g.id });
     return { assistId: g.id, draftId: g.draftId, expiresAt: new Date(Date.now() + ASSIST_TTL_MS) };

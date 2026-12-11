@@ -203,7 +203,7 @@ describe('SMTP TLS server name (Node 26: an IP servername throws ERR_INVALID_ARG
 });
 
 describe('SMTP adapter against a local SMTP server', () => {
-  const env = (o: Record<string, string>) => ({ EMAIL_MODE: 'real', EMAIL_PROVIDER: 'smtp', EMAIL_SENDER_ID: 'Kiorex Care <care@example.org>', SMTP_HOST: '127.0.0.1', SMTP_SECURE: 'none', SMTP_USER: 'relay-user', SMTP_PASSWORD: 'relay-pass', EMAIL_TIMEOUT_MS: '3000', ...o });
+  const env = (o: Record<string, string>) => ({ EMAIL_MODE: 'real', EMAIL_PROVIDER: 'smtp', EMAIL_SENDER_ID: 'Kiorly Care <care@example.org>', SMTP_HOST: '127.0.0.1', SMTP_SECURE: 'none', SMTP_USER: 'relay-user', SMTP_PASSWORD: 'relay-pass', EMAIL_TIMEOUT_MS: '3000', ...o });
   const tls = selfSignedLocalhost();
   let smtp: SmtpMock | null = null;
   afterEach(async () => { await smtp?.close(); smtp = null; });

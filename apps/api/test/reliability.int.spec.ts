@@ -310,7 +310,7 @@ describe('patient reliability record (kiorex.patient_reliability)', () => {
     expect(a).toMatchObject({ actor: 'ops_1', metadata: { reason: 'wording from counsel draft' } });
   });
 
-  it('product outcome event: a signed Dental source records an outcome only for a Kiorex booking at its own organisation', async () => {
+  it('product outcome event: a signed Dental source records an outcome only for a Kiorly booking at its own organisation', async () => {
     const mock = c.get(MockVerticalAdapter); mock.reset(); c.get(VerticalsService).clearCache();
     const KEY = { id: 'pr_dental_mock', key: 'kp_dental_mock', secret: 'whs_dental_mock_0123456789' };
     await c.prisma.partnerRegistration.create({ data: { id: KEY.id, kind: 'DENTAL', name: KEY.id, baseUrl: 'http://127.0.0.1:1', clientKey: KEY.key, clientSecretEnc: encryptField('cs_unused_0123456789'), webhookSecretEnc: encryptField(KEY.secret) } });

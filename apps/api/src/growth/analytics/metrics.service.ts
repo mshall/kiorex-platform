@@ -118,7 +118,7 @@ export class GrowthMetricsService {
       searchToBooking: searches === null ? null : m(searches, pct(confirmed, searches)),
       ...(own ? {
         // GBV is the sum of visit fees of confirmed bookings: a volume indicator. It is never revenue and carries isRevenue:false so no consumer can mistake it.
-        grossBookingValueMinor: m(confirmed, get('GbvMinor')), grossBookingValue: { isRevenue: false, note: 'Visit fees of confirmed bookings: a volume indicator, never Kiorex revenue' },
+        grossBookingValueMinor: m(confirmed, get('GbvMinor')), grossBookingValue: { isRevenue: false, note: 'Visit fees of confirmed bookings: a volume indicator, never Kiorly revenue' },
         kiorexRevenueMinor: m(anp, revenue), commissionPendingMinor: m(anp, get('CommissionPendingMinor')), revenueNote: 'Commission charges (CONFIRMED or BILLED) net of reversals. Excludes deposits, promotional credits, taxes and provider settlements.',
         revenueBasis: await this.revenueBasis(f),
         spendMinor: spend, blendedCacMinor: m(anp, blendedCac(spend, anp)), merRatio: m(anp, mer(revenue, spend)), ltvMinor: ltvMinor(4000, 0.04),

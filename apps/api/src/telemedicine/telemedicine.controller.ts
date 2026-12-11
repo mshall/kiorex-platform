@@ -41,7 +41,7 @@ export class TelemedicineController {
 
   // ── Kiorly Clinic side (product-key HMAC; clinical record stays in Kiorly) ──
   @Public() @UseGuards(ProductKeyGuard) @Post('telemedicine/clinician/bookings/:bookingId/token') @HttpCode(200)
-  @ApiOperation({ summary: 'Kiorly Clinic (product-key HMAC): clinician room token for a Kiorex booking id' })
+  @ApiOperation({ summary: 'Kiorly Clinic (product-key HMAC): clinician room token for a Kiorly marketplace booking id' })
   @ApiOkResponse({ type: JoinResultDto })
   clinicianToken(@Req() req: { product?: string }, @Param('bookingId') bookingId: string) { this.onlyClinic(req); return this.svc.clinicianJoin(bookingId); }
 

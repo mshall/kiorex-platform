@@ -37,7 +37,7 @@ describe('quality gate: each check fails on its bad fixture', () => {
     expect(failed(soon, 'doctor:sara-hassan').blockingFailed).toContain('empty-page');
   });
   it('the template boilerplate does not count as unique text (five pages, shared sentences)', () => {
-    const chrome = 'Book a visit online pay the deposit securely and receive a reminder before your appointment. Kiorex shows fees languages ratings and the next available appointment for every listed doctor in Egypt.';
+    const chrome = 'Book a visit online pay the deposit securely and receive a reminder before your appointment. Kiorly shows fees languages ratings and the next available appointment for every listed doctor in Egypt.';
     const names = ['alpha one', 'beta two', 'gamma three', 'delta four', 'epsilon five', 'zeta six'];
     const pages = names.flatMap((n) => bothLocales({ name: `Dr ${n}`, key: `doctor:${n.replace(' ', '-')}` }).map((p) => (p.locale === 'en' ? { ...p, text: `Dr ${n}. ${chrome}` } : p)));
     const en = pages.filter((p) => p.locale === 'en');
@@ -63,8 +63,8 @@ describe('quality gate: each check fails on its bad fixture', () => {
   it('title and description: too short, leaked placeholder, duplicate', () => {
     const a = bothLocales({ key: 'doctor:a-one', name: 'Dr A One' }); const b = bothLocales({ key: 'doctor:b-two', name: 'Dr B Two' });
     expect(failed(a.map((p) => ({ ...p, title: 'Short' })), 'doctor:a-one').details['title-meta']).toMatch(/title 5 characters/);
-    expect(failed(a.map((p) => ({ ...p, title: 'Dr {name} cardiologist | Kiorex' })), 'doctor:a-one').details['title-meta']).toMatch(/placeholder/);
-    const dup = [...a, ...b].map((p) => ({ ...p, title: 'Cardiologist in Maadi Cairo | Kiorex', description: `${p.description} Same.` }));
+    expect(failed(a.map((p) => ({ ...p, title: 'Dr {name} cardiologist | Kiorly' })), 'doctor:a-one').details['title-meta']).toMatch(/placeholder/);
+    const dup = [...a, ...b].map((p) => ({ ...p, title: 'Cardiologist in Maadi Cairo | Kiorly', description: `${p.description} Same.` }));
     expect(failed(dup, 'doctor:a-one').details['title-meta']).toMatch(/duplicate title/);
     expect(failed(a, 'doctor:a-one').failedChecks).not.toContain('title-meta');
   });

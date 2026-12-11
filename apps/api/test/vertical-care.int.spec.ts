@@ -96,7 +96,7 @@ describe('patient care across the vertical products (wc-patient)', () => {
     expect((await book(me, PHYSIO, 'physio-home', 'physio-book-0002', 3)).deposit).toMatchObject({ amountMinor: 15000, charged: false });
   });
 
-  it('S03 and T02: forms due from my providers; answers checked against the published form; Kiorex keeps the digest and score only; outcome scores trend over time; consent needs a typed signature', async () => {
+  it('S03 and T02: forms due from my providers; answers checked against the published form; Kiorly keeps the digest and score only; outcome scores trend over time; consent needs a typed signature', async () => {
     await gate('dental.marketplace');
     expect((await c.http().get('/api/v1/me/care/forms').set(me).expect(200)).body.items).toEqual([]); // no provider yet
     await book(me, PHYSIO, 'physio-clinic', 'physio-book-0101');

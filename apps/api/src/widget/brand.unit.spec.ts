@@ -1,7 +1,7 @@
 import { contrast, DEFAULT_ACCENT, DEFAULT_RADIUS, MAX_RADIUS, parseHexColor, resolveBrand } from './brand';
 
 describe('widget branding within safe bounds (GRW-P1-G)', () => {
-  it('accepts only #rrggbb (with or without #), falls back to the Kiorex indigo for anything else', () => {
+  it('accepts only #rrggbb (with or without #), falls back to the Kiorly indigo for anything else', () => {
     expect(parseHexColor('#ABCDEF')).toBe('#abcdef');
     expect(parseHexColor('abcdef')).toBe('#abcdef');
     for (const bad of ['#fff', 'red', 'rgb(1,2,3)', 'url(x)', '#12345g', '', 5, null, 'expression(alert(1))']) expect(parseHexColor(bad)).toBeNull();

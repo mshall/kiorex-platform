@@ -85,7 +85,7 @@ export class AgencyService {
     if (input.decision !== 'SUSPENDED' && a.status !== 'SUBMITTED') throw conflict('AGENCY_NOT_SUBMITTED', `Agency is ${a.status}`);
     const agreement = input.kiorexAgreementRef ?? a.kiorexAgreementRef;
     if (input.decision === 'APPROVED') {
-      if (!agreement) throw badRequest('KIOREX_AGREEMENT_REQUIRED', 'Record the commercial agreement with Kiorex before approval');
+      if (!agreement) throw badRequest('KIOREX_AGREEMENT_REQUIRED', 'Record the commercial agreement with Kiorly before approval');
       if (!a.licenceValidTo || a.licenceValidTo <= new Date()) throw conflict('AGENCY_LICENCE_EXPIRED', 'The tourism licence is expired');
     }
     const row = await this.prisma.travelAgency.update({ where: { id: agencyId }, data: { status: input.decision, statusReason: input.reason, kiorexAgreementRef: agreement, decidedBy: u.sub, decidedAt: new Date() } });

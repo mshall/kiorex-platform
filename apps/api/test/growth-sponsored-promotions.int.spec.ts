@@ -7,7 +7,7 @@ const FLAG = 'growth.sponsored_promotions';
 let seq = 0;
 
 /** GRW-P2-S, Kiorex side, over the real HTTP stack and Postgres with the fake Clinic (mock providers only): projection, quote, reservation and the booking block, the Clinic's budget events, review with maker-checker, ledger view, flag OFF. */
-describe('growth sponsored promotions (GRW-P2-S, Kiorex side)', () => {
+describe('growth sponsored promotions (GRW-P2-S, Kiorly side)', () => {
   let c: TestCtx; let auth: { Authorization: string }; let pid: string; let admin: { Authorization: string }; let admin2: { Authorization: string }; let ops: { Authorization: string };
   const unlock = async () => { await c.prisma.flagGateEvidence.upsert({ where: { flagKey_gateId: { flagKey: FLAG, gateId: 'DEV-TEST-FIXTURE-NOT-A-REAL-GATE' } }, create: { flagKey: FLAG, gateId: 'DEV-TEST-FIXTURE-NOT-A-REAL-GATE', approver: 'test fixture', approvedOn: new Date(), documentUrl: 'https://dev.invalid/fixture', recordedBy: 'TEST_FIXTURE' }, update: {} }); c.flags.invalidate(); };
   const event = (o: Record<string, unknown> = {}) => ({ promotionId: `prm_${++seq}`, version: 1, orgRef: 'tn_1', clinicId: 'cl_1', status: 'ACTIVE', discount: { kind: 'FIXED_MINOR', value: 5000 }, scope: { doctorIds: [], appointmentTypeIds: [], careTypes: ['IN_CLINIC'] }, eligibility: { newPatientsOnly: false, firstBookingOnly: false, minLeadHours: 0, kiorexOnly: true }, budgetCapMinor: 100_000, fundingMode: 'WALLET_ONLY',

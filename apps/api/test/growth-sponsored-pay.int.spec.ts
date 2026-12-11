@@ -15,7 +15,7 @@ let seq = 0;
  * units 50000 / 10000 / 15000 / 25000): deposit reduced by the sponsored line, `tender.sponsoredDiscountMinor` on `deposit-paid`, the SPONSOR_FUNDED posting only when REWARD_RULES.postToPayLedger is true (default
  * false, finance H-25), refund allocation across card / credit / sponsor, forfeit, the payout gate until the Clinic DEBIT, and the reconciliation check RC-S4 (Pay side).
  */
-describe('growth sponsored promotions: Kiorex Pay wiring (GRW-P2-S, RC-S4)', () => {
+describe('growth sponsored promotions: Kiorly Pay wiring (GRW-P2-S, RC-S4)', () => {
   let c: TestCtx; let patient: Auth; let pid: string;
   const flush = async () => { for (let i = 0; i < 4; i++) await c.get(OutboxService).processBatch(200); };
   const pay = () => c.get(PayService);

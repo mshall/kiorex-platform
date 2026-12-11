@@ -69,7 +69,7 @@ export class CampaignReportService {
       campaign: this.campaigns.brief(c), range: { from, to },
       budget: { totalMinor: c.budgetTotalMinor, dailyMinor: c.budgetDailyMinor, approvedSpendMinor: spendMinor, pendingSpendMinor: pending._sum.amountMinor ?? 0, utilisationBp: c.budgetTotalMinor ? Math.floor((used * 10_000) / c.budgetTotalMinor) : 0, currency: c.currency },
       funnel, kpis: { cpa, cac: cacCell, roas: roasCell, kMin: K_MIN, mask: MASK },
-      revenue: includeRevenue ? { netMinor: revenueNet, masked: confirmed > 0 && confirmed < K_MIN, restricted: false, note: 'Kiorex commission revenue net of reversals; rewards, deposits and GBV are not revenue' } : { netMinor: null, masked: false, restricted: true, note: 'Revenue is a finance view' },
+      revenue: includeRevenue ? { netMinor: revenueNet, masked: confirmed > 0 && confirmed < K_MIN, restricted: false, note: 'Kiorly commission revenue net of reversals; rewards, deposits and GBV are not revenue' } : { netMinor: null, masked: false, restricted: true, note: 'Revenue is a finance view' },
       daily, bySource, external,
       ratios: { spendPerView: ratio(spendMinor, views) === null ? null : Math.round((spendMinor / views) * 100) / 100 },
     };

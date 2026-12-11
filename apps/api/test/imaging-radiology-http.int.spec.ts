@@ -80,7 +80,7 @@ class FakeRadiology {
   stop() { return new Promise((r) => this.server.close(r)); }
 }
 
-describe('G-XP-01 Kiorex -> Kiorly Radiology over HTTP (flag KX_IMAGING_HTTP_ENABLED)', () => {
+describe('G-XP-01 Kiorly marketplace -> Kiorly Radiology over HTTP (flag KX_IMAGING_HTTP_ENABLED)', () => {
   let c: TestCtx; let pp: FakePassport; let rad: FakeRadiology; let regId: string;
   let ops1: Record<string, string>; let sa1: Record<string, string>; let sa2: Record<string, string>; let amira: Record<string, string>;
   const FLAG = 'kiorex.radiology_bookings';

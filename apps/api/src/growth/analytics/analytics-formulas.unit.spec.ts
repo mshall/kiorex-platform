@@ -20,7 +20,7 @@ describe('KX-32 formulas: worked examples of section 08 (arithmetic on stated as
     expect(ltvToCac(3840, 1280)).toBe(3); expect(campaignVerdict(3)).toBe('SCALE');
     expect(campaignVerdict(1.2)).toBe('SUSTAIN'); expect(campaignVerdict(0.5)).toBe('REVIEW'); expect(campaignVerdict(ltvToCac(3840, 0))).toBe('NO_DATA');
   });
-  it('CAC, ROAS and MER use spend and Kiorex revenue, never GBV; zero denominators are null', () => {
+  it('CAC, ROAS and MER use spend and Kiorly revenue, never GBV; zero denominators are null', () => {
     expect(blendedCac(15_000_000, 409)).toBeCloseTo(36_674.8, 1); // EGP 150,000 over 409 ANP = EGP 366.7: above one fee (KX-32 risk box)
     expect(roas(787_200, 1_500_000)).toBeCloseTo(0.5248, 4);
     expect(mer(787_200, 15_000_000)).toBeCloseTo(0.0525, 4);
@@ -33,7 +33,7 @@ describe('KX-32 formulas: worked examples of section 08 (arithmetic on stated as
   });
 });
 
-describe('Kiorex revenue is charges net of reversals: GBV, credits, taxes and settlements can never be counted', () => {
+describe('Kiorly revenue is charges net of reversals: GBV, credits, taxes and settlements can never be counted', () => {
   it('counts CONFIRMED and BILLED only, subtracts reversals, reports PENDING separately, ignores WAIVED and DISPUTED', () => {
     const r = kiorlyRevenue([
       { kind: 'CHARGE', status: 'CONFIRMED', amountMinor: 4000 }, { kind: 'CHARGE', status: 'BILLED', amountMinor: 4000 }, { kind: 'CHARGE', status: 'PENDING', amountMinor: 4000 },

@@ -159,7 +159,7 @@ describe('internal back-office role matrix', () => {
     expect(await c.prisma.auditLog.count({ where: { actor: 'sup_k', action: 'internal.support_lookup' } })).toBe(1);
   });
 
-  it('Kiorly department roles never mix with Kiorex roles, and the ADR-062 list stays closed to them', async () => {
+  it('Kiorly department roles never mix with Kiorly marketplace roles, and the ADR-062 list stays closed to them', async () => {
     for (const roles of [['kiorly_marketing', 'marketing'], ['kiorly_finance', 'finance'], ['kiorly_hr', 'super_admin']]) {
       const r = await c.http().get('/api/v1/admin/internal/me').set(await tok(roles));
       expect([roles.join(','), r.status, r.body.code]).toEqual([roles.join(','), 403, 'FORBIDDEN_MIXED_ROLES']);

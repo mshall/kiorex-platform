@@ -63,7 +63,7 @@ describe('onboarding safety: document fixture fencing, Kiorex-only advice, Whats
     const row = await c.prisma.partnerConnection.findUniqueOrThrow({ where: { id } });
     const rd = row.readiness as Record<string, any>;
     expect(rd.documentIntelligence).toBeUndefined(); expect(rd.verification).toBeUndefined(); expect(rd.whatsappOptIn).toBeUndefined();
-    expect(rd.providerPolicy.riskTier).not.toBe('LOW'); // Kiorex computes it, the partner value is overwritten
+    expect(rd.providerPolicy.riskTier).not.toBe('LOW'); // Kiorly computes it, the partner value is overwritten
     expect(row.verification).toEqual({});
     const v = await view(id);
     expect(v.verification.documentIntelligence ?? null).toBeNull();

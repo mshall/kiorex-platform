@@ -13,7 +13,7 @@ describe('Kiorly Pay control plane and routing (pure)', () => {
     expect(validateControlPlane(doc([acct('a1', { secretRefs: { key: 'sk_live_123' } })])).join()).toContain('secret reference');
     expect(validateControlPlane(doc([acct('a1', { currencies: ['XYZ'] })])).join()).toContain('currencies');
     expect(validateControlPlane(doc([acct('a1', { environment: 'LIVE' })])).join()).toContain('certifiedAt');
-    const le = { id: 'le', name: 'x', country: 'EG', nameAr: 'كيوركس', commissionInvoiceTax: { rateBps: 1400, labelEn: 'VAT', labelAr: 'ضريبة القيمة المضافة' } };
+    const le = { id: 'le', name: 'x', country: 'EG', nameAr: 'كيورلي', commissionInvoiceTax: { rateBps: 1400, labelEn: 'VAT', labelAr: 'ضريبة القيمة المضافة' } };
     expect(validateControlPlane({ ...doc([acct('a1')]), legalEntities: [le] })).toEqual([]);
     expect(validateControlPlane({ ...doc([acct('a1')]), legalEntities: [{ ...le, commissionInvoiceTax: { rateBps: 14.5, labelEn: 'VAT', labelAr: 'x' } as never }] }).join()).toContain('commissionInvoiceTax');
     const d2 = doc([acct('a1')]); d2.countryProfiles[0].platformLegalEntityId = 'le';

@@ -43,7 +43,7 @@ describe('booking integration of attribution (GRW-P1-C)', () => {
     expect(await c.get(LinkRegistryService).orgOf(CODE)).toBe('tn_1'); // the code to organisation mapping was learned from the signed token
   });
 
-  it('a Kiorex search booking with no evidence is UNATTRIBUTED and sends no lt; a marketplace touch makes it MARKETPLACE', async () => {
+  it('a Kiorly search booking with no evidence is UNATTRIBUTED and sends no lt; a marketplace touch makes it MARKETPLACE', async () => {
     const a = await hold().expect(201); await confirm(a.body.id).expect(200);
     expect(await row(a.body.id)).toMatchObject({ acquisitionOrigin: 'UNATTRIBUTED' });
     expect(sent().acquisition).toMatchObject({ origin: 'UNATTRIBUTED' }); expect(sent().lt).toBeUndefined();

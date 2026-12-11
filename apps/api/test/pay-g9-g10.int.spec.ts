@@ -6,7 +6,7 @@ import { resolveSettings } from '../src/pay/psp-config';
 import { PayUnifiedService } from '../src/pay/pay-unified.service';
 
 /** WS2: G10 deposit checkout through the unified routing order, G9 capture at booking confirmation. Both behind default-off flags. */
-describe('Kiorex Pay G9 and G10', () => {
+describe('Kiorly Pay G9 and G10', () => {
   let c: TestCtx;
   const flush = async () => { for (let i = 0; i < 3; i++) await c.get(OutboxService).processBatch(200); };
   beforeAll(async () => { c = await createCtx(); });

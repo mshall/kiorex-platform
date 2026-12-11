@@ -5,7 +5,7 @@ import { adviceForConnection } from './provider-policy-advice';
  * `verificationMode: PRODUCTION` with no risk signals and clear FIXTURE_VERIFICATION and the forced manual review. Only Kiorex's own records (the `verification`
  * input) may say how a provider was verified; partner readiness only describes the organisation (type, operating mode, verticals).
  */
-describe('E09 advice trusts Kiorex records only, never partner-declared verification', () => {
+describe('E09 advice trusts Kiorly records only, never partner-declared verification', () => {
   const forged = {
     verificationMode: 'PRODUCTION', riskSignals: [], duplicateScore: 0, ocrConfidenceMin: 0.99,
     agreementsSigned: true, termsAcceptedAt: '2026-12-01', subscriptionReady: true, payReady: true, workspaceProvisioned: true, marketplaceEligible: true,

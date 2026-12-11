@@ -214,7 +214,7 @@ describe('booking widget host (GRW-P1-G)', () => {
       expect(calls[0]!.body).toMatchObject({ channel: 'CLINIC_LINK', bookingPageSlug: SLUG });
     });
 
-    it('a widget booking with a valid provider link token (lt) is PROVIDER_LED (package C), carries the signed acquisition block, and never a Kiorex fee basis', async () => {
+    it('a widget booking with a valid provider link token (lt) is PROVIDER_LED (package C), carries the signed acquisition block, and never a Kiorly fee basis', async () => {
       const t = await tokenFor(); const auth = await c.as('sub_amira');
       await c.http().put('/api/v1/me/profile').set(auth).send({ nameEn: 'Amira Samy' }).expect(200);
       const lt = signProviderLinkTouch(providerLinkTouchSecret()!, { orgRef: 'tn_1', code: '7K2M9X4Q', now: Date.now() });

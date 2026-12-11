@@ -82,7 +82,7 @@ describe('medical travel', () => {
     const base = `${MT}/agencies/${id}`;
     await post(owner, `${base}/agreements`, { counterpartyKind: 'FACILITY', counterpartyId: 'fac_a', validFrom: later(-1) }).expect(409); // not approved
     await post(owner, `${base}/submit`).expect(201);
-    await post(ops, `${MT}/review/agencies/${id}`, { decision: 'APPROVED', reason: 'verified' }).expect(400); // no Kiorex agreement
+    await post(ops, `${MT}/review/agencies/${id}`, { decision: 'APPROVED', reason: 'verified' }).expect(400); // no Kiorly agreement
     await post(ops, `${MT}/review/agencies/${id}`, { decision: 'APPROVED', reason: 'verified', kiorexAgreementRef: 'kx-1' }).expect(201);
 
     const pkgBase = `${base}/packages`;

@@ -385,8 +385,8 @@ export class CommsService implements OnModuleInit, OnModuleDestroy {
     const c = await this.prisma.communication.findFirst({ where: { contactHashes: { has: addressHash(m.from) }, product: { not: 'kiorex' }, dryRun: false, attempts: { some: { channel: m.channel, status: { not: 'FAILED' }, at: { gte: since } } } }, orderBy: { createdAt: 'desc' } });
     if (!c) return false;
     const conf = await this.prisma.commsProductConfig.findUnique({ where: { product: c.product } });
-    if (!conf?.callbackUrl) return false; // nowhere to send it: Kiorex keeps it
-    if (!conf.replyRouting) { // the product has not declared a reply endpoint ({callbackUrl}/replies): forwarding would only retry into DEAD, so Kiorex keeps it
+    if (!conf?.callbackUrl) return false; // nowhere to send it: Kiorly keeps it
+    if (!conf.replyRouting) { // the product has not declared a reply endpoint ({callbackUrl}/replies): forwarding would only retry into DEAD, so Kiorly keeps it
       await this.audit('system:comms', 'reply_not_forwarded_no_reply_endpoint', c.id, { product: c.product, channel: m.channel });
       return false;
     }

@@ -160,7 +160,7 @@ describe('ADR-101 communications hub ingress', () => {
       } finally { await new Promise((r) => prod.close(r)); }
     });
 
-    it('reply routing: a WhatsApp reply to a product message goes to that product signed and encrypted at rest, Kiorex does not handle it; an unknown sender stays with Kiorex', async () => {
+    it('reply routing: a WhatsApp reply to a product message goes to that product signed and encrypted at rest, Kiorly does not handle it; an unknown sender stays with Kiorly', async () => {
       await c.prisma.commsProductConfig.update({ where: { product: 'kiorly-clinic' }, data: { replyRouting: true } }); // the product serves {callbackUrl}/replies
       const r = await call('POST', '/requests', req()).expect(202);
       received.length = 0;
@@ -177,7 +177,7 @@ describe('ADR-101 communications hub ingress', () => {
       expect(kiorlyHandled).toBe(1);
     });
 
-    it('reply routing is opt-in per product: without a declared reply endpoint the reply stays with Kiorex (audited), nothing is queued for the product, nothing can go DEAD', async () => {
+    it('reply routing is opt-in per product: without a declared reply endpoint the reply stays with Kiorly (audited), nothing is queued for the product, nothing can go DEAD', async () => {
       const r = await call('POST', '/requests', req()).expect(202);
       const hub = c.get(MessagingHub); let kiorexHandled = 0; hub.onInbound('WHATSAPP', async () => { kiorexHandled++; });
       await hub.receive({ channel: 'WHATSAPP', from: '+201000001234', text: 'Yes', providerRef: 'wamid.reply9' } as any);

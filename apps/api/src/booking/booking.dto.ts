@@ -76,7 +76,7 @@ export class HomeBookingDto {
   @ApiProperty({ type: HomeSafetyInfoDto }) safety!: HomeSafetyInfoDto;
 }
 export class BookingTelehealthDto {
-  @ApiProperty({ description: 'Clinic TelehealthSession id (the Clinic owns the call; Kiorex stores the id only)' }) sessionId!: string;
+  @ApiProperty({ description: 'Clinic TelehealthSession id (the Clinic owns the call; Kiorly stores the id only)' }) sessionId!: string;
   @ApiProperty({ enum: ['SCHEDULED', 'LIVE', 'ENDED', 'MISSED', 'CANCELLED', 'IN_PERSON'], description: 'IN_PERSON = the visit was changed to an in-person visit' }) state!: string;
   @ApiProperty({ nullable: true, type: String, description: 'Patient join page on the Clinic (https://.../v/<token>). Null once the visit can no longer be joined. Open it in the browser, or in a WebView with camera/microphone permission in the app.' }) joinUrl!: string | null;
   @ApiProperty({ format: 'date-time', description: 'Join window opens (Clinic value, else 15 min before the booking time)' }) opensAt!: string;
@@ -84,7 +84,7 @@ export class BookingTelehealthDto {
   @ApiProperty({ nullable: true, type: String, format: 'date-time', description: 'Previous start time when the visit was moved' }) movedFrom!: string | null;
 }
 export class BookingDto {
-  @ApiProperty({ description: 'Kiorex booking id; also the Kiorly Idempotency-Key / externalReference' }) id!: string;
+  @ApiProperty({ description: 'Kiorly marketplace booking id; also the Kiorly Idempotency-Key / externalReference' }) id!: string;
   @ApiProperty({ enum: ['INTENT', 'HELD', 'PENDING_CLINIC', 'CONFIRMED', 'CHECKED_IN', 'COMPLETED', 'NO_SHOW', 'CANCELLED', 'EXPIRED'] }) status!: string;
   providerId!: string;
   clinicId!: string;

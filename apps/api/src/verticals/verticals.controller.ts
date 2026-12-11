@@ -75,7 +75,7 @@ export class VerticalsController {
   forms(@CurrentUser() u: AuthUser, @Query() q: CareWhoQuery) { return this.svc.formsDue({ sub: u.sub, dependantId: q.dependantId }); }
   @Get('me/care/providers/:providerId/forms/:templateRef') @ApiOperation({ summary: 'The published form' }) @ApiOkResponse(OBJ)
   form(@Param('providerId') id: string, @Param('templateRef') ref: string) { return this.svc.formTemplate(id, ref); }
-  @Post('me/care/providers/:providerId/forms/:templateRef/submissions') @HttpCode(201) @ApiOperation({ summary: 'Submit a completed form (answers go to the organisation; Kiorex keeps their digest only)' }) @ApiOkResponse(OBJ)
+  @Post('me/care/providers/:providerId/forms/:templateRef/submissions') @HttpCode(201) @ApiOperation({ summary: 'Submit a completed form (answers go to the organisation; Kiorly keeps their digest only)' }) @ApiOkResponse(OBJ)
   submit(@CurrentUser() u: AuthUser, @Param('providerId') id: string, @Param('templateRef') ref: string, @Body() b: CareFormBody) { return this.svc.submitForm({ sub: u.sub, dependantId: b.dependantId }, id, ref, b); }
 
   @Get('me/care/plans') @ApiOperation({ summary: 'My treatment and care plans with estimates and sessions left (S16)' }) @ApiOkResponse(OBJ)
@@ -90,7 +90,7 @@ export class VerticalsController {
 
   @Get('me/care/family') @ApiOperation({ summary: 'Family access I gave and was given (N04)' }) @ApiOkResponse(OBJ)
   grants(@CurrentUser() u: AuthUser) { return this.svc.grants(u.sub); }
-  @Post('me/care/family') @HttpCode(201) @ApiOperation({ summary: 'Let a family member with a Kiorex account follow my care (view only, up to 365 days)' }) @ApiOkResponse(OBJ)
+  @Post('me/care/family') @HttpCode(201) @ApiOperation({ summary: 'Let a family member with a Kiorly account follow my care (view only, up to 365 days)' }) @ApiOkResponse(OBJ)
   invite(@CurrentUser() u: AuthUser, @Body() b: CareFamilyInviteBody) { return this.svc.invite(u.sub, b); }
   @Post('me/care/family/:id/accept') @HttpCode(200) @ApiOperation({ summary: 'Accept an invitation to follow a family member\'s care' }) @ApiOkResponse(OBJ)
   acceptGrant(@CurrentUser() u: AuthUser, @Param('id') id: string) { return this.svc.acceptGrant(u.sub, id); }

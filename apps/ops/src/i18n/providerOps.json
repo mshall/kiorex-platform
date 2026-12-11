@@ -308,7 +308,7 @@
     "locale": "Language",
     "noContact": "There is no provider contact on file for this application.",
     "send": "Send by e-mail",
-    "hub": "Sent through the Kiorex messaging hub; the address is never shown here.",
+    "hub": "Sent through the Kiorly messaging hub; the address is never shown here.",
     "sent": "Sent."
    },
    "note": {
@@ -828,7 +828,7 @@
     "locale": "اللغة",
     "noContact": "لا توجد جهة اتصال لمقدم الخدمة لهذا الطلب.",
     "send": "أرسل بالبريد",
-    "hub": "تُرسل عبر مركز رسائل كيوريكس؛ لا يظهر العنوان هنا.",
+    "hub": "تُرسل عبر مركز رسائل كيورلي؛ لا يظهر العنوان هنا.",
     "sent": "أُرسلت."
    },
    "note": {
