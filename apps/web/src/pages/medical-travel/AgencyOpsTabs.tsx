@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useGet } from "@/api/medicalTravel";
+import { CoveragePanel, SupplierSignals, SupplierUnavailable } from "./extras";
 import { ActionButton, ActionForm, Rows, Section, money, useArabic, useStatus, when } from "./shared";
 
 interface Supplier { id: string; name: string; kind: string; active: boolean; contracts: Array<{ id: string; version: number; status: string }> }
@@ -32,9 +33,11 @@ export function SuppliersTab({ base }: { base: string }) {
               { name: "validTo", label: t("mt.validTo"), type: "date" },
               { name: "paymentTerms", label: t("mt.suppliers.payment") },
             ]} />
+            <SupplierUnavailable base={base} supplierId={s.id} />
           </>
         )} />
       </Section>
+      <SupplierSignals base={base} />
       <Section title={t("mt.suppliers.add")}>
         <ActionForm path={`${base}/suppliers`} submit={t("mt.add")} fields={[
           { name: "kind", label: t("mt.suppliers.kind"), type: "select", required: true, options: ["HOTEL", "TRANSPORT", "INTERPRETER", "RECOVERY", "OTHER"].map((k) => [k, t(`mt.supplierKind.${k}`)]) },
@@ -47,7 +50,7 @@ export function SuppliersTab({ base }: { base: string }) {
   );
 }
 
-export function TripsTab({ base }: { base: string }) {
+export function TripsTab({ base, currency = "EGP" }: { base: string; currency?: string }) {
   const { t } = useTranslation();
   const status = useStatus();
   const trips = useGet<Trip[]>(`${base}/trips`);
@@ -64,13 +67,14 @@ export function TripsTab({ base }: { base: string }) {
           <ul className="text-sm">{workspace.data.followUps.map((f) => <li key={f.id} className="flex items-center gap-2"><bdi>{f.note}</bdi><ActionButton path={`${base}/activities/${f.id}/done`}>{t("mt.done")}</ActionButton></li>)}</ul>
         </Section>
       )}
+      <CoveragePanel base={base} />
       <Section title={t("mt.tab.trips")}>
         <Rows query={trips} empty={t("mt.empty")} render={(r) => (
           <>
             <button type="button" className="text-start font-medium underline-offset-4 hover:underline" aria-expanded={open === r.id} onClick={() => setOpen(open === r.id ? "" : r.id)} data-testid="mt-trip">
               <bdi>{r.reference} · {r.travellerName}</bdi> · {status(r.status)}
             </button>
-            {open === r.id && <TripPanel base={base} id={r.id} />}
+            {open === r.id && <TripPanel base={base} id={r.id} currency={currency} />}
           </>
         )} />
         <ActionForm path={`${base}/trips`} submit={t("mt.trips.open")} fields={[{ name: "travellerName", label: t("mt.trips.traveller"), required: true }, { name: "companions", label: t("mt.trips.companions"), type: "number" }]} />
@@ -79,7 +83,7 @@ export function TripsTab({ base }: { base: string }) {
   );
 }
 
-function TripPanel({ base, id }: { base: string; id: string }) {
+function TripPanel({ base, id, currency }: { base: string; id: string; currency: string }) {
   const { t } = useTranslation();
   const ar = useArabic();
   const status = useStatus();
@@ -92,7 +96,7 @@ function TripPanel({ base, id }: { base: string; id: string }) {
   return (
     <div className="space-y-4 rounded-xl border p-3">
       {d.clinical && <p className="text-sm">{d.clinical.medicallyReady ? t("mt.trips.cleared") : t("mt.trips.notCleared")}</p>}
-      {d.expensesMinor !== undefined && <p className="text-sm">{t("mt.trips.expenses")}: {money(d.expensesMinor, "EGP", ar)}</p>}
+      {d.expensesMinor !== undefined && <p className="text-sm">{t("mt.trips.expenses")}: {money(d.expensesMinor, currency, ar)}</p>}
       <div className="space-y-2">
         <h3 className="font-semibold">{t("mt.trips.itinerary")}</h3>
         <ol className="space-y-1">

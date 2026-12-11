@@ -16,7 +16,7 @@ const OBJ = { schema: { type: 'object', additionalProperties: true } } as const;
 const OPS = ['ops_admin', 'super_admin'] as const;
 type Req_ = { agencyRole: AgencyRole };
 /** Negotiated rates, invoices and expenses are returned to money roles only, whoever entered them. */
-const forRole = <T extends object>(role: AgencyRole, row: T) => (MONEY.includes(role) ? row : Object.fromEntries(Object.entries(row).filter(([k]) => !['rateMinor', 'invoiceMinor', 'invoiceRef', 'expenseMinor'].includes(k))));
+const forRole = <T extends object>(role: AgencyRole, row: T) => (MONEY.includes(role) ? row : Object.fromEntries(Object.entries(row).filter(([k]) => !['rateMinor', 'invoiceMinor', 'invoiceRef', 'invoiceDueAt', 'invoicePaidAt', 'expenseMinor'].includes(k))));
 const day = (s: string | undefined, fallback: Date) => {
   if (!s) return fallback;
   const d = new Date(s);
@@ -89,6 +89,9 @@ export class MedicalTravelMarketController {
 
   @Post('quotations/:id/accept') @Roles('patient') @ApiOperation({ summary: 'Accept a quotation (opens the surgical case; the hospital still confirms)' }) @ApiOkResponse(OBJ)
   accept(@CurrentUser() u: AuthUser, @Param('id') id: string) { return this.inquiries.accept(u, id); }
+
+  @Post('quotations/:id/reject') @Roles('patient') @ApiOperation({ summary: 'Decline a quotation; the request reopens' }) @ApiOkResponse(OBJ)
+  reject(@CurrentUser() u: AuthUser, @Param('id') id: string) { return this.inquiries.reject(u, id); }
 
   @Get('trips') @Roles('patient') @ApiOperation({ summary: 'My travel itinerary' }) @ApiOkResponse(OBJ)
   trips(@CurrentUser() u: AuthUser) { return this.ops.travellerTrips(u); }
