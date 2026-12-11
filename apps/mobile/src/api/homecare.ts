@@ -1,4 +1,4 @@
-// Rev 2.3 home-visit hooks (KXMDS01, KXMHV01-10) against the REAL Kiorex API. Types come from the generated spec.
+// Rev 2.3 home-visit hooks (KXMDS01, KXMHV01-10) against the REAL Kiorly API. Types come from the generated spec.
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, send } from "./client";
 /** The spec marks the continuity header required on these operations; the client middleware adds it when a card is in use, so the typed call carries an empty header object. */

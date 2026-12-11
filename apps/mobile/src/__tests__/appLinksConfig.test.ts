@@ -18,7 +18,7 @@ describe("app link configuration (native rebuild required)", () => {
   });
   it("app.config wires both into the native config", () => {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const cfg = require("../../app.config").default({ config: { name: "Kiorex", ios: { bundleIdentifier: "com.kiorly.app" }, android: { package: "com.kiorly.app" }, plugins: [] } });
+    const cfg = require("../../app.config").default({ config: { name: "Kiorly", ios: { bundleIdentifier: "com.kiorly.app" }, android: { package: "com.kiorly.app" }, plugins: [] } });
     expect(cfg.ios.associatedDomains).toEqual(["applinks:kiorex.com"]);
     expect(cfg.android.intentFilters[0].autoVerify).toBe(true);
   });

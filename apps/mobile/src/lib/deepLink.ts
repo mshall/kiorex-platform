@@ -1,5 +1,5 @@
 import LINK_HOST_DEFAULTS from "../../config/link-hosts.default.json";
-// GRW-P1-H: deep link resolution for the Kiorex patient app. Pure and dependency free (unit tested with malicious inputs).
+// GRW-P1-H: deep link resolution for the Kiorly patient app. Pure and dependency free (unit tested with malicious inputs).
 // Contract: a link is matched against a CLOSED route table; the output is always an in-app path built from a fixed template plus validated
 // segments. Unknown or invalid links open Home. No URL-valued parameter is ever read, followed or forwarded (no open redirect), the link never
 // carries a token, and resolving a link never signs anyone in, links or merges accounts: routes that show personal data require the existing session.
@@ -80,7 +80,7 @@ function market(cc: string | null, o: ResolveOptions): string | undefined {
 
 const AUTH_PARAMS = ["code", "state", "error", "error_description", "session_state", "iss"];
 /**
- * The OIDC redirect back from Kiorex Passport (`kiorex://auth/callback?code=...&state=...`, `kiorex://auth/logout`) is part of the existing sign-in flow and must keep working.
+ * The OIDC redirect back from Kiorly Passport (`kiorex://auth/callback?code=...&state=...`, `kiorex://auth/logout`) is part of the existing sign-in flow and must keep working.
  * Only the standard OIDC parameters are carried, re-encoded, and only for the custom scheme (never a web host). This is the person's own sign-in completing
  * (PKCE, state checked by the auth screen); it does not log anyone in by itself and no other parameter is passed on.
  */

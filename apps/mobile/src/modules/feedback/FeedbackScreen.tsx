@@ -29,7 +29,7 @@ export function StarPicker({ value, onChange, label, size = 34, testID }: { valu
 
 
 /**
- * The one Kiorex review screen (contracts 1.64.0) for every provider type: overall stars (required), the type's own questions and tags, an optional comment, and the
+ * The one Kiorly review screen (contracts 1.64.0) for every provider type: overall stars (required), the type's own questions and tags, an optional comment, and the
  * 0-10 "would recommend" for product links. Offensive wording is held for a check (the patient is told kindly); personal data is hidden before publishing.
  */
 export function FeedbackScreen({ source }: { source: FormSource }) {

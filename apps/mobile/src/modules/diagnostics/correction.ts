@@ -1,4 +1,4 @@
-// Lab corrections in the Diagnostic Wallet (G-XP-02 / G-P0-01, Kiorex side). When a lab corrects a report, the newer version becomes current and the
+// Lab corrections in the Diagnostic Wallet (G-XP-02 / G-P0-01, Kiorly side). When a lab corrects a report, the newer version becomes current and the
 // older one is kept as history with verifyStatus SUPERSEDED: it is never shown as current, never shared and never trended. Pure helpers, unit tested.
 export type WalletState = "withdrawn" | "superseded" | "corrected" | "verified" | "unverified";
 export function walletState(r: { withdrawn?: boolean; verifyStatus?: string | null; reportVersion?: number | null }): WalletState {

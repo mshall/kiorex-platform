@@ -82,7 +82,7 @@ describe("rewards screen", () => {
 describe("invite landing", () => {
   beforeEach(async () => { await setLang("en"); });
   it("signed out: neutral page with a sign-up button that carries only the validated code as the return route", async () => {
-    mockAuth = "signedOut"; await wrap(<InviteLanding />); expect(screen.getByText("A friend invited you to Kiorex")).toBeTruthy();
+    mockAuth = "signedOut"; await wrap(<InviteLanding />); expect(screen.getByText("A friend invited you to Kiorly")).toBeTruthy();
     await fireEvent.press(screen.getByTestId("invite-signup")); expect(mockPush).toHaveBeenCalledWith({ pathname: "/sign-in", params: { next: "/invite/7K3M9QPX" } }); expect(mockClaim).not.toHaveBeenCalled();
   });
   it("signed in: claims once with the normalised code", async () => { mockParams = { code: "7k3m9qpx" }; await wrap(<InviteLanding />); expect(mockClaim).toHaveBeenCalledTimes(1); expect(mockClaim).toHaveBeenCalledWith("7K3M9QPX"); expect(screen.getByTestId("invite-accepted")).toBeTruthy(); });

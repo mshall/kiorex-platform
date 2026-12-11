@@ -10,7 +10,7 @@ import { QrCode, RequireAuth } from "@/components/feature";
 
 const REFRESH_BEFORE_S = 15;
 
-/** The Kiorex Digital Health Passport: a dynamic QR (120 s, single use, no personal details inside), requests waiting for the patient, and who may see what. Same APIs as the web. */
+/** The Kiorly Digital Health Passport: a dynamic QR (120 s, single use, no personal details inside), requests waiting for the patient, and who may see what. Same APIs as the web. */
 function PassportBody() {
   const { t, i18n } = useTranslation();
   const family = useFamily(); const issue = useIssuePassport(); const shares = usePassportShares(); const pending = usePassportPending();

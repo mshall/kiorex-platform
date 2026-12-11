@@ -6,6 +6,7 @@ import { Sheet, T } from "@/components/ui";
 import { Icon } from "@/components/Icon";
 import { haptic } from "@/lib/haptics";
 import { setLanguage, type Lang } from "@/i18n";
+import { reloadForDirection } from "@/i18n/restart";
 
 /** Each language is named in its OWN script (never translated), so a person who cannot read the current UI language can still find theirs. */
 export const LANGUAGES: ReadonlyArray<{ code: Lang; name: string; short: string }> = [
@@ -28,8 +29,8 @@ export function LanguageMenu({ variant = "button", onChanged, testID = "language
     if (l === cur) return;
     haptic.select();
     const flip = await setLanguage(l);
-    // the layout direction only flips after a reload on native: tell the person once (web flips immediately)
-    if (flip && Platform.OS !== "web") Alert.alert(t("settings.language"), t("settings.restart"));
+    // the layout direction only flips after a reload on native: reload, or ask the person to reopen (web flips immediately)
+    if (flip && Platform.OS !== "web" && !(await reloadForDirection())) Alert.alert(t("settings.language"), t("settings.restart"));
     onChanged?.(flip && Platform.OS !== "web");
   };
   return (

@@ -6,6 +6,7 @@ import i18n from "@/i18n";
 import { ThemeProvider } from "@/theme";
 import { ar, en } from "@/i18n/modules/patient";
 import { inboxTarget } from "@/modules/inbox/api";
+import { topLoops } from "@/modules/care-hub/Attention";
 import Notifications from "../../app/(tabs)/(more)/notifications";
 import Insurance from "../../app/(tabs)/(more)/insurance";
 import SurgeryCase from "../../app/(tabs)/(more)/surgery/case/[id]";
@@ -63,4 +64,9 @@ it("asks before accepting a surgery quotation and sends nothing until confirmed"
   const buttons = alert.mock.calls[0][2]!;
   await act(async () => { buttons[1].onPress!(); });
   expect(mockMutate).toHaveBeenCalledWith({ path: "/api/v1/surgical-care/quotations/q1/accept" }, expect.anything());
+});
+
+it("puts overdue follow-ups first on home and shows at most three", () => {
+  const loop = (id: string, dueAt: string, overdue: boolean) => ({ id, kind: "RESULT", owner: "PATIENT", dueAt, overdue, status: "OPEN", caseId: null });
+  expect(topLoops([loop("a", "2027-01-02", false), loop("b", "2027-01-03", true), loop("c", "2027-01-01", false), loop("d", "2027-01-04", false)]).map((l) => l.id)).toEqual(["b", "c", "a"]);
 });

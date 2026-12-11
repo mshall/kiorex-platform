@@ -29,6 +29,7 @@ import { SignOutSheet } from "@/components/SignOutSheet";
 import { LayoutEditor } from "@/components/LayoutEditor";
 import { useHomeLayout, type HomeSection } from "@/lib/homeLayout";
 import { useUnreadCount } from "@/modules/inbox/api";
+import { Attention } from "@/modules/care-hub/Attention";
 import { ContinuityCards } from "@/modules/continuity/ContinuityCards"; // GRW-P4-A
 
 function Tile({ icon, label, flag, href, testID }: { icon: IconName; label: string; flag: string; href: string; testID: string }) {
@@ -183,6 +184,7 @@ export default function Home() {
 
       <MarketGateBanner />
       {signedIn ? <ContinuityCards /> : null}
+      <Attention signedIn={signedIn} />
       {home.visible.map((id) => <Fragment key={id}>{sections[id]}</Fragment>)}
       <LayoutEditor layout={home} nameOf={(id) => t(SECTION_TITLE[id])} />
       <T variant="caption" muted style={{ textAlign: "center" }}>{t("footer.emergency")}</T>

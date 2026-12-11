@@ -5,7 +5,7 @@ import { Screen } from "@/components/ui";
 import { SURVEY_TOKEN_RE } from "@/lib/deepLink";
 import { FeedbackScreen } from "@/modules/feedback/FeedbackScreen";
 
-/** A provider's review invitation (signed sv1 link, no sign-in): the one Kiorex review form (contracts 1.64.0). */
+/** A provider's review invitation (signed sv1 link, no sign-in): the one Kiorly review form (contracts 1.64.0). */
 export default function ReviewInviteScreen() {
   const { token: raw } = useLocalSearchParams<{ token: string }>();
   const token = Array.isArray(raw) ? raw[0] : raw;

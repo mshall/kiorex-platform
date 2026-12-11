@@ -39,7 +39,7 @@ describe("awaiting-gate / flag-OFF states (AR + EN)", () => {
 });
 
 describe("booking channel badge", () => {
-  it.each([["MARKETPLACE", "كيوريكس"], ["CLINIC_LINK", "رابط العيادة"], ["WHATSAPP", "واتساب"]] as const)("%s", async (c, label) => {
+  it.each([["MARKETPLACE", "كيورلي"], ["CLINIC_LINK", "رابط العيادة"], ["WHATSAPP", "واتساب"]] as const)("%s", async (c, label) => {
     await wrap(<ChannelBadge channel={c} />);
     expect(screen.getByTestId(`channel-${c}`)).toBeTruthy();
     expect(screen.getByText(label)).toBeTruthy();

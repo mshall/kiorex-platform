@@ -1,5 +1,5 @@
 // NOTE: the spec marks several OPTIONAL query params as required (kind, pharmacyId, labId, specialty); those casts are deliberate (reported as an API spec bug).
-// Patient feature hooks (waitlist, records vault, pharmacy, lab, telemedicine, markets, analytics) against the REAL Kiorex API.
+// Patient feature hooks (waitlist, records vault, pharmacy, lab, telemedicine, markets, analytics) against the REAL Kiorly API.
 // Response/request types come from the generated spec (`npm run gen:api`); nothing here is hand-typed.
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, send } from "./client";

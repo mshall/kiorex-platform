@@ -21,5 +21,5 @@ export const useSponsoredQuote = (bookingId: string | undefined, enabled = true)
   },
 });
 
-/** The deposit after the sponsored line, before any credit, in EGP: the card never goes below one minor unit (same rule as Kiorex Pay). */
+/** The deposit after the sponsored line, before any credit, in EGP: the card never goes below one minor unit (same rule as Kiorly Pay). */
 export const depositAfterSponsored = (depositMinor: number, sponsoredMinor: number): number => (depositMinor - Math.max(0, Math.min(sponsoredMinor, depositMinor - 1))) / 100;

@@ -60,7 +60,7 @@ describe("My dental care screen", () => {
     expect(screen.queryByTestId("dental-plan-total")).toBeNull(); expect(screen.getByText(/Some prices are not set yet/)).toBeTruthy();
   });
   it("Arabic: the plan state and the privacy note are in Arabic", async () => {
-    await setLang("ar"); await wrap(<DentalCare />); expect(screen.getByTestId("dental-plan-state")).toHaveTextContent("بانتظار قرارك"); expect(screen.getByText(/لا يخزنها كيوريكس/)).toBeTruthy();
+    await setLang("ar"); await wrap(<DentalCare />); expect(screen.getByTestId("dental-plan-state")).toHaveTextContent("بانتظار قرارك"); expect(screen.getByText(/لا يخزنها كيورلي/)).toBeTruthy();
   });
   it("a clinic that is down shows its name and a notice, and the request button is disabled", async () => {
     await setLang("en"); mockHome.current.data = { items: [HOME({ plans: [], appointments: [], recalls: [], unavailable: true })] }; await wrap(<DentalCare />);
