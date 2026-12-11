@@ -3,7 +3,7 @@ import { api, unwrap } from "./client";
 
 /** Surgical discovery and medical travel calls. These routes are behind OFF flags, so they are called by path like the rest of surgical care. */
 type R<D> = Promise<{ data?: D; error?: unknown; response: Response }>;
-type Verb = "POST" | "PUT" | "PATCH";
+type Verb = "POST" | "PUT" | "PATCH" | "DELETE";
 const raw = api as unknown as Record<"GET" | Verb, <D>(p: string, o?: { body?: unknown }) => R<D>>;
 
 export const MT = "/api/v1/medical-travel";

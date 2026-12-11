@@ -66,6 +66,22 @@ export class InquiryService {
     return { id: inquiryId, status: 'CANCELLED' };
   }
 
+  /** The patient turns an offer down; the request reopens so the company may send a new revision. */
+  async reject(u: AuthUser, quotationId: string) {
+    const q = await this.prisma.travelQuotation.findUnique({ where: { id: quotationId } });
+    const inquiry = q ? await this.prisma.travelInquiry.findUnique({ where: { id: q.inquiryId } }) : null;
+    if (!q || !inquiry || inquiry.patientSub !== u.sub) throw notFound('QUOTATION_NOT_FOUND', 'Quotation not found');
+    if (q.status === 'REJECTED') return { quotationId, status: 'REJECTED' };
+    await this.prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`travel-accept:${inquiry.id}`}))`;
+      const res = await tx.travelQuotation.updateMany({ where: { id: quotationId, status: 'ISSUED' }, data: { status: 'REJECTED' } });
+      if (!res.count) throw conflict('QUOTATION_NOT_ISSUED', 'Only an open offer can be declined');
+      await tx.travelInquiry.updateMany({ where: { id: inquiry.id, status: 'QUOTED' }, data: { status: 'OPEN' } });
+    });
+    await this.audit(u.sub, 'quotation_rejected', inquiry.id, { quotationId, agencyId: inquiry.agencyId });
+    return { quotationId, status: 'REJECTED' };
+  }
+
   async accept(u: AuthUser, quotationId: string) {
     const q = await this.prisma.travelQuotation.findUnique({ where: { id: quotationId } });
     const inquiry = q ? await this.prisma.travelInquiry.findUnique({ where: { id: q.inquiryId } }) : null;

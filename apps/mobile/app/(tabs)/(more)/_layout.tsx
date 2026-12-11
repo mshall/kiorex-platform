@@ -39,6 +39,7 @@ export default function MoreLayout() {
       <Stack.Screen name="family-share/[id]" options={{ title: t("share.title") }} />
       <Stack.Screen name="waitlist" options={{ title: t("waitlist.title") }} />
       <Stack.Screen name="referral/index" options={{ title: t("referral.title") }} />
+      <Stack.Screen name="medical-travel" options={{ title: t("medicalTravel.title") }} />
       <Stack.Screen name="corporate/index" options={{ title: t("corporate.title") }} />
       <Stack.Screen name="wallet/index" options={{ title: t("dx.wallet.title") }} />
       <Stack.Screen name="wallet/[id]" options={{ title: t("dx.wallet.title") }} />

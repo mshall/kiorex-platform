@@ -13,7 +13,7 @@ const day = 86400_000;
 
 /** What happens after a relationship exists: queues, disputes, ownership changes, closure, merges and expiry reminders. */
 @Injectable()
-export class LifecycleService implements OnModuleInit, OnModuleDestroy {
+export class IdentityLifecycleService implements OnModuleInit, OnModuleDestroy {
   private readonly log = new Logger('identity-lifecycle');
   private timer?: NodeJS.Timeout;
   constructor(private readonly prisma: PrismaService, private readonly support: IdentitySupport, private readonly flags: FlagsService) {}

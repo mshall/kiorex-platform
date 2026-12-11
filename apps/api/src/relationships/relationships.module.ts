@@ -4,7 +4,7 @@ import { ProviderRegistryModule } from '../provider-registry/provider-registry-p
 import { OrganizationRegistryModule } from '../organization-registry/organization-registry-public';
 import { ProductAuthorizeController } from './product-authorize.controller';
 import { ProfessionalModule } from '../professional/professional-public';
-import { LifecycleService } from './lifecycle.service';
+import { IdentityLifecycleService } from './lifecycle.service';
 import { ClaimsService } from './claims.service';
 import { CredentialsService } from './credentials.service';
 import { IdentitySupport } from './identity-support.service';
@@ -15,7 +15,7 @@ import { RelationshipsService } from './relationships.service';
 @Module({
   imports: [ControlPlaneModule, ProviderRegistryModule, OrganizationRegistryModule, ProfessionalModule],
   controllers: [RelationshipsController, ProductAuthorizeController],
-  providers: [IdentitySupport, RelationshipsService, CredentialsService, ClaimsService, LifecycleService],
+  providers: [IdentitySupport, RelationshipsService, CredentialsService, ClaimsService, IdentityLifecycleService],
   exports: [IdentitySupport, CredentialsService],
 })
 export class RelationshipsModule {}
