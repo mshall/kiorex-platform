@@ -1,16 +1,31 @@
-/* Kiorly for patients: the primary colour is #362FA2 on every Kiorly surface (founder, 11 Dec 2026). Same as the shared brand tokens; kept as an explicit override so the patient app cannot drift.
-   Unlayered, so it wins over the layered tokens, shadcn bridge and paper theme. */
+/* Kiorly for patients uses the core product accent of the Unified Brand Identity V1.0: Indigo #3730A3 (light) and #6366F1 (dark), navy dark surfaces.
+   Same values as the shared tokens (src/brand/tokens.css, vendored from the brand kit); kept as an explicit unlayered override so the patient app cannot drift. #362FA2 is retired. */
 :root {
-  --kx-primary: #362FA2; --kx-primary-hover: #2A2580; --kx-primary-soft: #EDECF8; --kx-focus: #362FA2;
-  --kx-gradient: linear-gradient(135deg, #2A2580 0%, #6A63D8 100%);
-  --primary: 244 55% 41%; --ring: 244 55% 41%;
+  --kx-primary: #3730A3; --kx-primary-hover: #2E2785; --kx-primary-soft: #EEF0FB; --kx-focus: #3730A3;
+  --kx-gradient: linear-gradient(135deg, #2E2785 0%, #3730A3 55%, #0369A1 100%);
+  --primary: 244 50% 42%; --ring: 244 50% 42%;
 }
 :root[data-theme="dark"], .dark {
-  --kx-primary: #8B85F0; --kx-primary-hover: #A29DF5; --kx-primary-soft: #404040; --kx-focus: #A29DF5;
-  --primary: 243 78% 73%; --ring: 230 94% 82%;
+  --kx-on-primary: #FFFFFF; --primary-foreground: 0 0% 100%; --kx-primary: #4F46E5; --kx-primary-hover: #6366F1; --kx-primary-soft: #22273D; --kx-focus: #A5B4FC;
+  --primary: 243 75% 59%; --ring: 230 94% 82%;
 }
 @media (prefers-color-scheme: dark) {
-  :root[data-theme="auto"] { --kx-primary: #8B85F0; --kx-primary-hover: #A29DF5; --kx-primary-soft: #404040; --kx-focus: #A29DF5; --primary: 243 78% 73%; --ring: 230 94% 82%; }
+  :root[data-theme="auto"] { --kx-on-primary: #FFFFFF; --primary-foreground: 0 0% 100%; --kx-primary: #4F46E5; --kx-primary-hover: #6366F1; --kx-primary-soft: #22273D; --kx-focus: #A5B4FC; --primary: 243 75% 59%; --ring: 230 94% 82%; }
 }
-.kx-lp { --kxm-a: #362fa2; --kxm-b: #6A63D8; }
-.dark .kxm-chat li[data-kxm-line="listen"], .dark .kxm-node[aria-pressed="true"] { background: #362fa2; }
+.kx-lp { --kxm-a: #3730A3; --kxm-b: #0369A1; }
+.dark .kxm-chat li[data-kxm-line="listen"], .dark .kxm-node[aria-pressed="true"] { background: #4F46E5; }
+/* Brand surfaces over the card kit's grey "paper" theme: light #F8FAFC / white cards, dark navy #101322 / #191D30. */
+:root {
+  --kx-bg: #F8FAFC; --kx-bg-subtle: #F1F4F9; --kx-surface: #FFFFFF; --kx-surface-raised: #FFFFFF; --kx-surface-sunken: #F1F4F9; --kx-border: #E2E8F0; --kx-border-strong: #CBD5E1; --kx-text: #111827; --kx-text-muted: #4B5568; --kx-text-subtle: #4B5568;
+  --background: 210 40% 98%; --foreground: 221 39% 11%; --card: 0 0% 100%; --card-foreground: 221 39% 11%; --popover: 0 0% 100%; --popover-foreground: 221 39% 11%; --muted: 214 39% 96%; --muted-foreground: 218 19% 35%; --accent: 230 62% 96%; --accent-foreground: 244 50% 36%; --border: 214 32% 91%;
+}
+:root[data-theme="dark"], .dark {
+  --kx-bg: #101322; --kx-bg-subtle: #191D30; --kx-surface: #191D30; --kx-surface-raised: #22273D; --kx-surface-sunken: #0B0E1B; --kx-border: #30364D; --kx-border-strong: #424A66; --kx-text: #F1F5F9; --kx-text-muted: #A8B3CF; --kx-text-subtle: #A8B3CF;
+  --background: 229 37% 10%; --foreground: 210 40% 96%; --card: 229 31% 15%; --card-foreground: 210 40% 96%; --popover: 229 29% 19%; --popover-foreground: 210 40% 96%; --muted: 229 31% 15%; --muted-foreground: 223 28% 74%; --accent: 229 29% 19%; --accent-foreground: 230 94% 82%; --border: 229 22% 25%;
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="auto"] {
+  --kx-bg: #101322; --kx-bg-subtle: #191D30; --kx-surface: #191D30; --kx-surface-raised: #22273D; --kx-surface-sunken: #0B0E1B; --kx-border: #30364D; --kx-border-strong: #424A66; --kx-text: #F1F5F9; --kx-text-muted: #A8B3CF; --kx-text-subtle: #A8B3CF;
+  --background: 229 37% 10%; --foreground: 210 40% 96%; --card: 229 31% 15%; --card-foreground: 210 40% 96%; --popover: 229 29% 19%; --popover-foreground: 210 40% 96%; --muted: 229 31% 15%; --muted-foreground: 223 28% 74%; --accent: 229 29% 19%; --accent-foreground: 230 94% 82%; --border: 229 22% 25%;
+  }
+}
