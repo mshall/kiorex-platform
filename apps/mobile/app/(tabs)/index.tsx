@@ -28,6 +28,7 @@ import { usePatient } from "@/hooks/usePatient";
 import { SignOutSheet } from "@/components/SignOutSheet";
 import { LayoutEditor } from "@/components/LayoutEditor";
 import { useHomeLayout, type HomeSection } from "@/lib/homeLayout";
+import { useUnreadCount } from "@/modules/inbox/api";
 import { ContinuityCards } from "@/modules/continuity/ContinuityCards"; // GRW-P4-A
 
 function Tile({ icon, label, flag, href, testID }: { icon: IconName; label: string; flag: string; href: string; testID: string }) {
@@ -85,6 +86,7 @@ export default function Home() {
   const specialties = useSpecialties();
   const careTypes = useCareTypes();
   const bookings = useBookings(signedIn);
+  const unread = useUnreadCount(signedIn);
   const [menuOpen, setMenuOpen] = useState(false);
   const [q, setQ] = useState("");
   const [specFilter, setSpecFilter] = useState("");
@@ -165,6 +167,7 @@ export default function Home() {
     <View style={{ flex: 1, backgroundColor: colors.ground }}>
     <BrandHeader>
       <LanguageMenu testID="language-menu" />
+      {signedIn ? <IconButton icon="bell" badge={unread > 0} label={t("inbox.title")} testID="open-notifications" onPress={() => router.push("/notifications" as never)} /> : null}
       {signedIn ? <IconButton icon="logout" mirror label={t("signOutDlg.menu")} testID="open-account-menu" onPress={() => setMenuOpen(true)} /> : null}
     </BrandHeader>
     <KeyboardForm style={{ backgroundColor: colors.ground }} contentContainerStyle={{ padding: 16, paddingTop: space[2], gap: 18, paddingBottom: 32 }} testID="home">

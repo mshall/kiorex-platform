@@ -2,13 +2,14 @@ import fs from "node:fs";
 import path from "node:path";
 import en from "@/i18n/locales/en.json";
 import ar from "@/i18n/locales/ar.json";
+import { moduleStrings } from "@/i18n/modules";
 
 type Tree = { [k: string]: string | Tree };
 const flat = (o: Tree, p = ""): string[] => Object.entries(o).flatMap(([k, v]) => (typeof v === "string" ? [p + k] : flat(v, `${p}${k}.`)));
 // i18next plural suffixes collapse to the base key for existence checks.
 const base = (k: string) => k.replace(/_(zero|one|two|few|many|other)$/, "");
-const enKeys = new Set(flat(en as Tree).map(base));
-const arKeys = new Set(flat(ar as Tree).map(base));
+const enKeys = new Set([en, ...moduleStrings.map((m) => m.en)].flatMap((o) => flat(o as Tree)).map(base));
+const arKeys = new Set([ar, ...moduleStrings.map((m) => m.ar)].flatMap((o) => flat(o as Tree)).map(base));
 
 const walk = (d: string): string[] => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? (e.name === "node_modules" || e.name === "__tests__" ? [] : walk(path.join(d, e.name))) : /\.tsx?$/.test(e.name) ? [path.join(d, e.name)] : []));
 const root = path.resolve(__dirname, "../..");
