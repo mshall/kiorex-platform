@@ -1,11 +1,12 @@
 @import '../brand/tokens.css' layer(base);
 @import '../brand/shadcn-bridge.css' layer(base);
 @import '../brand/cards/paper.css' layer(base);
-@import '../brand/fonts/fonts.css' layer(base);
-@import '../brand/fonts/kiorex-ui-fonts.css' layer(base);
+@import '../brand/kiorex-logo/fonts.css' layer(base);
+@import '../brand/kiorex-logo/kiorex-ui-fonts.css' layer(base);
 @import 'tailwindcss';
 @import '../brand/cards/cards.css' layer(components);
 @import '../marketing/marketing.css' layer(components);
+@import '../brand/patient-violet.css';
 
 @config '../../tailwind.config.ts';
 
