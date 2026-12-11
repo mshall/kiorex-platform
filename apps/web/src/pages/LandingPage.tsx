@@ -20,7 +20,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { Premium } from "@/components/landing/Premium";
 import { PhoneMockup } from "@/components/landing/PhoneMockup";
 import { CareDirectory } from "@/components/landing/CareDirectory";
-import { Assistant, Ecosystem, HealthStory, HeroFigure, Overview, Surgical } from "@/components/landing/Chapters";
+import { Assistant, Ecosystem, Glance, HealthStory, HeroFigure, Overview, Surgical } from "@/components/landing/Chapters";
 import { Scene } from "@/components/landing/Scene";
 import { HeroSearch } from "@/components/landing/HeroSearch";
 import { useMarkets } from "@/api/services";
@@ -214,6 +214,7 @@ export default function LandingPage() {
 
         <Surgical />
         <HealthStory />
+        <Glance />
         <Assistant />
         <Ecosystem />
         <Overview />

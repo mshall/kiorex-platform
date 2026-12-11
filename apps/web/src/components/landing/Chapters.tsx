@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 import { kiorlyJoinUrl } from "@/lib/hosts";
 import { Scene } from "./Scene";
 import { Premium } from "./Premium";
+import { glanceOptions } from "./glanceData";
 import { ECOSYSTEM, SURGICAL_STEPS } from "./careConfig";
 import { useLiveFlags } from "./CareDirectory";
 
@@ -100,6 +101,37 @@ export function HealthStory() {
           </div>
         </div>
       </div>
+    </section>
+  );
+}
+
+/** "Your health at a glance": the licensed Twinlit dashboard with example figures. Without the private package, the example figures stay as text. */
+export function Glance() {
+  const { t, i18n } = useTranslation();
+  const [dark, setDark] = useState(() => typeof document !== "undefined" && document.documentElement.classList.contains("dark"));
+  useEffect(() => {
+    const root = document.documentElement;
+    const watch = new MutationObserver(() => setDark(root.classList.contains("dark")));
+    watch.observe(root, { attributes: true, attributeFilter: ["class"] });
+    return () => watch.disconnect();
+  }, []);
+  const options = useMemo(() => glanceOptions(i18n.language, dark), [i18n.language, dark]);
+  return (
+    <section id="glance" aria-labelledby="glance-title" className="scroll-mt-28 space-y-8" data-testid="landing-glance">
+      <ChapterHead id="glance-title" k="lp.glance">
+        <p className="kxm-demo-tag">{t("lp.glance.demo")}</p>
+      </ChapterHead>
+      <Premium family="twinlit" options={options} className="min-h-[34rem] w-full min-w-0">
+        <ul className="grid gap-3 sm:grid-cols-3" data-testid="glance-fallback">
+          {(["steps", "heart", "sleep"] as const).map((k) => (
+            <li key={k} className="kx-lp-glass space-y-1 p-5">
+              <p className="text-xs font-semibold text-muted-foreground">{t(`lp.glance.fallback.${k}.label`)}</p>
+              <p className="text-2xl font-semibold">{t(`lp.glance.fallback.${k}.value`)}</p>
+            </li>
+          ))}
+        </ul>
+      </Premium>
+      <p className="max-w-3xl text-sm leading-relaxed text-muted-foreground">{t("lp.glance.disclaimer")}</p>
     </section>
   );
 }
