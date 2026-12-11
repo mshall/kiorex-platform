@@ -15,9 +15,10 @@ export default function TabsLayout() {
       tabBarLabelStyle: { fontFamily: fontFamily(i18n.language, "medium"), fontSize: 12 }, tabBarItemStyle: { minHeight: 48 },
     }}>
       <Tabs.Screen name="index" options={{ title: t("tabs.home"), tabBarButtonTestID: "tab-home", tabBarIcon: ({ color }) => <Icon name="home" color={color as string} /> }} />
-      <Tabs.Screen name="appointments" options={{ title: t("tabs.appointments"), tabBarButtonTestID: "tab-appointments", tabBarIcon: ({ color }) => <Icon name="calendar" color={color as string} /> }} />
-      <Tabs.Screen name="records" options={{ title: t("tabs.records"), tabBarButtonTestID: "tab-records", tabBarIcon: ({ color }) => <Icon name="file" color={color as string} /> }} />
-      <Tabs.Screen name="account" options={{ title: t("tabs.account"), tabBarButtonTestID: "tab-account", tabBarIcon: ({ color }) => <Icon name="user" color={color as string} /> }} />
+      <Tabs.Screen name="explore" options={{ title: t("tabs.explore"), tabBarButtonTestID: "tab-explore", tabBarIcon: ({ color }) => <Icon name="search" color={color as string} /> }} />
+      <Tabs.Screen name="appointments" options={{ title: t("tabs.care"), tabBarButtonTestID: "tab-appointments", tabBarIcon: ({ color }) => <Icon name="calendar" color={color as string} /> }} />
+      <Tabs.Screen name="records" options={{ title: t("tabs.passport"), tabBarButtonTestID: "tab-records", tabBarIcon: ({ color }) => <Icon name="file" color={color as string} /> }} />
+      <Tabs.Screen name="account" options={{ title: t("tabs.profile"), tabBarButtonTestID: "tab-account", tabBarIcon: ({ color }) => <Icon name="user" color={color as string} /> }} />
       {/* `href: null` hidden tabs are not navigable in expo-router 58 (they redirect), so keep the tab mounted and just hide its button */}
       <Tabs.Screen name="(more)" options={{ title: "", tabBarButton: () => null, tabBarItemStyle: { display: "none" } }} />
     </Tabs>

@@ -15,6 +15,7 @@ module.exports = (config) =>
     const file = typeof en === "string" ? path.resolve(c.modRequest.projectRoot, en) : null;
     const strings = file && fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, "utf8")) : typeof en === "object" ? en : {};
     for (const [name, value] of Object.entries(strings)) {
+      if (typeof value !== "string") continue; // the per-platform `ios` / `android` blocks are not strings
       c.modResults = AndroidConfig.Strings.setStringItem([{ $: { name }, _: String(value) }], c.modResults);
     }
     return c;

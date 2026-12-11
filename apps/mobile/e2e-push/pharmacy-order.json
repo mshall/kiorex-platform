@@ -1,5 +1,5 @@
 {
-  "Simulator Target Bundle": "com.kiorex.app",
+  "Simulator Target Bundle": "com.kiorly.app.dev",
   "aps": {
     "alert": {
       "title": "تحديث طلب الصيدلية",

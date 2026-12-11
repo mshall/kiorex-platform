@@ -18,7 +18,7 @@ describe("app link configuration (native rebuild required)", () => {
   });
   it("app.config wires both into the native config", () => {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const cfg = require("../../app.config").default({ config: { name: "Kiorex", ios: { bundleIdentifier: "com.kiorex.app" }, android: { package: "com.kiorex.app" }, plugins: [] } });
+    const cfg = require("../../app.config").default({ config: { name: "Kiorex", ios: { bundleIdentifier: "com.kiorly.app" }, android: { package: "com.kiorly.app" }, plugins: [] } });
     expect(cfg.ios.associatedDomains).toEqual(["applinks:kiorex.com"]);
     expect(cfg.android.intentFilters[0].autoVerify).toBe(true);
   });
@@ -27,7 +27,7 @@ describe("app link configuration (native rebuild required)", () => {
     if (!fs.existsSync(f)) return;
     const d = JSON.parse(fs.readFileSync(f, "utf8")).appLinks.patient;
     expect(d.androidPathPatterns).toEqual([...ANDROID_PATH_PATTERNS]);
-    expect(d.androidPackage).toBe("com.kiorex.app");
+    expect(d.androidPackage).toBe("com.kiorly.app");
   });
   it("one live market never shows a selector; several do", () => {
     expect(bootstrapShouldShowSelector({ defaultMarket: "EG", liveMarkets: ["EG"], showMarketSelector: false, locales: [] })).toBe(false);
