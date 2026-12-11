@@ -75,7 +75,7 @@ describe('public site SSR (GRW-P1-E)', () => {
     it('renders title, description, h1, content, JSON-LD, canonical and hreflang without JavaScript', async () => {
       const r = await get('/en/eg/doctor/sara-hassan').expect(200);
       const d = doc(r.text);
-      expect(d.title).toMatch(/^Dr Sara Hassan, Cardiology \| Kiorex$/);
+      expect(d.title).toMatch(/^Dr Sara Hassan, Cardiology \| Kiorly$/);
       expect(d.description).toMatch(/Book Dr Sara Hassan, Cardiology/);
       expect(d.description.length).toBeLessThanOrEqual(155);
       expect(d.h1).toBe('Dr Sara Hassan');
@@ -100,7 +100,7 @@ describe('public site SSR (GRW-P1-E)', () => {
       const d = doc(r.text);
       expect(d.lang).toEqual(['ar', 'rtl']);
       expect(d.h1).toBe('د. سارة حسن');
-      expect(d.title).toContain('كيوريكس');
+      expect(d.title).toContain('كيورلي');
       expect(d.canonical).toBe(`${HOST}/ar/eg/doctor/sara-hassan`);
       expect(r.headers['content-language']).toBe('ar');
     });

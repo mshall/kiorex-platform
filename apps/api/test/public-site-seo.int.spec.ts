@@ -236,10 +236,10 @@ describe('SEO templates, slugs and structured data (GRW-P1-F)', () => {
       await activateSeo({ templates: { ar: { city: { title: 'قلب {city} ({count})' }, hub: { title: '{nme}' } }, en: { doctor: { title: '<b>{name}</b>' } } } });
       const { SeoConfigService } = await import('../src/public-site/seo-config.service');
       c.get(SeoConfigService).invalidate(); purge();
-      expect(meta((await get('/ar/eg/doctors/cardiology/cairo').expect(200)).text).title).toBe('قلب القاهرة (3) | كيوريكس');
-      expect(meta((await get('/en/eg/doctors/cardiology/cairo').expect(200)).text).title).toBe('Cardiology doctors in Cairo | Kiorex'); // English untouched
-      expect(meta((await get('/ar/eg/doctors/cardiology').expect(200)).text).title).toBe('أطباء القلب | كيوريكس'); // invalid placeholder: default kept
-      expect(meta((await get('/en/eg/doctor/mona-adel').expect(200)).text).title).toBe('Dr Mona Adel, Cardiology | Kiorex'); // markup refused
+      expect(meta((await get('/ar/eg/doctors/cardiology/cairo').expect(200)).text).title).toBe('قلب القاهرة (3) | كيورلي');
+      expect(meta((await get('/en/eg/doctors/cardiology/cairo').expect(200)).text).title).toBe('Cardiology doctors in Cairo | Kiorly'); // English untouched
+      expect(meta((await get('/ar/eg/doctors/cardiology').expect(200)).text).title).toBe('أطباء القلب | كيورلي'); // invalid placeholder: default kept
+      expect(meta((await get('/en/eg/doctor/mona-adel').expect(200)).text).title).toBe('Dr Mona Adel, Cardiology | Kiorly'); // markup refused
     });
   });
 
@@ -303,7 +303,7 @@ describe('SEO templates, slugs and structured data (GRW-P1-F)', () => {
       expect(meta(ph.text).canonical).toBe(`${HOST}/ar/eg/pharmacy/nile-pharmacy`);
       const lab = await get('/en/eg/lab/delta-lab').expect(200);
       expect(meta(lab.text).jsonLd.map((x) => (x.value as { '@type': string })['@type'])).toEqual(['MedicalBusiness', 'BreadcrumbList']);
-      expect(meta(lab.text).title).toBe('Delta Lab, medical lab | Kiorex');
+      expect(meta(lab.text).title).toBe('Delta Lab, medical lab | Kiorly');
       const idx = await get('/sitemap.xml'); const all = (await Promise.all(locsOf(idx.text).map((s) => get(s.replace(HOST, ''))))).map((x) => x.text).join('');
       expect(all).toContain('/en/eg/pharmacy/nile-pharmacy'); expect(all).toContain('/ar/eg/lab/delta-lab');
       await c.prisma.partnerConnection.update({ where: { id: 'pc_ph1' }, data: { status: 'PAUSED' } }); purge();
