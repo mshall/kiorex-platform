@@ -70,7 +70,7 @@ export const PRIVATE_SPA_ROUTES = [
   "/waitlist", "/records", "/records/health-twin", "/records/:id", "/pharmacy", "/pharmacy/orders", "/pharmacy/orders/:id", "/lab", "/lab/bookings", "/lab/bookings/:id", "/imaging", "/imaging/book/:referralId", "/dental", "/care", "/care/book/:product", "/care/forms/:providerId/:templateRef", "/care/family", "/survey/:token", "/review/:token", "/rate/:kind/:id", "/providers/:type/:ref", "/apply", "/apply/assist", "/payments/:id", "/account/payments", "/lab/compare", "/lab/orders", "/wallet", "/wallet/:id", "/wallet/shared/:token", "/telemedicine",
   "/telemedicine/:id", "/telemedicine/:id/room", "/account", "/notifications", "/passport", "/account/addresses", "/account/reliability", "/my-care", "/help/cases", "/help/cases/:id", "/account/insurance", "/care-plans", "/referral", "/referral/rewards", "/corporate", "/loyalty",
   "/surgical-care", "/surgical-care/cases/:id", "/surgical-care/ops",
-  "/surgical-care/partners/hospital", "/surgical-care/partners/travel",
+  "/surgical-care/partners/hospital", "/surgical-care/partners/revenue", "/surgical-care/partners/travel",
   "/surgical-care/discover", "/medical-travel", "/medical-travel/agency", "/medical-travel/review",
   // Professional OS: signed-in pages, plus a public directory that stays unindexed while kiorex.professional_profiles is launch-locked
   "/pro", "/pro/calendar", "/pro/surgeon", "/pro/finance", "/pro/profile", "/pro/organizations/:ref", "/professionals", "/professionals/:id",
