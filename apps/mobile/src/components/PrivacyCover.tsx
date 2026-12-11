@@ -3,7 +3,7 @@ import { AppState, Platform, StyleSheet, View } from "react-native";
 import { useTheme } from "@/theme";
 
 /** Hides the screen while the app is not in the foreground, so the iOS app switcher never snapshots health or business data.
- *  Not covered: RN modals draw above this view, and Android takes its recents snapshot natively. */
+ *  Not covered: RN modals draw above this view. Android takes its recents snapshot natively: see plugins/withPrivateRecents.js. */
 export function PrivacyCover() {
   const { colors } = useTheme();
   const [hidden, setHidden] = useState(false);

@@ -32,7 +32,7 @@ const toUser = (t: Stored): AuthUser => {
 const WEB_PKCE = "kx-web-pkce"; // sessionStorage: { state, verifier } for the redirect flow
 const MOCK_TOKEN: Stored = { accessToken: "mock.e30.mock", expiresAt: Date.now() + 365 * 86_400_000 };
 
-/** Kiorex Passport sign-in: OIDC authorization-code + PKCE (expo-auth-session), tokens in expo-secure-store. */
+/** Kiorly Passport sign-in: OIDC authorization-code + PKCE (expo-auth-session), tokens in expo-secure-store. */
 export function AuthProvider({ children }: { children: ReactNode }) {
   const qc = useQueryClient();
   const [status, setStatus] = useState<Status>("loading");

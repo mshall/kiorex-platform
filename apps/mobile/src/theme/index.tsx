@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { Appearance, Platform, useColorScheme } from "react-native";
 import { prefs } from "@/lib/storage";
 
-// Kiorex design tokens: vendored from _brand (src/brand/theme.ts, generated from tokens.json). Indigo primary, Ocean secondary, coral Pulse accent only.
+// Kiorly design tokens: vendored from _brand (src/brand/theme.ts, generated from tokens.json). Indigo primary, Ocean secondary, coral Pulse accent only.
 import { paperNative } from "./paper";
 import { colorsFor, shadow as brandShadow, theme as brand } from "@/brand/theme";
 
@@ -31,7 +31,7 @@ export const dark: Palette = build("dark");
 export const elevation = (level: 0 | 1 | 2 | 3 | 4, scheme: "light" | "dark" = "light") => brandShadow(level, scheme);
 export const motion = { fast: brand.motion.duration.fast, base: brand.motion.duration.base, slow: brand.motion.duration.slow, pulse: brand.motion.duration.pulse };
 
-// ---- Shared design tokens: IDENTICAL names and values in Kiorly (staff) and Kiorex (patient) so the two apps read as siblings. Indigo is the primary everywhere,
+// ---- Shared design tokens: IDENTICAL names and values in Kiorly (staff) and Kiorly (patient) so the two apps read as siblings. Indigo is the primary everywhere,
 // Ocean the secondary accent, coral only the pulse / alert accent. Keep this block byte-identical in both theme files.
 /** 8-pt grid (4 only for hairline gaps). */
 export const space = { 0: 0, 1: 4, 2: 8, 3: 12, 4: 16, 5: 24, 6: 32, 7: 40, 8: 48 } as const;
@@ -78,7 +78,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 }
 export const useTheme = () => useContext(ThemeCtx);
 
-/** Font family per language: Plus Jakarta Sans for Latin UI (Kiorex type, founder decision 28 Nov 2026), IBM Plex Sans Arabic for Arabic (it also carries Latin glyphs). */
+/** Font family per language: Plus Jakarta Sans for Latin UI (Kiorly type, founder decision 28 Nov 2026), IBM Plex Sans Arabic for Arabic (it also carries Latin glyphs). */
 export type Weight = "regular" | "medium" | "semibold" | "bold";
 export const fontFamily = (lang: string, w: Weight) => {
   const ar = { regular: "IBMPlexSansArabic_400Regular", medium: "IBMPlexSansArabic_500Medium", semibold: "IBMPlexSansArabic_600SemiBold", bold: "IBMPlexSansArabic_700Bold" };

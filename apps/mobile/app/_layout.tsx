@@ -10,6 +10,7 @@ import { PlusJakartaSans_400Regular, PlusJakartaSans_500Medium, PlusJakartaSans_
 import { IBMPlexSansArabic_400Regular, IBMPlexSansArabic_500Medium, IBMPlexSansArabic_600SemiBold, IBMPlexSansArabic_700Bold } from "@expo-google-fonts/ibm-plex-sans-arabic";
 import { useTranslation } from "react-i18next";
 import { bootstrapI18n } from "@/i18n";
+import { reloadForDirection } from "@/i18n/restart";
 import { ThemeProvider, fontFamily, useTheme } from "@/theme";
 import { ToastProvider } from "@/components/ui";
 import { AnimatedSplash } from "@/components/AnimatedSplash";
@@ -68,7 +69,7 @@ function Shell() {
 export default function RootLayout() {
   const [i18nReady, setI18nReady] = useState(false);
   const [fontsLoaded, fontError] = useFonts({ PlusJakartaSans_400Regular, PlusJakartaSans_500Medium, PlusJakartaSans_600SemiBold, PlusJakartaSans_700Bold, IBMPlexSansArabic_400Regular, IBMPlexSansArabic_500Medium, IBMPlexSansArabic_600SemiBold, IBMPlexSansArabic_700Bold });
-  useEffect(() => { void bootstrapI18n().finally(() => setI18nReady(true)); }, []);
+  useEffect(() => { void bootstrapI18n().then((r) => (r.needsRestart ? reloadForDirection() : false)).catch(() => false).finally(() => setI18nReady(true)); }, []);
   const ready = i18nReady && (fontsLoaded || !!fontError);
   const [splash, setSplash] = useState(true);
   useEffect(() => { if (ready) void SplashScreen.hideAsync(); }, [ready]);

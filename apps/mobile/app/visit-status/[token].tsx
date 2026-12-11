@@ -28,7 +28,7 @@ export default function VisitStatusScreen() {
   return (
     <Screen testID="visit-status" style={{ gap: 14 }}>
       <Stack.Screen options={{ title: t("hv.familyScreenTitle"), headerBackVisible: false }} />
-      <View style={{ alignItems: "flex-start" }} accessibilityRole="header" accessibilityLabel="Kiorex"><Lockup height={56} /></View>
+      <View style={{ alignItems: "flex-start" }} accessibilityRole="header" accessibilityLabel="Kiorly"><Lockup height={56} /></View>
       {gone ? <EmptyState icon="clock" title={t("hv.linkGoneTitle")} hint={t("hv.linkGoneBody")} />
         : q.isLoading ? <LoadingState />
         : q.error || !s ? <ErrorState error={q.error} onRetry={() => void q.refetch()} />

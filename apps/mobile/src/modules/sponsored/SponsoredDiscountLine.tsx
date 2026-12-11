@@ -7,7 +7,7 @@ import { useTheme } from "@/theme";
 import type { SponsoredQuote } from "./api";
 
 /**
- * GRW-P2-S: the sponsored discount line of the checkout. Always "sponsored by <clinic> until <date>", never a Kiorex discount. The meaning is in text plus an icon (not colour alone); the group is one
+ * GRW-P2-S: the sponsored discount line of the checkout. Always "sponsored by <clinic> until <date>", never a Kiorly discount. The meaning is in text plus an icon (not colour alone); the group is one
  * accessible element reading label, amount and note together; the amount is a left-to-right island inside right-to-left Arabic; text wraps at 320 px (no fixed widths).
  */
 export function SponsoredDiscountLine({ quote }: { quote: SponsoredQuote }) {

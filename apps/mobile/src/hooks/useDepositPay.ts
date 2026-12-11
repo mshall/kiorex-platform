@@ -19,7 +19,7 @@ export async function waitForDeposit(fetchBooking: () => Promise<Pick<Booking, "
   return "pending";
 }
 
-/** KXMPAY01: opens the Kiorex Pay hosted checkout in a WebBrowser session, then re-reads the booking. */
+/** KXMPAY01: opens the Kiorly Pay hosted checkout in a WebBrowser session, then re-reads the booking. */
 export function useDepositPay() {
   const qc = useQueryClient();
   const checkout = useDepositCheckout();

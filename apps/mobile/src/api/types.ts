@@ -3,7 +3,7 @@ import type { components } from "./schema";
 export type S = components["schemas"];
 // View-models: only for catalog data where the UI wants whole-EGP money and flat AR/EN pairs (see ./adapters).
 export interface Specialty { code: string; nameAr: string; nameEn: string }
-/** slotId === startsAt: Kiorex identifies a slot by provider + visit type + start time. */
+/** slotId === startsAt: Kiorly identifies a slot by provider + visit type + start time. */
 export interface Slot { slotId: string; startsAt: string; endsAt: string; visitTypeId: string; serviceLocation?: ServiceLocation; district?: string | null }
 /** feeEgp is what the patient pays per visit (incl. the home surcharge for HOME types, KXMHV04). */
 export interface VisitType { id: string; nameAr: string; nameEn: string; feeEgp: number; serviceLocation: ServiceLocation; surchargeEgp: number }

@@ -26,7 +26,7 @@ describe("jwt claims", () => {
 });
 
 describe("calendar + links (KXMBK09)", () => {
-  const e = { id: "b1", title: "Kiorex · Dr. A", location: "Nasr City, Cairo", startsAt: "2030-01-01T10:00:00Z", endsAt: "2030-01-01T10:20:00Z" };
+  const e = { id: "b1", title: "Kiorly · Dr. A", location: "Nasr City, Cairo", startsAt: "2030-01-01T10:00:00Z", endsAt: "2030-01-01T10:20:00Z" };
   it("builds a minimal ICS with no clinical content", () => {
     const ics = buildIcs(e);
     expect(ics).toContain("DTSTART:20300101T100000Z");

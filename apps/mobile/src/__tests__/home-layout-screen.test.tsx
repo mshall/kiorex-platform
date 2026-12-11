@@ -6,6 +6,7 @@ import { ThemeProvider } from "@/theme";
 import Home from "../../app/(tabs)";
 
 /** §44 on the real home screen: hide a section, it stays hidden after reopening, restore brings it back; the next appointment cannot be hidden. */
+jest.mock("@/modules/care-hub/Attention", () => ({ Attention: () => null }));
 jest.mock("@/modules/inbox/api", () => ({ useUnreadCount: () => 0 }));
 jest.mock("expo-router", () => ({ useRouter: () => ({ push: jest.fn() }), useFocusEffect: () => {} }));
 jest.mock("@/auth/AuthProvider", () => ({ useAuth: () => ({ status: "signedIn", user: { sub: "p1", name: "Amira" } }) }));
