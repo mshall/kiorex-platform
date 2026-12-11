@@ -8,9 +8,9 @@ export const formatMoney = (egp: number, lang: string) =>
 export const formatTime = (iso: string, lang: string) =>
   westernDigits(new Intl.DateTimeFormat(loc(lang), { hour: "numeric", minute: "2-digit", timeZone: TZ }).format(new Date(iso)));
 export const formatDay = (iso: string, lang: string) =>
-  westernDigits(new Intl.DateTimeFormat(loc(lang), { weekday: "short", day: "numeric", month: "short", timeZone: TZ }).format(new Date(iso)));
+  Number.isNaN(Date.parse(iso)) ? "" : westernDigits(new Intl.DateTimeFormat(loc(lang), { weekday: "short", day: "numeric", month: "short", timeZone: TZ }).format(new Date(iso)));
 export const formatDayLong = (iso: string, lang: string) =>
-  westernDigits(new Intl.DateTimeFormat(loc(lang), { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: TZ }).format(new Date(iso)));
+  Number.isNaN(Date.parse(iso)) ? "" : westernDigits(new Intl.DateTimeFormat(loc(lang), { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: TZ }).format(new Date(iso)));
 export const formatNumber = (n: number, lang: string, digits = 1) =>
   westernDigits(new Intl.NumberFormat(loc(lang), { maximumFractionDigits: digits }).format(n));
 

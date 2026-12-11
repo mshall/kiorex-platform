@@ -3,6 +3,8 @@ import { expect, test as base, type Page } from "@playwright/test";
 /** Kiorex patient app, Expo web build, real Passport + real Kiorex API + seeded demo data (TEST_DATA.md). The app defaults to Arabic, so text assertions accept both languages. */
 const PHONE = process.env.E2E_PATIENT_PHONE ?? "+201000001006"; // Mariam: pharmacy orders, lab bookings, results
 const errors: string[] = [];
+const APP = new URL(process.env.WEB_URL ?? "http://localhost:8081");
+const IDP = new URL(process.env.PASSPORT_URL ?? "http://localhost:4400");
 
 async function passportLogin(page: Page) {
   await page.getByLabel("Mobile number").fill(PHONE);
@@ -11,7 +13,7 @@ async function passportLogin(page: Page) {
   await page.getByRole("button", { name: "Verify" }).click();
   const notNow = page.getByRole("button", { name: "Not now" });
   await notNow.click({ timeout: 10_000 }).catch(() => undefined); // passkey offer only on the first sign-in of a session
-  await page.waitForURL(/localhost:8081/);
+  await page.waitForURL((u) => u.origin === APP.origin);
 }
 async function noErrorScreen(page: Page) {
   await expect(page.getByTestId("error-state")).toHaveCount(0);
@@ -32,7 +34,7 @@ base.afterAll(async () => { await shared.context().close(); });
 test("sign in with Passport, then Services shows Pharmacy, Lab and Telemedicine as Available", async ({ page }) => {
   await page.goto("/sign-in");
   await page.getByTestId("continue-passport").click();
-  await page.waitForURL(/localhost:4400/);
+  await page.waitForURL((u) => u.origin === IDP.origin);
   await passportLogin(page);
   await expect(page.getByTestId("home")).toBeVisible();
   await page.goto("/services");
@@ -86,15 +88,15 @@ test("sign out ends the app AND the Passport session: no Stay-signed-in page, th
   const seen: string[] = [];
   page.on("framenavigated", (f) => { if (f === page.mainFrame()) seen.push(f.url()); });
   await page.getByTestId("signout-confirm-btn").click();
-  await page.waitForURL((u) => u.origin === "http://localhost:8081", { timeout: 20_000 });
+  await page.waitForURL((u) => u.origin === APP.origin, { timeout: 20_000 });
   await expect(page.getByText(/stay signed in/i)).toHaveCount(0);
   // app side: signed out
   await page.goto("/sign-in");
   await expect(page.getByTestId("continue-passport")).toBeVisible();
   // IdP side: no silent SSO, the phone form is shown
   await page.getByTestId("continue-passport").click();
-  await page.waitForURL(/localhost:4400/);
+  await page.waitForURL((u) => u.origin === IDP.origin);
   await expect(page.getByLabel("Mobile number")).toBeVisible();
-  expect(seen.some((u) => u.includes("/session/end") || u.includes(":4400"))).toBeTruthy();
+  expect(seen.some((u) => u.includes("/session/end") || u.startsWith(IDP.origin))).toBeTruthy();
   expect(errors, errors.join("\n")).toEqual([]);
 });
