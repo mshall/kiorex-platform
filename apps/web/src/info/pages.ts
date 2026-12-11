@@ -1,6 +1,6 @@
 // The patient information pages. One entry here plus its words in content.{en,ar}.json is a page: no new component.
 // `flag` decides "open" from the control plane, fail closed. `to` is where an open page continues; without it the page offers an account.
-import { Activity, CircleHelp, CreditCard, FlaskConical, HeartPulse, IdCard, Info, LayoutGrid, Mail, MessageCircle, Pill, ScanLine, ShieldCheck, Smartphone, Stethoscope, Building2, Plane, Users, Video, ListTree, type LucideIcon } from "lucide-react";
+import { Activity, CircleHelp, CreditCard, FlaskConical, HeartPulse, IdCard, Info, LayoutGrid, Mail, MessageCircle, Pill, ScanLine, ShieldCheck, Smartphone, Stethoscope, Building2, Plane, Users, Video, ListTree, PersonStanding, type LucideIcon } from "lucide-react";
 import { SurgicalIcon, ToothIcon } from "@/components/icons/care";
 
 export interface InfoPageDef { slug: string; icon: LucideIcon | typeof ToothIcon; flag?: string; to?: string; soon?: boolean; related: string[] }
@@ -8,7 +8,8 @@ export interface InfoPageDef { slug: string; icon: LucideIcon | typeof ToothIcon
 export const INFO_PAGES: readonly InfoPageDef[] = [
   { slug: "discover", icon: LayoutGrid, related: [] },
   { slug: "doctors", icon: Stethoscope, to: "/search", related: ["clinics", "specialties", "telemedicine"] },
-  { slug: "specialties", icon: ListTree, to: "/search", related: ["doctors", "clinics"] },
+  { slug: "specialties", icon: ListTree, to: "/search", related: ["anatomy", "doctors", "clinics"] },
+  { slug: "anatomy", icon: PersonStanding, to: "/search", related: ["specialties", "doctors"] },
   { slug: "clinics", icon: Building2, to: "/search", related: ["doctors", "payments", "insurance"] },
   { slug: "pharmacy", icon: Pill, flag: "kiorex.pharmacy_orders", to: "/pharmacy", related: ["doctors", "payments", "family"] },
   { slug: "laboratory", icon: FlaskConical, flag: "kiorex.lab_bookings", to: "/lab", related: ["radiology", "health-passport"] },

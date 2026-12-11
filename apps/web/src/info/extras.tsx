@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { QrImage } from "@/components/QrImage";
 import { Assistant } from "@/components/landing/Chapters";
 import { cn } from "@/lib/utils";
+import { Anatomy } from "./Anatomy";
 import en from "./content.en.json";
 import ar from "./content.ar.json";
 
@@ -12,7 +13,7 @@ function useExtras() {
   return (i18n.language.startsWith("ar") ? ar : en).extras;
 }
 
-function Journey({ k }: { k: "surgery" | "travel" }) {
+function Journey({ k }: { k: "surgery" | "travel" | "care" }) {
   const x = useExtras();
   const { title, steps } = x[k];
   const [at, setAt] = useState(0);
@@ -110,7 +111,20 @@ function Family() {
   );
 }
 
+function CareJourney() {
+  const x = useExtras();
+  return (
+    <div className="space-y-3">
+      <p className="kxm-demo-tag">{x.labels.demo}</p>
+      <Journey k="care" />
+      <p className="text-sm text-muted-foreground">{x.care.note}</p>
+    </div>
+  );
+}
+
 export const EXTRAS: Record<string, () => React.JSX.Element> = {
+  discover: CareJourney,
+  anatomy: Anatomy,
   surgery: () => <Journey k="surgery" />,
   "medical-tourism": () => <><Journey k="travel" /><Compare /></>,
   "health-passport": Passport,

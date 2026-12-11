@@ -19,7 +19,7 @@
     "badgeLive": "Booking is open in Egypt",
     "badgeSoon": "Pilot: booking opens when Egypt launches. Browsing is open now.",
     "eyebrow": "Kiorex for patients",
-    "title": "Your health. One connected experience.",
+    "title": "Your entire healthcare journey. Connected.",
     "subtitle": "Find verified doctors, see real clinic times and the fee before you book, and keep your health information in one place.",
     "findCare": "Find care",
     "joinUs": "Join with your phone",
@@ -31,7 +31,8 @@
     "proofFees": "Fee before you book",
     "searchPlaceholder": "Doctor, specialty or service",
     "anyArea": "All areas",
-    "figureNote": "Illustration of a person, not anatomy or your data."
+    "figureNote": "Illustration of a person, not anatomy or your data.",
+    "cellNote": "Moving cell structure. Press and hold to add colour."
   },
   "claims": {
     "kicker": "Built for trust",
@@ -100,7 +101,8 @@
     "passport": {
       "title": "Health passport",
       "body": "A summary of your health information that you control."
-    }
+    },
+    "explore": "Explore by body area"
   },
   "how": {
     "eyebrow": "Simple by design",

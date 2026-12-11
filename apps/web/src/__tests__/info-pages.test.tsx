@@ -42,4 +42,12 @@ describe("patient information pages", () => {
     expect(screen.getByTestId("compare-demo")).toHaveTextContent(ar.extras.labels.demo);
     expect(screen.getByTestId("compare-demo").textContent).not.toMatch(/\d{2,}/);
   });
+  it("offers every body area from a list, with the figure only as a shortcut", () => {
+    wrap("anatomy");
+    fireEvent.click(screen.getByTestId("area-mouth"));
+    expect(screen.getByTestId("area-detail").querySelector('a[href="/dental"]')).not.toBeNull();
+    expect(screen.getByTestId("anatomy").querySelector("svg")).toHaveAttribute("aria-hidden", "true");
+    fireEvent.click(screen.getByTestId("area-back"));
+    expect(screen.getByTestId("anatomy").querySelector("svg")).toHaveAttribute("data-side", "back");
+  });
 });
