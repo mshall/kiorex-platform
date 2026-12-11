@@ -3,9 +3,12 @@ import { ShieldCheck } from "lucide-react";
 import { FeatureGate } from "@/hooks/useFeature";
 import { PageHeader } from "@/components/kit";
 import { MT, useGet, type Named } from "@/api/medicalTravel";
+import { ApiError } from "@/api/errors";
 import { ActionButton, ActionForm, Rows, Section, money, nameOf, useArabic, useStatus, when } from "./shared";
 
 /** Two counterparties of an agency: Kiorex operations (qualification and publication) and the surgeon (their own agreements). The API decides who sees what. */
+const forbidden = (e: unknown) => e instanceof ApiError && e.status === 403;
+
 function Body() {
   const { t } = useTranslation();
   const ar = useArabic();
@@ -16,6 +19,7 @@ function Body() {
   return (
     <div className="mx-auto max-w-4xl space-y-5" data-testid="mt-review">
       <PageHeader title={t("mt.review.title")} hint={t("mt.review.hint")} icon={<ShieldCheck />} />
+      {!forbidden(agencies.error) && (
       <Section title={t("mt.review.agencies")}>
         <Rows query={agencies} empty={t("mt.empty")} render={(a) => (
           <>
@@ -28,6 +32,8 @@ function Body() {
           </>
         )} />
       </Section>
+      )}
+      {!forbidden(packages.error) && (
       <Section title={t("mt.review.packages")}>
         <Rows query={packages} empty={t("mt.empty")} render={(p) => (
           <>
@@ -39,6 +45,8 @@ function Body() {
           </>
         )} />
       </Section>
+      )}
+      {!(mine.error instanceof ApiError && mine.error.code === "PRACTITIONER_NOT_LINKED") && (
       <Section title={t("mt.review.myAgreements")}>
         <Rows query={mine} empty={t("mt.empty")} render={(a) => (
           <>
@@ -52,6 +60,7 @@ function Body() {
           </>
         )} />
       </Section>
+      )}
     </div>
   );
 }

@@ -391,6 +391,11 @@ export class SurgicalCareService implements OnModuleInit {
   }
 
   /** A facility partner acts only for a facility ops has bound them to. */
+  /** The facilities a hospital partner has been granted. */
+  facilityScopes(sub: string) {
+    return this.scopesOf(sub, 'FACILITY');
+  }
+
   async assertFacilityPartner(sub: string, facilityRef: string) {
     if (!(await this.scopesOf(sub, 'FACILITY')).includes(facilityRef)) throw forbidden('SURGICAL_SCOPE_FORBIDDEN', 'Not a partner of this facility');
   }

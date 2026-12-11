@@ -71,7 +71,7 @@ export const PRIVATE_SPA_ROUTES = [
   "/telemedicine/:id", "/telemedicine/:id/room", "/account", "/notifications", "/passport", "/account/addresses", "/account/reliability", "/my-care", "/help/cases", "/help/cases/:id", "/account/insurance", "/care-plans", "/referral", "/referral/rewards", "/corporate", "/loyalty",
   "/surgical-care", "/surgical-care/cases/:id", "/surgical-care/ops",
   "/surgical-care/partners/hospital", "/surgical-care/partners/travel",
-  "/surgical-care/discover", "/medical-travel", "/medical-travel/agency", "/medical-travel/review",
+  "/surgical-care/discover", "/medical-travel", "/medical-travel/agency", "/medical-travel/review", "/medical-travel/p/:slug",
   // Professional OS: signed-in pages, plus a public directory that stays unindexed while kiorex.professional_profiles is launch-locked
   "/pro", "/pro/calendar", "/pro/surgeon", "/pro/finance", "/pro/profile", "/pro/organizations/:ref", "/pro/legal/:id", "/pro/agencies/:id", "/professionals", "/professionals/:id",
 ] as const;
