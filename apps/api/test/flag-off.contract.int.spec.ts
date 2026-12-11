@@ -1,5 +1,5 @@
 import { createCtx, futureSlot, productHeaders, seedProvider, TestCtx } from './harness';
-import { FLAG_CATALOGUE, KIOREX_OWN_FLAGS } from '../src/control-plane/control-plane-public';
+import { FLAG_CATALOGUE, KIORLY_OWN_FLAGS } from '../src/control-plane/control-plane-public';
 
 /**
  * Flag-OFF contract (ADR-023, KX-08 §08): for EVERY Kiorex flag, OFF => the capability's NEW-action endpoint answers
@@ -118,15 +118,15 @@ describe('flag-OFF contract per Kiorex flag', () => {
     const rev23 = ['kiorex.home_visits', 'kiorex.category.physiotherapy', 'kiorex.category.nursing', 'kiorex.visit_tracking'];
     // Growth flags (contracts 1.10.0) are registered in Wave 1 before any endpoint they guard exists; each package that adds a guarded
     // endpoint adds its OFF contract to its own spec (growth.attribution: B/C, ssr: E, widgets: G, ...). test/growth-flags.int.spec.ts asserts the registrations.
-    const growth = KIOREX_OWN_FLAGS.filter((k) => k.startsWith('growth.') || k === 'kiorex.whatsapp_ai_assistant');
+    const growth = KIORLY_OWN_FLAGS.filter((k) => k.startsWith('growth.') || k === 'kiorex.whatsapp_ai_assistant');
     expect(growth.length).toBeGreaterThanOrEqual(10);
     // Patient reliability (contracts 1.66.0) flags list gate ids (GREL1, GREL2) and have their OFF contract in test/reliability.int.spec.ts
     const reliability = ['kiorex.patient_reliability', 'kiorex.valued_patient_badge', 'kiorex.reliability_deposit_rule'];
     // kiorex.professional_calendar guards a behaviour of booking, not a route (OFF = booking unchanged, never a 403): test/professional.int.spec.ts
     // kiorex.revenue_advisor_ai guards only the model's wording of the advisor (OFF = rule-based, never a 403): test/revenue-assurance.int.spec.ts
     const behaviour = ['kiorex.professional_calendar', 'kiorex.revenue_advisor_ai'];
-    expect(Object.keys(actions).sort()).toEqual(KIOREX_OWN_FLAGS.filter((k) => !rev23.includes(k) && !growth.includes(k) && !reliability.includes(k) && !behaviour.includes(k)).sort());
-    expect(KIOREX_OWN_FLAGS.length).toBe(FLAG_CATALOGUE.filter((f) => f.product === 'kiorex' || f.key === 'dental.marketplace' || f.key === 'dental.patient_app').length);
+    expect(Object.keys(actions).sort()).toEqual(KIORLY_OWN_FLAGS.filter((k) => !rev23.includes(k) && !growth.includes(k) && !reliability.includes(k) && !behaviour.includes(k)).sort());
+    expect(KIORLY_OWN_FLAGS.length).toBe(FLAG_CATALOGUE.filter((f) => f.product === 'kiorex' || f.key === 'dental.marketplace' || f.key === 'dental.patient_app').length);
   });
 
   const guarded = Object.keys(actions).filter((k) => k !== 'kiorex.ai_navigation' && k !== 'kiorex.comms_ingress' && k !== 'kiorex.comms_web_push' && k !== 'kiorex.lab_identity_events' && k !== 'kiorex.vertical_grant_verify' && k !== 'kiorex.vertical_events' && k !== 'kiorex.review_ai_moderation' && k !== 'kiorex.onboarding_whatsapp' && k !== 'kiorex.onboarding_ai_consultant' && k !== 'kiorex.provider_success_nudges'); // AI degrades to rules instead of 403 (see ai test)

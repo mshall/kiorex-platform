@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { idempotent, startMock, type MockServer } from '../../test/provider-mocks/server';
 import { PSP_DEFAULTS, type PspSettings } from '../pay/psp-config';
-import { FawryPspAdapter, KiorexPayPspAdapter, PaymobPspAdapter, StripePspAdapter } from '../pay/psp.vendors';
+import { FawryPspAdapter, KiorlyPayPspAdapter, PaymobPspAdapter, StripePspAdapter } from '../pay/psp.vendors';
 import { paymobHmac } from '../common/providers/vendors/paymob';
 import { fawryCallbackSignature } from '../common/providers/vendors/fawry';
 import { stripeSignatureHeader } from '../common/providers/vendors/stripe';
@@ -190,7 +190,7 @@ describe('Kiorex Pay adapter (neutral gateway contract) against a local gateway 
     });
   });
   afterAll(() => m.close());
-  const adapter = () => new KiorexPayPspAdapter(env(), live(), S);
+  const adapter = () => new KiorlyPayPspAdapter(env(), live(), S);
   it('creates, polls, refunds, captures and voids over the neutral contract with idempotency keys', async () => {
     const a = adapter();
     expect(await a.createCheckout({ paymentId: 'pay_1', amountMinor: 15000, currency: 'EGP' })).toEqual({ pspRef: 'kx_chk_1', checkoutUrl: 'https://pay.kiorex.test/c/kx_chk_1' });
@@ -208,5 +208,5 @@ describe('Kiorex Pay adapter (neutral gateway contract) against a local gateway 
     expect(adapter().verifyWebhook(`${body} `, signedWebhookHeaders(WH, body))).toBeNull();
     expect(adapter().verifyWebhook(body, signedWebhookHeaders(WH, body, Math.floor(Date.now() / 1000) - 3600))).toBeNull();
   });
-  it('maps a refused key to UNAUTHORIZED', async () => { await expect(new KiorexPayPspAdapter({ ...env(), KIOREXPAY_API_KEY: 'nope' }, live(), S).createCheckout({ paymentId: 'x', amountMinor: 1, currency: 'EGP' })).rejects.toMatchObject({ code: 'UNAUTHORIZED' }); });
+  it('maps a refused key to UNAUTHORIZED', async () => { await expect(new KiorlyPayPspAdapter({ ...env(), KIOREXPAY_API_KEY: 'nope' }, live(), S).createCheckout({ paymentId: 'x', amountMinor: 1, currency: 'EGP' })).rejects.toMatchObject({ code: 'UNAUTHORIZED' }); });
 });

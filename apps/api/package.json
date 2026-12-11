@@ -1,5 +1,5 @@
 {
-  "name": "@kiorex/api",
+  "name": "@kiorly/marketplace-api",
   "version": "0.1.0",
   "private": true,
   "description": "Kiorex marketplace API (NestJS modular monolith)",

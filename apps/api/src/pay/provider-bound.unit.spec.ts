@@ -2,7 +2,7 @@ import { setApprovedModesSource } from '../common/providers/mode-guard';
 import { CARDGW_ENV, FAWRY_ENV, INSTAPAY_ENV, PAYMOB_ENV } from '../../test/pay-fixtures';
 import { FakePspAdapter, pspAdapter, type PspAdapter } from './psp';
 import { PSP_DEFAULTS, PSP_NAMES, type PspName, type PspSettings } from './psp-config';
-import { CardGatewayPspAdapter, FawryPspAdapter, instapayEnv, KiorexPayPspAdapter, PaymobPspAdapter, StripePspAdapter } from './psp.vendors';
+import { CardGatewayPspAdapter, FawryPspAdapter, instapayEnv, KiorlyPayPspAdapter, PaymobPspAdapter, StripePspAdapter } from './psp.vendors';
 import { HttpPspAdapter } from './psp-http';
 import { BankIpnPspAdapter } from './psp-bank-ipn';
 import { paymentMapping } from '../common/providers/payment.mapping';
@@ -52,7 +52,7 @@ const ADAPTERS: Record<string, { wire: keyof typeof PROVIDER_WIRE_FIELDS | 'none
   fawry: { wire: 'fawry', make: (f) => new FawryPspAdapter(FAWRY_ENV, f, S) },
   stripe: { wire: 'stripe', make: (f) => new StripePspAdapter({ STRIPE_SECRET_KEY: ['sk', 'test', 'tm6fixture0000'].join('_'), STRIPE_WEBHOOK_SECRET: 'whsec_tm6' }, f, S) },
   card: { wire: 'gateway', make: (f) => new CardGatewayPspAdapter(CARDGW_ENV, f, S) },
-  kiorex_pay: { wire: 'gateway', make: (f) => new KiorexPayPspAdapter({ KIOREXPAY_API_URL: 'https://kxpay.example/v1', KIOREXPAY_API_KEY: 'kxp_dummy', KIOREXPAY_WEBHOOK_SECRET: 'kxp_whsec_dummy_0123456789' }, f, S) },
+  kiorex_pay: { wire: 'gateway', make: (f) => new KiorlyPayPspAdapter({ KIOREXPAY_API_URL: 'https://kxpay.example/v1', KIOREXPAY_API_KEY: 'kxp_dummy', KIOREXPAY_WEBHOOK_SECRET: 'kxp_whsec_dummy_0123456789' }, f, S) },
   instapay: { wire: 'gateway', make: (f) => new HttpPspAdapter('instapay', paymentMapping, f, () => instapayEnv(INSTAPAY_ENV), S) },
   bank_ipn: { wire: 'none', make: () => new BankIpnPspAdapter({ BANK_IPN_BENEFICIARY_LABEL: 'Kiorex', BANK_IPN_ACCOUNT_MASKED: '****0000', BANK_IPN_WEBHOOK_SECRET: 'bank_whsec_dummy_0123456789' }) },
   kashier: { wire: 'kashier', make: (f) => new KashierPspAdapter('kiorex_pay' as PspName, { merchantId: 'MID-1-1', paymentApiKey: 'kpak_dummy', secretKey: 'ksk_test_fixture', webhookUrl: 'https://api.kiorex.test/api/v1/pay/webhooks/kashier', redirectUrl: 'https://kiorex.test/pay/return' }, 'SANDBOX', f) },

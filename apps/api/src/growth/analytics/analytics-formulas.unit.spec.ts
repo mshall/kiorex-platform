@@ -1,4 +1,4 @@
-import { anpFeeBearing, anpTotal, blendedCac, bookingToAttended, campaignVerdict, feeRevenue, kiorexRevenue, ltvMinor, ltvToCac, mer, pct, providerLedShare, roas } from './formulas';
+import { anpFeeBearing, anpTotal, blendedCac, bookingToAttended, campaignVerdict, feeRevenue, kiorlyRevenue, ltvMinor, ltvToCac, mer, pct, providerLedShare, roas } from './formulas';
 import { applyKAnonymity, K_MIN, maskCount, maskTotal } from './kanon';
 
 describe('KX-32 formulas: worked examples of section 08 (arithmetic on stated assumptions, not forecasts)', () => {
@@ -35,7 +35,7 @@ describe('KX-32 formulas: worked examples of section 08 (arithmetic on stated as
 
 describe('Kiorex revenue is charges net of reversals: GBV, credits, taxes and settlements can never be counted', () => {
   it('counts CONFIRMED and BILLED only, subtracts reversals, reports PENDING separately, ignores WAIVED and DISPUTED', () => {
-    const r = kiorexRevenue([
+    const r = kiorlyRevenue([
       { kind: 'CHARGE', status: 'CONFIRMED', amountMinor: 4000 }, { kind: 'CHARGE', status: 'BILLED', amountMinor: 4000 }, { kind: 'CHARGE', status: 'PENDING', amountMinor: 4000 },
       { kind: 'CHARGE', status: 'WAIVED', amountMinor: 4000 }, { kind: 'CHARGE', status: 'DISPUTED', amountMinor: 4000 }, { kind: 'REVERSAL', status: 'REVERSED', amountMinor: 4000 },
     ]);
@@ -43,8 +43,8 @@ describe('Kiorex revenue is charges net of reversals: GBV, credits, taxes and se
   });
   it('the revenue function takes charge facts only: a booking value has no way in (type and shape)', () => {
     // @ts-expect-error a booking fee is not a ChargeFact
-    kiorexRevenue([{ feeMinor: 50_000, status: 'CONFIRMED' }]);
-    expect(kiorexRevenue([]).revenueMinor).toBe(0);
+    kiorlyRevenue([{ feeMinor: 50_000, status: 'CONFIRMED' }]);
+    expect(kiorlyRevenue([]).revenueMinor).toBe(0);
   });
 });
 

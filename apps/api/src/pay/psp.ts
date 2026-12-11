@@ -13,7 +13,7 @@ import { assertRealModeApproved, realModeDecision, RealModeNotApprovedError } fr
 import type { PspAdapter, PspCapabilities, PspCheckoutInput, PspWebhookEvent } from './psp-types';
 import { BankIpnPspAdapter } from './psp-bank-ipn';
 import { paySecretEnv, paySecretsReady } from './pay-secrets';
-import { KiorexPayPspAdapter, StripePspAdapter, CardGatewayPspAdapter, enabledPsps, FawryPspAdapter, instapayEnv, PaymobPspAdapter, PSP_VENDOR_MODE, vendorPspProblems } from './psp.vendors';
+import { KiorlyPayPspAdapter, StripePspAdapter, CardGatewayPspAdapter, enabledPsps, FawryPspAdapter, instapayEnv, PaymobPspAdapter, PSP_VENDOR_MODE, vendorPspProblems } from './psp.vendors';
 
 export { PSP_NAMES, type PspName };
 export { NO_CAPS, type PspAdapter, type PspCapabilities, type PspCheckoutInput, type PspStatus, type PspWebhookEvent } from './psp-types';
@@ -97,7 +97,7 @@ function pspAdapterUnbound(name: string, settings?: PspSettings, secrets?: NodeJ
     if (!paySecretsReady(use)) return new UnconfiguredPspAdapter(use); // scenario J / G15: with a bound secret store, a PSP whose references did not all resolve fails closed
     const s2 = use === n ? s : resolveSettings(use, '*');
     const rf = recordingFetch(outboundFetch);
-    const inner: PspAdapter = use === 'bank_ipn' ? new BankIpnPspAdapter(senv) : use === 'paymob' ? new PaymobPspAdapter(senv, rf, s2) : use === 'fawry' ? new FawryPspAdapter(senv, rf, s2) : use === 'card' ? new CardGatewayPspAdapter(senv, rf, s2) : use === 'stripe' ? new StripePspAdapter(senv, rf, s2) : use === 'kiorex_pay' ? new KiorexPayPspAdapter(senv, rf, s2) : new HttpPspAdapter('instapay', paymentMapping, rf, () => instapayEnv(senv), s2);
+    const inner: PspAdapter = use === 'bank_ipn' ? new BankIpnPspAdapter(senv) : use === 'paymob' ? new PaymobPspAdapter(senv, rf, s2) : use === 'fawry' ? new FawryPspAdapter(senv, rf, s2) : use === 'card' ? new CardGatewayPspAdapter(senv, rf, s2) : use === 'stripe' ? new StripePspAdapter(senv, rf, s2) : use === 'kiorex_pay' ? new KiorlyPayPspAdapter(senv, rf, s2) : new HttpPspAdapter('instapay', paymentMapping, rf, () => instapayEnv(senv), s2);
     return new GuardedPspAdapter(inner, s2);
   }
   if (!providerProblems('PAYMENT').length && !realModeDecision(PSP_INTEGRATION_KEY[n]).allowed) return new RealModeBlockedPspAdapter(n, PSP_INTEGRATION_KEY[n]);

@@ -14,7 +14,7 @@ import {
   useCountryDefaults, useCreateMarket, useDecideRequest, useKiorlyMarkets, useMarketAudit, useMarketDetail, useMarketRequests, useSaveLegal, useSaveTaxPack, useSecondApprover, useTransition,
   type KiorlyMarket, type Verb,
 } from "@/api/kiorlyMarkets";
-import { actionsFor, applyCountry, changeBody, cellFor, emptyForm, errorCode, kiorexTone, toCreateBody, validateChange, validateForm, type FormState } from "@/lib/kiorlyMarketsLogic";
+import { actionsFor, applyCountry, changeBody, cellFor, emptyForm, errorCode, kiorlyTone, toCreateBody, validateChange, validateForm, type FormState } from "@/lib/kiorlyMarketsLogic";
 
 const REGIONS = ["eu-central-1", "eu-west-1", "me-central-1", "me-south-1", "af-south-1", "us-east-1", "us-west-2"];
 const CURRENCIES = ["EGP", "AED", "SAR", "OMR", "QAR", "KWD", "BHD", "USD", "EUR", "GBP", "JOD"];
@@ -45,10 +45,10 @@ function Prereq({ m }: { m: KiorlyMarket }) {
   );
 }
 
-function KiorexCell({ m }: { m: KiorlyMarket }) {
+function KiorlyCell({ m }: { m: KiorlyMarket }) {
   const { t } = useTranslation(); const k = m.kiorex;
   const label = k.live ? t("kiorlyMarkets.kiorex.live") : k.known ? (k.state === "AWAITING_GATE" ? t("kiorlyMarkets.kiorex.waiting") : t("kiorlyMarkets.kiorex.off")) : t("kiorlyMarkets.kiorex.none");
-  return <span data-testid={`kiorex-${m.code}`}><StatusChip tone={kiorexTone(k)}>{label}</StatusChip><span className="mt-1 block text-[11px] text-muted-foreground">{t("kiorlyMarkets.kiorex.readonly")}</span></span>;
+  return <span data-testid={`kiorex-${m.code}`}><StatusChip tone={kiorlyTone(k)}>{label}</StatusChip><span className="mt-1 block text-[11px] text-muted-foreground">{t("kiorlyMarkets.kiorex.readonly")}</span></span>;
 }
 
 function ActionDialog({ market, verb, onClose, onDone }: { market: KiorlyMarket; verb: Verb; onClose: () => void; onDone: (note?: string) => void }) {
@@ -150,7 +150,7 @@ function DetailsDialog({ id, canChange, onClose }: { id: string; canChange: bool
         <DialogHeader><DialogTitle>{t("kiorlyMarkets.details.title")}: {m ? `${m.code} ${m.nameEn}` : ""}</DialogTitle><DialogDescription>{t("kiorlyMarkets.details.kiorexHint")}</DialogDescription></DialogHeader>
         {q.isLoading ? <CardSkeleton rows={1} /> : q.error ? <ErrorState error={q.error} onRetry={() => void q.refetch()} /> : m && r ? (
           <div className="grid gap-5">
-            <section data-testid="details-kiorex"><h3 className="text-sm font-semibold">{t("kiorlyMarkets.details.kiorexTitle")}</h3><KiorexCell m={m} /></section>
+            <section data-testid="details-kiorex"><h3 className="text-sm font-semibold">{t("kiorlyMarkets.details.kiorexTitle")}</h3><KiorlyCell m={m} /></section>
             <section><h3 className="text-sm font-semibold">{t("kiorlyMarkets.details.blockers")}</h3>
               {r.blockers.length ? <ul className="ms-5 list-disc text-sm">{r.blockers.map((b) => <li key={b.code}>{t(`kiorlyMarkets.errors.${b.code}`, { defaultValue: b.message })}</li>)}</ul> : <p className="text-sm text-muted-foreground">{t("kiorlyMarkets.details.none")}</p>}
               <p className="mt-2 text-sm">{t("kiorlyMarkets.details.commercial")}: <StatusChip tone={r.commercialConfigured ? "success" : "neutral"}>{r.commercialConfigured ? t("kiorlyMarkets.details.commercialSet") : t("kiorlyMarkets.details.commercialUnset")}</StatusChip></p></section>
@@ -226,7 +226,7 @@ export default function KiorlyMarketsPage() {
                       <td className="px-3 py-2 font-mono text-xs" dir="ltr">{m.dataRegion}<span className="block text-muted-foreground">{m.hostCell}</span></td>
                       <td className="px-3 py-2"><div className="flex flex-col items-start gap-1"><StatusChip tone={m.status === "LIVE" ? "success" : "neutral"} data-testid={`state-${m.code}`}>{t(`kiorlyMarkets.status.${m.status}`)}</StatusChip>{m.status === "LIVE" ? <StatusChip tone={TONE_OP[m.operability] ?? "neutral"} data-testid={`op-${m.code}`}>{t(`kiorlyMarkets.status.${m.operability}`, { defaultValue: m.operability })}{m.pausedUntil ? ` → ${formatDateTime(m.pausedUntil, "en").split(" · ")[0]}` : ""}</StatusChip> : null}</div></td>
                       <td className="px-3 py-2"><Prereq m={m} /></td>
-                      <td className="px-3 py-2"><KiorexCell m={m} /></td>
+                      <td className="px-3 py-2"><KiorlyCell m={m} /></td>
                       <td className="px-3 py-2 text-end"><div className="flex flex-wrap justify-end gap-2">
                         <Button size="sm" variant="ghost" onClick={() => setDetails(m.id)} data-testid={`details-${m.code}`}>{t("kiorlyMarkets.act.details")}</Button>
                         {actionsFor(m, canChange).map((verb) => <Button key={verb} size="sm" variant={verb === "disable" ? "ghost" : "outline"} onClick={() => setAct({ m, verb })} data-testid={`${verb}-${m.code}`}>{t(`kiorlyMarkets.act.${verb}`)}</Button>)}

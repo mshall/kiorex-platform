@@ -1,7 +1,7 @@
 import { CanActivate, ExecutionContext, Inject, Injectable } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { AuthUser, IS_PUBLIC, ROLES_KEY, STEP_UP_ACR, STEP_UP_KEY, STEP_UP_MAX_AGE_S, isFreshStepUp } from '../common/auth';
-import { hasBroadRole, hasKiorexScopedRole, scopedAllows } from './internal-roles';
+import { hasBroadRole, hasKiorlyScopedRole, scopedAllows } from './internal-roles';
 import { ApiError, forbidden } from '../common/errors';
 import { AuthSessionService } from './auth-session.service';
 import { TOKEN_VERIFIER, TokenVerifier } from './token-verifier';
@@ -58,7 +58,7 @@ export class JwtAuthGuard implements CanActivate {
     }
     // Internal department roles (internal-roles.ts): DENY BY DEFAULT. A token holding only scoped roles reaches only their allow-list; one that also holds a broad role
     // (super_admin, ops_admin, finance, support, growth_admin) passes when either its @Roles check or the allow-list passes.
-    if (hasKiorexScopedRole(roles)) {
+    if (hasKiorlyScopedRole(roles)) {
       const listed = scopedAllows(roles, routeKeyOf(ctx.getClass(), ctx.getHandler()));
       const byRoles = hasBroadRole(roles) && (!need?.length || need.some((r) => roles.includes(r)));
       if (!listed && !byRoles) throw forbidden('FORBIDDEN_ROLE', 'Insufficient role', { required: need ?? [] });

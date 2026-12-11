@@ -4,7 +4,7 @@ import { IsBoolean, IsDateString, IsIn, IsOptional, IsString, IsUrl, MaxLength }
 import type { Response } from 'express';
 import { AuthUser, CurrentUser, OpsOnly, Public, SuperAdminOnly } from '../common/auth';
 import { badRequest, forbidden } from '../common/errors';
-import { FLAG_CATALOGUE, KIOREX_OWN_FLAGS } from './flag-catalogue';
+import { FLAG_CATALOGUE, KIORLY_OWN_FLAGS } from './flag-catalogue';
 import { FlagGuard } from './flag.guard';
 import { FlagsService } from './flags.service';
 import { ProductKeyGuard } from './product-key.guard';
@@ -78,7 +78,7 @@ export class ControlPlaneController {
   @ApiOperation({ summary: 'Effective state of every Kiorex flag (for web/mobile to hide entry points)' })
   async effective(@Query('market') market = 'EG') {
     const out: Record<string, { enabled: boolean; reason: string; scope?: string }> = {};
-    for (const f of FLAG_CATALOGUE.filter((x) => KIOREX_OWN_FLAGS.includes(x.key))) {
+    for (const f of FLAG_CATALOGUE.filter((x) => KIORLY_OWN_FLAGS.includes(x.key))) {
       const r = await this.flags.evaluate(f.key, { market });
       out[f.key] = { enabled: r.effective, reason: r.reason, scope: r.scope };
     }
