@@ -44,6 +44,7 @@ describe('lab bookings (launch-locked kiorex.lab_bookings; fake Kiorly Lab contr
     expect(en.body.items[0]).toMatchObject({ code: 'TSH', name: 'Thyroid stimulating hormone' });
     expect('nameAr' in en.body.items[0]).toBe(false); // the lab holds no Arabic name for TSH: absent, never blank
     const b = await book().expect(201);
+    expect(new Date(b.body.createdAt).getTime()).toBeGreaterThan(0); // shown on the app's booking card
     expect(b.body.tests[0]).toMatchObject({ code: 'CBC', name: 'Complete blood count', nameAr: 'صورة دم كاملة' });
   });
 

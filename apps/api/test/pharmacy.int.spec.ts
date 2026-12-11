@@ -71,6 +71,7 @@ describe('pharmacy orders (launch-locked kiorex.pharmacy_orders; fake Kiorly Pha
       await cart([{ sku: 'PARA500', qty: 2 }]);
       await c.http().put('/api/v1/pharmacy/cart/delivery').set(auth).send({ method: 'PICKUP' }).expect(200);
       const o = (await c.http().post('/api/v1/pharmacy/orders').set(auth).send({}).expect(201)).body;
+      expect(new Date(o.createdAt).getTime()).toBeGreaterThan(0); // the patient app formats this on every order card
       expect(o).toMatchObject({ status: 'PENDING_PAYMENT', totalMinor: 5000, rxStatus: 'NOT_REQUIRED', payment: { status: 'CREATED' } });
       expect(o.payment.checkoutUrl).toContain('/pay/fake-checkout/');
       expect((await c.http().get('/api/v1/pharmacy/cart').set(auth)).body.items).toEqual([]);

@@ -192,7 +192,8 @@ export class PharmacyService implements OnModuleInit {
       id: o.id, status: o.status, pharmacyId: o.pharmacyId, partnerId: o.registrationId, items: o.items as unknown as Line[], subtotalMinor: o.subtotalMinor, deliveryFeeMinor: o.deliveryFeeMinor, totalMinor: o.totalMinor, currency: o.currency, deliveryMethod: o.deliveryMethod,
       rxStatus: o.rxStatus, deliveryAddress: o.deliveryMethod === 'DELIVERY' ? this.publicAddress(o.deliveryAddress) : null, rejectionReason: o.rejectionReason, readyAt: o.readyAt?.toISOString() ?? null, outForDeliveryAt: o.outForDeliveryAt?.toISOString() ?? null, dispensedAt: o.dispensedAt?.toISOString() ?? null,
       refund: await this.presentRefund(o),
-      payment: p ? { paymentId: p.id, status: p.status, checkoutUrl: p.status === 'CREATED' ? p.checkoutUrl : null, orchestrated: !!p.product && !!p.idempotencyKey } : null, // WS5: an orchestrated payment is paid on /payments/:id (any checkout action) createdAt: o.createdAt.toISOString(),
+      payment: p ? { paymentId: p.id, status: p.status, checkoutUrl: p.status === 'CREATED' ? p.checkoutUrl : null, orchestrated: !!p.product && !!p.idempotencyKey } : null, // WS5: an orchestrated payment is paid on /payments/:id (any checkout action)
+      createdAt: o.createdAt.toISOString(),
     };
   }
   /** Itemised refund of a partially fulfilled order (null otherwise). `status` follows the PSP settlement of the refund. */
