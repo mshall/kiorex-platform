@@ -2,7 +2,7 @@
 
 exports[`AR and EN structure snapshots for every public page type > ar care-district 1`] = `
 {
-  "description": "30 من مقدّمي التمريض المنزلي الموثّقين في المعادي، القاهرة. الرسوم من ‏300 ج.م.‏ إلى ‏450 ج.م.‏. احجز زيارة مؤكدة على كيوريكس.",
+  "description": "30 من مقدّمي التمريض المنزلي الموثّقين في المعادي، القاهرة. الرسوم من ‏300 ج.م.‏ إلى ‏450 ج.م.‏. احجز زيارة مؤكدة على كيورلي.",
   "faq": 3,
   "h1": [
     "التمريض المنزلي في المعادي",
@@ -37,13 +37,13 @@ exports[`AR and EN structure snapshots for every public page type > ar care-dist
     "BreadcrumbList",
     "ItemList",
   ],
-  "title": "التمريض المنزلي في المعادي، القاهرة | كيوريكس",
+  "title": "التمريض المنزلي في المعادي، القاهرة | كيورلي",
 }
 `;
 
 exports[`AR and EN structure snapshots for every public page type > ar city 1`] = `
 {
-  "description": "30 من أطباء القلب الموثّقين في القاهرة. الرسوم من ‏300 ج.م.‏ إلى ‏450 ج.م.‏. متوسط التقييم 4.4 من 40 تقييم. احجز موعدًا مؤكدًا على كيوريكس.",
+  "description": "30 من أطباء القلب الموثّقين في القاهرة. الرسوم من ‏300 ج.م.‏ إلى ‏450 ج.م.‏. متوسط التقييم 4.4 من 40 تقييم. احجز موعدًا مؤكدًا على كيورلي.",
   "faq": 3,
   "h1": [
     "أطباء القلب في القاهرة",
@@ -78,13 +78,13 @@ exports[`AR and EN structure snapshots for every public page type > ar city 1`] 
     "BreadcrumbList",
     "ItemList",
   ],
-  "title": "أطباء القلب في القاهرة | كيوريكس",
+  "title": "أطباء القلب في القاهرة | كيورلي",
 }
 `;
 
 exports[`AR and EN structure snapshots for every public page type > ar city-hub 1`] = `
 {
-  "description": "30 من مقدّمي الرعاية الموثّقين في القاهرة: أطباء بكل التخصصات ورعاية منزلية. الرسوم من ‏300 ج.م.‏ إلى ‏450 ج.م.‏. احجز موعدًا مؤكدًا على كيوريكس.",
+  "description": "30 من مقدّمي الرعاية الموثّقين في القاهرة: أطباء بكل التخصصات ورعاية منزلية. الرسوم من ‏300 ج.م.‏ إلى ‏450 ج.م.‏. احجز موعدًا مؤكدًا على كيورلي.",
   "faq": 3,
   "h1": [
     "أطباء ورعاية صحية في القاهرة",
@@ -121,13 +121,13 @@ exports[`AR and EN structure snapshots for every public page type > ar city-hub 
     "BreadcrumbList",
     "ItemList",
   ],
-  "title": "أطباء ورعاية صحية في القاهرة | كيوريكس",
+  "title": "أطباء ورعاية صحية في القاهرة | كيورلي",
 }
 `;
 
 exports[`AR and EN structure snapshots for every public page type > ar clinic 1`] = `
 {
-  "description": "عيادة النيل: 1 من الأطباء يمكنك الحجز عندهم أونلاين في Maadi، Cairo. مواعيد حقيقية وتقييمات صادقة على كيوريكس.",
+  "description": "عيادة النيل: 1 من الأطباء يمكنك الحجز عندهم أونلاين في Maadi، Cairo. مواعيد حقيقية وتقييمات صادقة على كيورلي.",
   "faq": 2,
   "h1": [
     "عيادة النيل",
@@ -151,13 +151,13 @@ exports[`AR and EN structure snapshots for every public page type > ar clinic 1`
     "MedicalClinic",
     "BreadcrumbList",
   ],
-  "title": "عيادة النيل | كيوريكس",
+  "title": "عيادة النيل | كيورلي",
 }
 `;
 
 exports[`AR and EN structure snapshots for every public page type > ar district 1`] = `
 {
-  "description": "30 من أطباء القلب الموثّقين في المعادي، القاهرة. الرسوم من ‏300 ج.م.‏ إلى ‏450 ج.م.‏. متوسط التقييم 4.4 من 40 تقييم. احجز موعدًا مؤكدًا على كيوريكس.",
+  "description": "30 من أطباء القلب الموثّقين في المعادي، القاهرة. الرسوم من ‏300 ج.م.‏ إلى ‏450 ج.م.‏. متوسط التقييم 4.4 من 40 تقييم. احجز موعدًا مؤكدًا على كيورلي.",
   "faq": 3,
   "h1": [
     "أطباء القلب في المعادي",
@@ -191,13 +191,13 @@ exports[`AR and EN structure snapshots for every public page type > ar district 
     "BreadcrumbList",
     "ItemList",
   ],
-  "title": "أطباء القلب في المعادي، القاهرة | كيوريكس",
+  "title": "أطباء القلب في المعادي، القاهرة | كيورلي",
 }
 `;
 
 exports[`AR and EN structure snapshots for every public page type > ar district-hub 1`] = `
 {
-  "description": "30 من مقدّمي الرعاية الموثّقين في المعادي، القاهرة. الرسوم من ‏300 ج.م.‏ إلى ‏450 ج.م.‏. احجز موعدًا مؤكدًا على كيوريكس.",
+  "description": "30 من مقدّمي الرعاية الموثّقين في المعادي، القاهرة. الرسوم من ‏300 ج.م.‏ إلى ‏450 ج.م.‏. احجز موعدًا مؤكدًا على كيورلي.",
   "faq": 3,
   "h1": [
     "أطباء ورعاية صحية في المعادي، القاهرة",
@@ -232,13 +232,13 @@ exports[`AR and EN structure snapshots for every public page type > ar district-
     "BreadcrumbList",
     "ItemList",
   ],
-  "title": "أطباء ورعاية صحية في المعادي، القاهرة | كيوريكس",
+  "title": "أطباء ورعاية صحية في المعادي، القاهرة | كيورلي",
 }
 `;
 
 exports[`AR and EN structure snapshots for every public page type > ar doctor 1`] = `
 {
-  "description": "احجز د. سارة حسن، القلب في Maadi، Cairo. متوسط التقييم 4.6 من 12 تقييم. مواعيد حقيقية وحجز مؤكد على كيوريكس.",
+  "description": "احجز د. سارة حسن، القلب في Maadi، Cairo. متوسط التقييم 4.6 من 12 تقييم. مواعيد حقيقية وحجز مؤكد على كيورلي.",
   "faq": 3,
   "h1": [
     "د. سارة حسن",
@@ -264,13 +264,13 @@ exports[`AR and EN structure snapshots for every public page type > ar doctor 1`
     "Physician",
     "BreadcrumbList",
   ],
-  "title": "د. سارة حسن، القلب | كيوريكس",
+  "title": "د. سارة حسن، القلب | كيورلي",
 }
 `;
 
 exports[`AR and EN structure snapshots for every public page type > ar home 1`] = `
 {
-  "description": "ابحث عن أطباء وعيادات ورعاية منزلية موثّقة في مصر. شاهد المواعيد الحقيقية واقرأ تقييمات صادقة واحجز موعدًا مؤكدًا على كيوريكس.",
+  "description": "ابحث عن أطباء وعيادات ورعاية منزلية موثّقة في مصر. شاهد المواعيد الحقيقية واقرأ تقييمات صادقة واحجز موعدًا مؤكدًا على كيورلي.",
   "faq": 3,
   "h1": [
     "اعثر على طبيبك واحجز موعدًا حقيقيًا",
@@ -297,13 +297,13 @@ exports[`AR and EN structure snapshots for every public page type > ar home 1`] 
     "Organization",
     "WebSite",
   ],
-  "title": "احجز طبيبك في مصر | كيوريكس",
+  "title": "احجز طبيبك في مصر | كيورلي",
 }
 `;
 
 exports[`AR and EN structure snapshots for every public page type > ar hub 1`] = `
 {
-  "description": "30 من أطباء القلب الموثّقين. الرسوم من ‏300 ج.م.‏ إلى ‏450 ج.م.‏. قارن التقييمات واللغات ثم احجز موعدًا مؤكدًا على كيوريكس.",
+  "description": "30 من أطباء القلب الموثّقين. الرسوم من ‏300 ج.م.‏ إلى ‏450 ج.م.‏. قارن التقييمات واللغات ثم احجز موعدًا مؤكدًا على كيورلي.",
   "faq": 3,
   "h1": [
     "أطباء القلب",
@@ -337,13 +337,13 @@ exports[`AR and EN structure snapshots for every public page type > ar hub 1`] =
     "BreadcrumbList",
     "ItemList",
   ],
-  "title": "أطباء القلب | كيوريكس",
+  "title": "أطباء القلب | كيورلي",
 }
 `;
 
 exports[`AR and EN structure snapshots for every public page type > ar lab 1`] = `
 {
-  "description": "احجز تحاليلك لدى معمل النيل عبر كيوريكس واطّلع على النتيجة في التطبيق عندما ينشرها المعمل.",
+  "description": "احجز تحاليلك لدى معمل النيل عبر كيورلي واطّلع على النتيجة في التطبيق عندما ينشرها المعمل.",
   "faq": 2,
   "h1": [
     "معمل النيل",
@@ -367,7 +367,7 @@ exports[`AR and EN structure snapshots for every public page type > ar lab 1`] =
     "MedicalBusiness",
     "BreadcrumbList",
   ],
-  "title": "معمل النيل، معمل تحاليل | كيوريكس",
+  "title": "معمل النيل، معمل تحاليل | كيورلي",
 }
 `;
 
@@ -387,13 +387,13 @@ exports[`AR and EN structure snapshots for every public page type > ar not-found
     "/en/eg/account",
   ],
   "jsonLd": [],
-  "title": "الصفحة غير موجودة | كيوريكس",
+  "title": "الصفحة غير موجودة | كيورلي",
 }
 `;
 
 exports[`AR and EN structure snapshots for every public page type > ar nurse 1`] = `
 {
-  "description": "احجز د. سارة حسن للرعاية في المنزل في Maadi، Cairo. متوسط التقييم 4.6 من 12 تقييم. مواعيد حقيقية وزيارة مؤكدة على كيوريكس.",
+  "description": "احجز د. سارة حسن للرعاية في المنزل في Maadi، Cairo. متوسط التقييم 4.6 من 12 تقييم. مواعيد حقيقية وزيارة مؤكدة على كيورلي.",
   "faq": 3,
   "h1": [
     "د. سارة حسن",
@@ -419,13 +419,13 @@ exports[`AR and EN structure snapshots for every public page type > ar nurse 1`]
     "MedicalBusiness",
     "BreadcrumbList",
   ],
-  "title": "د. سارة حسن، تمريض منزلي | كيوريكس",
+  "title": "د. سارة حسن، تمريض منزلي | كيورلي",
 }
 `;
 
 exports[`AR and EN structure snapshots for every public page type > ar pharmacy 1`] = `
 {
-  "description": "اطلب وصفتك من صيدلية النيل عبر كيوريكس وتابع الطلب من هاتفك.",
+  "description": "اطلب وصفتك من صيدلية النيل عبر كيورلي وتابع الطلب من هاتفك.",
   "faq": 2,
   "h1": [
     "صيدلية النيل",
@@ -449,13 +449,13 @@ exports[`AR and EN structure snapshots for every public page type > ar pharmacy 
     "Pharmacy",
     "BreadcrumbList",
   ],
-  "title": "صيدلية النيل، صيدلية | كيوريكس",
+  "title": "صيدلية النيل، صيدلية | كيورلي",
 }
 `;
 
 exports[`AR and EN structure snapshots for every public page type > ar same-day 1`] = `
 {
-  "description": "30 من أطباء القلب الموثّقين لديهم موعد خلال 24 ساعة. الرسوم من ‏300 ج.م.‏ إلى ‏450 ج.م.‏. احجز موعدًا مؤكدًا على كيوريكس.",
+  "description": "30 من أطباء القلب الموثّقين لديهم موعد خلال 24 ساعة. الرسوم من ‏300 ج.م.‏ إلى ‏450 ج.م.‏. احجز موعدًا مؤكدًا على كيورلي.",
   "faq": 3,
   "h1": [
     "أطباء القلب متاحون اليوم",
@@ -489,13 +489,13 @@ exports[`AR and EN structure snapshots for every public page type > ar same-day 
     "BreadcrumbList",
     "ItemList",
   ],
-  "title": "أطباء القلب متاحون اليوم | كيوريكس",
+  "title": "أطباء القلب متاحون اليوم | كيورلي",
 }
 `;
 
 exports[`AR and EN structure snapshots for every public page type > ar telemedicine 1`] = `
 {
-  "description": "30 من أطباء القلب الموثّقين يقدّمون استشارات بالفيديو. الرسوم من ‏300 ج.م.‏ إلى ‏450 ج.م.‏. احجز موعدًا مؤكدًا على كيوريكس.",
+  "description": "30 من أطباء القلب الموثّقين يقدّمون استشارات بالفيديو. الرسوم من ‏300 ج.م.‏ إلى ‏450 ج.م.‏. احجز موعدًا مؤكدًا على كيورلي.",
   "faq": 3,
   "h1": [
     "استشارات القلب بالفيديو",
@@ -530,13 +530,13 @@ exports[`AR and EN structure snapshots for every public page type > ar telemedic
     "BreadcrumbList",
     "ItemList",
   ],
-  "title": "استشارات القلب بالفيديو | كيوريكس",
+  "title": "استشارات القلب بالفيديو | كيورلي",
 }
 `;
 
 exports[`AR and EN structure snapshots for every public page type > en care-district 1`] = `
 {
-  "description": "30 verified providers of home nursing in Maadi, Cairo. Fees from EGP 300 to EGP 450. Book a confirmed visit on Kiorex.",
+  "description": "30 verified providers of home nursing in Maadi, Cairo. Fees from EGP 300 to EGP 450. Book a confirmed visit on Kiorly.",
   "faq": 3,
   "h1": [
     "Home nursing in Maadi",
@@ -570,13 +570,13 @@ exports[`AR and EN structure snapshots for every public page type > en care-dist
     "BreadcrumbList",
     "ItemList",
   ],
-  "title": "home nursing in Maadi, Cairo | Kiorex",
+  "title": "home nursing in Maadi, Cairo | Kiorly",
 }
 `;
 
 exports[`AR and EN structure snapshots for every public page type > en city 1`] = `
 {
-  "description": "30 verified Cardiology doctors in Cairo. Fees from EGP 300 to EGP 450. Average rating 4.4 from 40 reviews. Book a confirmed slot on Kiorex.",
+  "description": "30 verified Cardiology doctors in Cairo. Fees from EGP 300 to EGP 450. Average rating 4.4 from 40 reviews. Book a confirmed slot on Kiorly.",
   "faq": 3,
   "h1": [
     "Cardiology doctors in Cairo",
@@ -610,13 +610,13 @@ exports[`AR and EN structure snapshots for every public page type > en city 1`] 
     "BreadcrumbList",
     "ItemList",
   ],
-  "title": "Cardiology doctors in Cairo | Kiorex",
+  "title": "Cardiology doctors in Cairo | Kiorly",
 }
 `;
 
 exports[`AR and EN structure snapshots for every public page type > en city-hub 1`] = `
 {
-  "description": "30 verified providers in Cairo: doctors by specialty, home care and more. Fees from EGP 300 to EGP 450. Book a confirmed slot on Kiorex.",
+  "description": "30 verified providers in Cairo: doctors by specialty, home care and more. Fees from EGP 300 to EGP 450. Book a confirmed slot on Kiorly.",
   "faq": 3,
   "h1": [
     "Doctors and care in Cairo",
@@ -652,13 +652,13 @@ exports[`AR and EN structure snapshots for every public page type > en city-hub 
     "BreadcrumbList",
     "ItemList",
   ],
-  "title": "Doctors and care in Cairo | Kiorex",
+  "title": "Doctors and care in Cairo | Kiorly",
 }
 `;
 
 exports[`AR and EN structure snapshots for every public page type > en clinic 1`] = `
 {
-  "description": "Nile Clinic: 1 doctors you can book online in Maadi, Cairo. Real availability and honest reviews on Kiorex.",
+  "description": "Nile Clinic: 1 doctors you can book online in Maadi, Cairo. Real availability and honest reviews on Kiorly.",
   "faq": 2,
   "h1": [
     "Nile Clinic",
@@ -681,13 +681,13 @@ exports[`AR and EN structure snapshots for every public page type > en clinic 1`
     "MedicalClinic",
     "BreadcrumbList",
   ],
-  "title": "Nile Clinic | Kiorex",
+  "title": "Nile Clinic | Kiorly",
 }
 `;
 
 exports[`AR and EN structure snapshots for every public page type > en district 1`] = `
 {
-  "description": "30 verified Cardiology doctors in Maadi, Cairo. Fees from EGP 300 to EGP 450. Average rating 4.4 from 40 reviews. Book a confirmed slot on Kiorex.",
+  "description": "30 verified Cardiology doctors in Maadi, Cairo. Fees from EGP 300 to EGP 450. Average rating 4.4 from 40 reviews. Book a confirmed slot on Kiorly.",
   "faq": 3,
   "h1": [
     "Cardiology doctors in Maadi",
@@ -721,13 +721,13 @@ exports[`AR and EN structure snapshots for every public page type > en district 
     "BreadcrumbList",
     "ItemList",
   ],
-  "title": "Cardiology doctors in Maadi, Cairo | Kiorex",
+  "title": "Cardiology doctors in Maadi, Cairo | Kiorly",
 }
 `;
 
 exports[`AR and EN structure snapshots for every public page type > en district-hub 1`] = `
 {
-  "description": "30 verified providers in Maadi, Cairo. Fees from EGP 300 to EGP 450. Book a confirmed slot on Kiorex.",
+  "description": "30 verified providers in Maadi, Cairo. Fees from EGP 300 to EGP 450. Book a confirmed slot on Kiorly.",
   "faq": 3,
   "h1": [
     "Doctors and care in Maadi, Cairo",
@@ -761,13 +761,13 @@ exports[`AR and EN structure snapshots for every public page type > en district-
     "BreadcrumbList",
     "ItemList",
   ],
-  "title": "Doctors and care in Maadi, Cairo | Kiorex",
+  "title": "Doctors and care in Maadi, Cairo | Kiorly",
 }
 `;
 
 exports[`AR and EN structure snapshots for every public page type > en doctor 1`] = `
 {
-  "description": "Book Dr Sara Hassan, Cardiology in Maadi, Cairo. Average rating 4.6 from 12 reviews. Real availability and a confirmed appointment on Kiorex.",
+  "description": "Book Dr Sara Hassan, Cardiology in Maadi, Cairo. Average rating 4.6 from 12 reviews. Real availability and a confirmed appointment on Kiorly.",
   "faq": 3,
   "h1": [
     "Dr Sara Hassan",
@@ -792,13 +792,13 @@ exports[`AR and EN structure snapshots for every public page type > en doctor 1`
     "Physician",
     "BreadcrumbList",
   ],
-  "title": "Dr Sara Hassan, Cardiology | Kiorex",
+  "title": "Dr Sara Hassan, Cardiology | Kiorly",
 }
 `;
 
 exports[`AR and EN structure snapshots for every public page type > en home 1`] = `
 {
-  "description": "Find verified doctors, clinics and home care across Egypt. See real availability, read honest reviews and book a confirmed appointment on Kiorex.",
+  "description": "Find verified doctors, clinics and home care across Egypt. See real availability, read honest reviews and book a confirmed appointment on Kiorly.",
   "faq": 3,
   "h1": [
     "Find a doctor and book a real slot",
@@ -825,13 +825,13 @@ exports[`AR and EN structure snapshots for every public page type > en home 1`] 
     "Organization",
     "WebSite",
   ],
-  "title": "Book doctors in Egypt | Kiorex",
+  "title": "Book doctors in Egypt | Kiorly",
 }
 `;
 
 exports[`AR and EN structure snapshots for every public page type > en hub 1`] = `
 {
-  "description": "30 verified Cardiology doctors. Fees from EGP 300 to EGP 450. Compare ratings and languages, then book a confirmed slot on Kiorex.",
+  "description": "30 verified Cardiology doctors. Fees from EGP 300 to EGP 450. Compare ratings and languages, then book a confirmed slot on Kiorly.",
   "faq": 3,
   "h1": [
     "Cardiology doctors",
@@ -865,13 +865,13 @@ exports[`AR and EN structure snapshots for every public page type > en hub 1`] =
     "BreadcrumbList",
     "ItemList",
   ],
-  "title": "Cardiology doctors | Kiorex",
+  "title": "Cardiology doctors | Kiorly",
 }
 `;
 
 exports[`AR and EN structure snapshots for every public page type > en lab 1`] = `
 {
-  "description": "Book lab tests with Nile Lab through Kiorex. See the result in the app when the lab publishes it.",
+  "description": "Book lab tests with Nile Lab through Kiorly. See the result in the app when the lab publishes it.",
   "faq": 2,
   "h1": [
     "Nile Lab",
@@ -894,7 +894,7 @@ exports[`AR and EN structure snapshots for every public page type > en lab 1`] =
     "MedicalBusiness",
     "BreadcrumbList",
   ],
-  "title": "Nile Lab, medical lab | Kiorex",
+  "title": "Nile Lab, medical lab | Kiorly",
 }
 `;
 
@@ -914,13 +914,13 @@ exports[`AR and EN structure snapshots for every public page type > en not-found
     "/en/search",
   ],
   "jsonLd": [],
-  "title": "Page not found | Kiorex",
+  "title": "Page not found | Kiorly",
 }
 `;
 
 exports[`AR and EN structure snapshots for every public page type > en nurse 1`] = `
 {
-  "description": "Book Dr Sara Hassan for care at home in Maadi, Cairo. Average rating 4.6 from 12 reviews. Real availability and a confirmed visit on Kiorex.",
+  "description": "Book Dr Sara Hassan for care at home in Maadi, Cairo. Average rating 4.6 from 12 reviews. Real availability and a confirmed visit on Kiorly.",
   "faq": 3,
   "h1": [
     "Dr Sara Hassan",
@@ -945,13 +945,13 @@ exports[`AR and EN structure snapshots for every public page type > en nurse 1`]
     "MedicalBusiness",
     "BreadcrumbList",
   ],
-  "title": "Dr Sara Hassan, home nursing | Kiorex",
+  "title": "Dr Sara Hassan, home nursing | Kiorly",
 }
 `;
 
 exports[`AR and EN structure snapshots for every public page type > en pharmacy 1`] = `
 {
-  "description": "Order your prescription from Nile Pharmacy through Kiorex. Track the order from your phone.",
+  "description": "Order your prescription from Nile Pharmacy through Kiorly. Track the order from your phone.",
   "faq": 2,
   "h1": [
     "Nile Pharmacy",
@@ -974,13 +974,13 @@ exports[`AR and EN structure snapshots for every public page type > en pharmacy 
     "Pharmacy",
     "BreadcrumbList",
   ],
-  "title": "Nile Pharmacy, pharmacy | Kiorex",
+  "title": "Nile Pharmacy, pharmacy | Kiorly",
 }
 `;
 
 exports[`AR and EN structure snapshots for every public page type > en same-day 1`] = `
 {
-  "description": "30 verified Cardiology doctors with a slot in the next 24 hours. Fees from EGP 300 to EGP 450. Book a confirmed slot on Kiorex.",
+  "description": "30 verified Cardiology doctors with a slot in the next 24 hours. Fees from EGP 300 to EGP 450. Book a confirmed slot on Kiorly.",
   "faq": 3,
   "h1": [
     "Cardiology doctors available today",
@@ -1014,13 +1014,13 @@ exports[`AR and EN structure snapshots for every public page type > en same-day 
     "BreadcrumbList",
     "ItemList",
   ],
-  "title": "Cardiology doctors available today | Kiorex",
+  "title": "Cardiology doctors available today | Kiorly",
 }
 `;
 
 exports[`AR and EN structure snapshots for every public page type > en telemedicine 1`] = `
 {
-  "description": "30 verified Cardiology doctors who offer video consultations. Fees from EGP 300 to EGP 450. Book a confirmed slot on Kiorex.",
+  "description": "30 verified Cardiology doctors who offer video consultations. Fees from EGP 300 to EGP 450. Book a confirmed slot on Kiorly.",
   "faq": 3,
   "h1": [
     "Cardiology video consultations",
@@ -1054,6 +1054,6 @@ exports[`AR and EN structure snapshots for every public page type > en telemedic
     "BreadcrumbList",
     "ItemList",
   ],
-  "title": "Cardiology video consultations | Kiorex",
+  "title": "Cardiology video consultations | Kiorly",
 }
 `;

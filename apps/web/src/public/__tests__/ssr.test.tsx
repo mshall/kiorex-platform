@@ -25,7 +25,7 @@ describe("server entry: render(input) returns body HTML, metadata and JSON-LD fo
     for (const s of ["Dr Sara Hassan", "Cardiology", "Maadi, Cairo", "Nile Clinic", "Very thorough", 'href="/doctors/lst_a?book=1"', "Book an appointment"]) expect(out.html).toContain(s);
     expect(out.jsonLd.map((j) => (j as { "@type": string })["@type"])).toEqual(["Physician", "BreadcrumbList"]);
     expect((out.jsonLd[0] as { aggregateRating?: unknown }).aggregateRating).toMatchObject({ reviewCount: 12 });
-    expect(out.meta.title).toBe("Dr Sara Hassan, Cardiology | Kiorex");
+    expect(out.meta.title).toBe("Dr Sara Hassan, Cardiology | Kiorly");
   });
 
   it("a paused listing replaces the booking CTA; Arabic pages are Arabic", async () => {
@@ -67,7 +67,7 @@ describe("GRW-P3-F computed internal links render in the server HTML", () => {
       const out = await render(toInput(state(locale, "doctor", path, { ...doctor, computedLinks: groups })));
       expect(out.html).toContain("data-computed-links");
       expect(out.html).toContain('href="/en/eg/clinic/nile-clinic"'); expect(out.html).toContain('href="/en/eg/doctors/cardiology/giza/dokki"');
-      expect(out.html).toContain(locale === "en" ? "More from Kiorex" : "المزيد من كيوريكس");
+      expect(out.html).toContain(locale === "en" ? "More from Kiorly" : "المزيد من كيورلي");
       expect(out.html).toContain(locale === "en" ? "Nearby districts" : "مناطق مجاورة");
       expect(out.html).not.toMatch(/<script/);
     }

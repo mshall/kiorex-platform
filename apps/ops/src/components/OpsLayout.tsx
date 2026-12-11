@@ -119,7 +119,7 @@ export function OpsLayout() {
       </aside>
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-30 flex min-h-14 flex-wrap items-center justify-between gap-x-2 border-b bg-card/90 px-4 backdrop-blur-sm">
-          <span className="shrink-0 md:hidden" dir="ltr" data-testid="mobile-logo">{isKiorly ? <KiorlyMark height={28} /> : <LogoMark height={28} title="KIOREX" />}</span>
+          <span className="shrink-0 md:hidden" dir="ltr" data-testid="mobile-logo">{isKiorly ? <KiorlyMark height={28} /> : <LogoMark height={28} title="Kiorly" />}</span>
           <nav className="order-last flex w-full min-w-0 gap-1 overflow-x-auto md:hidden" aria-label={t("nav.main")}>
             {VISIBLE_NAV.map(({ to, key }) => <NavLink key={to} to={to} className={({ isActive }) => cn("min-h-11 whitespace-nowrap rounded-lg px-3 py-2.5 text-sm", isActive && "bg-accent font-semibold text-accent-foreground")}><span className="inline-flex items-center gap-1.5">{t(`nav.${key}`)}{key === "partnerLeads" ? <LeadsBadge className="ms-1" /> : null}</span></NavLink>)}
             {showGrowth ? <NavLink to="/growth" className={({ isActive }) => cn("min-h-11 whitespace-nowrap rounded-lg px-3 py-2.5 text-sm", (isActive || pathname.startsWith("/growth")) && "bg-accent font-semibold text-accent-foreground")} data-testid="mobile-growth-link">{t("growth.nav.group")}</NavLink> : null}

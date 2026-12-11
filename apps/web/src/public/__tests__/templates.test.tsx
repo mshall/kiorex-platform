@@ -59,7 +59,7 @@ describe("metadata of every page type", () => {
     const s = state("en", "city", "/en/eg/doctors/cardiology/cairo", list);
     const over = { ...s, site: { ...s.site!, templates: { en: { city: { title: "Heart doctors in {city} ({count})" } } } } };
     const out = await render(toInput(over));
-    expect(out.meta.title).toBe("Heart doctors in Cairo (30) | Kiorex");
+    expect(out.meta.title).toBe("Heart doctors in Cairo (30) | Kiorly");
     expect(out.meta.description).toMatch(/^30 verified Cardiology doctors in Cairo/); // description untouched
     const ar = await render(toInput({ ...over, locale: "ar", path: "/ar/eg/doctors/cardiology/cairo" }));
     expect(ar.meta.title).toContain("أطباء"); // the Arabic default is not affected by an English override
