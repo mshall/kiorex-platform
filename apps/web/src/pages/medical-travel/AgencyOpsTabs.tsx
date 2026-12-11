@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useGet } from "@/api/medicalTravel";
+import { AgencyCoordination } from "./partner";
 import { CoveragePanel, SupplierSignals, SupplierUnavailable } from "./extras";
 import { ActionButton, ActionForm, Rows, Section, money, useArabic, useStatus, when } from "./shared";
 
@@ -97,6 +98,7 @@ function TripPanel({ base, id, currency }: { base: string; id: string; currency:
     <div className="space-y-4 rounded-xl border p-3">
       {d.clinical && <p className="text-sm">{d.clinical.medicallyReady ? t("mt.trips.cleared") : t("mt.trips.notCleared")}</p>}
       {d.expensesMinor !== undefined && <p className="text-sm">{t("mt.trips.expenses")}: {money(d.expensesMinor, currency, ar)}</p>}
+      <AgencyCoordination base={base} tripId={id} />
       <div className="space-y-2">
         <h3 className="font-semibold">{t("mt.trips.itinerary")}</h3>
         <ol className="space-y-1">

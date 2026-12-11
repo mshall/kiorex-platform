@@ -71,15 +71,15 @@ describe('deep links and bootstrap', () => {
       const a = await c.http().get('/.well-known/apple-app-site-association').redirects(0).expect(200);
       expect(a.headers['content-type']).toMatch(/^application\/json/);
       expect(a.headers['x-kiorex-app-links']).toBe('placeholder');
-      expect(a.body.applinks.details[0].appIDs).toEqual(['TODO_NEEDS_HUMAN_APPLE_TEAM_ID.com.kiorex.app']);
+      expect(a.body.applinks.details[0].appIDs).toEqual(['TODO_NEEDS_HUMAN_APPLE_TEAM_ID.com.kiorly.app']);
       const l = await c.http().get('/.well-known/assetlinks.json').redirects(0).expect(200);
       expect(l.headers['content-type']).toMatch(/^application\/json/);
-      expect(l.body[0].target).toMatchObject({ package_name: 'com.kiorex.app', sha256_cert_fingerprints: ['TODO_NEEDS_HUMAN_SHA256_CERT_FINGERPRINT'] });
+      expect(l.body[0].target).toMatchObject({ package_name: 'com.kiorly.app', sha256_cert_fingerprints: ['TODO_NEEDS_HUMAN_SHA256_CERT_FINGERPRINT'] });
     });
     it('configured values replace the placeholders', async () => {
       env('APPLE_TEAM_ID', 'ABCDE12345'); env('ANDROID_SHA256_CERT_FINGERPRINTS', FP);
       const a = await c.http().get('/.well-known/apple-app-site-association').expect(200);
-      expect(a.body.applinks.details[0].appIDs).toEqual(['ABCDE12345.com.kiorex.app']);
+      expect(a.body.applinks.details[0].appIDs).toEqual(['ABCDE12345.com.kiorly.app']);
       expect(a.headers['x-kiorex-app-links']).toBeUndefined();
       const l = await c.http().get('/.well-known/assetlinks.json').expect(200);
       expect(l.body[0].target.sha256_cert_fingerprints).toEqual([FP]);
@@ -93,7 +93,7 @@ describe('deep links and bootstrap', () => {
   });
 
   describe('fallback pages', () => {
-    beforeEach(() => { env('WEB_BASE_URL', 'http://localhost:5180'); env('IOS_APP_STORE_URL', 'https://apps.apple.com/app/id1'); env('ANDROID_PLAY_STORE_URL', 'https://play.google.com/store/apps/details?id=com.kiorex.app'); });
+    beforeEach(() => { env('WEB_BASE_URL', 'http://localhost:5180'); env('IOS_APP_STORE_URL', 'https://apps.apple.com/app/id1'); env('ANDROID_PLAY_STORE_URL', 'https://play.google.com/store/apps/details?id=com.kiorly.app'); });
 
     it('/r/:code renders the page with strict headers and no touch or referrer before consent', async () => {
       const r = await c.http().get('/r/AB12CD34?l=en&cc=eg').expect(200);

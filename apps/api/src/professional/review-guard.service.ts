@@ -1,0 +1,31 @@
+import { Injectable, OnModuleInit } from '@nestjs/common';
+import { forbidden } from '../common/errors';
+import { FeedbackService } from '../feedback/feedback-public';
+import { PrismaService } from '../prisma/prisma.service';
+
+/** Nobody reviews themselves, the facility they work at, or their own agency. */
+@Injectable()
+export class ReviewGuardService implements OnModuleInit {
+  constructor(private readonly feedback: FeedbackService, private readonly prisma: PrismaService) {}
+
+  onModuleInit() { this.feedback.registerGuard((r) => this.check(r)); }
+
+  async check(r: { sub: string; providerType: string; providerRef: string }): Promise<void> {
+    if (await this.isInsider(r)) throw forbidden('SELF_REVIEW', 'You cannot review yourself or a place you work for');
+  }
+
+  private async isInsider({ sub, providerType, providerRef }: { sub: string; providerType: string; providerRef: string }): Promise<boolean> {
+    const p = await this.prisma.registryPractitioner.findUnique({ where: { accountSub: sub }, select: { id: true } });
+    if (providerType === 'TRAVEL_AGENCY') return !!(await this.prisma.travelAgencyMember.findFirst({ where: { agencyId: providerRef, sub, active: true }, select: { id: true } }));
+    if (providerType === 'HOSPITAL') {
+      const now = new Date();
+      const [scope, rel, aff] = await Promise.all([
+        this.prisma.surgicalActorScope.findFirst({ where: { sub, kind: 'FACILITY', ref: providerRef, active: true }, select: { id: true } }),
+        this.prisma.identityRelationship.findFirst({ where: { targetKind: 'FACILITY', targetId: providerRef, status: 'ACTIVE', OR: [{ sourceKind: 'ACCOUNT', sourceId: sub }, ...(p ? [{ sourceKind: 'PRACTITIONER', sourceId: p.id }] : [])], AND: { OR: [{ validTo: null }, { validTo: { gt: now } }] } }, select: { id: true } }),
+        p ? this.prisma.registryAffiliation.findFirst({ where: { facilityId: providerRef, practitionerId: p.id, status: 'ACTIVE' }, select: { id: true } }) : null,
+      ]);
+      return !!(scope || rel || aff);
+    }
+    return !!p && !!(await this.prisma.professionalLink.findFirst({ where: { product: 'KIOREX_PROVIDER', externalRef: providerRef, practitionerId: p.id }, select: { id: true } }));
+  }
+}

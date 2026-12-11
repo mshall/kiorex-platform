@@ -304,7 +304,7 @@
 
 | Method | Path | Summary |
 |---|---|---|
-| GET | `/api/v1/feedback/services/{kind}/{id}` | The review form of one completed Kiorex booking or order (kind booking | pharmacy | lab | imaging): provider type and name, dimensions and tags, the existing review |
+| GET | `/api/v1/feedback/services/{kind}/{id}` | The review form of one completed Kiorex booking or order (kind booking | pharmacy | lab | imaging | surgery | travel): provider type and name, dimensions and tags, the existing review |
 | POST | `/api/v1/feedback/services/{kind}/{id}` | Review the service (one per service; a second call inside the edit window changes it). 403 NOT_A_COMPLETED_SERVICE, REVIEW_EDIT_WINDOW_CLOSED |
 | GET | `/api/v1/feedback/me` | My reviews |
 | GET | `/api/v1/feedback/invite/{token}` | The review form behind a product review invitation (signed sv1 link). 404 SURVEY_INVALID, 410 SURVEY_EXPIRED |
@@ -1006,6 +1006,16 @@
 | GET | `/api/v1/medical-travel/partner-api/trips` | Trip references and statuses |
 | GET | `/api/v1/medical-travel/partner-api/packages` | The agency's packages and their status |
 
+## medical-travel-coordination
+
+| Method | Path | Summary |
+|---|---|---|
+| GET | `/api/v1/medical-travel/agencies/{agencyId}/coordinations` | Provider requests of this agency |
+| POST | `/api/v1/medical-travel/agencies/{agencyId}/trips/{id}/coordinations` | Ask a provider organisation for a service; the patient must agree first |
+| GET | `/api/v1/medical-travel/coordinations` | Provider requests an agency wants my permission for |
+| POST | `/api/v1/medical-travel/coordinations/{id}/consent` | Agree to or withdraw a provider request |
+| POST | `/api/v1/medical-travel/review/agencies/{id}/entitlement` | Withdraw or restore an agency's use of the software (identity and records stay) |
+
 ## medical-travel-marketplace
 
 | Method | Path | Summary |
@@ -1398,6 +1408,8 @@
 | GET | `/api/v1/partner/empi/mappings` | Reconciliation: your own mappings and their state |
 | POST | `/api/v1/partner/empi/mappings/suspend` | Suspend a disputed mapping of your own at once |
 | POST | `/api/v1/partner/empi/mappings/revoke` | Revoke a mapping of your own |
+| GET | `/api/v1/vertical/medical-travel/coordinations` | Open requests for the calling organisation |
+| POST | `/api/v1/vertical/medical-travel/coordinations/{id}/response` | Accept, decline or complete a request |
 | GET | `/api/v1/partner/commissions/settlement-statement` | Settlement statement of the signed partner's own organisation and period (same figures and shape as the ops route; Clinic: tenant in X-Kiorly-Org-Ref; Pharmacy and Lab: the partner registration) |
 | GET | `/api/v1/partner/commissions/settlement-statement/export` | CSV of the same statement (audited) |
 | GET | `/api/v1/vertical/reviews` | The calling organisation's reviews (newest first, 20 per page; unreplied=true filters) |
@@ -1539,6 +1551,14 @@
 
 | Method | Path | Summary |
 |---|---|---|
+| GET | `/api/v1/professional/me/roles` | Modes this account can switch between; choosing one grants nothing |
+| GET | `/api/v1/professional/me/memberships` | Own memberships, employments and contracts |
+| GET | `/api/v1/professional/me/notifications` | Tasks and product notices with read state |
+| POST | `/api/v1/professional/me/notifications/read` | Mark notifications as seen |
+| GET | `/api/v1/professional/me/external-calendars` | External calendar connections (mock provider only) |
+| POST | `/api/v1/professional/me/external-calendars` | Connect a mock external calendar and import its busy time |
+| POST | `/api/v1/professional/me/external-calendars/{id}/sync` | Import again |
+| DELETE | `/api/v1/professional/me/external-calendars/{id}` | Disconnect and remove the imported busy time |
 | GET | `/api/v1/professional/me/home` | Professional home: relationships, upcoming commitments, tasks, money totals |
 | GET | `/api/v1/professional/me/tasks` | Task inbox, derived from the source records |
 | GET | `/api/v1/professional/me/surgeon` | Surgeon workspace: sites, privileges, assigned cases, surgical reservations |
@@ -1550,6 +1570,11 @@
 | GET | `/api/v1/professional/me/profile` | Own public profile settings |
 | PUT | `/api/v1/professional/me/profile` | Choose what the public profile shows and publish it |
 | GET | `/api/v1/professional/organizations` | Facilities this account may open |
+| GET | `/api/v1/professional/organizations/legal/{organizationId}` | Home of a legal organisation: facilities, products, members, partners, contracts, credentials, integrations, exceptions |
+| GET | `/api/v1/professional/organizations/reviews/{type}/{ref}` | Reviews received by a hospital or travel agency, for its own members |
+| PUT | `/api/v1/professional/organizations/reviews/{type}/{ref}/{id}/reply` | Public reply to a review (editable; 422 REPLY_NEEDS_REPHRASE) |
+| GET | `/api/v1/professional/organizations/{facilityRef}/scheduling` | Opening hours, resource capacities and on-call limits |
+| PUT | `/api/v1/professional/organizations/{facilityRef}/scheduling` | Set opening hours, resource capacities and on-call limits (only the parts sent are replaced) |
 | GET | `/api/v1/professional/organizations/{facilityRef}` | Organization home |
 | GET | `/api/v1/professional/organizations/{facilityRef}/finance` | This organisation's professional payments (separate financial grant) |
 | GET | `/api/v1/professional/organizations/{facilityRef}/practitioners/{practitionerId}/availability` | Free/busy of an affiliated practitioner: windows and status only |
@@ -1560,6 +1585,8 @@
 | POST | `/api/v1/professional/product/records` | Report a booking already made (offline reconcile); a collision is flagged, never dropped |
 | POST | `/api/v1/professional/product/holds/confirm` | Confirm a hold |
 | POST | `/api/v1/professional/product/holds/cancel` | Cancel (safe to repeat) |
+| POST | `/api/v1/professional/product/notices` | Push or resolve a notification for a linked practitioner (idempotent per reference). No patient data in the text. |
+| POST | `/api/v1/professional/product/earnings` | Report a practitioner's compensation from a product (immutable per reference; corrections are new adjustment rows) |
 | POST | `/api/v1/professional/product/availability` | Free/busy of a linked practitioner: windows and status only |
 | GET | `/api/v1/professional/public/practitioners` | Public directory: one result per verified practitioner |
 | GET | `/api/v1/professional/public/practitioners/{id}` | Public practitioner profile with source-attributed reviews |
@@ -1799,6 +1826,7 @@
 | POST | `/api/v1/surgical-care/cases/{id}/insurance` | Set insurance domain state (UNKNOWN until verified; AUTHORIZED needs an evidence reference) |
 | POST | `/api/v1/surgical-care/cases/{id}/quotations` | Issue personalized quotation from a published template (medical approval bound to the assessing clinician) |
 | POST | `/api/v1/surgical-care/quotations/{quotationId}/accept` | Case patient (or verified representative) accepts a quotation; acting role is derived, not selected (not clinical consent) |
+| POST | `/api/v1/surgical-care/quotations/{quotationId}/decline` | Case patient (or verified representative) declines an issued quotation; it can no longer be accepted |
 | POST | `/api/v1/surgical-care/quotations/{quotationId}/expire` | Expire a quotation past validUntil (server clock; idempotent) |
 | POST | `/api/v1/surgical-care/cases/{id}/complication` | Escalate clinical complication (never blocked by payment disputes) |
 | POST | `/api/v1/surgical-care/cases/{id}/companions` | Register companion without clinical access |

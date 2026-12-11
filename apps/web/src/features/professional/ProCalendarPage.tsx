@@ -2,7 +2,7 @@ import { useMemo, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { CalendarClock } from "lucide-react";
 import { toast } from "sonner";
-import { useProActions, useProCalendar, type CalendarData, type WorkingHour } from "@/api/professional";
+import { useExternalCalendars, useProActions, useProCalendar, type CalendarData, type WorkingHour } from "@/api/professional";
 import { ApiError } from "@/api/errors";
 import { FormField, PageHeader, StatusBanner, StatusChip } from "@/components/kit";
 import { Button } from "@/components/ui/button";
@@ -88,6 +88,39 @@ function Hours({ initial }: { initial: WorkingHour[] }) {
   );
 }
 
+/** Test connections only: no real calendar provider is wired. Only busy time would be imported, never titles. */
+function External() {
+  const { t, i18n } = useTranslation();
+  const { connectCalendar, syncCalendar, disconnectCalendar } = useProActions();
+  const [label, setLabel] = useState("");
+  const rows = useExternalCalendars().data?.calendars ?? [];
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    connectCalendar.mutate(label, { onSuccess: () => setLabel(""), onError: () => toast.error(t("pro.cal.failed")) });
+  };
+  return (
+    <Section title={t("pro.cal.external")} testId="pro-external">
+      <p className="text-sm text-muted-foreground">{t("pro.cal.externalHint")}</p>
+      <ul className="divide-y divide-border text-sm">
+        {rows.map((c) => (
+          <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+            <span><span className="font-medium">{c.label}</span><span className="block text-muted-foreground">{c.lastSyncAt ? formatDateTime(c.lastSyncAt, i18n.language) : "—"}</span></span>
+            <span className="flex items-center gap-2">
+              <StatusChip tone={c.status === "CONNECTED" ? "success" : "danger"}>{t(`pro.cal.connection.${c.status}`, c.status)}</StatusChip>
+              <Button size="sm" variant="outline" onClick={() => syncCalendar.mutate(c.id)}>{t("pro.cal.sync")}</Button>
+              <Button size="sm" variant="ghost" onClick={() => disconnectCalendar.mutate(c.id)}>{t("pro.cal.remove")}</Button>
+            </span>
+          </li>
+        ))}
+      </ul>
+      <form onSubmit={submit} className="flex flex-wrap items-end gap-2">
+        <FormField label={t("pro.cal.externalName")} required><Input required maxLength={80} value={label} onChange={(e) => setLabel(e.target.value)} /></FormField>
+        <Button type="submit" disabled={connectCalendar.isPending} data-testid="pro-external-connect">{t("pro.cal.connect")}</Button>
+      </form>
+    </Section>
+  );
+}
+
 function Body() {
   const { t, i18n } = useTranslation();
   const [week, setWeek] = useState(0);
@@ -119,6 +152,7 @@ function Body() {
             </ul>
           </Section>
           <Blocks data={data} />
+          <External />
           <Hours key={JSON.stringify(data.hours)} initial={data.hours} />
         </div>
       )}

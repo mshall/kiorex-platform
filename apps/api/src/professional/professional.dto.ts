@@ -1,6 +1,7 @@
 import { Type } from 'class-transformer';
 import { ArrayMaxSize, IsArray, IsBoolean, IsIn, IsInt, IsISO8601, IsOptional, IsString, Matches, Max, MaxLength, Min, ValidateNested } from 'class-validator';
 import { CATEGORIES } from './calendar.service';
+import { EARNING_KINDS } from './finance.service';
 
 const REF = /^[A-Za-z0-9_.:-]{1,128}$/;
 export const PRODUCT_SOURCES = ['CLINIC', 'DENTAL', 'HOSPITAL', 'NURSE', 'TELEMEDICINE', 'MEDICAL_TRAVEL'] as const;
@@ -24,6 +25,7 @@ export class PractitionerHoldDto {
   @Matches(REF) practitionerId!: string;
   @Matches(REF) reference!: string;
   @IsIn(CATEGORIES.filter((c) => c !== 'PERSONAL_BLOCK')) category!: string;
+  @IsOptional() @Matches(REF) resourceKey?: string;
   @IsISO8601() startsAt!: string;
   @IsISO8601() endsAt!: string;
   @IsOptional() @IsInt() @Min(0) @Max(480) prepMin?: number;
@@ -76,4 +78,65 @@ export class FinanceGrantDto {
   @Matches(REF) sub!: string;
   @Matches(REF) orgRef!: string;
   @IsBoolean() active!: boolean;
+}
+
+export class NoticeReadDto { @IsArray() @ArrayMaxSize(200) @IsString({ each: true }) @MaxLength(200, { each: true }) ids!: string[] }
+
+export class ExternalBusyDto {
+  @Matches(REF) id!: string;
+  @IsISO8601() startsAt!: string;
+  @IsISO8601() endsAt!: string;
+}
+export class ExternalCalendarDto {
+  @IsString() @MaxLength(80) label!: string;
+  /** What the mock provider will answer; there is no real provider. */
+  @IsOptional() @IsArray() @ArrayMaxSize(200) @ValidateNested({ each: true }) @Type(() => ExternalBusyDto) busy?: ExternalBusyDto[];
+  @IsOptional() @IsBoolean() fail?: boolean;
+}
+
+export class FacilityHoursDto {
+  @IsInt() @Min(0) @Max(6) weekday!: number;
+  @IsInt() @Min(0) @Max(1439) startMinute!: number;
+  @IsInt() @Min(1) @Max(1440) endMinute!: number;
+  @IsString() @MaxLength(64) timezone!: string;
+}
+export class ResourceCapacityDto {
+  @Matches(REF) resourceKey!: string;
+  @IsInt() @Min(1) @Max(500) capacity!: number;
+}
+export class OnCallLimitDto {
+  @IsInt() @Min(60) @Max(10080) maxMinutesPer7d!: number;
+  @IsOptional() @IsInt() @Min(0) @Max(2880) restAfterMinutes?: number;
+}
+export class FacilityRulesDto {
+  @IsOptional() @IsArray() @ArrayMaxSize(50) @ValidateNested({ each: true }) @Type(() => FacilityHoursDto) hours?: FacilityHoursDto[];
+  @IsOptional() @IsArray() @ArrayMaxSize(200) @ValidateNested({ each: true }) @Type(() => ResourceCapacityDto) resources?: ResourceCapacityDto[];
+  @IsOptional() @ValidateNested() @Type(() => OnCallLimitDto) onCall?: OnCallLimitDto;
+}
+
+export class ProductNoticeDto {
+  @Matches(REF) orgRef!: string;
+  @Matches(REF) practitionerRef!: string;
+  @Matches(REF) reference!: string;
+  @IsIn(PRODUCT_SOURCES) source!: string;
+  @Matches(REF) kind!: string;
+  @IsString() @MaxLength(140) titleEn!: string;
+  @IsString() @MaxLength(140) titleAr!: string;
+  @IsOptional() @IsISO8601() dueAt?: string;
+  @IsOptional() @IsBoolean() resolved?: boolean;
+}
+export class ProductEarningDto {
+  @Matches(REF) orgRef!: string;
+  @Matches(REF) practitionerRef!: string;
+  @Matches(REF) reference!: string;
+  @IsIn(PRODUCT_SOURCES) source!: string;
+  @IsIn(EARNING_KINDS) kind!: string;
+  @IsInt() @Min(-1_000_000_000) @Max(1_000_000_000) amountMinor!: number;
+  @Matches(/^[A-Z]{3}$/) currency!: string;
+  @IsIn(['EXPECTED', 'SETTLED']) status!: string;
+  @IsISO8601() occurredAt!: string;
+}
+
+export class ReviewReplyDto {
+  @IsString() @MaxLength(1000) text!: string;
 }

@@ -117,6 +117,12 @@ describe('medical travel', () => {
     await post(pat2, `${MT}/quotations/${no.id}/reject`).expect(404);
     await post(pat, `${MT}/quotations/${no.id}/reject`).expect(201);
     await post(pat, `${MT}/quotations/${no.id}/accept`).expect(409);
+    // a failure after the case is opened leaves nothing behind, and the patient can simply try again
+    const cases = await c.prisma.surgicalCase.count();
+    const tx = jest.spyOn(c.prisma.travelTrip, 'create').mockImplementationOnce(() => { throw new Error('synthetic write failure'); });
+    await post(pat, `${MT}/quotations/${q.id}/accept`).expect(500);
+    tx.mockRestore();
+    expect(await c.prisma.surgicalCase.count()).toBe(cases);
     const accepted = (await post(pat, `${MT}/quotations/${q.id}/accept`).expect(201)).body;
     expect((await post(pat, `${MT}/quotations/${q.id}/accept`).expect(201)).body.surgicalCaseId).toBe(accepted.surgicalCaseId);
     const row = await c.prisma.surgicalCase.findUniqueOrThrow({ where: { id: accepted.surgicalCaseId } });

@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Kiorex",
+    "name": "Kiorly",
     "slug": "kiorex",
     "version": "0.1.0",
     "scheme": "kiorex",
@@ -9,21 +9,20 @@
     "userInterfaceStyle": "automatic",
     "backgroundColor": "#F4F6FC",
     "ios": {
-      "bundleIdentifier": "com.kiorex.app",
+      "bundleIdentifier": "com.kiorly.app",
       "supportsTablet": true,
       "infoPlist": {
         "CFBundleAllowMixedLocalizations": true,
-        "NSCameraUsageDescription": "Kiorex uses the camera so your doctor can see you during a video visit. The call is private and not recorded.",
-        "NSMicrophoneUsageDescription": "Kiorex uses the microphone so your doctor can hear you during a video visit. The call is private and not recorded."
+        "NSCameraUsageDescription": "Kiorly uses the camera so your doctor can see you during a video visit. The call is private and not recorded.",
+        "NSMicrophoneUsageDescription": "Kiorly uses the microphone so your doctor can hear you during a video visit. The call is private and not recorded."
       }
     },
     "android": {
-      "package": "com.kiorex.app",
+      "package": "com.kiorly.app",
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundImage": "./assets/adaptive-background.png",
         "monochromeImage": "./assets/adaptive-monochrome.png",
-        "backgroundColor": "#3730A3"
+        "backgroundColor": "#5B21B6"
       },
       "permissions": [
         "CAMERA",
@@ -67,7 +66,7 @@
           "image": "./assets/splash-icon.png",
           "imageWidth": 240,
           "resizeMode": "contain",
-          "backgroundColor": "#3730A3",
+          "backgroundColor": "#5B21B6",
           "dark": {
             "backgroundColor": "#2A2A2A",
             "image": "./assets/splash-icon-dark.png"
@@ -78,14 +77,14 @@
         "expo-notifications",
         {
           "icon": "./assets/notification-icon.png",
-          "color": "#3730A3"
+          "color": "#6D28D9"
         }
       ],
       "expo-sharing",
       [
         "expo-image-picker",
         {
-          "photosPermission": "Kiorex needs access to your photos so you can add a record to your private vault.",
+          "photosPermission": "Kiorly needs access to your photos so you can add a record to your private vault.",
           "cameraPermission": false,
           "microphonePermission": false
         }
@@ -95,7 +94,7 @@
       "typedRoutes": true
     },
     "extra": {
-      "storeAccounts": "NEEDS_HUMAN: bundle ids com.kiorex.app are placeholders until Apple/Google accounts exist (KX-19)"
+      "storeAccounts": "NEEDS_HUMAN: com.kiorly.app is not registered; it needs the founder's Apple and Google accounts (KX-19)"
     }
   }
 }

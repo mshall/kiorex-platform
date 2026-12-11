@@ -7,6 +7,7 @@ import { useMarket } from "@/components/MarketSelector";
 import { Button } from "@/components/ui/button";
 import { MT, useGet, useSend, type Named, type Procedure } from "@/api/medicalTravel";
 import { PatientDocuments } from "./extras";
+import { PatientCoordination } from "./partner";
 import { Link } from "react-router-dom";
 import { ActionButton, ErrorLine, Rows, Section, Tabs, money, nameOf, useArabic, useStatus, when } from "./shared";
 
@@ -116,6 +117,8 @@ function Body() {
         </Section>
       )}
       {tab === "trips" && (
+        <>
+        <PatientCoordination />
         <Section title={t("mt.market.trips")}>
           <Rows query={trips} empty={t("mt.empty")} render={(r) => (
             <div className="space-y-2">
@@ -127,6 +130,7 @@ function Body() {
             </div>
           )} />
         </Section>
+        </>
       )}
     </div>
   );

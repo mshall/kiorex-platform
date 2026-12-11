@@ -4,8 +4,8 @@ Both files are **git-ignored** and never committed. Nothing in the repo contains
 
 | File | Where it comes from | Used for |
 |---|---|---|
-| `google-services.json` | Firebase console > Project settings > Your apps > Android (package `com.kiorex.app`, add `.dev` / `.preview` ids if you use `APP_ID_SUFFIX`) | Android FCM registration, Gradle `google-services` plugin |
-| `GoogleService-Info.plist` | Firebase console > Project settings > Your apps > iOS (bundle `com.kiorex.app`) | iOS FCM / APNs registration |
+| `google-services.json` | Firebase console > Project settings > Your apps > Android (package `com.kiorly.app`, add the `.dev`, `.test` and `.pilot` ids) | Android FCM registration, Gradle `google-services` plugin |
+| `GoogleService-Info.plist` | Firebase console > Project settings > Your apps > iOS (bundle `com.kiorly.app`) | iOS FCM / APNs registration |
 
 ## EAS builds (preferred)
 
@@ -26,6 +26,6 @@ Minimal `google-services.json` shape (all values are placeholders, do not commit
 
 ```json
 { "project_info": { "project_number": "000000000000", "project_id": "kiorex-placeholder", "storage_bucket": "kiorex-placeholder.appspot.com" },
-  "client": [{ "client_info": { "mobilesdk_app_id": "1:000000000000:android:0000000000000000", "android_client_info": { "package_name": "com.kiorex.app" } },
+  "client": [{ "client_info": { "mobilesdk_app_id": "1:000000000000:android:0000000000000000", "android_client_info": { "package_name": "com.kiorly.app" } },
                "api_key": [{ "current_key": "PLACEHOLDER_NOT_A_REAL_KEY" }] }], "configuration_version": "1" }
 ```

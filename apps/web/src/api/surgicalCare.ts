@@ -70,6 +70,7 @@ export function useSurgicalPatientActions(caseId: string | undefined) {
   const refresh = () => void qc.invalidateQueries({ queryKey: ["surgical-case-workspace", caseId] });
   return {
     accept: useMutation({ mutationFn: (quotationId: string) => unwrap(raw.POST(`${BASE}/quotations/${encodeURIComponent(quotationId)}/accept`, { body: {} })), onSettled: refresh }),
+    decline: useMutation({ mutationFn: (quotationId: string) => unwrap(raw.POST(`${BASE}/quotations/${encodeURIComponent(quotationId)}/decline`, { body: {} })), onSettled: refresh }),
     complication: useMutation({ mutationFn: () => unwrap(raw.POST(`${BASE}/cases/${encodeURIComponent(caseId!)}/complication`, { body: {} })), onSuccess: refresh }),
   };
 }

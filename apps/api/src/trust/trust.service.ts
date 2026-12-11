@@ -48,6 +48,7 @@ export class TrustService implements OnModuleInit {
     const b = await this.booking.completedForReview(sub, bookingId);
     if (b.status !== 'COMPLETED' || !b.kiorlyAppointmentId) throw forbidden('NOT_A_COMPLETED_VISIT', 'Only completed Kiorex visits can be reviewed');
     if (await this.prisma.review.findUnique({ where: { bookingId } })) throw conflict('REVIEW_EXISTS', 'One review per completed appointment');
+    await this.feedback.assertMayReview({ sub, providerType: 'CLINIC_DOCTOR', providerRef: b.providerId });
     const m = moderate(i.text);
     const r = await this.prisma.review.create({ data: { bookingId, sub, providerId: b.providerId, clinicId: b.clinicId, clinicianId: b.clinicianId, kiorlyAppointmentId: b.kiorlyAppointmentId, rating: i.rating, text: i.text, status: m.hidden ? 'HIDDEN' : 'VISIBLE', moderationFlags: m.flags as any, editableUntil: new Date(Date.now() + EDIT_WINDOW_MS) } });
     if (m.hidden) await this.prisma.moderationCase.create({ data: { reviewId: r.id, reason: m.flags.join(',') } });

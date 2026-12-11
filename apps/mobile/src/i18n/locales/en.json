@@ -416,8 +416,13 @@
     "home": "Home",
     "appointments": "Appointments",
     "account": "Account",
-    "records": "Records"
+    "records": "Records",
+    "explore": "Explore",
+    "care": "My Care",
+    "passport": "Health Passport",
+    "profile": "Profile"
   },
+  "update": {"title": "Update Kiorly", "body": "This version is no longer supported. Install the latest version to continue.", "emergency": "In an emergency call {{number}}."},
   "common": {
     "back": "Back",
     "close": "Close",
@@ -1937,6 +1942,20 @@
   "careHub": {"nav": "Care follow-up", "navHint": "Open steps, calendar, medicine reminders and what you paid", "casesNav": "Help and problem reports", "casesHint": "Report a problem and follow it until it is fixed", "title": "Care follow-up", "hint": "What is still open, what is coming up, and what you paid through Kiorex.", "emergency": "This may be an emergency. Call {{number}} (ambulance) now.", "guide": {"title": "Where do I go?", "label": "Say what you want to do", "send": "Show me", "note": "A simple guide to Kiorex screens. It is not an AI and gives no medical advice. What you type is not saved.", "go": "Open", "intent": {"CLINICAL_QUESTION": "Kiorex cannot answer medical questions. Ask your doctor or pharmacist; you can book a doctor here.", "REPORT_PROBLEM": "Report a problem and we will track it.", "PAYMENTS": "Your payments and refunds.", "INSURANCE": "Your insurance details.", "PRESCRIPTIONS": "Prescriptions are in your records.", "RESULTS": "Results are in your wallet.", "APPOINTMENTS": "Your appointments.", "FAMILY": "Your family members.", "FIND_CARE": "Search for a doctor or service.", "UNKNOWN": "I did not understand. Try words like results, refund or appointment."}}, "loops": {"title": "Still open", "empty": "Nothing is waiting on you.", "overdue": "Overdue", "due": "Due {{date}}", "case": "We opened a case", "open": "Open", "kind": {"IMAGING_REPORT_DELAYED": "A scan report is late", "APPOINTMENT_CANCELLED": "An appointment was cancelled and is not rebooked", "LAB_ORDER_UNSCHEDULED": "A lab test your doctor ordered is not booked yet", "IMAGING_REFERRAL_UNSCHEDULED": "A scan referral is not booked yet", "RESULT_DELAYED": "A lab result is late", "RESULT_HELD": "A lab result is held while we check the account", "HANDOFF_FAILED": "A paid order has not reached the provider", "PRESCRIPTION_NOT_ORDERED": "A prescription was not ordered through Kiorex (ignore this if you got it elsewhere)", "FOLLOWUP_MISSED": "A follow-up date has passed", "APPROVAL_PENDING": "A provider is waiting for your approval", "CARE_PLAN_UNCONFIRMED": "A home care request is not confirmed yet"}}, "cal": {"title": "Next 14 days", "empty": "Nothing scheduled.", "kind": {"APPOINTMENT": "Appointment", "CARE_VISIT": "Care visit", "LAB_VISIT": "Lab visit", "FOLLOW_UP": "Follow-up", "MEDICINE": "Medicine"}}, "med": {"title": "Medicine reminders", "hint": "You write these yourself. Kiorex gives no dose advice and sends no message: save a reminder to your phone calendar to be alerted.", "name": "Medicine name", "times": "Times (HH:MM, separated by commas)", "start": "From", "end": "Until (optional)", "add": "Add reminder", "stop": "Stop", "stopLabel": "Stop reminder for {{name}}", "ics": "Add to phone calendar", "empty": "No reminders yet.", "invalid": "Check the name, the times and the dates.", "icsFailed": "Could not open the calendar file."}, "money": {"title": "Paid through Kiorex", "note": "Cash or card paid directly at a provider is not included.", "paid": "Paid", "refunded": "Refunded", "pending": "Refund pending", "empty": "No payments through Kiorex yet."}, "cases": {"title": "Help and problem reports", "hint": "Each report has a deadline. Safety, privacy, security, identity and payment reports are handled separately and need a second person to approve the outcome.", "new": "Report a problem", "category": "What is it about?", "summary": "What happened?", "summaryHint": "At least 10 characters. Do not include card numbers.", "send": "Send report", "empty": "No reports yet.", "due": "Resolve by {{date}}", "overdue": "Overdue", "outcome": "Outcome", "confirm": "Yes, it is fixed", "reopen": "No, reopen it", "ask": "Did this actually happen?", "comment": "Add information", "commentSend": "Add", "history": "History", "reference": "Reference {{id}}", "back": "All reports", "tooShort": "Please write at least 10 characters.", "failed": "Something went wrong. Try again.", "cat": {"BOOKING_PROBLEM": "A booking", "PROVIDER_SERVICE": "A provider's service", "ORDER_OR_DELIVERY": "An order or delivery", "CARE_SAFETY": "My safety or care", "WRONG_OR_MISSING_RESULT": "A wrong or missing result", "PRIVACY": "My privacy", "ACCOUNT_SECURITY": "My account security", "WRONG_IDENTITY": "Wrong person or identity", "PAYMENT_OR_REFUND": "A payment or refund", "OTHER": "Something else"}, "status": {"OPEN": "Received", "IN_PROGRESS": "Being worked on", "AWAITING_APPROVAL": "Waiting for approval", "RESOLVED": "Resolved, please confirm", "VERIFIED": "Closed"}, "event": {"OPENED": "Report received", "TAKEN": "Someone took your report", "REPLY": "Reply from Kiorex", "PATIENT_COMMENT": "You added information", "RESOLVED": "Marked resolved", "OUTCOME_CONFIRMED": "You confirmed the outcome", "REOPENED": "Reopened"}}},
   "homeLayout": {"open": "Customise home", "hint": "Move or hide sections. Safety alerts always stay. Saved on this phone, and with your account when you are signed in.", "up": "Move up", "down": "Move down", "hide": "Hide", "show": "Show", "hidden": "hidden", "restore": "Restore default order", "done": "Done", "upLabel": "Move {{name}} up", "downLabel": "Move {{name}} down", "hideLabel": "Hide {{name}}", "showLabel": "Show {{name}}"},
   "medicalTravel": {
+    "driver": {
+      "title": "My transfers",
+      "notDriver": "You are not registered as a driver with any company.",
+      "empty": "No transfers assigned.",
+      "route": "From {{from}} to {{to}}",
+      "passengers": "Passengers: {{count}}",
+      "failed": "Could not update. Try again.",
+      "status": {
+        "ASSIGNED": "Assigned",
+        "EN_ROUTE": "On the way",
+        "ON_BOARD": "Passenger on board",
+        "COMPLETED": "Completed"
+      }
+    },
     "title": "My medical trips",
     "hint": "Trips are arranged by a licensed medical travel company. Call the company to change anything.",
     "empty": "You have no medical trips.",
