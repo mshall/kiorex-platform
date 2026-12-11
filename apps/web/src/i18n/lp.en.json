@@ -1,7 +1,8 @@
 {
   "skip": "Skip to content",
+  "business": { "ask": "Run a clinic, pharmacy or lab?", "link": "Kiorly for Business" },
   "nav": {
-    "providers": "For providers",
+    "providers": "For business",
     "joinUs": "Join us",
     "findCare": "Find care",
     "how": "How it works",
@@ -195,7 +196,7 @@
     "legal": "Legal",
     "prefs": "Privacy and message choices",
     "terms": "Terms of use and privacy policy: published at launch, after legal review.",
-    "providers": "For providers",
+    "providers": "For business",
     "product": "Kiorly",
     "emergency": "In an emergency call 123.",
     "explore": "Explore",

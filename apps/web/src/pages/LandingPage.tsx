@@ -27,7 +27,7 @@ import { useMarkets } from "@/api/services";
 import { useMarket } from "@/components/MarketSelector";
 import { useReveal } from "@/hooks/useReveal";
 import { cn } from "@/lib/utils";
-import { kiorlyJoinUrl } from "@/lib/hosts";
+import { kiorlyBusinessUrl, kiorlyJoinUrl } from "@/lib/hosts";
 
 const CLAIMS: { icon: LucideIcon; k: "verified" | "slots" | "fees" }[] = [
   { icon: BadgeCheck, k: "verified" },
@@ -120,6 +120,12 @@ export default function LandingPage() {
                   {t("lp.hero.signIn")}
                 </Link>
               </span>
+            </p>
+            <p className="text-sm text-muted-foreground">
+              {t("lp.business.ask")}{" "}
+              <a href={kiorlyBusinessUrl(i18n.language)} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center font-semibold text-primary underline underline-offset-4" data-testid="hero-business">
+                {t("lp.business.link")}<span className="sr-only"> ({t("lp.kiorly.external")})</span>
+              </a>
             </p>
 
             <ul className="kx-rise kx-lp-proof flex flex-wrap gap-2" style={{ ["--i" as string]: 3 }} aria-label={t("lp.claims.kicker")}>

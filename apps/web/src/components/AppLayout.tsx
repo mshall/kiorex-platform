@@ -11,7 +11,7 @@ import { PulseDivider } from "@/components/PulseLine";
 import { useAuth } from "@/auth/AuthProvider";
 import { useNotifications } from "@/api/engagement";
 import { useTheme } from "@/hooks/useTheme";
-import { kiorlyJoinUrl } from "@/lib/hosts";
+import { kiorlyBusinessUrl, kiorlyJoinUrl } from "@/lib/hosts";
 import { cn } from "@/lib/utils";
 
 export function LanguageSwitcher() {
@@ -80,7 +80,7 @@ export function AppLayout() {
             <NavLink to="/search" className={navCls}>{t("nav.search")}</NavLink>
             {signedIn && <NavLink to="/appointments" className={navCls}>{t("nav.appointments")}</NavLink>}
             <NavLink to={signedIn ? "/services" : "/discover"} className={navCls}>{t("nav.services")}</NavLink>
-            {!signedIn && status !== "loading" && <a href={kiorlyJoinUrl(pageI18n.language)} target="_blank" rel="noopener noreferrer" className={navCls({ isActive: false })} data-testid="nav-providers">{t("lp.nav.providers")}<span className="sr-only"> ({t("lp.kiorly.external")})</span></a>}
+            {!signedIn && status !== "loading" && <a href={kiorlyBusinessUrl(pageI18n.language)} target="_blank" rel="noopener noreferrer" className={navCls({ isActive: false })} data-testid="nav-providers">{t("lp.nav.providers")}<span className="sr-only"> ({t("lp.kiorly.external")})</span></a>}
             {signedIn && <NavLink to="/records" className={navCls}>{t("nav.records")}</NavLink>}
             {signedIn && <NavLink to="/account" className={navCls}>{t("nav.account")}</NavLink>}
           </nav>
