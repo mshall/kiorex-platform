@@ -27,6 +27,8 @@ env:
   KX_ECR_REGISTRY: 990597228737.dkr.ecr.eu-central-1.amazonaws.com/kx-test
   WEB_BUCKET: kx-test-site-kiorex-marketplace-990597228737
   WEB_DISTRIBUTION_ID: E2LL663XIANQEF
+  APEX_BUCKET: kx-test-site-kiorly-marketing-990597228737
+  APEX_DISTRIBUTION_ID: E15BCBE1TTZP1L
   KX_ADMIN_BUCKET: kx-test-site-kiorex-admin-990597228737
   KX_ADMIN_DISTRIBUTION_ID: E3QZ8P1W9X4CC
   KL_ADMIN_BUCKET: kx-test-site-kiorly-admin-990597228737
@@ -112,7 +114,7 @@ jobs:
           BUILD=scripts/build-kx-test-web.sh
           [ -x "$BUILD" ] || BUILD=scripts/build-frontends.sh
           VITE_OIDC_AUTHORITY=https://passport.test.kiorex.com \
-            VITE_KIORLY_SITE_URL=https://test.kiorly.com \
+            VITE_KIORLY_SITE_URL=https://business.test.kiorly.com \
             VITE_BUILD_ID="${{ steps.meta.outputs.short_sha }}" \
             "$BUILD" web ops
           scripts/check-release-bundle.sh dist-release/web
@@ -120,6 +122,8 @@ jobs:
           # licensed visuals from the private package (Landing V3); without it the page keeps its own
           if [ -f scripts/fetch-premium.sh ]; then bash scripts/fetch-premium.sh dist-release/web; fi
           scripts/sync-static-site.sh dist-release/web "$WEB_BUCKET" "$WEB_DISTRIBUTION_ID"
+          # the same patient build on the Kiorly apex, test.kiorly.com (test only; the distribution that served the business site, now SPA + /api)
+          scripts/sync-static-site.sh dist-release/web "$APEX_BUCKET" "$APEX_DISTRIBUTION_ID"
           scripts/sync-static-site.sh dist-release/ops "$KX_ADMIN_BUCKET" "$KX_ADMIN_DISTRIBUTION_ID"
           scripts/sync-static-site.sh dist-release/ops "$KL_ADMIN_BUCKET" "$KL_ADMIN_DISTRIBUTION_ID"
 
