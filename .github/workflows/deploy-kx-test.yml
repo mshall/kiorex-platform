@@ -117,6 +117,8 @@ jobs:
             "$BUILD" web ops
           scripts/check-release-bundle.sh dist-release/web
           scripts/check-release-bundle.sh dist-release/ops
+          # licensed visuals from the private package (Landing V3); without it the page keeps its own
+          if [ -f scripts/fetch-premium.sh ]; then bash scripts/fetch-premium.sh dist-release/web; fi
           scripts/sync-static-site.sh dist-release/web "$WEB_BUCKET" "$WEB_DISTRIBUTION_ID"
           scripts/sync-static-site.sh dist-release/ops "$KX_ADMIN_BUCKET" "$KX_ADMIN_DISTRIBUTION_ID"
           scripts/sync-static-site.sh dist-release/ops "$KL_ADMIN_BUCKET" "$KL_ADMIN_DISTRIBUTION_ID"

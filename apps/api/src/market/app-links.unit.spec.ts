@@ -8,7 +8,7 @@ describe('app link association files (GRW-P1-H)', () => {
   it('without config both files carry the NEEDS_HUMAN placeholders', () => {
     const r = resolveAppLinksConfig({});
     expect(r).toMatchObject({ teamPlaceholder: true, fingerprintPlaceholder: true });
-    expect(buildAppleAppSiteAssociation(r).applinks.details[0]!.appIDs).toEqual([`${TEAM_ID_PLACEHOLDER}.com.kiorex.app`]);
+    expect(buildAppleAppSiteAssociation(r).applinks.details[0]!.appIDs).toEqual([`${TEAM_ID_PLACEHOLDER}.com.kiorly.app`]);
     expect(buildAssetLinks(r)[0]!.target.sha256_cert_fingerprints).toEqual([FINGERPRINT_PLACEHOLDER]);
   });
   it('valid Team ID and fingerprints are used; malformed values fall back to the placeholder', () => {
@@ -29,7 +29,7 @@ describe('app link association files (GRW-P1-H)', () => {
     if (!existsSync(join(dir, 'domains.json'))) return;
     const d = JSON.parse(readFileSync(join(dir, 'domains.json'), 'utf8')).appLinks.patient;
     expect(d.iosPaths).toEqual([...IOS_APP_LINK_PATHS]);
-    expect(d.iosBundleId).toBe('com.kiorex.app');
+    expect(d.iosBundleId).toBe('com.kiorly.app');
     const tpl = JSON.parse(readFileSync(join(dir, 'app-links/apple-app-site-association.kiorex.json'), 'utf8'));
     expect(tpl.applinks).toEqual(buildAppleAppSiteAssociation(resolveAppLinksConfig({})).applinks);
     const al = JSON.parse(readFileSync(join(dir, 'app-links/assetlinks.kiorex.json'), 'utf8'));

@@ -1,0 +1,16 @@
+/* Kiorly for patients: the primary colour is violet (founder, 11 Dec 2026). Overrides the shared brand tokens for this app only;
+   unlayered, so it wins over the layered tokens, shadcn bridge and paper theme. Provider apps keep Indigo. */
+:root {
+  --kx-primary: #6D28D9; --kx-primary-hover: #5B21B6; --kx-primary-soft: #F3E8FF; --kx-focus: #6D28D9;
+  --kx-gradient: linear-gradient(135deg, #5B21B6 0%, #9333EA 100%);
+  --primary: 263 70% 50%; --ring: 263 70% 50%;
+}
+:root[data-theme="dark"], .dark {
+  --kx-primary: #C084FC; --kx-primary-hover: #D8B4FE; --kx-primary-soft: #404040; --kx-focus: #D8B4FE;
+  --primary: 270 95% 75%; --ring: 269 100% 86%;
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="auto"] { --kx-primary: #C084FC; --kx-primary-hover: #D8B4FE; --kx-primary-soft: #404040; --kx-focus: #D8B4FE; --primary: 270 95% 75%; --ring: 269 100% 86%; }
+}
+.kx-lp { --kxm-a: #6d28d9; --kxm-b: #9333ea; }
+.dark .kxm-chat li[data-kxm-line="listen"], .dark .kxm-node[aria-pressed="true"] { background: #6d28d9; }

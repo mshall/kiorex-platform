@@ -3,6 +3,7 @@ import i18n from "i18next";
 import { initReactI18next } from "react-i18next";
 import en from "./locales/en.json";
 import ar from "./locales/ar.json";
+import { moduleStrings } from "./modules";
 import { prefs } from "@/lib/storage";
 
 export type Lang = "ar" | "en";
@@ -16,6 +17,7 @@ void i18n.use(initReactI18next).init({
   interpolation: { escapeValue: false },
   initAsync: false,
 });
+for (const m of moduleStrings) for (const l of ["en", "ar"] as const) i18n.addResourceBundle(l, "translation", m[l], true, true);
 
 /** Applies layout direction. Returns true when a native restart is required for the direction to flip. */
 export function applyDirection(lang: string): boolean {
