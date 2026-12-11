@@ -1,3 +1,4 @@
+import type { QuoteLine } from './ra-rules';
 import { Injectable } from '@nestjs/common';
 import type { Prisma } from '../prisma/generated/client';
 import { PrismaService } from '../prisma/prisma.service';
@@ -8,6 +9,9 @@ import { Db, assertSecondPerson, audit, coveredCaseIds, ensureRaCase, isStaff, l
 import type * as D from './revenue-assurance.dto';
 
 /** Layers 1, 2, 3, 6: attribution, case identity, contractual rights and multi-party completion evidence. */
+/** Patient app destinations; offered as a choice, never as a clinical recommendation. */
+export const PATIENT_SERVICES = ['appointments', 'records', 'passport', 'lab', 'imaging', 'pharmacy', 'dental', 'care', 'account/insurance', 'account/payments', 'notifications', 'help/cases'] as const;
+
 @Injectable()
 export class RaCoreService {
   constructor(private readonly prisma: PrismaService) {}
@@ -219,6 +223,29 @@ export class RaCoreService {
       this.prisma.surgicalQuotation.findFirst({ where: { caseId, status: 'ACCEPTED' }, orderBy: { revision: 'desc' }, select: { patientPayableMinor: true, currency: true, quotationId: true } }),
     ]);
     return { caseId, acceptedQuotation: q, payments: entries };
+  }
+
+  /**
+   * Layer 12: what the patient gets by keeping the journey here. Facts the patient is already entitled to, and the services they may
+   * choose to open. Nothing is recommended and no commercial term is included.
+   */
+  async patientJourney(u: AuthUser, caseId: string) {
+    const c = await surgicalCase(this.prisma, caseId);
+    if (c.patientSub !== u.sub) throw forbidden('RA_CASE_SCOPE', 'No scope for this case');
+    const [q, reservations, answers] = await Promise.all([
+      this.prisma.surgicalQuotation.findFirst({ where: { caseId, status: 'ACCEPTED' }, orderBy: { revision: 'desc' }, select: { linesJson: true, currency: true, patientPayableMinor: true } }),
+      this.prisma.surgicalTravelReservation.findMany({ where: { caseId }, select: { id: true, kind: true, status: true, startsAt: true } }),
+      this.prisma.raEvidence.count({ where: { caseId, sourceKind: 'PATIENT' } }),
+    ]);
+    const lines = (q?.linesJson ?? []) as unknown as QuoteLine[];
+    return {
+      caseId,
+      coordinatorAssigned: !!c.coordinatorRef,
+      package: q ? { currency: q.currency, patientPayableMinor: q.patientPayableMinor, lines: lines.map((l) => ({ item: l.componentId, kind: l.kind ?? null, quantity: l.quantity, inclusion: l.inclusion ?? 'INCLUDED' })) } : null,
+      travel: reservations,
+      confirmationRecorded: answers > 0,
+      services: PATIENT_SERVICES,
+    };
   }
 
   async caseEvidence(caseId: string) {

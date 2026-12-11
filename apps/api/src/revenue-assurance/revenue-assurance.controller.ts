@@ -217,6 +217,9 @@ export class RevenueAssurancePartnerController {
   @Post('my/cases/:caseId/confirmation') @RaOp('patient.own') @ApiOperation({ summary: 'Optional patient confirmation' }) @ApiOkResponse(OBJ)
   confirm(@CurrentUser() u: AuthUser, @Param('caseId') caseId: string, @Body() b: D.PatientConfirmationDto) { return this.core.patientConfirmation(u, caseId, b); }
 
+  @Get('my/cases/:caseId/journey') @RaOp('patient.own') @ApiOperation({ summary: 'The patient own journey: package contents, travel and connected services' }) @ApiOkResponse(OBJ)
+  journey(@CurrentUser() u: AuthUser, @Param('caseId') caseId: string) { return this.core.patientJourney(u, caseId); }
+
   @Get('my/cases/:caseId/payments') @RaOp('patient.own') @ApiOperation({ summary: 'The patient own payment record' }) @ApiOkResponse(OBJ)
   myPayments(@CurrentUser() u: AuthUser, @Param('caseId') caseId: string) { return this.core.patientPaymentRecord(u, caseId); }
 
