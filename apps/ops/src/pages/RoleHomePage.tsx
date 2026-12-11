@@ -3,7 +3,7 @@ import { Link, Navigate, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "@/auth/AuthProvider";
 import { PageHeader } from "@/components/PageHeader";
-import { DASHBOARDS_BY_ROLE, ROLE_BRAND, dashboardRole, heldRoles, type ConsoleRole } from "@/lib/roleAccess";
+import { DASHBOARDS_BY_ROLE, ROLE_BRAND, STEWARDS, dashboardRole, heldRoles, type ConsoleRole } from "@/lib/roleAccess";
 import type { Brand } from "@/api/internal";
 import { cn } from "@/lib/utils";
 
@@ -23,6 +23,8 @@ export default function RoleHomePage() {
   const roles = user?.roles ?? []; const role = dashboardRole(roles, sp.get("role"));
   if (!role) return <Navigate to="/no-access" replace />;
   const held = heldRoles(roles);
+  // Identity stewards have no dashboard of their own: their work is the governance center.
+  if (STEWARDS.includes(role)) return <Navigate to="/identity-governance" replace />;
   return (
     <div data-testid="role-home" data-role={role}>
       <PageHeader title={t(`roleHome.titles.${role}`)} hint={t(`roleHome.hints.${role}`)} />

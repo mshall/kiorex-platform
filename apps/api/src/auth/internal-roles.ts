@@ -56,6 +56,18 @@ const MX_COMMISSION_DRAFT: readonly AllowRoute[] = [
   p('admin/commissions/marketplace/:id/withdraw'), p('admin/commissions/marketplace/preview'), g('admin/commissions/capabilities'),
 ];
 
+/** Identity Governance Center. The service limits each steward to its own domain; every approval also needs a fresh step-up on the route. */
+const IDENTITY_STEWARD: readonly AllowRoute[] = [
+  p('identity/practitioners'), p('identity/facilities'), p('identity/organizations'), p('identity/branches'), p('identity/workforce'), p('identity/facilities/:id/operator'),
+  g('identity/records/:type/:id'), p('identity/records/:type/:id/status'), p('identity/resolve'),
+  p('identity/registrations'), p('identity/registrations/:id/revoke'), p('identity/mappings'), p('identity/mappings/:id/status'),
+  g('identity/governance/queues'), p('identity/governance/duplicates/scan'), g('identity/governance/duplicates'), p('identity/governance/duplicates/:id/dismiss'),
+  p('identity/governance/proposals/merge'), p('identity/governance/proposals/unmerge'), p('identity/governance/proposals/correction'),
+  g('identity/governance/proposals/:id'), p('identity/governance/proposals/:id/approve'), p('identity/governance/proposals/:id/reject'),
+  p('identity/migration/dry-runs'), g('identity/migration/runs'), g('identity/migration/runs/:id/summary'), g('identity/migration/runs/:id'),
+  p('identity/migration/runs/:id/proposals'), p('identity/migration/proposals/:id/approve'),
+];
+
 const ALL_DASHBOARDS = DASHBOARDS;
 
 export const INTERNAL_ROLES: readonly InternalRole[] = [
@@ -71,6 +83,9 @@ export const INTERNAL_ROLES: readonly InternalRole[] = [
   { role: 'sales', brand: 'kiorex', department: 'sales', scoped: true, dashboards: ['sales'], allow: [...BASE, ...LEADS_READ, g('admin/growth/corporate/accounts'), g('admin/commissions/summary')] },
   { role: 'legal', brand: 'kiorex', department: 'legal', scoped: true, dashboards: ['legal'], stepUp: true, allow: [...BASE, ...SEAL_VERIFY, ...LEGAL_ACTIONS] },
   { role: 'hr', brand: 'kiorex', department: 'hr', scoped: true, dashboards: ['hr', 'access-review'], stepUp: true, allow: [...BASE, ...STAFF] },
+  { role: 'identity_provider_steward', brand: 'kiorex', department: 'operations', scoped: true, dashboards: [], allow: [...BASE, ...IDENTITY_STEWARD] },
+  { role: 'identity_org_steward', brand: 'kiorex', department: 'operations', scoped: true, dashboards: [], allow: [...BASE, ...IDENTITY_STEWARD] },
+  { role: 'identity_workforce_steward', brand: 'kiorex', department: 'operations', scoped: true, dashboards: [], allow: [...BASE, ...IDENTITY_STEWARD] },
   // ── Kiorly products (kiorly_ops and kiorly_admin are the ADR-062 roles; their routes stay in kiorly-roles.ts) ──
   { role: 'kiorly_admin', brand: 'kiorly', department: 'operations', scoped: true, dashboards: ['operations'], allow: [...BASE] },
   { role: 'kiorly_ops', brand: 'kiorly', department: 'operations', scoped: true, dashboards: ['operations'], allow: [...BASE] },

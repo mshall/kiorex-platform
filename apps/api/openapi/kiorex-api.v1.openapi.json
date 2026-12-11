@@ -14984,6 +14984,62 @@
         ]
       }
     },
+    "/api/v1/identity/migration/runs": {
+      "get": {
+        "operationId": "IdentityController_runs",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": true
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "identity"
+        ]
+      }
+    },
+    "/api/v1/identity/migration/runs/{id}/summary": {
+      "get": {
+        "operationId": "IdentityController_summary",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "identity"
+        ]
+      }
+    },
     "/api/v1/identity/migration/runs/{id}": {
       "get": {
         "operationId": "IdentityController_report",
@@ -57717,10 +57773,25 @@
         "properties": {
           "organizationId": {
             "type": "string"
+          },
+          "evidenceRefs": {
+            "minItems": 1,
+            "maxItems": 20,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 500
           }
         },
         "required": [
-          "organizationId"
+          "organizationId",
+          "evidenceRefs",
+          "reason"
         ]
       },
       "IdentityStatusDto": {
@@ -58133,7 +58204,8 @@
             "enum": [
               "MARKETPLACE_LISTINGS",
               "LAB_FACILITIES",
-              "IMAGING_FACILITIES"
+              "IMAGING_FACILITIES",
+              "MEDICAL_TRAVEL_AGENCIES"
             ]
           },
           "records": {
