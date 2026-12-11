@@ -6,6 +6,7 @@ import { ProviderRegistryService } from '../provider-registry/provider-registry-
 import { assertDomain, IDENTITY_ROLES } from './identity-access';
 import { IdentityGovernanceService } from './identity-governance.service';
 import { IdentityMigrationService } from './identity-migration.service';
+import { IdentityQueuesService } from './identity-queues.service';
 import * as D from './identity.dto';
 import { ENTITY_TYPES, type EntityType } from './identity.types';
 import { OrganizationRegistryService } from './organization-registry.service';
@@ -27,6 +28,7 @@ export class IdentityController {
     private readonly governance: IdentityGovernanceService,
     private readonly migration: IdentityMigrationService,
     private readonly providers: ProviderRegistryService,
+    private readonly queue: IdentityQueuesService,
   ) {}
 
   @Post('practitioners') @ApiCreatedResponse(OBJ) practitioner(@CurrentUser() u: AuthUser, @Body() b: D.IdentityCreatePractitionerDto) { assertDomain(u, 'PRACTITIONER'); return this.providers.registerPractitioner(u, b); }
@@ -34,7 +36,7 @@ export class IdentityController {
   @Post('organizations') @ApiCreatedResponse(OBJ) organization(@CurrentUser() u: AuthUser, @Body() b: D.IdentityCreateOrganizationDto) { return this.registry.createOrganization(u, b); }
   @Post('branches') @ApiCreatedResponse(OBJ) branch(@CurrentUser() u: AuthUser, @Body() b: D.IdentityCreateBranchDto) { return this.registry.createBranch(u, b); }
   @Post('workforce') @ApiCreatedResponse(OBJ) workforce(@CurrentUser() u: AuthUser, @Body() b: D.IdentityCreateWorkforceDto) { return this.registry.createWorkforce(u, b); }
-  @Post('facilities/:id/operator') @ApiCreatedResponse(OBJ) operator(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body() b: D.IdentityOperatorDto) { return this.registry.setFacilityOperator(u, id, b.organizationId); }
+  @Post('facilities/:id/operator') @ApiCreatedResponse(OBJ) operator(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body() b: D.IdentityOperatorDto) { return this.governance.proposeOperator(u, id, b.organizationId, b.reason, b.evidenceRefs); }
 
   @Get('records/:type/:id') @ApiOkResponse(OBJ) detail(@CurrentUser() u: AuthUser, @Param('type') t: string, @Param('id') id: string) { return this.registry.detail(u, entityType(t), id); }
   @Post('records/:type/:id/status') @ApiCreatedResponse(OBJ) @StepUp() status(@CurrentUser() u: AuthUser, @Param('type') t: string, @Param('id') id: string, @Body() b: D.IdentityStatusDto) { return this.registry.setStatus(u, entityType(t), id, b.status, b.reason); }
@@ -45,7 +47,7 @@ export class IdentityController {
   @Post('mappings') @ApiCreatedResponse(OBJ) map(@CurrentUser() u: AuthUser, @Body() b: D.IdentityMappingDto) { return this.registry.mapLocal(u, b); }
   @Post('mappings/:id/status') @ApiCreatedResponse(OBJ) @StepUp() mappingStatus(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body() b: D.IdentityMappingStatusDto) { return this.registry.setMappingStatus(u, id, b.status, b.reason); }
 
-  @Get('governance/queues') @ApiOkResponse(OBJ) queues(@CurrentUser() u: AuthUser) { return this.governance.queues(u); }
+  @Get('governance/queues') @ApiOkResponse(OBJ) queues(@CurrentUser() u: AuthUser) { return this.queue.queues(u); }
   @Post('governance/duplicates/scan') @ApiCreatedResponse(OBJ) scan(@CurrentUser() u: AuthUser, @Body() b: D.IdentityScanDto) { return this.governance.scan(u, b.entityType); }
   @Get('governance/duplicates') @ApiOkResponse(LIST) duplicates(@CurrentUser() u: AuthUser, @Query('entityType') t: string, @Query('status') status?: string) { return this.governance.candidates(u, entityType(String(t)), status ? String(status) : 'OPEN'); }
   @Post('governance/duplicates/:id/dismiss') @ApiCreatedResponse(OBJ) dismiss(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body() b: D.IdentityDismissDto) { return this.governance.dismiss(u, id, b.note); }
@@ -62,6 +64,8 @@ export class IdentityController {
     const records = b.platformSource ? await this.migration.discover(u, b.platformSource) : b.records!;
     return this.migration.dryRun(u, b.platformSource ?? 'SUBMITTED', records);
   }
+  @Get('migration/runs') @ApiOkResponse(LIST) runs(@CurrentUser() u: AuthUser) { return this.migration.list(u); }
+  @Get('migration/runs/:id/summary') @ApiOkResponse(OBJ) summary(@CurrentUser() u: AuthUser, @Param('id') id: string) { return this.migration.dryRunReport(u, id); }
   @Get('migration/runs/:id') @ApiOkResponse(OBJ) report(@CurrentUser() u: AuthUser, @Param('id') id: string, @Query('decision') decision?: string) { return this.migration.report(u, id, decision ? String(decision) : undefined); }
   @Post('migration/runs/:id/proposals') @ApiCreatedResponse(OBJ) migrationProposal(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body() b: D.IdentityMigrationProposalDto) { return this.migration.propose(u, id, b.kind, b.reason, b.evidenceRefs); }
   @Post('migration/proposals/:id/approve') @ApiCreatedResponse(OBJ) @StepUp() migrationApprove(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body() b: D.IdentityApproveDto) { return this.migration.approve(u, id, b.contentHash); }

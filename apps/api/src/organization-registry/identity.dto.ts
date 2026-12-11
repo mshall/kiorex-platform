@@ -58,7 +58,6 @@ export class IdentityCreateWorkforceDto {
   @IsOptional() @Matches(REF) accountSub?: string;
 }
 export class IdentityStatusDto extends IdentityReasonDto { @IsIn(['VERIFIED', 'SUSPENDED', 'CLOSED']) status!: 'VERIFIED' | 'SUSPENDED' | 'CLOSED' }
-export class IdentityOperatorDto { @Matches(ID) organizationId!: string }
 export class IdentityRegistrationDto {
   @IsIn(ENTITY_TYPES) entityType!: EntityType;
   @Matches(ID) entityId!: string;
@@ -94,6 +93,7 @@ export class IdentityMergeProposalDto extends IdentityEvidencedDto {
   @Matches(ID) sourceId!: string;
   @Matches(ID) targetId!: string;
 }
+export class IdentityOperatorDto extends IdentityEvidencedDto { @Matches(ID) organizationId!: string }
 export class IdentityUnmergeProposalDto extends IdentityEvidencedDto { @Matches(ID) mergeRecordId!: string }
 export class IdentityCorrectionProposalDto extends IdentityEvidencedDto {
   @IsIn(ENTITY_TYPES) entityType!: EntityType;
