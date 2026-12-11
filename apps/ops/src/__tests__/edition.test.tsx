@@ -58,11 +58,11 @@ describe("layout per edition", () => {
     for (const href of links) expect(["/home", "/seo", "/providers", "/orders", "/fees", "/commissions", "/commission-policy", "/finance", "/reconciliation", "/pay-ops", "/payments-connection", "/messaging", "/integrations", "/onboarding", "/partner-onboarding", "/partner-leads", "/leads", "/kiorly-markets", "/kiorly-plans", "/reference-catalogues", "/lab-facilities", "/flags", "/operations", "/outbox", "/staff", "/access-review", "/support-lookup"], String(href)).toContain(href);
     expect(links).not.toContain("/bookings"); expect(links).not.toContain("/safety"); expect(links).not.toContain("/growth-analytics");
     expect(screen.queryByTestId("growth-nav")).toBeNull(); expect(screen.queryByTestId("mobile-growth-link")).toBeNull();
-    const logo = screen.getByTestId("kiorly-logo"); expect(logo.querySelector("img")?.getAttribute("src")).toBe("/kiorly/kiorly-lockup.svg");
-    expect(document.body.innerHTML).not.toMatch(/kiorex-logo|KIOREX/i);
+    const logo = screen.getByTestId("kiorly-logo"); expect(logo.querySelector("svg[data-product=business]")).not.toBeNull();
+    expect(document.body.innerHTML).not.toMatch(/kiorex-logo|KIOREX/i); expect(logo.querySelector("svg[data-kiorly-logo]")).not.toBeNull();
     unmount();
     renderOps(shell(OpsLayout), { route: "/providers", lang: "ar" });
-    expect(screen.getByTestId("kiorly-logo").querySelector("img")?.getAttribute("src")).toBe("/kiorly/kiorly-lockup-ar.svg");
+    expect(screen.getByTestId("kiorly-logo").querySelector("svg")?.getAttribute("aria-label")).toBe("كيورلي");
     expect(screen.getByText("إدارة كيورلي")).toBeInTheDocument();
   });
   it("Kiorly admin sets the tab title, the Kiorly icon and noindex; the Kiorex edition leaves the head alone", async () => {
@@ -72,7 +72,7 @@ describe("layout per edition", () => {
     const { EditionHead, renderOps } = await load({ VITE_OPS_EDITION: "kiorly" });
     renderOps(<EditionHead />);
     expect(document.title).toBe("Kiorly Admin");
-    expect(document.head.querySelector('link[rel="icon"]')?.getAttribute("href")).toBe("/kiorly/favicon.svg");
+    expect(document.head.querySelector('link[rel="icon"]')?.getAttribute("href")).toBe("/favicon.svg");
     expect(document.head.querySelector('link[rel="manifest"]')).toBeNull();
     expect(document.head.querySelector('meta[name="robots"]')?.getAttribute("content")).toBe("noindex,nofollow");
   });
