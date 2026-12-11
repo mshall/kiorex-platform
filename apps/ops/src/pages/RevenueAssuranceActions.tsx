@@ -58,7 +58,7 @@ export function CaseCommands({ trace }: { trace: Trace }) {
       {advice.data ? (
         <div className="space-y-1 rounded-lg border p-3 text-sm" data-testid="ra-advisor">
           <h3 className="font-semibold">{t("ra.advisor.title")}</h3>
-          <p className="text-xs text-muted-foreground">{t(advice.data.narrative ? "ra.advisor.ai" : "ra.advisor.rules")}</p>
+          <p className="text-xs text-muted-foreground">{t(!advice.data.narrative ? "ra.advisor.rules" : advice.data.narrative.badge === "MOCK" ? "ra.advisor.mock" : "ra.advisor.ai")}</p>
           {advice.data.narrative ? <p>{advice.data.narrative.text}</p> : null}
           <p>{t("ra.advisor.completion")}: {advice.data.completion.confidence} · {t("ra.advisor.findings")}: {advice.data.findings.length}</p>
           <ul className="list-disc ps-5">{advice.data.steps.map((s) => <li key={s}>{t(`ra.step.${s}`, { defaultValue: s })}</li>)}</ul>

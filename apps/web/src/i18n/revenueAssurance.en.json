@@ -157,5 +157,58 @@
       "CARD_TERMINAL": "Card terminal",
       "OTHER": "Other"
     }
+  },
+  "source": {
+    "KIOREX_MARKETPLACE": "Kiorly marketplace",
+    "AGENCY_DIRECT": "Agency direct",
+    "PROVIDER_DIRECT": "Provider direct",
+    "REFERRAL": "Referral",
+    "OTHER": "Other",
+    "NOT_RECORDED": "Not recorded",
+    "UNASSIGNED": "Unassigned"
+  },
+  "intel": {
+    "title": "Financial intelligence",
+    "sources": "Where cases came from",
+    "load": "Active cases per coordinator",
+    "partners": "Cases per facility",
+    "ageing": "Money owed to you by age",
+    "age": {
+      "0_30": "0–30 days",
+      "31_60": "31–60 days",
+      "61_90": "61–90 days",
+      "90_PLUS": "Over 90 days"
+    },
+    "packages": "Package profitability",
+    "complete": "{{done}} of {{all}} cases fully costed",
+    "cases": "Case by case",
+    "known": "Known costs",
+    "missing": "Costs not recorded",
+    "estimated": "includes estimates"
+  },
+  "twin": {
+    "title": "What-if simulation",
+    "hint": "Enter your own monthly figures and a change. This is a simulation: nothing is saved or carried out, and it promises nothing.",
+    "run": "Simulate",
+    "delta": "Change in monthly margin",
+    "baseline": "Today",
+    "scenario": "With the change",
+    "served": "cases served",
+    "unserved": "cases not served",
+    "f": {
+      "casesPerMonth": "Cases per month",
+      "coordinators": "Coordinators",
+      "casesPerCoordinator": "Cases one coordinator handles",
+      "avgRevenueMinor": "Average revenue per case",
+      "avgHotelCostMinor": "Average hotel cost",
+      "avgTransportCostMinor": "Average transport cost",
+      "avgOtherVariableCostMinor": "Other cost per case",
+      "coordinatorMonthlyCostMinor": "Monthly cost per coordinator",
+      "casesDeltaBps": "Demand change %",
+      "priceDeltaBps": "Price change %",
+      "hotelCostDeltaBps": "Hotel cost change %",
+      "transportCostDeltaBps": "Transport cost change %",
+      "coordinatorsDelta": "Coordinators added or removed"
+    }
   }
 }

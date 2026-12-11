@@ -48,7 +48,7 @@ export const useRaScan = () => { const inv = useInv(); return useMutation({ muta
 export const useRaOpenInvestigation = () => { const inv = useInv(); return useMutation({ mutationFn: (v: { alertId: string; note: string }) => rawApi("POST", `/revenue-assurance/alerts/${q(v.alertId)}/investigation`, { note: v.note }), onSuccess: inv }); };
 export const useRaStatementDecision = () => { const inv = useInv(); return useMutation({ mutationFn: (v: { id: string; approve: boolean }) => rawApi("POST", `/revenue-assurance/statements/${q(v.id)}/decision`, { approve: v.approve }), onSuccess: inv }); };
 
-export interface Advice { narrative: { text: string } | null; completion: { confidence: string }; findings: Array<{ ruleId: string }>; steps: string[] }
+export interface Advice { narrative: { text: string; badge: 'AI' | 'MOCK' } | null; completion: { confidence: string }; findings: Array<{ ruleId: string }>; steps: string[] }
 export interface AgreementRow { id: string; agreementKey: string; version: number; payerPartyRef: string; feeType: string; status: string }
 export const useRaAdvice = (caseId: string, lang: string) => useQuery({ queryKey: [...KEY, "advice", caseId, lang], retry: 0, queryFn: () => rawApi<Advice>("GET", `/revenue-assurance/cases/${q(caseId)}/advisor?lang=${lang}`) });
 export const useRaAgreements = () => useQuery({ queryKey: [...KEY, "agreements"], queryFn: () => rawApi<AgreementRow[]>("GET", "/revenue-assurance/agreements") });
