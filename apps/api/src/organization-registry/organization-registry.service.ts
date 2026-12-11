@@ -50,6 +50,31 @@ export class OrganizationRegistryService {
     }));
   }
 
+  async createUnit(u: AuthUser, organizationId: string, input: { kind: 'DEPARTMENT' | 'COST_CENTER'; code: string; nameEn: string; nameAr: string; parentId?: string; branchId?: string }) {
+    assertDomain(u, 'ORGANIZATION');
+    return unique('UNIT_CODE_IN_USE', () => this.prisma.$transaction(async (tx) => {
+      await this.live(tx, 'ORGANIZATION', organizationId);
+      // A parent or branch of another organization would leak structure across legal entities.
+      if (input.parentId && !(await tx.identityOrgUnit.findFirst({ where: { id: input.parentId, organizationId, kind: input.kind, active: true } }))) throw badRequest('UNIT_PARENT_INVALID', 'The parent must be an active unit of the same kind in this organization');
+      if (input.branchId && !(await tx.registryBranch.findFirst({ where: { id: input.branchId, organizationId } }))) throw badRequest('UNIT_BRANCH_INVALID', 'The branch belongs to another organization');
+      const row = await tx.identityOrgUnit.create({ data: { ...input, organizationId, createdBy: u.sub } });
+      await record(tx, u, 'unit_created', 'ORGANIZATION', organizationId, { unitId: row.id, kind: row.kind }, 'IdentityCorrected');
+      return row;
+    }));
+  }
+
+  async deactivateUnit(u: AuthUser, unitId: string, reason: string) {
+    assertDomain(u, 'ORGANIZATION');
+    return this.prisma.$transaction(async (tx) => {
+      const unit = await tx.identityOrgUnit.findUnique({ where: { id: unitId } });
+      if (!unit) throw notFound('UNIT_NOT_FOUND', 'Unit not found');
+      if (await tx.identityOrgUnit.count({ where: { parentId: unitId, active: true } })) throw conflict('UNIT_HAS_CHILDREN', 'Deactivate the units under it first');
+      const row = await tx.identityOrgUnit.update({ where: { id: unitId }, data: { active: false } });
+      await record(tx, u, 'unit_deactivated', 'ORGANIZATION', unit.organizationId, { unitId, reason }, 'IdentityCorrected');
+      return row;
+    });
+  }
+
   /** Practitioner and facility records are verified and suspended by the provider registry; the other three here. Verifier is never the creator. */
   async setStatus(u: AuthUser, t: EntityType, id: string, status: 'VERIFIED' | 'SUSPENDED' | 'CLOSED', reason: string) {
     assertDomain(u, t);
@@ -143,8 +168,13 @@ export class OrganizationRegistryService {
         select: { id: true, type: true, sourceKind: true, sourceId: true, status: true, validFrom: true, validTo: true, evidenceRef: true }, orderBy: { createdAt: 'asc' },
       })
       : [];
+    const disputes = await this.prisma.identityDispute.findMany({ where: { entityType: t, entityId: id }, orderBy: { createdAt: 'asc' } });
+    // A survivor also shows the units of the records merged into it; they stay attached to their own legal record so an unmerge needs nothing moved.
+    const units = t === 'ORGANIZATION'
+      ? await this.prisma.identityOrgUnit.findMany({ where: { organizationId: { in: [id, ...merges.filter((m) => m.targetId === id && !m.undoneAt).map((m) => m.sourceId)] } }, orderBy: [{ kind: 'asc' }, { code: 'asc' }] })
+      : [];
     await record(this.prisma, u, 'record_read', t, id);
-    return { entityType: t, record: row, registrations, mappings, merges, previousNames, control };
+    return { entityType: t, record: row, registrations, mappings, merges, previousNames, control, disputes, units };
   }
 
   /** Resolution by exact identifier only: no name search, no listing, a minimal answer. */
@@ -159,12 +189,20 @@ export class OrganizationRegistryService {
   /** The surviving records holding exactly this identifier, whether on the record itself or registered against it. */
   private async holders(t: EntityType, market: string, authority: string, valueNorm: string) {
     const ids = (await this.prisma.identityRegistration.findMany({ where: { entityType: t, market, authority, valueNorm, status: 'ACTIVE' } })).map((r) => r.entityId);
-    const main = t === 'ORGANIZATION' ? await this.prisma.masterOrganization.findMany({ where: { market, registrationAuthority: authority } })
-      : t === 'PRACTITIONER' ? await this.prisma.registryPractitioner.findMany({ where: { market, licenceAuthority: authority } })
-        : t === 'FACILITY' ? await this.prisma.registryFacility.findMany({ where: { market, licenceAuthority: authority } }) : [];
-    for (const r of main) if (identifierKey('registrationNumber' in r ? r.registrationNumber : r.licenceNumber) === valueNorm) ids.push(r.id);
+    for (const r of await this.sameBucket(t, market, authority, valueNorm)) if (identifierKey(r.number) === valueNorm) ids.push(r.id);
     const rows = await Promise.all([...new Set(ids)].map(async (id) => { const row = await load(this.prisma, t, await this.canonicalId(t, id)); return { id: row.id, status: row.status }; }));
     return [...new Map(rows.map((m) => [m.id, m])).values()];
+  }
+
+  /**
+   * Records of one authority whose number could equal this one, read through the expression index (migration identity_identifier_index) so a lookup never
+   * loads a whole authority. The bucket is coarser than identifierKey(); the caller makes the exact comparison.
+   */
+  private sameBucket(t: EntityType, market: string, authority: string, valueNorm: string): Promise<Array<{ id: string; number: string }>> {
+    if (t === 'ORGANIZATION') return this.prisma.$queryRaw`SELECT "id", "registrationNumber" AS "number" FROM "MasterOrganization" WHERE "market" = ${market} AND "registrationAuthority" = ${authority} AND kx_identifier_bucket("registrationNumber") = kx_identifier_bucket(${valueNorm})`;
+    if (t === 'PRACTITIONER') return this.prisma.$queryRaw`SELECT "id", "licenceNumber" AS "number" FROM "RegistryPractitioner" WHERE "market" = ${market} AND "licenceAuthority" = ${authority} AND kx_identifier_bucket("licenceNumber") = kx_identifier_bucket(${valueNorm})`;
+    if (t === 'FACILITY') return this.prisma.$queryRaw`SELECT "id", "licenceNumber" AS "number" FROM "RegistryFacility" WHERE "market" = ${market} AND "licenceAuthority" = ${authority} AND kx_identifier_bucket("licenceNumber") = kx_identifier_bucket(${valueNorm})`;
+    return Promise.resolve([]);
   }
 
   /**
