@@ -6,6 +6,8 @@ import { PageHeader } from "@/components/kit";
 import { useMarket } from "@/components/MarketSelector";
 import { Button } from "@/components/ui/button";
 import { MT, useGet, useSend, type Named, type Procedure } from "@/api/medicalTravel";
+import { PatientDocuments } from "./extras";
+import { Link } from "react-router-dom";
 import { ActionButton, ErrorLine, Rows, Section, Tabs, money, nameOf, useArabic, useStatus, when } from "./shared";
 
 interface Pkg {
@@ -103,8 +105,10 @@ function Body() {
                 <div key={q.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border p-3">
                   <span>{money(q.totalMinor, q.currency, ar)} · {status(q.status)} · {when(q.validUntil, ar)}</span>
                   {q.status === "ISSUED" && <ActionButton variant="default" testId={`mt-accept-${q.id}`} path={`${MT}/quotations/${q.id}/accept`}>{t("mt.market.accept")}</ActionButton>}
+                  {q.status === "ISSUED" && <ActionButton testId={`mt-reject-${q.id}`} path={`${MT}/quotations/${q.id}/reject`}>{t("mt.reject")}</ActionButton>}
                 </div>
               ))}
+              {r.status !== "CANCELLED" && <PatientDocuments inquiryId={r.id} />}
               {(r.status === "OPEN" || r.status === "QUOTED") && <ActionButton path={`${MT}/inquiries/${r.id}/cancel`}>{t("mt.market.cancel")}</ActionButton>}
             </div>
           )} />
@@ -119,6 +123,7 @@ function Body() {
               <ol className="space-y-1">
                 {r.itinerary.map((i) => <li key={i.id}>{when(i.startsAt, ar)} · <bdi>{i.title}</bdi> · {status(i.status)}{i.atRisk ? ` · ${t("mt.atRisk")}` : ""}</li>)}
               </ol>
+              {(r.status === "COMPLETED" || r.status === "CLOSED") && <Button asChild size="sm" variant="outline"><Link to={`/rate/travel/${r.id}`}>{t("mt.reviews.rate")}</Link></Button>}
             </div>
           )} />
         </Section>

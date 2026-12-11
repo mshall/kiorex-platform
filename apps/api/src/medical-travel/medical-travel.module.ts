@@ -1,5 +1,11 @@
 import { Module } from '@nestjs/common';
 import { SurgicalCareModule } from '../surgical-care/surgical-care-public';
+import { ProviderRegistryModule } from '../provider-registry/provider-registry-public';
+import { RecordsModule } from '../records/records-public';
+import { AgencyApiKeyGuard, AgencyApiKeys } from './api-keys';
+import { TravelDocumentsService } from './documents.service';
+import { AgencyApiController, AgencyExtrasController, HospitalWorkspaceController, TravelPatientExtrasController } from './extras.controller';
+import { TravelExtrasService } from './extras.service';
 import { AgencyService } from './agency.service';
 import { DiscoveryService } from './discovery.service';
 import { InquiryService } from './inquiry.service';
@@ -11,9 +17,9 @@ import { MedicalTravelReadService } from './read.service';
 import { RouteService } from './route.service';
 
 @Module({
-  imports: [SurgicalCareModule],
-  controllers: [SurgicalDiscoveryController, MedicalTravelMarketController, MedicalTravelPartnerController, AgencyWorkspaceController],
-  providers: [AgencyGuard, AgencyService, DiscoveryService, InquiryService, OperationsService, PackageService, MedicalTravelReadService, RouteService],
+  imports: [SurgicalCareModule, ProviderRegistryModule, RecordsModule],
+  controllers: [SurgicalDiscoveryController, MedicalTravelMarketController, MedicalTravelPartnerController, AgencyWorkspaceController, HospitalWorkspaceController, TravelPatientExtrasController, AgencyExtrasController, AgencyApiController],
+  providers: [AgencyGuard, AgencyService, DiscoveryService, InquiryService, OperationsService, PackageService, MedicalTravelReadService, RouteService, TravelExtrasService, TravelDocumentsService, AgencyApiKeys, AgencyApiKeyGuard],
   exports: [MedicalTravelReadService],
 })
 export class MedicalTravelModule {}

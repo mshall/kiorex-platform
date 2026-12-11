@@ -67,7 +67,9 @@
     "agreements": "Medical tourism company agreements",
     "covers": "Covers surgeon services",
     "notCovers": "Surgeon agreements needed separately",
-    "offer": "Publish an indicative offer"
+    "offer": "Publish an indicative offer",
+    "surgeons": "Surgeon links",
+    "noneLinked": "No facility is linked to your account yet."
   },
   "review": {
     "title": "Medical travel review",
@@ -116,7 +118,8 @@
     "counterparty": "Partner",
     "covers": "Hospital arranges surgeon services",
     "settlement": "Settlement schedule",
-    "note": "An agreement is active only after the other party accepts it."
+    "note": "An agreement is active only after the other party accepts it.",
+    "also": "A further party (optional)"
   },
   "packages": {
     "submit": "Send for review",
@@ -212,7 +215,8 @@
     "trips": "Trips",
     "suppliers": "Suppliers",
     "fleet": "Fleet",
-    "driver": "My transfers"
+    "driver": "My transfers",
+    "settings": "Page and keys"
   },
   "role": {
     "OWNER": "Owner",
@@ -324,7 +328,9 @@
     "QUALIFIED": "Qualified",
     "PROPOSAL": "Proposal",
     "WON": "Won",
-    "LOST": "Lost"
+    "LOST": "Lost",
+    "WAITING_OTHERS": "Waiting for the other parties",
+    "REVOKED": "Revoked"
   },
   "error": {
     "COMBINATION_NOT_ELIGIBLE": "This surgeon and hospital cannot be offered for this procedure.",
@@ -336,5 +342,60 @@
     "DRIVER_DOUBLE_BOOKED": "The driver is busy at that time.",
     "SUPPLIER_CONTRACT_REQUIRED": "Add an active contract for this supplier first.",
     "generic": "The request could not be completed ({{code}})."
-  }
+  },
+  "shifts": {
+    "title": "Shifts and coverage",
+    "gaps": "Not covered by any shift in the next 7 days:",
+    "add": "Add shift",
+    "who": "Coordinator"
+  },
+  "availability": {
+    "show": "Unavailable dates",
+    "mark": "Mark unavailable"
+  },
+  "documents": {
+    "shared": "Documents the patient shared",
+    "until": "Available until",
+    "open": "Open",
+    "stop": "Stop sharing",
+    "share": "Share a document",
+    "choose": "Choose a document from your records",
+    "none": "You have no uploaded documents yet. Upload one in Records first.",
+    "consent": "I agree to share this document with this company for this request. I can stop sharing it at any time."
+  },
+  "reviews": {
+    "rate": "Rate the company",
+    "title": "Verified reviews",
+    "summary": "{{average}} out of 5 from {{count}} reviews",
+    "stars": "{{count}} out of 5"
+  },
+  "signals": {
+    "title": "Supplier signals",
+    "price": "Price rose",
+    "overdue": "Invoice past due"
+  },
+  "portal": {
+    "title": "Your branded page",
+    "slug": "Page address (latin letters and dashes)",
+    "headlineAr": "Headline in Arabic",
+    "headlineEn": "Headline in English",
+    "aboutAr": "About in Arabic",
+    "aboutEn": "About in English",
+    "accent": "Brand colour, e.g. #3730a3",
+    "missing": "This page is not available.",
+    "request": "Ask for an offer"
+  },
+  "keys": {
+    "title": "Integration keys",
+    "note": "For your own systems. A key reaches only your company's data. Keep it secret.",
+    "revoke": "Revoke",
+    "create": "Create key",
+    "once": "Copy the key now. It is not shown again.",
+    "scope": {
+      "leads_write": "Add leads",
+      "trips_read": "Read trips",
+      "packages_read": "Read packages"
+    }
+  },
+  "remove": "Remove"
 }

@@ -3,7 +3,8 @@ import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { Button } from "@/components/ui/button";
 import { SC, useGet, type Combination, type Named, type Procedure } from "@/api/medicalTravel";
-import { ActionButton, ActionForm, Rows, Section, money, nameOf, useArabic, useStatus, when, type Field } from "./shared";
+import { ActionButton, ActionForm, Rows, Section, currencyOf, money, nameOf, useArabic, useStatus, when, type Field } from "./shared";
+import { AgencyDocuments } from "./extras";
 import type { Agency } from "./AgencyPortalPage";
 
 export const profileFields = (t: TFunction): Field[] => [
@@ -54,14 +55,15 @@ export function OverviewTab({ base, agency }: { base: string; agency: Agency }) 
   );
 }
 
-export function PartnersTab({ base }: { base: string }) {
+export function PartnersTab({ base, market = "EG" }: { base: string; market?: string }) {
   const { t } = useTranslation();
   const ar = useArabic();
   const status = useStatus();
   const [kind, setKind] = useState("FACILITY");
+  const [also, setAlso] = useState("");
   const agreements = useGet<Array<{ id: string; status: string; counterpartyKind: string; counterpartyId: string; version: number; validFrom: string; validTo: string | null }>>(`${base}/agreements`);
-  const surgeons = useGet<Named[]>(`${SC}/surgeons?market=EG`);
-  const hospitals = useGet<Named[]>(`${SC}/hospitals?market=EG`);
+  const surgeons = useGet<Named[]>(`${SC}/surgeons?market=${market}`);
+  const hospitals = useGet<Named[]>(`${SC}/hospitals?market=${market}`);
   const label = (id: string) => nameOf([...(surgeons.data ?? []), ...(hospitals.data ?? [])].find((x) => x.id === id), ar) || id;
   const parties = (kind === "PRACTITIONER" ? surgeons.data : hospitals.data) ?? [];
   return (
@@ -75,7 +77,12 @@ export function PartnersTab({ base }: { base: string }) {
       <select className="h-11 w-full rounded-xl border border-input bg-card px-3 text-sm" aria-label={t("mt.partners.kind")} value={kind} onChange={(e) => setKind(e.target.value)}>
         {["FACILITY", "FACILITY_GROUP", "PRACTITIONER"].map((k) => <option key={k} value={k}>{t(`mt.party.${k}`)}</option>)}
       </select>
-      <ActionForm path={`${base}/agreements`} submit={t("mt.partners.propose")} extra={{ counterpartyKind: kind }} fields={[
+      <select className="h-11 w-full rounded-xl border border-input bg-card px-3 text-sm" aria-label={t("mt.partners.also")} value={also} onChange={(e) => setAlso(e.target.value)}>
+        <option value="">{t("mt.partners.also")}</option>
+        {(surgeons.data ?? []).map((p) => <option key={p.id} value={`PRACTITIONER|${p.id}`}>{nameOf(p, ar)}</option>)}
+        {(hospitals.data ?? []).map((p) => <option key={p.id} value={`FACILITY|${p.id}`}>{nameOf(p, ar)}</option>)}
+      </select>
+      <ActionForm path={`${base}/agreements`} submit={t("mt.partners.propose")} extra={{ counterpartyKind: kind, ...(also ? { parties: [{ partyKind: also.split("|")[0], partyId: also.split("|")[1] }] } : {}) }} fields={[
         { name: "counterpartyId", label: t("mt.partners.counterparty"), type: "select", required: true, options: parties.map((p) => [p.id, nameOf(p, ar)]) },
         { name: "validFrom", label: t("mt.validFrom"), type: "date", required: true },
         { name: "validTo", label: t("mt.validTo"), type: "date" },
@@ -90,14 +97,15 @@ export function PartnersTab({ base }: { base: string }) {
 
 const KINDS = ["PROCEDURE", "DIAGNOSTICS", "HOSPITAL_STAY", "AIRPORT_RECEPTION", "ACCOMMODATION", "TRANSPORT", "INTERPRETER", "COMPANION", "COORDINATOR", "RECOVERY", "RETURN_JOURNEY", "POST_RETURN", "OTHER"];
 
-export function PackagesTab({ base, agencyId }: { base: string; agencyId: string }) {
+export function PackagesTab({ base, agencyId, market = "EG" }: { base: string; agencyId: string; market?: string }) {
+  const currency = currencyOf(market);
   const { t } = useTranslation();
   const ar = useArabic();
   const status = useStatus();
   const packages = useGet<Array<{ id: string; titleEn: string; titleAr: string; status: string; version: number; priceMinor: number; currency: string; procedureId: string; componentsJson: unknown[] }>>(`${base}/packages`);
-  const procedures = useGet<Procedure[]>(`/api/v1/surgical-care/procedures?market=EG`);
+  const procedures = useGet<Procedure[]>(`/api/v1/surgical-care/procedures?market=${market}`);
   const [procedureId, setProcedure] = useState("");
-  const combos = useGet<{ combinations: Combination[] }>(procedureId ? `${SC}/procedures/${procedureId}?market=EG` : null);
+  const combos = useGet<{ combinations: Combination[] }>(procedureId ? `${SC}/procedures/${procedureId}?market=${market}` : null);
   const [parts, setParts] = useState<Array<Record<string, unknown>>>([]);
   const [draft, setDraft] = useState({ kind: "PROCEDURE", description: "", price: "", cost: "", responsible: "AGENCY" });
   const [option, setOption] = useState("");
@@ -150,9 +158,9 @@ export function PackagesTab({ base, agencyId }: { base: string; agencyId: string
           <input className={input} aria-label={t("mt.packages.cost")} placeholder={t("mt.packages.cost")} type="number" min={0} value={draft.cost} onChange={(e) => setDraft({ ...draft, cost: e.target.value })} />
           <Button type="button" variant="outline" onClick={addPart}>{t("mt.add")}</Button>
         </div>
-        <ul className="text-sm">{parts.map((p) => <li key={String(p.componentId)}>{t(`mt.kind.${String(p.kind)}`)} · {t(`mt.party.${String(p.responsibleKind)}`)} · {money(Number(p.unitPriceMinor), "EGP", ar)}</li>)}</ul>
+        <ul className="text-sm">{parts.map((p) => <li key={String(p.componentId)}>{t(`mt.kind.${String(p.kind)}`)} · {t(`mt.party.${String(p.responsibleKind)}`)} · {money(Number(p.unitPriceMinor), currency, ar)}</li>)}</ul>
         <ActionForm path={`${base}/packages`} submit={t("mt.packages.saveDraft")} onDone={() => setParts([])}
-          extra={{ procedureId, market: "EG", currency: "EGP", components: parts, options: option ? [{ practitionerId, facilityId }] : [] }}
+          extra={{ procedureId, market, currency, components: parts, options: option ? [{ practitionerId, facilityId }] : [] }}
           fields={[
             { name: "titleEn", label: t("mt.packages.titleEn"), required: true },
             { name: "titleAr", label: t("mt.packages.titleAr"), required: true },
@@ -169,7 +177,7 @@ export function PackagesTab({ base, agencyId }: { base: string; agencyId: string
   );
 }
 
-export function RequestsTab({ base }: { base: string }) {
+export function RequestsTab({ base, market = "EG" }: { base: string; market?: string }) {
   const { t } = useTranslation();
   const ar = useArabic();
   const status = useStatus();
@@ -180,20 +188,21 @@ export function RequestsTab({ base }: { base: string }) {
         <>
           <p><bdi className="font-medium">{r.patientName ?? "—"}</bdi> · {r.procedureId} · {r.sourceCountry} · {status(r.status)}</p>
           <ul>{r.quotations.map((q) => <li key={q.id}>v{q.revision} · {money(q.totalMinor, q.currency, ar)} · {status(q.status)}</li>)}</ul>
-          {(r.status === "OPEN" || r.status === "QUOTED") && <QuoteForm base={base} inquiryId={r.id} procedureId={r.procedureId} />}
+          <AgencyDocuments base={base} inquiryId={r.id} />
+          {(r.status === "OPEN" || r.status === "QUOTED") && <QuoteForm base={base} inquiryId={r.id} procedureId={r.procedureId} market={market} />}
         </>
       )} />
     </Section>
   );
 }
 
-function QuoteForm({ base, inquiryId, procedureId }: { base: string; inquiryId: string; procedureId: string }) {
+function QuoteForm({ base, inquiryId, procedureId, market }: { base: string; inquiryId: string; procedureId: string; market: string }) {
   const { t } = useTranslation();
   const ar = useArabic();
   const [open, setOpen] = useState(false);
   const [option, setOption] = useState("");
   const [amount, setAmount] = useState("");
-  const combos = useGet<{ combinations: Combination[] }>(open ? `${SC}/procedures/${procedureId}?market=EG` : null);
+  const combos = useGet<{ combinations: Combination[] }>(open ? `${SC}/procedures/${procedureId}?market=${market}` : null);
   const [practitionerId, facilityId] = option.split("|");
   if (!open) return <Button size="sm" variant="outline" onClick={() => setOpen(true)}>{t("mt.quote.new")}</Button>;
   const input = "h-11 w-full rounded-xl border border-input bg-card px-3 text-sm";
@@ -205,7 +214,7 @@ function QuoteForm({ base, inquiryId, procedureId }: { base: string; inquiryId: 
       </select>
       <input className={input} type="number" min={0} aria-label={t("mt.market.total")} placeholder={t("mt.market.total")} value={amount} onChange={(e) => setAmount(e.target.value)} />
       <ActionForm path={`${base}/inquiries/${inquiryId}/quotations`} submit={t("mt.quote.send")} onDone={() => setOpen(false)}
-        extra={{ practitionerId, facilityId, currency: "EGP", lines: [{ description: t("mt.quote.line"), kind: "PROCEDURE", responsibleKind: "AGENCY", quantity: 1, unitPriceMinor: Math.round(Number(amount || 0) * 100) }] }}
+        extra={{ practitionerId, facilityId, currency: currencyOf(market), lines: [{ description: t("mt.quote.line"), kind: "PROCEDURE", responsibleKind: "AGENCY", quantity: 1, unitPriceMinor: Math.round(Number(amount || 0) * 100) }] }}
         fields={[
           { name: "validUntil", label: t("mt.market.validTo"), type: "date", required: true },
           { name: "cancellationTerms", label: t("mt.market.cancellation"), required: true },
