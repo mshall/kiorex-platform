@@ -1,7 +1,7 @@
 {
- "title": "Join Kiorex as a provider",
+ "title": "Join Kiorly as a provider",
  "landing": {
-  "title": "Apply to join Kiorex and Kiorly",
+  "title": "Apply to join Kiorly and Kiorly for Business",
   "body": "Doctors, nurses, physiotherapists, pharmacies, labs, imaging and dental practices apply here in one place. We ask only what your licences require, and you can stop and come back at any time.",
   "p1": "Only the questions your licences need, never the same thing twice",
   "p2": "Documents are scanned for viruses and stored encrypted",
@@ -31,8 +31,8 @@
   "conflict": "This application changed in another window. We loaded the latest version."
  },
  "account": {
-  "verified": "Your Kiorex account is verified",
-  "notVerified": "Verify your e-mail or phone number in your Kiorex account to continue."
+  "verified": "Your Kiorly account is verified",
+  "notVerified": "Verify your e-mail or phone number in your Kiorly account to continue."
  },
  "setup": {
   "title": "What would you like to offer?",
@@ -46,19 +46,19 @@
   "verticals": "Services",
   "verticalsOne": "Choose one service",
   "verticalsMany": "Choose all that apply",
-  "mode": "How you will use Kiorex",
+  "mode": "How you will use Kiorly",
   "market": "Country",
   "EG": "Egypt",
   "create": "Continue",
   "locked": "Your choices are fixed for this application. To change them, withdraw it and start again."
  },
  "mode": {
-  "A": "A · Kiorly software only",
-  "A_hint": "Run your practice on Kiorly; patients do not book you on Kiorex",
-  "B": "B · Kiorex marketplace only",
-  "B_hint": "Patients find and book you on Kiorex",
+  "A": "A · Kiorly for Business software only",
+  "A_hint": "Run your practice on Kiorly for Business; patients do not book you on Kiorly",
+  "B": "B · Kiorly marketplace only",
+  "B_hint": "Patients find and book you on Kiorly",
   "C": "C · Both",
-  "C_hint": "Kiorly software and the Kiorex marketplace",
+  "C_hint": "Kiorly for Business software and the Kiorly marketplace",
   "D": "D · Group or enterprise",
   "D_hint": "Several branches or services under one group, with both products"
  },
@@ -75,7 +75,7 @@
   "replace": "Replace",
   "view": "View",
   "uploading": "Uploading and scanning…",
-  "byAssistant": "Uploaded by Kiorex support for you",
+  "byAssistant": "Uploaded by Kiorly support for you",
   "evidenceOnly": "Kept as evidence only",
   "requiredMark": "Required"
  },
@@ -89,22 +89,22 @@
  "status": {
   "title": "Your application",
   "timeline": "What happened so far",
-  "checks": "Kiorex checks",
-  "checksHint": "A Kiorex team member checks each licence. Nothing is approved automatically.",
-  "needs": "Kiorex asked for changes",
+  "checks": "Kiorly checks",
+  "checksHint": "A Kiorly team member checks each licence. Nothing is approved automatically.",
+  "needs": "Kiorly asked for changes",
   "needsList": "Please replace or add:",
   "resubmit": "Send my corrections",
   "withdraw": "Withdraw application",
   "withdrawTitle": "Withdraw this application?",
-  "withdrawBody": "Kiorex stops reviewing it. You can start a new application later.",
+  "withdrawBody": "Kiorly stops reviewing it. You can start a new application later.",
   "withdrawConfirm": "Yes, withdraw",
   "cancel": "Keep it",
   "withdrawn": "Your application was withdrawn.",
   "fixture": "Test environment: nothing here can approve a real provider."
  },
  "assist": {
-  "title": "Get help from Kiorex support",
-  "hint": "Read this code to a Kiorex support person on the phone. They help you as themselves (never as you), only with answers and documents, for 24 hours or until you stop it.",
+  "title": "Get help from Kiorly support",
+  "hint": "Read this code to a Kiorly support person on the phone. They help you as themselves (never as you), only with answers and documents, for 24 hours or until you stop it.",
   "getCode": "Get a help code",
   "code": "Your code",
   "codeExpires": "Valid for 30 minutes, once.",
@@ -225,7 +225,7 @@
   "SETUP_INVALID": "These choices do not fit together",
   "SETUP_NOT_SUPPORTED": "This combination is not offered yet",
   "APPLICATION_INCOMPLETE": "Some answers or documents are missing",
-  "CORRECTIONS_MISSING": "Upload the documents Kiorex asked for first",
+  "CORRECTIONS_MISSING": "Upload the documents Kiorly asked for first",
   "APPLICATION_ALREADY_OPEN": "You already have an open application for these services",
   "FEATURE_DISABLED": "Applications are paused right now. Please try again later.",
   "generic": "Something went wrong. Please try again."
@@ -266,7 +266,7 @@
  },
  "credState": {
   "WAITING": "Waiting for your documents",
-  "CHECKING": "Being checked by Kiorex",
+  "CHECKING": "Being checked by Kiorly",
   "CONFIRMED": "Confirmed",
   "NOT_CONFIRMED": "Could not be confirmed",
   "LAPSED": "Expired"
@@ -280,7 +280,7 @@
   "AWAITING_VERIFICATION": "Waiting for checks",
   "VERIFICATION_IN_PROGRESS": "Licences being checked",
   "AWAITING_PROVIDER_ACTION": "Changes needed from you",
-  "AWAITING_MANUAL_REVIEW": "With a Kiorex reviewer",
+  "AWAITING_MANUAL_REVIEW": "With a Kiorly reviewer",
   "AWAITING_AGREEMENT": "Agreement to sign",
   "AWAITING_PAYMENT": "Waiting for payment",
   "PROVISIONING": "Setting up your account",
@@ -296,7 +296,7 @@
  },
  "consultant": {
   "title": "Your next steps",
-  "hint": "A checklist built from your application. It never approves anything: Kiorex people decide.",
+  "hint": "A checklist built from your application. It never approves anything: Kiorly people decide.",
   "aiBadge": "Assistant (beta)",
   "aiHint": "Ask about your application. Suggestions change nothing until you confirm them. Do not type personal or health details.",
   "ask": "Ask a question",
@@ -306,7 +306,7 @@
   "discard": "Dismiss",
   "refused": "The assistant could not help with that, so here is your checklist.",
   "item": {
-   "VERIFY_ACCOUNT": "Verify your Kiorex account",
+   "VERIFY_ACCOUNT": "Verify your Kiorly account",
    "CHOOSE_SETUP": "Choose what you offer",
    "ANSWER": "Answer: {{label}}",
    "FIX_ANSWER": "Fix: {{label}}",
@@ -314,7 +314,7 @@
    "REPLACE": "Replace: {{label}}",
    "SUBMIT": "Everything is ready: send your application",
    "RESUBMIT": "Send your corrections",
-   "WAIT": "Kiorex is working on it: {{status}}"
+   "WAIT": "Kiorly is working on it: {{status}}"
   },
   "reply": {
    "proposed": "I suggested an answer below. Nothing changes until you confirm it.",

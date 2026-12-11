@@ -7,17 +7,17 @@
     <!-- GRW-P1-E: this SPA shell is never indexed (every SPA route is private, transactional or a fallback). Public pages are server-rendered under /{ar,en}/{cc}/ with their own robots meta. -->
     <meta name="robots" content="noindex, nofollow" />
     <!-- Arabic is the product default (EG). English crawlers get /en via share-shells + CDN rewrite; applyLangHead keeps the live app in sync. -->
-    <title>كيوريكس | احجز طبيبًا موثّقًا ومواعيد حقيقية</title>
-    <meta name="description" content="كيوريكس: احجز موعدًا مع طبيب موثّق، شاهد المواعيد الحقيقية من جدول العيادة والسعر قبل الحجز. أطباء وعيادات ومعامل وصيدليات وزيارات فيديو في مكان واحد — مصر والشرق الأوسط." />
-    <meta name="keywords" content="كيوريكس, حجز طبيب, موعد عيادة, طبيب موثّق, مواعيد حقيقية, حجز أونلاين, عيادات مصر, معامل, صيدليات, زيارة فيديو" />
+    <title>كيورلي | احجز طبيبًا موثّقًا ومواعيد حقيقية</title>
+    <meta name="description" content="كيورلي: احجز موعدًا مع طبيب موثّق، شاهد المواعيد الحقيقية من جدول العيادة والسعر قبل الحجز. أطباء وعيادات ومعامل وصيدليات وزيارات فيديو في مكان واحد — مصر والشرق الأوسط." />
+    <meta name="keywords" content="كيورلي, حجز طبيب, موعد عيادة, طبيب موثّق, مواعيد حقيقية, حجز أونلاين, عيادات مصر, معامل, صيدليات, زيارة فيديو" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
     <link rel="alternate icon" href="/favicon.ico" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="Kiorex" />
-    <meta property="og:title" content="كيوريكس | طبيب موثّق · موعد حقيقي · السعر قبل الحجز" />
+    <meta property="og:site_name" content="Kiorly" />
+    <meta property="og:title" content="كيورلي | طبيب موثّق · موعد حقيقي · السعر قبل الحجز" />
     <meta property="og:description" content="اعثر على أطباء وعيادات موثّقة، شاهد المواعيد المتاحة من جدول العيادة نفسها، واعرف الرسوم قبل أن تحجز. رعاية أوضح للمرضى في مصر." />
     <meta property="og:url" content="__KX_SITE_URL__/ar" />
     <meta property="og:locale" content="ar_AR" />
@@ -27,9 +27,9 @@
     <meta property="og:image:type" content="image/png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="كيوريكس: أطباء موثّقون، مواعيد حقيقية، والسعر ظاهر مسبقًا" />
+    <meta property="og:image:alt" content="كيورلي: أطباء موثّقون، مواعيد حقيقية، والسعر ظاهر مسبقًا" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="كيوريكس | طبيب موثّق · موعد حقيقي · السعر قبل الحجز" />
+    <meta name="twitter:title" content="كيورلي | طبيب موثّق · موعد حقيقي · السعر قبل الحجز" />
     <meta name="twitter:description" content="اعثر على أطباء وعيادات موثّقة، شاهد المواعيد المتاحة من جدول العيادة نفسها، واعرف الرسوم قبل أن تحجز. رعاية أوضح للمرضى في مصر." />
     <meta name="twitter:image" content="__KX_SITE_URL__/og-image.png" />
     <link rel="preload" href="/fonts/plus-jakarta-sans-600.woff2" as="font" type="font/woff2" crossorigin />
@@ -41,12 +41,12 @@
       /* Swap share tags for /en before first paint so in-app scrapers that execute JS see English. Crawlers without JS get language shells from share-shells.mjs. */
       if (l === "en") {
         var EN = {
-          title: "Kiorex | Book verified doctors with real slots",
-          description: "Kiorex: find verified doctors and clinics, see real availability from the clinic schedule, and know the fee before you book. Doctors, labs, pharmacies and video visits in one place — Egypt and the Middle East.",
-          ogTitle: "Kiorex | Verified doctors · Real slots · Fee upfront",
+          title: "Kiorly | Book verified doctors with real slots",
+          description: "Kiorly: find verified doctors and clinics, see real availability from the clinic schedule, and know the fee before you book. Doctors, labs, pharmacies and video visits in one place — Egypt and the Middle East.",
+          ogTitle: "Kiorly | Verified doctors · Real slots · Fee upfront",
           ogDescription: "Find verified doctors and clinics, see open slots from the clinic’s own schedule, and know the fee before you book. Clearer care booking for patients in Egypt.",
-          imageAlt: "Kiorex: verified doctors, real slots, the fee shown upfront",
-          keywords: "Kiorex, book a doctor, clinic appointment, verified doctor, real availability, online booking, Egypt clinics, labs, pharmacies, video visit"
+          imageAlt: "Kiorly: verified doctors, real slots, the fee shown upfront",
+          keywords: "Kiorly, book a doctor, clinic appointment, verified doctor, real availability, online booking, Egypt clinics, labs, pharmacies, video visit"
         };
         var set = function (attr, key, val) { var el = document.head.querySelector("meta[" + attr + "=\"" + key + "\"]"); if (el) el.setAttribute("content", val); };
         document.title = EN.title;

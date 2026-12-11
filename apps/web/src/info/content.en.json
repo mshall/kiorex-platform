@@ -456,6 +456,449 @@
    ],
    "steps": [],
    "note": "We do not ask for medical details by email or social media."
+  },
+  "anatomy": {
+   "title": "Explore by body area",
+   "lead": "Pick an area to see related specialties and services. It helps you find your way. It does not diagnose.",
+   "points": [
+    {
+     "t": "A way to navigate",
+     "b": "Choosing an area suggests where people often look for care."
+    },
+    {
+     "t": "Not a diagnosis",
+     "b": "The area you choose does not tell what is wrong or which treatment you need."
+    },
+    {
+     "t": "Search directly",
+     "b": "You never need the figure: search by specialty or doctor at any time."
+    }
+   ],
+   "steps": [],
+   "note": "Chest pain, difficulty breathing, sudden weakness or heavy bleeding need urgent care. Call 123 in Egypt."
+  }
+ },
+ "extras": {
+  "labels": {
+   "demo": "Illustration with made up data",
+   "who": "Responsible",
+   "you": "You",
+   "provider": "Medical provider",
+   "company": "Medical tourism company",
+   "kiorly": "Kiorly"
+  },
+  "surgery": {
+   "title": "Your surgical journey",
+   "steps": [
+    {
+     "who": "you",
+     "t": "Inquiry",
+     "b": "You say what you are looking for."
+    },
+    {
+     "who": "provider",
+     "t": "Assessment",
+     "b": "A surgeon assesses you and your history."
+    },
+    {
+     "who": "provider",
+     "t": "Diagnostics",
+     "b": "Tests and imaging the surgeon asks for."
+    },
+    {
+     "who": "provider",
+     "t": "Quotation",
+     "b": "What is included, what is not, and for how long the price holds."
+    },
+    {
+     "who": "provider",
+     "t": "Medical readiness",
+     "b": "The treating team confirms you can go ahead. Paying does not confirm this."
+    },
+    {
+     "who": "you",
+     "t": "Reservation",
+     "b": "You accept and reserve a date."
+    },
+    {
+     "who": "provider",
+     "t": "Treatment",
+     "b": "The operation at the approved hospital."
+    },
+    {
+     "who": "provider",
+     "t": "Recovery",
+     "b": "Discharge instructions and care at home if needed."
+    },
+    {
+     "who": "provider",
+     "t": "Follow up",
+     "b": "Reviews with your surgeon."
+    }
+   ]
+  },
+  "travel": {
+   "title": "Your medical travel journey",
+   "steps": [
+    {
+     "who": "you",
+     "t": "Inquiry",
+     "b": "You describe the treatment you want to explore."
+    },
+    {
+     "who": "you",
+     "t": "Company selection",
+     "b": "Choose a licensed medical tourism company."
+    },
+    {
+     "who": "provider",
+     "t": "Medical assessment",
+     "b": "The medical team decides whether treatment is suitable."
+    },
+    {
+     "who": "company",
+     "t": "Package confirmation",
+     "b": "Inclusions, exclusions and cancellation terms in writing."
+    },
+    {
+     "who": "company",
+     "t": "Arrival",
+     "b": "Airport reception, transport and accommodation."
+    },
+    {
+     "who": "provider",
+     "t": "Treatment",
+     "b": "Care at the hospital."
+    },
+    {
+     "who": "company",
+     "t": "Recovery",
+     "b": "Recovery stay and coordination, with clinical advice from the medical team."
+    },
+    {
+     "who": "company",
+     "t": "Return home",
+     "b": "Travel back once the medical team agrees."
+    },
+    {
+     "who": "provider",
+     "t": "Follow up",
+     "b": "Remote reviews and a report for your doctor at home."
+    }
+   ]
+  },
+  "compare": {
+   "title": "Compare packages",
+   "lead": "Two companies can offer the same surgeon and hospital with different travel arrangements.",
+   "item": "Item",
+   "a": "Company A",
+   "b": "Company B",
+   "rows": [
+    [
+     "Surgeon",
+     "Example surgeon",
+     "Example surgeon"
+    ],
+    [
+     "Hospital",
+     "Example hospital",
+     "Example hospital"
+    ],
+    [
+     "Hospital stay",
+     "As the surgeon decides",
+     "As the surgeon decides"
+    ],
+    [
+     "Accommodation",
+     "Included",
+     "Not included"
+    ],
+    [
+     "Airport reception and transport",
+     "Included",
+     "Included"
+    ],
+    [
+     "Interpreter",
+     "Not included",
+     "Included"
+    ],
+    [
+     "Companion",
+     "Optional extra",
+     "Optional extra"
+    ],
+    [
+     "Price",
+     "Quoted after assessment",
+     "Quoted after assessment"
+    ],
+    [
+     "Cancellation",
+     "Company's written terms",
+     "Company's written terms"
+    ]
+   ]
+  },
+  "passport": {
+   "title": "An example timeline",
+   "items": [
+    {
+     "t": "Consultation visit",
+     "by": "Example clinic"
+    },
+    {
+     "t": "Laboratory result released",
+     "by": "Example laboratory"
+    },
+    {
+     "t": "Prescription issued",
+     "by": "Example clinic"
+    },
+    {
+     "t": "Medicine dispensed",
+     "by": "Example pharmacy"
+    },
+    {
+     "t": "Imaging report released",
+     "by": "Example imaging centre"
+    }
+   ],
+   "qrTitle": "Health ID",
+   "qrNote": "An example code. It identifies nobody and holds no medical information.",
+   "qrAlt": "Example Health ID code"
+  },
+  "family": {
+   "title": "What you can see",
+   "rows": [
+    {
+     "t": "Your child",
+     "b": "A parent or approved guardian can book and see what the provider shares with them."
+    },
+    {
+     "t": "An adult who authorised you",
+     "b": "Only what they allowed, until they withdraw it."
+    },
+    {
+     "t": "An adult who has not",
+     "b": "Nothing about their health is visible to you."
+    }
+   ]
+  },
+  "anatomy": {
+   "areas": "Body areas",
+   "specialties": "Related specialties",
+   "services": "Related services",
+   "find": "Search doctors",
+   "reset": "Reset",
+   "front": "Front",
+   "back": "Back",
+   "pick": "Choose an area from the figure or the list.",
+   "figure": "A simple outline, not a medical illustration.",
+   "regions": [
+    {
+     "id": "head",
+     "name": "Head",
+     "specialties": "Neurology, internal medicine",
+     "services": [
+      "doctors",
+      "radiology"
+     ]
+    },
+    {
+     "id": "eyes",
+     "name": "Eyes",
+     "specialties": "Ophthalmology",
+     "services": [
+      "doctors",
+      "pharmacy"
+     ]
+    },
+    {
+     "id": "ears",
+     "name": "Ears",
+     "specialties": "Ear, nose and throat",
+     "services": [
+      "doctors"
+     ]
+    },
+    {
+     "id": "nose",
+     "name": "Nose",
+     "specialties": "Ear, nose and throat",
+     "services": [
+      "doctors"
+     ]
+    },
+    {
+     "id": "mouth",
+     "name": "Mouth and teeth",
+     "specialties": "Dentistry",
+     "services": [
+      "dental"
+     ]
+    },
+    {
+     "id": "neck",
+     "name": "Neck",
+     "specialties": "Ear, nose and throat, endocrinology",
+     "services": [
+      "doctors",
+      "laboratory"
+     ]
+    },
+    {
+     "id": "chest",
+     "name": "Chest",
+     "specialties": "Cardiology, chest medicine",
+     "services": [
+      "doctors",
+      "radiology",
+      "laboratory"
+     ]
+    },
+    {
+     "id": "abdomen",
+     "name": "Abdomen",
+     "specialties": "Gastroenterology, general surgery",
+     "services": [
+      "doctors",
+      "laboratory",
+      "surgery"
+     ]
+    },
+    {
+     "id": "shoulders",
+     "name": "Shoulders",
+     "specialties": "Orthopaedics, physiotherapy",
+     "services": [
+      "doctors",
+      "physiotherapy"
+     ]
+    },
+    {
+     "id": "arms",
+     "name": "Arms",
+     "specialties": "Orthopaedics, physiotherapy",
+     "services": [
+      "doctors",
+      "physiotherapy"
+     ]
+    },
+    {
+     "id": "hands",
+     "name": "Hands",
+     "specialties": "Orthopaedics, rheumatology",
+     "services": [
+      "doctors",
+      "physiotherapy"
+     ]
+    },
+    {
+     "id": "pelvis",
+     "name": "Pelvis",
+     "specialties": "Urology, gynaecology",
+     "services": [
+      "doctors",
+      "laboratory"
+     ]
+    },
+    {
+     "id": "legs",
+     "name": "Legs",
+     "specialties": "Orthopaedics, vascular surgery",
+     "services": [
+      "doctors",
+      "physiotherapy"
+     ]
+    },
+    {
+     "id": "knees",
+     "name": "Knees",
+     "specialties": "Orthopaedics, physiotherapy",
+     "services": [
+      "doctors",
+      "physiotherapy",
+      "surgery"
+     ]
+    },
+    {
+     "id": "feet",
+     "name": "Feet",
+     "specialties": "Orthopaedics, internal medicine",
+     "services": [
+      "doctors",
+      "nursing"
+     ]
+    },
+    {
+     "id": "back",
+     "name": "Back",
+     "specialties": "Orthopaedics, physiotherapy, neurology",
+     "services": [
+      "doctors",
+      "physiotherapy",
+      "radiology"
+     ]
+    }
+   ]
+  },
+  "care": {
+   "title": "A connected journey, example",
+   "note": "Sharing needs your authorisation. This example does not mean every connection is available today.",
+   "steps": [
+    {
+     "who": "you",
+     "t": "Search",
+     "b": "You look for a doctor."
+    },
+    {
+     "who": "you",
+     "t": "Booking",
+     "b": "You book a consultation."
+    },
+    {
+     "who": "provider",
+     "t": "Lab order",
+     "b": "The doctor orders a test."
+    },
+    {
+     "who": "you",
+     "t": "Lab booking",
+     "b": "You choose a laboratory."
+    },
+    {
+     "who": "provider",
+     "t": "Result",
+     "b": "The laboratory releases the result."
+    },
+    {
+     "who": "provider",
+     "t": "Review",
+     "b": "The doctor reviews it."
+    },
+    {
+     "who": "provider",
+     "t": "Prescription",
+     "b": "The doctor issues a prescription."
+    },
+    {
+     "who": "provider",
+     "t": "Pharmacy",
+     "b": "A pharmacy dispenses it."
+    },
+    {
+     "who": "provider",
+     "t": "Follow up",
+     "b": "You get follow up."
+    },
+    {
+     "who": "you",
+     "t": "Passport",
+     "b": "Records you authorise appear in your Health Passport."
+    }
+   ]
   }
  }
 }

@@ -1,7 +1,7 @@
 {
   "title": "Loyalty",
   "hint": "Earn points on completed visits and exchange them for a voucher.",
-  "notMoney": "Points are not money. They have no cash value and cannot be transferred, gifted, sold or withdrawn. You can exchange a block of points for a voucher that works like any other Kiorex voucher.",
+  "notMoney": "Points are not money. They have no cash value and cannot be transferred, gifted, sold or withdrawn. You can exchange a block of points for a voucher that works like any other Kiorly voucher.",
   "tierTitle": "Your tier",
   "tier": {
     "NONE": "No tier yet",

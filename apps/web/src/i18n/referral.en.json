@@ -1,8 +1,8 @@
 {
   "title": "Invite friends",
-  "hint": "Share Kiorex with people you care about. You are rewarded after a friend's first completed visit.",
+  "hint": "Share Kiorly with people you care about. You are rewarded after a friend's first completed visit.",
   "inviteTitle": "Your invite",
-  "inviteHint": "Anyone who joins with your link or code can book a doctor on Kiorex.",
+  "inviteHint": "Anyone who joins with your link or code can book a doctor on Kiorly.",
   "yourCode": "Your code",
   "yourLink": "Your invite link",
   "qrAlt": "QR code of your invite link",
@@ -13,7 +13,7 @@
   "copiedShort": "Copied",
   "copyFailed": "Could not copy the link",
   "whatsapp": "WhatsApp",
-  "shareText": "A friend invited you to Kiorex, where you can book a visit with a doctor. Join here: {{url}}",
+  "shareText": "A friend invited you to Kiorly, where you can book a visit with a doctor. Join here: {{url}}",
   "suspended": "Your invite is paused right now. Please contact support if you think this is a mistake.",
   "progress": "Your invites",
   "invited": "Friends invited",
@@ -22,7 +22,7 @@
   "emptyTitle": "No invites yet",
   "emptyHint": "Share your link and this page will show how many friends joined. It never shows who they are.",
   "rewardsTitle": "My rewards",
-  "rewardsHint": "Vouchers and credit you earned. They can only be used on Kiorex bookings.",
+  "rewardsHint": "Vouchers and credit you earned. They can only be used on Kiorly bookings.",
   "rewardsSummary_one": "{{count}} active reward worth {{amount}}",
   "rewardsSummary_other": "{{count}} active rewards worth {{amount}}",
   "rewardsNone": "Nothing earned yet",
@@ -38,7 +38,7 @@
   "credit": "Credit",
   "expiresOn": "Expires {{date}}",
   "endedOn": "Ended {{date}}",
-  "rewardRule": "Rewards can only be used on Kiorex bookings. They cannot be withdrawn, sent to someone else or exchanged for cash.",
+  "rewardRule": "Rewards can only be used on Kiorly bookings. They cannot be withdrawn, sent to someone else or exchanged for cash.",
   "terms": "Terms",
   "termsPlaceholder": "The referral terms are being finalised and will appear here before this feature opens.",
   "kind": {
@@ -61,7 +61,7 @@
     "REVERSED": "Cancelled"
   },
   "landing": {
-    "title": "A friend invited you to Kiorex",
+    "title": "A friend invited you to Kiorly",
     "body": "Find a doctor, book a time that works and pay securely. Sign up to accept the invite.",
     "signup": "Sign up and accept",
     "privacy": "Your friend never sees your details.",

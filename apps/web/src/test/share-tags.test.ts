@@ -95,8 +95,8 @@ describe("link preview tags (WhatsApp, Telegram, X)", () => {
 
 describe("bilingual share meta source of truth", () => {
   it("ships distinct Arabic and English SEO titles and descriptions with keyword density", () => {
-    expect(SHARE_META.ar.ogTitle).toMatch(/كيوريكس/);
-    expect(SHARE_META.en.ogTitle).toMatch(/Kiorex/);
+    expect(SHARE_META.ar.ogTitle).toMatch(/كيورلي/);
+    expect(SHARE_META.en.ogTitle).toMatch(/Kiorly/);
     expect(SHARE_META.ar.keywords).toMatch(/حجز طبيب/);
     expect(SHARE_META.en.keywords).toMatch(/verified doctor/i);
     expect(SHARE_META.ar.ogDescription).not.toEqual(SHARE_META.en.ogDescription);

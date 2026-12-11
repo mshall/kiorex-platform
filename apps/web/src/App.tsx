@@ -231,6 +231,7 @@ export function AppRoutes() {
           <Route path="discover" element={<InfoPage slug="discover" />} />
           <Route path="doctors" element={<InfoPage slug="doctors" />} />
           <Route path="specialties" element={<InfoPage slug="specialties" />} />
+          <Route path="anatomy" element={<InfoPage slug="anatomy" />} />
           <Route path="clinics" element={<InfoPage slug="clinics" />} />
           <Route path="laboratory" element={<InfoPage slug="laboratory" />} />
           <Route path="radiology" element={<InfoPage slug="radiology" />} />

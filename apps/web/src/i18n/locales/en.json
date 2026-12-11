@@ -23,7 +23,7 @@
     "records": "Records"
   },
   "footer": {
-    "tagline": "Kiorex — real doctors, real slots, real reviews.",
+    "tagline": "Kiorly — real doctors, real slots, real reviews.",
     "emergency": "In an emergency call 123."
   },
   "states": {
@@ -64,7 +64,7 @@
         "body": "Know the cancellation policy first, then confirm. You get reminders before your visit."
       }
     },
-    "whyTitle": "Why patients trust Kiorex",
+    "whyTitle": "Why patients trust Kiorly",
     "features": {
       "verified": {
         "title": "Verified, not just listed",
@@ -85,7 +85,7 @@
     },
     "ctaTitle": "Ready to book?",
     "ctaBody": "Sign in with your phone number — no password to remember.",
-    "ctaPrimary": "Continue with Kiorex Passport",
+    "ctaPrimary": "Continue with Kiorly Passport",
     "ctaSecondary": "Browse doctors",
     "forClinics": "Are you a clinic or doctor? Learn about Kiorly at",
     "whyEyebrow": "Built on proof",
@@ -125,7 +125,7 @@
     "relationship": "Relationship",
     "dob": "Date of birth",
     "under18": "Family members must be under 18.",
-    "adult": "Adults create their own Kiorex account.",
+    "adult": "Adults create their own Kiorly account.",
     "remove": "Remove {{name}}",
     "empty": "No family members yet",
     "emptyHint": "Add children or parents to book on their behalf.",
@@ -240,7 +240,7 @@
     "mapPlaceholder": "Clinic address (map unavailable)",
     "about": "About",
     "credentials": "Credentials and verification",
-    "credVerified": "Verified by Kiorex",
+    "credVerified": "Verified by Kiorly",
     "credPending": "Verification in progress",
     "credBody": "Syndicate number and licence are checked before a doctor can take bookings.",
     "subSpecialties": "Areas of focus",
@@ -282,7 +282,7 @@
     "depositFailed": "Couldn't start the payment. Please try again.",
     "depositFirst": "Please pay the deposit first.",
     "consents": "Consent",
-    "consentData": "I agree that Kiorex shares my name, phone number and booking details with the clinic to arrange this visit.",
+    "consentData": "I agree that Kiorly shares my name, phone number and booking details with the clinic to arrange this visit.",
     "consentReminders": "Send me reminders about this appointment (optional).",
     "consentRequired": "Please accept the first consent to confirm.",
     "confirm": "Confirm booking",
@@ -393,14 +393,14 @@
     "title": "Account",
     "name": "Name",
     "phone": "Phone",
-    "managedBy": "Sign-in details are managed by Kiorex Passport.",
+    "managedBy": "Sign-in details are managed by Kiorly Passport.",
     "tabs": {
       "family": "Family",
       "consents": "Consents",
       "sessions": "Devices"
     },
     "deleteTitle": "Delete account",
-    "deleteBody": "Permanently delete your Kiorex account and personal data. You can download a copy of your data first.",
+    "deleteBody": "Permanently delete your Kiorly account and personal data. You can download a copy of your data first.",
     "deleteCta": "Delete my account",
     "deleteConfirmTitle": "Delete your account?",
     "deleteConfirmBody": "This can't be undone. Upcoming appointments will be cancelled.",
@@ -429,7 +429,7 @@
     },
     "marketplace_processing": {
       "title": "Marketplace data processing",
-      "body": "Lets Kiorex process your details to book and manage visits."
+      "body": "Lets Kiorly process your details to book and manage visits."
     },
     "reminders": {
       "title": "Reminders",
@@ -442,7 +442,7 @@
     "history": "History of your choices",
     "banner": {
       "title": "Your privacy choices",
-      "body": "Kiorex uses essential storage to keep you signed in and to book safely. With your permission we also measure how our pages are used so we can improve them. We never use health details for this.",
+      "body": "Kiorly uses essential storage to keep you signed in and to book safely. With your permission we also measure how our pages are used so we can improve them. We never use health details for this.",
       "accept": "Accept",
       "reject": "Reject",
       "customise": "Choose what to allow",
@@ -452,14 +452,14 @@
       "analyticsTitle": "Measurement and attribution",
       "analyticsBody": "A random visitor key lets us count visits and see which link or page brought you here. It never contains health information.",
       "marketingTitle": "Marketing",
-      "marketingBody": "Lets us tell you about offers and news from Kiorex. Off unless you turn it on.",
+      "marketingBody": "Lets us tell you about offers and news from Kiorly. Off unless you turn it on.",
       "preferences": "Cookie and message preferences",
       "draft": "Draft wording: not yet approved",
       "regionLabel": "Privacy choices"
     },
     "centre": {
       "title": "Preferences and consent",
-      "hint": "Choose how Kiorex may contact you and what it may measure. Service messages about your visits always reach you.",
+      "hint": "Choose how Kiorly may contact you and what it may measure. Service messages about your visits always reach you.",
       "signInHint": "Sign in to manage message preferences. Your cookie choices below apply to this browser.",
       "serviceTitle": "Service messages",
       "serviceBody": "Booking confirmations, receipts, sign-in codes and care-critical alerts. These cannot be switched off here.",
@@ -470,9 +470,9 @@
       "remindersTitle": "Reminders",
       "remindersBody": "Appointment reminders and follow-up nudges.",
       "analyticsTitle": "Measurement",
-      "analyticsBody": "Allow Kiorex to link your visits to your account for measurement. Off unless you turn it on.",
+      "analyticsBody": "Allow Kiorly to link your visits to your account for measurement. Off unless you turn it on.",
       "marketingTitle": "Marketing messages",
-      "marketingBody": "News and offers from Kiorex, one channel at a time. Nothing is ticked for you.",
+      "marketingBody": "News and offers from Kiorly, one channel at a time. Nothing is ticked for you.",
       "marketingNotActive": "Marketing messages are not being sent yet. Your choice is saved for when they start.",
       "channel": {
         "WHATSAPP": "WhatsApp",
@@ -499,7 +499,7 @@
       "cookiesOpen": "Change cookie choices",
       "signIn": "Sign in",
       "classesTitle": "What each kind of message is",
-      "classesBody": "Kiorex sends four kinds of message. Three are part of the service and always reach you; only marketing is your choice.",
+      "classesBody": "Kiorly sends four kinds of message. Three are part of the service and always reach you; only marketing is your choice.",
       "classes": {
         "TRANSACTIONAL": {
           "name": "Service",
@@ -528,7 +528,7 @@
   },
   "emergency": {
     "title": "This sounds like an emergency",
-    "body": "If you or someone near you is in danger, call the ambulance now. Kiorex can't help with emergencies and won't book an appointment for them.",
+    "body": "If you or someone near you is in danger, call the ambulance now. Kiorly can't help with emergencies and won't book an appointment for them.",
     "call": "Call {{number}}",
     "note": "123 is Egypt's ambulance number."
   },
@@ -541,8 +541,8 @@
   "market": {
     "label": "Country",
     "soon": "coming soon",
-    "notLive": "Kiorex is not live in {{country}} yet. You can browse, but booking is paused until it launches.",
-    "noneLive": "Kiorex is not live in any market yet."
+    "notLive": "Kiorly is not live in {{country}} yet. You can browse, but booking is paused until it launches.",
+    "noneLive": "Kiorly is not live in any market yet."
   },
   "mock": {
     "label": "Test mode.",
@@ -553,7 +553,7 @@
     "pharmacy": "Kiorly Pharmacy is a test partner in development."
   },
   "channel": {
-    "MARKETPLACE": "Booked on Kiorex",
+    "MARKETPLACE": "Booked on Kiorly",
     "CLINIC_LINK": "Booked via clinic link",
     "WHATSAPP": "Booked via WhatsApp"
   },
@@ -570,13 +570,13 @@
     "waitlist": "Get offered a slot when one frees up with a fully booked doctor.",
     "whatsapp": {
       "title": "Book on WhatsApp",
-      "body": "Prefer chatting? You can book the same real slots by messaging Kiorex on WhatsApp.",
+      "body": "Prefer chatting? You can book the same real slots by messaging Kiorly on WhatsApp.",
       "s1": "Send a message and choose a specialty.",
       "s2": "Pick a doctor and a time from the options we send.",
       "s3": "Confirm. You get the same confirmation and reminders as in the app.",
       "privacy": "Do not send symptoms or medical details in the chat. For an emergency call 123.",
       "open": "Open WhatsApp",
-      "soon": "The Kiorex WhatsApp number will be announced here at launch."
+      "soon": "The Kiorly WhatsApp number will be announced here at launch."
     },
     "imaging": "X-ray, ultrasound and scans at verified centres, booked with your doctor's referral.",
     "dental": "Your dental plan, next visit and check-ups from your clinic.",
@@ -679,7 +679,7 @@
     "delete": "Delete",
     "deleteItem": "Delete {{title}}",
     "deleteTitle": "Delete this record?",
-    "deleteBody": "It is removed from your Kiorex vault. This cannot be undone.",
+    "deleteBody": "It is removed from your Kiorly vault. This cannot be undone.",
     "deleted": "Record deleted.",
     "download": "Download file",
     "back": "All records",
@@ -696,7 +696,7 @@
     "rxIntro": "A pharmacist can scan the code to check that a prescription is genuine. The code contains no personal details.",
     "rxEmpty": "No prescriptions yet",
     "rxEmptyHint": "Prescriptions your doctor shares appear here.",
-    "rxNoItems": "The medicine list has not been shared with Kiorex. The code can still be verified.",
+    "rxNoItems": "The medicine list has not been shared with Kiorly. The code can still be verified.",
     "followUpNew": "Set a follow-up reminder",
     "followUpHint": "We will remind you when it is time to book a follow-up.",
     "followUpAfter": "Remind me in",
@@ -713,7 +713,7 @@
       "CANCELLED": "Cancelled"
     },
     "sharing": {
-      "intro": "Choose what your clinics may send to your Kiorex vault. You can turn any of these off at any time.",
+      "intro": "Choose what your clinics may send to your Kiorly vault. You can turn any of these off at any time.",
       "paused": "Sharing new records is paused right now. You can still turn sharing off.",
       "scope": {
         "VISIT_SUMMARY": {
@@ -735,7 +735,7 @@
       },
       "granted": "Sharing turned on.",
       "revokeTitle": "Turn off sharing?",
-      "revokeBody": "New records will stop arriving and the copies already in your Kiorex vault for this type are deleted. Your clinic keeps its own records.",
+      "revokeBody": "New records will stop arriving and the copies already in your Kiorly vault for this type are deleted. Your clinic keeps its own records.",
       "revoke": "Turn off and delete copies",
       "revoked": "Sharing turned off."
     },
@@ -758,11 +758,11 @@
   },
   "pharmacy": {
     "title": "Pharmacy",
-    "intro": "Order medicines from pharmacies that accept Kiorex orders. Pay with Kiorex Pay and collect or get them delivered.",
+    "intro": "Order medicines from pharmacies that accept Kiorly orders. Pay with Kiorly Pay and collect or get them delivered.",
     "myOrders": "My orders",
     "choose": "Choose a pharmacy",
     "noPharmacies": "No pharmacies available yet",
-    "noPharmaciesHint": "Pharmacies that accept Kiorex orders will appear here.",
+    "noPharmaciesHint": "Pharmacies that accept Kiorly orders will appear here.",
     "pickup": "Pickup",
     "delivery": "Delivery",
     "prep": "ready in about {{min}} min",
@@ -801,7 +801,7 @@
     "rxChoose": "Choose a prescription",
     "rxNone": "You have no prescriptions in your vault.",
     "placeOrder": "Place order and pay",
-    "payNote": "You pay with Kiorex Pay. Prices are confirmed by the pharmacy.",
+    "payNote": "You pay with Kiorly Pay. Prices are confirmed by the pharmacy.",
     "pay": "Pay {{total}}",
     "errors": {
       "generic": "We could not complete that. Please try again.",
@@ -875,14 +875,14 @@
     "rejectReason": {
       "OUT_OF_STOCK": "An item is out of stock at the pharmacy.",
       "RX_INVALID": "The prescription could not be verified.",
-      "RX_NO_LONGER_SHARED": "The prescription is no longer shared with Kiorex.",
+      "RX_NO_LONGER_SHARED": "The prescription is no longer shared with Kiorly.",
       "CANNOT_DELIVER": "The pharmacy cannot deliver to your address.",
       "PHARMACY_REJECTED": "The pharmacy could not fulfil this order.",
       "PHARMACY_EXPIRED": "The pharmacy did not respond in time.",
       "PHARMACY_CANCELLED": "The pharmacy cancelled this order.",
       "FEATURE_DISABLED": "Pharmacy orders are temporarily unavailable.",
       "OTHER": "The pharmacy could not fulfil this order.",
-      "RX_UNKNOWN": "The prescription is unknown to Kiorex.",
+      "RX_UNKNOWN": "The prescription is unknown to Kiorly.",
       "RX_REVOKED": "The prescription was withdrawn by the clinic or the patient."
     },
     "handedOverAt": "Handed over",
@@ -922,7 +922,7 @@
     "pickSlot": "Choose a time",
     "noSlots": "No collection slots available.",
     "book": "Book and pay",
-    "payNote": "You pay with Kiorex Pay. The lab receives your order after payment.",
+    "payNote": "You pay with Kiorly Pay. The lab receives your order after payment.",
     "errors": {
       "generic": "We could not complete that. Please try again.",
       "slot": "That time was just taken. Please choose another."
@@ -1134,7 +1134,7 @@
     "shareName": "Contact name",
     "sharePhone": "WhatsApp number",
     "shareAttest": "This person agreed to receive my visit status.",
-    "shareConsent": "I allow Kiorex to share my visit status (on the way, arrived) with this person.",
+    "shareConsent": "I allow Kiorly to share my visit status (on the way, arrived) with this person.",
     "shareSend": "Send link",
     "shareSent": "Link sent",
     "shareLimit": "You have reached the limit of family contacts for this visit.",
@@ -1253,7 +1253,7 @@
     "showMore": "Show {{count}} more tests",
     "testsCount": "{{count}} tests",
     "yourAccount": "Your account",
-    "signedInWith": "Signed in with Kiorex Passport",
+    "signedInWith": "Signed in with Kiorly Passport",
     "shortcuts": "Shortcuts",
     "addressesHint": "Where we visit you, kept private",
     "plansHint": "Recurring nurse visits",
@@ -1291,7 +1291,7 @@
   "notifications": {
     "title": "Notifications",
     "intro": "Booking confirmations, reminders, waitlist offers and results, all in one place.",
-    "linkHint": "Messages from Kiorex and your channels",
+    "linkHint": "Messages from Kiorly and your channels",
     "empty": "No notifications yet",
     "emptyHint": "Confirmations, reminders and results will appear here.",
     "new": "New",
@@ -1324,7 +1324,7 @@
       "PHARMACY_ORDER_OUT_FOR_DELIVERY": "Pharmacy order out for delivery",
       "PHARMACY_ORDER_PARTIAL_REFUND": "Partial refund for your pharmacy order",
       "PHARMACY_ORDER_DISPENSED": "Pharmacy order handed over",
-      "OTHER": "Message from Kiorex"
+      "OTHER": "Message from Kiorly"
     }
   },
   "session": {
@@ -1464,7 +1464,7 @@
   "dentalCare": {
     "title": "My dental care",
     "hint": "Your treatment plan, next visit and check-ups from your dental clinic.",
-    "privacy": "Your clinic keeps your dental records. This screen reads them from the clinic when you open it, and Kiorex does not store them. You can unlink at any time.",
+    "privacy": "Your clinic keeps your dental records. This screen reads them from the clinic when you open it, and Kiorly does not store them. You can unlink at any time.",
     "none": "No dental clinic linked",
     "noneHint": "Ask your clinic for a one-time code and enter it here.",
     "link": "Link a clinic",
@@ -1593,10 +1593,10 @@
     "challengeTitle": "Your bank needs to confirm it is you",
     "challengeBody": "Open your bank's check, approve the payment, then come back here.",
     "challengeCta": "Confirm with your bank",
-    "appOnlyTitle": "Finish in the Kiorex app",
-    "appOnlyBody": "This method can only be completed in the Kiorex app on your phone. This page updates once the payment is confirmed.",
+    "appOnlyTitle": "Finish in the Kiorly app",
+    "appOnlyBody": "This method can only be completed in the Kiorly app on your phone. This page updates once the payment is confirmed.",
     "embeddedTitle": "Not available on the web",
-    "embeddedBody": "This payment form cannot be shown here. Use the Kiorex app, or choose another method if you have not paid.",
+    "embeddedBody": "This payment form cannot be shown here. Use the Kiorly app, or choose another method if you have not paid.",
     "terminalTitle": "Pay at the provider",
     "terminalBody": "Pay with your card on the provider's card machine. This page updates once the payment is confirmed.",
     "qrTitle": "Scan to pay",
@@ -1658,28 +1658,28 @@
     "redirectBlocked": "This payment cannot continue from here. Please contact support."
   },
   "acquisition": {
-    "title": "Continue with Kiorex",
-    "body": "{{provider}} invited you to activate your Kiorex account. Your clinic care stays local until you choose to continue.",
-    "bodyBranch": "{{provider}} ({{branch}}) invited you to activate your Kiorex account. Your clinic care stays local until you choose to continue.",
-    "signup": "Create a Kiorex account",
-    "signin": "I already have Kiorex — sign in",
+    "title": "Continue with Kiorly",
+    "body": "{{provider}} invited you to activate your Kiorly account. Your clinic care stays local until you choose to continue.",
+    "bodyBranch": "{{provider}} ({{branch}}) invited you to activate your Kiorly account. Your clinic care stays local until you choose to continue.",
+    "signup": "Create a Kiorly account",
+    "signin": "I already have Kiorly — sign in",
     "privacy": "We never see your clinic chart from this link. No medical details are included.",
     "checking": "Checking your invitation…",
     "invalidTitle": "This invitation cannot be used",
-    "invalidBody": "The link may be incomplete or already used. Ask your clinic for a new invitation, or browse Kiorex.",
+    "invalidBody": "The link may be incomplete or already used. Ask your clinic for a new invitation, or browse Kiorly.",
     "expiredTitle": "This invitation has expired",
-    "expiredBody": "Ask your clinic for a new invitation, or browse Kiorex.",
-    "browse": "Browse Kiorex",
-    "consentHint": "By continuing you agree Kiorex may link this invitation to your account after you sign in.",
+    "expiredBody": "Ask your clinic for a new invitation, or browse Kiorly.",
+    "browse": "Browse Kiorly",
+    "consentHint": "By continuing you agree Kiorly may link this invitation to your account after you sign in.",
     "offTitle": "Activation is not available yet",
     "offBody": "This invitation feature is built but not approved to launch. Your clinic care is unchanged.",
     "whoLabel": "Who is this invitation for?",
     "whoMe": "Me",
-    "consentNeeded": "To link this invitation, allow Kiorex to process your marketplace data. You can withdraw this later in your privacy settings.",
+    "consentNeeded": "To link this invitation, allow Kiorly to process your marketplace data. You can withdraw this later in your privacy settings.",
     "consentGrant": "I agree and continue",
-    "noClinicalAccess": "Linking does not share your medical record with Kiorex or with anyone else.",
+    "noClinicalAccess": "Linking does not share your medical record with Kiorly or with anyone else.",
     "confirm": "Link this invitation",
-    "done": "Your invitation is linked to your Kiorex account.",
+    "done": "Your invitation is linked to your Kiorly account.",
     "error": {
       "mismatch": "This invitation was sent to a different phone number. Sign in with that number, or ask your clinic for a new invitation.",
       "phone": "Your account needs a verified phone number to use this invitation.",
@@ -1695,7 +1695,7 @@
     "title": "Surgical care & medical travel",
     "hint": "Discover approved procedures and start an assessment-first inquiry. No impulse booking.",
     "trust": "Only clinician-reviewed proposals and verified credentials are shown as verified. Accepting a quotation is not clinical consent.",
-    "emergency": "Kiorex is not an emergency service. Call local emergency numbers (Egypt 123) if you need urgent care.",
+    "emergency": "Kiorly is not an emergency service. Call local emergency numbers (Egypt 123) if you need urgent care.",
     "procedures": "Published procedures",
     "empty": "No procedures are published for this market yet.",
     "complexity": "Complexity",

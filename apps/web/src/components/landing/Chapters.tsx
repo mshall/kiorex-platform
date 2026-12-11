@@ -168,7 +168,7 @@ export function Ecosystem() {
         </Link>
         <p className="text-sm text-muted-foreground">
           {t("lp.eco.providers")}{" "}
-          <a className="font-semibold text-primary underline underline-offset-4" href={kiorlyJoinUrl(i18n.language)} target="_blank" rel="noopener noreferrer">Kiorly</a>
+          <a className="font-semibold text-primary underline underline-offset-4" href={kiorlyJoinUrl(i18n.language)} target="_blank" rel="noopener noreferrer">Kiorly for Business</a>
         </p>
       </div>
     </section>

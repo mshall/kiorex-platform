@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
@@ -16,6 +17,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
+import { Premium } from "@/components/landing/Premium";
 import { PhoneMockup } from "@/components/landing/PhoneMockup";
 import { CareDirectory } from "@/components/landing/CareDirectory";
 import { Assistant, Ecosystem, HealthStory, HeroFigure, Overview, Surgical } from "@/components/landing/Chapters";
@@ -55,6 +57,14 @@ function Reveal({
       {children}
     </Comp>
   );
+}
+
+/** The licensed cell field where there is room and power for it; the page's own molecule everywhere else. */
+function HeroVisual() {
+  const { t } = useTranslation();
+  const rich = typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(min-width: 1024px) and (prefers-reduced-motion: no-preference)").matches;
+  const options = useMemo(() => ({ label: t("lp.hero.cellNote") }), [t]);
+  return rich ? <div className="min-w-0"><Premium family="cell-core" options={options}><HeroFigure /></Premium></div> : <HeroFigure />;
 }
 
 /** Kiorex signed-out landing — patient-first redesign (Dec 2026). Proof points only: no testimonials, prices, doctor names or invented numbers (pilot). */
@@ -127,7 +137,7 @@ export default function LandingPage() {
             </ul>
           </div>
 
-          <HeroFigure />
+          <HeroVisual />
         </div>
       </section>
 
@@ -189,6 +199,10 @@ export default function LandingPage() {
             <p className="text-base leading-relaxed text-muted-foreground sm:text-lg">{t("lp.care.lead")}</p>
           </Reveal>
           <CareDirectory />
+          <Link to="/anatomy" className="inline-flex min-h-11 items-center gap-1 font-semibold text-primary underline underline-offset-4" data-testid="landing-anatomy">
+            {t("lp.care.explore")}
+            <ArrowRight className="rtl-flip h-4 w-4" aria-hidden="true" />
+          </Link>
         </section>
 
         <Surgical />
@@ -272,11 +286,11 @@ export default function LandingPage() {
           <Reveal i={1} className="kx-lp-split-card min-w-0 space-y-5 p-6">
             <p className="flex items-center gap-2 text-sm font-semibold">
               <span className="h-2.5 w-2.5 rounded-full bg-primary" aria-hidden="true" />
-              Kiorex <span className="font-normal text-muted-foreground">{t("lp.kiorly.patient")}</span>
+              Kiorly <span className="font-normal text-muted-foreground">{t("lp.kiorly.patient")}</span>
             </p>
             <p className="flex items-center gap-2 text-sm font-semibold">
               <span className="h-2.5 w-2.5 rounded-full bg-ocean" aria-hidden="true" />
-              Kiorly <span className="font-normal text-muted-foreground">{t("lp.kiorly.provider")}</span>
+              Kiorly for Business <span className="font-normal text-muted-foreground">{t("lp.kiorly.provider")}</span>
             </p>
             <a
               href={kiorlyJoinUrl(i18n.language)}

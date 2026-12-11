@@ -21,9 +21,9 @@ async function hold(doctorId = "d2") {
 const page = (id: string, lang: "ar" | "en") => renderApp(<Routes><Route path="/checkout/:bookingId" element={<CheckoutPage />} /></Routes>, { route: `/checkout/${id}`, lang });
 
 describe("sponsored discount at checkout (GRW-P2-S)", () => {
-  it("English and Arabic carry the same keys, and neither calls it a Kiorex discount", () => {
+  it("English and Arabic carry the same keys, and neither calls it a Kiorly discount", () => {
     expect(Object.keys(en).sort()).toEqual(Object.keys(ar).sort());
-    expect(JSON.stringify(en)).toMatch(/not a Kiorex discount/);
+    expect(JSON.stringify(en)).toMatch(/not a Kiorly discount/);
   });
   it("shows 'sponsored by <clinic> until <date>', the minus amount and the reduced deposit in English", async () => {
     server.use(http.get(Q, () => HttpResponse.json(quote())));
@@ -31,14 +31,14 @@ describe("sponsored discount at checkout (GRW-P2-S)", () => {
     expect(await screen.findByTestId("sponsored-label")).toHaveTextContent("Discount sponsored by Nile Clinic until 2027-02-10");
     expect(screen.getByTestId("sponsored-amount")).toHaveTextContent(/−.*50/); expect(screen.getByTestId("sponsored-amount")).toHaveAttribute("dir", "ltr");
     expect(screen.getByTestId("sponsored-line")).toHaveAttribute("role", "group");
-    expect(screen.getByTestId("sponsored-note")).toHaveTextContent(/not a Kiorex discount/i);
+    expect(screen.getByTestId("sponsored-note")).toHaveTextContent(/not a Kiorly discount/i);
     expect(screen.getByTestId("due-now")).toHaveTextContent(/100/); // 150 deposit - 50
   });
   it("renders in Arabic (RTL document) with the Arabic label", async () => {
     server.use(http.get(Q, () => HttpResponse.json(quote())));
     const b = await hold(); page(b.id, "ar");
     expect(await screen.findByTestId("sponsored-label")).toHaveTextContent("خصم برعاية عيادة النيل حتى 2027-02-10");
-    expect(document.documentElement.dir).toBe("rtl"); expect(screen.getByTestId("sponsored-note")).toHaveTextContent("ليس خصمًا من كيوريكس");
+    expect(document.documentElement.dir).toBe("rtl"); expect(screen.getByTestId("sponsored-note")).toHaveTextContent("ليس خصمًا من كيورلي");
   });
   it("shows nothing when there is no quote, when the flag is OFF (403) or on an outage; the deposit is the full amount", async () => {
     for (const res of [() => HttpResponse.json({ quote: null }), () => HttpResponse.json({ code: "FEATURE_DISABLED" }, { status: 403 }), () => HttpResponse.json({}, { status: 500 })]) {
