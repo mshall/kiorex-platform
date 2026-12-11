@@ -199,6 +199,23 @@ describe('revenue assurance', () => {
     await post(fin2, `/fees/${feeId}/adjustments/approve`).expect(409);
   });
 
+  it('D-QUAL-06: a commercial write and its audit row commit together or not at all', async () => {
+    await policy();
+    const id = await acceptedCase();
+    await c.prisma.$executeRawUnsafe(`CREATE OR REPLACE FUNCTION ra_test_no_audit() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'audit down'; END $$`);
+    await c.prisma.$executeRawUnsafe(`CREATE TRIGGER ra_test_no_audit BEFORE INSERT ON "AuditLog" FOR EACH ROW EXECUTE FUNCTION ra_test_no_audit()`);
+    try {
+      await post(hp_a, `/partner/cases/${id}/evidence`, { category: 'PROCEDURE_COMPLETED', originRef: 'adm-1', occurredAt: '2026-12-01T10:00:00Z', evidenceRef: 'ward-record' }).expect(500);
+      await post(p1, `/my/cases/${id}/confirmation`, { category: 'PROCEDURE_COMPLETED', provided: true }).expect(500);
+      expect(await c.prisma.raEvidence.count({ where: { caseId: id } })).toBe(0);
+      expect(await c.prisma.raCase.count({ where: { caseId: id } })).toBe(0);
+      await post(fin, '/scan').expect(500);
+      expect(await c.prisma.raAlert.count({ where: { caseId: id } })).toBe(0);
+    } finally {
+      await c.prisma.$executeRawUnsafe(`DROP TRIGGER ra_test_no_audit ON "AuditLog"`);
+      await c.prisma.$executeRawUnsafe('DROP FUNCTION ra_test_no_audit()');
+    }
+  });
   it('62: a cancelled case keeps its attribution and money history', async () => {
     const { id } = await invoiced();
     await c.prisma.surgicalCase.update({ where: { id }, data: { journeyStatus: 'CANCELLED' } });

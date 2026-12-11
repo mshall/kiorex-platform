@@ -49,9 +49,11 @@ export class RaAgencyService {
   async addCost(u: AuthUser, orgRef: string, input: D.CostDto) {
     await this.agency(u, orgRef);
     if (!(await this.prisma.raCase.findFirst({ where: { caseId: input.caseId, agencyRef: orgRef } }))) throw forbidden('RA_CASE_SCOPE', 'No scope for this case');
-    const r = await this.prisma.raCaseCost.create({ data: { orgRef, caseId: input.caseId, kind: input.kind, amountMinor: input.amountMinor, currency: input.currency, basis: input.basis, sourceRef: input.sourceRef, recordedBy: u.sub } });
-    await audit(this.prisma, u.sub, 'ra.cost_recorded', 'RaCaseCost', r.id, { orgRef, kind: r.kind });
-    return r;
+    return this.prisma.$transaction(async (tx) => {
+      const r = await tx.raCaseCost.create({ data: { orgRef, caseId: input.caseId, kind: input.kind, amountMinor: input.amountMinor, currency: input.currency, basis: input.basis, sourceRef: input.sourceRef, recordedBy: u.sub } });
+      await audit(tx, u.sub, 'ra.cost_recorded', 'RaCaseCost', r.id, { orgRef, kind: r.kind });
+      return r;
+    });
   }
 
   async commandCenter(u: AuthUser, orgRef: string) {
@@ -160,10 +162,12 @@ export class RaAgencyService {
       assertSecondPerson(a.assigneeSub, u.sub);
       Object.assign(data, { measuredOutcome: input.measuredOutcome, verifiedBy: u.sub });
     }
-    const done = await this.prisma.raAction.updateMany({ where: { id, status: a.status }, data: data as Prisma.RaActionUpdateManyMutationInput });
-    if (!done.count) throw conflict('RA_STALE', 'The action changed meanwhile');
-    await audit(this.prisma, u.sub, 'ra.action_transition', 'RaAction', id, { from: a.status, to: input.to });
-    return this.prisma.raAction.findUniqueOrThrow({ where: { id } });
+    return this.prisma.$transaction(async (tx) => {
+      const done = await tx.raAction.updateMany({ where: { id, status: a.status }, data: data as Prisma.RaActionUpdateManyMutationInput });
+      if (!done.count) throw conflict('RA_STALE', 'The action changed meanwhile');
+      await audit(tx, u.sub, 'ra.action_transition', 'RaAction', id, { from: a.status, to: input.to });
+      return tx.raAction.findUniqueOrThrow({ where: { id } });
+    });
   }
 
   /** Simulation on figures the agency supplies; nothing is stored or executed. */

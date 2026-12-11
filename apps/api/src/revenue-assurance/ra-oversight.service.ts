@@ -83,18 +83,24 @@ export class RaOversightService {
     for (const caseId of ids) {
       const findings = await this.findingsFor(caseId);
       const prints = findings.map((f) => `${f.key}:${caseId}`);
-      const stale = await this.prisma.raAlert.updateMany({ where: { caseId, status: 'SUSPECTED', investigationId: null, fingerprint: { notIn: prints } }, data: { status: 'DISMISSED', resolvedAt: new Date() } });
-      cleared += stale.count;
-      const partnerRef = (await this.prisma.surgicalCase.findUnique({ where: { id: caseId }, select: { facilityRef: true } }))?.facilityRef ?? null;
-      for (const f of findings) {
-        const fingerprint = `${f.key}:${caseId}`;
-        if (await this.prisma.raAlert.findUnique({ where: { fingerprint } })) continue;
-        const created = await this.prisma.raAlert.createMany({ data: [{ ruleId: f.ruleId, severity: f.severity, category: f.category, caseId, partnerRef, fingerprint, evidence: f.evidence as Prisma.InputJsonValue, currency: f.currency, exposureMinor: f.exposureMinor }], skipDuplicates: true });
-        if (created.count) {
-          raised += 1;
-          await record(this.prisma, 'SurgicalLeakageAlerted', 'SurgicalCase', caseId, { caseId, ruleId: f.ruleId, severity: f.severity }, fingerprint);
+      const changed = await this.prisma.$transaction(async (tx) => {
+        const stale = await tx.raAlert.updateMany({ where: { caseId, status: 'SUSPECTED', investigationId: null, fingerprint: { notIn: prints } }, data: { status: 'DISMISSED', resolvedAt: new Date() } });
+        let added = 0;
+        const partnerRef = (await tx.surgicalCase.findUnique({ where: { id: caseId }, select: { facilityRef: true } }))?.facilityRef ?? null;
+        for (const f of findings) {
+          const fingerprint = `${f.key}:${caseId}`;
+          if (await tx.raAlert.findUnique({ where: { fingerprint } })) continue;
+          const created = await tx.raAlert.createMany({ data: [{ ruleId: f.ruleId, severity: f.severity, category: f.category, caseId, partnerRef, fingerprint, evidence: f.evidence as Prisma.InputJsonValue, currency: f.currency, exposureMinor: f.exposureMinor }], skipDuplicates: true });
+          if (created.count) {
+            added += 1;
+            await record(tx, 'SurgicalLeakageAlerted', 'SurgicalCase', caseId, { caseId, ruleId: f.ruleId, severity: f.severity }, fingerprint);
+          }
         }
-      }
+        if (stale.count || added) await audit(tx, u.sub, 'surgical.leakage.alerted', 'SurgicalCase', caseId, { raised: added, cleared: stale.count });
+        return { added, dismissed: stale.count };
+      });
+      raised += changed.added;
+      cleared += changed.dismissed;
     }
     await audit(this.prisma, u.sub, 'surgical.leakage.alerted', 'RaAlert', 'scan', { cases: ids.length, raised, cleared });
     return { casesScanned: ids.length, raised, cleared };
@@ -283,18 +289,22 @@ export class RaOversightService {
     if (!inv || inv.proposedOutcome !== 'CONFIRMED' || !inv.approvedBy) throw conflict('RA_NOT_CONFIRMED', 'A remedy needs an approved, confirmed investigation');
     const agreement = await this.prisma.raAgreement.findFirst({ where: { agreementKey: input.agreementKey, status: 'APPROVED', payerPartyRef: input.partnerRef }, orderBy: { version: 'desc' } });
     if (!agreement || !((agreement.terms as FeeTerms).remedies ?? []).includes(input.kind)) throw forbidden('RA_REMEDY_NOT_CONTRACTED', 'The agreement does not grant this remedy');
-    const r = await this.prisma.raRemedy.create({ data: { agreementKey: input.agreementKey, partnerRef: input.partnerRef, kind: input.kind, investigationId: input.investigationId, proposedBy: u.sub } });
-    await audit(this.prisma, u.sub, 'ra.remedy_proposed', 'RaRemedy', r.id, { kind: r.kind });
-    return r;
+    return this.prisma.$transaction(async (tx) => {
+      const r = await tx.raRemedy.create({ data: { agreementKey: input.agreementKey, partnerRef: input.partnerRef, kind: input.kind, investigationId: input.investigationId, proposedBy: u.sub } });
+      await audit(tx, u.sub, 'ra.remedy_proposed', 'RaRemedy', r.id, { kind: r.kind });
+      return r;
+    });
   }
   async decideRemedy(u: AuthUser, id: string, approve: boolean) {
     const r = await this.prisma.raRemedy.findUnique({ where: { id } });
     if (!r) throw notFound('RA_REMEDY_NOT_FOUND', 'Not found');
     assertSecondPerson(r.proposedBy, u.sub);
-    const done = await this.prisma.raRemedy.updateMany({ where: { id, state: 'PROPOSED' }, data: { state: approve ? 'APPROVED' : 'REJECTED', approvedBy: u.sub } });
-    if (!done.count) throw conflict('RA_NOT_PENDING', 'Already decided');
-    await audit(this.prisma, u.sub, 'ra.remedy_decided', 'RaRemedy', id, { approve });
-    return { id, state: approve ? 'APPROVED' : 'REJECTED', executed: false };
+    return this.prisma.$transaction(async (tx) => {
+      const done = await tx.raRemedy.updateMany({ where: { id, state: 'PROPOSED' }, data: { state: approve ? 'APPROVED' : 'REJECTED', approvedBy: u.sub } });
+      if (!done.count) throw conflict('RA_NOT_PENDING', 'Already decided');
+      await audit(tx, u.sub, 'ra.remedy_decided', 'RaRemedy', id, { approve });
+      return { id, state: approve ? 'APPROVED' : 'REJECTED', executed: false };
+    });
   }
   remedies() { return this.prisma.raRemedy.findMany({ orderBy: { createdAt: 'desc' } }); }
 
