@@ -1,4 +1,4 @@
-// Kiorex Digital Health Passport on the app: the SAME server APIs as the web (/api/v1/me/passport/*). The QR holds only a short-lived signed token (no personal details); history rows are ids and codes.
+// Kiorly Digital Health Passport on the app: the SAME server APIs as the web (/api/v1/me/passport/*). The QR holds only a short-lived signed token (no personal details); history rows are ids and codes.
 // These routes are not in the generated client yet, so they go through the same typed client with a path cast.
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, send } from "./client";

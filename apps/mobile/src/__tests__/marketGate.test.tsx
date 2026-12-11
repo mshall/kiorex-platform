@@ -18,12 +18,12 @@ describe("market launch gate (ADR-024)", () => {
     mockMarkets = [{ code: "EG", live: false, flag: "market.eg.live", state: "AWAITING_GATE" }];
     await wrap();
     expect(screen.getByTestId("market-gate")).toBeTruthy();
-    expect(screen.getByText("Kiorex is not live in your market yet")).toBeTruthy();
+    expect(screen.getByText("Kiorly is not live in your market yet")).toBeTruthy();
   });
   it("Arabic copy", async () => {
     mockMarkets = [{ code: "EG", live: false, flag: "market.eg.live", state: "AWAITING_GATE" }];
     await wrap();
-    expect(screen.getByText("كيوريكس لم يُطلق في سوقك بعد")).toBeTruthy();
+    expect(screen.getByText("كيورلي لم يُطلق في سوقك بعد")).toBeTruthy();
   });
   it("live market (or unknown) renders nothing: fail open, the API still enforces", async () => {
     mockMarkets = [{ code: "EG", live: true, flag: "market.eg.live", state: "LIVE" }];

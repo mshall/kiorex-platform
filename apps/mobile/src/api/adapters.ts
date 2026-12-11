@@ -1,4 +1,4 @@
-// Adapters from the REAL Kiorex API wire shapes (catalog / booking / patient / trust controllers) to UI view-models.
+// Adapters from the REAL Kiorly API wire shapes (catalog / booking / patient / trust controllers) to UI view-models.
 // Money on the wire is minor units (piastres); the UI works in whole EGP.
 import type { CareType, DoctorProfile, DoctorSummary, Review, ReviewList, S, SearchResponse, Slot, Specialty, VisitType, CancellationPolicy } from "./types";
 

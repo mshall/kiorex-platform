@@ -12,7 +12,7 @@ import { Button, T } from "@/components/ui";
 import { layeredShadow, radii, space, useTheme } from "@/theme";
 import { Icon } from "@/components/Icon";
 
-/** Onboarding / sign-in (KX-03 §06, KX-04): one action — Continue with Kiorex Passport. */
+/** Onboarding / sign-in (KX-03 §06, KX-04): one action — Continue with Kiorly Passport. */
 export default function SignIn() {
   const { t } = useTranslation();
   const router = useRouter();

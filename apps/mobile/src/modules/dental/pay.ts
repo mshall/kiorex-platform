@@ -1,4 +1,4 @@
-// Dental invoices and Kiorly Pay payments for the patient, through Kiorex's dental-care proxy (close-platform, own link only; Passport token):
+// Dental invoices and Kiorly Pay payments for the patient, through Kiorly's dental-care proxy (close-platform, own link only; Passport token):
 //   GET  /api/v1/me/dental/links/:linkId/invoices
 //   POST /api/v1/me/dental/links/:linkId/invoices/:invoiceId/payments   (Idempotency-Key required; same key = same answer)
 //   GET  /api/v1/me/dental/links/:linkId/payments[/:intentId]

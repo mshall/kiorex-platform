@@ -4,7 +4,7 @@ import { FeedbackScreen } from "@/modules/feedback/FeedbackScreen";
 
 const KINDS = ["booking", "pharmacy", "lab", "imaging"] as const;
 
-/** Rate a completed Kiorex booking or order (signed in): the one Kiorex review form (contracts 1.64.0). */
+/** Rate a completed Kiorly booking or order (signed in): the one Kiorly review form (contracts 1.64.0). */
 export default function RateServiceScreen() {
   const p = useLocalSearchParams<{ kind: string; id: string }>();
   const { t } = useTranslation();

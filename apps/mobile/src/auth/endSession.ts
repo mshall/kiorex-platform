@@ -21,7 +21,7 @@ export function buildEndSessionUrl(endpoint: string, p: { idToken?: string; clie
 }
 
 /**
- * Ends the Passport (IdP) session so the app and the IdP agree after Sign out: the next "Continue with Kiorex Passport" asks for the phone
+ * Ends the Passport (IdP) session so the app and the IdP agree after Sign out: the next "Continue with Kiorly Passport" asks for the phone
  * and code again instead of silently re-using the browser's SSO cookie. Best effort: the local session is already cleared by the caller,
  * so any failure here (offline, user dismissed the sheet, Expo Go redirect scheme) must never block or undo the sign-out.
  * Web navigates the whole page (it returns to `/`); native opens the system auth session and resolves when Passport redirects back.

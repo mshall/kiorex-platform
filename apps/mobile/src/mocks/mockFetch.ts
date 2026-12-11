@@ -1,4 +1,4 @@
-// Offline fixtures (EXPO_PUBLIC_MOCK=1): an in-memory stand-in for the Kiorex API, emitting the REAL wire shapes.
+// Offline fixtures (EXPO_PUBLIC_MOCK=1): an in-memory stand-in for the Kiorly API, emitting the REAL wire shapes.
 // Lets the app (and screenshots/CI) run with no API or IdP. Never imported unless mock mode is on.
 type Any = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 
@@ -40,7 +40,7 @@ const state = {
   taken: new Set<string>(),
   deps: [{ id: "m1", nameEn: "Youssef", nameAr: "يوسف", relationship: "CHILD", dateOfBirth: "2018-04-02", gender: "MALE" }] as Any[],
   consents: { MARKETPLACE_PROCESSING: true, REMINDERS: true, RECORD_SHARING: false, AI_PROCESSING: false } as Record<string, boolean>,
-  sessions: [{ id: "s1", device: "Kiorex app · demo", lastSeenAt: new Date().toISOString(), current: true }, { id: "s2", device: "Safari · iPhone", lastSeenAt: new Date(Date.now() - 86_400_000).toISOString(), current: false }] as Any[],
+  sessions: [{ id: "s1", device: "Kiorly app · demo", lastSeenAt: new Date().toISOString(), current: true }, { id: "s2", device: "Safari · iPhone", lastSeenAt: new Date(Date.now() - 86_400_000).toISOString(), current: false }] as Any[],
   flagsOff: new Set<string>(),
   stoppedLinks: new Set<string>(),
   prefs: undefined as Any | undefined,
@@ -330,7 +330,7 @@ async function route(method: string, path: string, url: URL, body: Any): Promise
     if (method === "POST" && (act === "release" || act === "cancel")) { if (b.status === "HELD") push(b, "EXPIRED"); else { push(b, "CANCELLED"); b.cancelledBy = "PATIENT"; b.cancellationReason = body.reason ?? null; if (b.depositStatus === "PAID") b.depositStatus = "REFUNDED"; } return json(200, present(b)); }
     if (method === "POST" && act === "reschedule") { if (state.taken.has(body.startsAt)) return err(409, "SLOT_TAKEN", "Slot taken", { alternatives: slotsFor(b.providerId).slice(0, 3) }); b.startsAt = body.startsAt; b.endsAt = body.endsAt ?? b.endsAt; return json(200, present(b)); }
     if (method === "POST" && act === "deposit-checkout") { const g = gate("kiorex.pay_deposits"); if (g) return g; b.depositStatus = "PAID"; return json(200, { paymentId: `pay_${b.id}`, checkoutUrl: `https://example.com/mock-pay/${b.id}`, amountMinor: b.depositAmountMinor, currency: "EGP" }); }
-    if (method === "POST" && act === "review") { const g = gate("kiorex.reviews"); if (g) return g; if (b.status !== "COMPLETED") return err(403, "NOT_A_COMPLETED_VISIT", "Only completed Kiorex visits can be reviewed"); b.reviewed = true; return json(201, { id: "rv1", rating: body.rating }); }
+    if (method === "POST" && act === "review") { const g = gate("kiorex.reviews"); if (g) return g; if (b.status !== "COMPLETED") return err(403, "NOT_A_COMPLETED_VISIT", "Only completed Kiorly visits can be reviewed"); b.reviewed = true; return json(201, { id: "rv1", rating: body.rating }); }
   }
   // synthetic fixtures for the notification, insurance, surgery and travel screens (offline mode only; no real people, insurers or companies)
   if (method === "GET") {

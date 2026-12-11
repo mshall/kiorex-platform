@@ -1,7 +1,7 @@
 import { useCallback, useState } from "react";
 import * as WebBrowser from "expo-web-browser";
 
-/** Opens a Kiorex Pay hosted checkout (mock PSP in dev) and then re-reads the order until `isDone`, or gives up after a few tries (the PSP webhook may land late). */
+/** Opens a Kiorly Pay hosted checkout (mock PSP in dev) and then re-reads the order until `isDone`, or gives up after a few tries (the PSP webhook may land late). */
 export function useHostedPay<T = never>(refetch?: () => Promise<T | undefined>, isDone?: (v: T) => boolean) {
   const [busy, setBusy] = useState(false);
   const pay = useCallback(async (checkoutUrl: string | null | undefined): Promise<"paid" | "pending" | "failed"> => {

@@ -13,7 +13,7 @@
     "lightMode": "Light mode"
   },
   "footer": {
-    "tagline": "Kiorex — real doctors, real slots, real reviews.",
+    "tagline": "Kiorly — real doctors, real slots, real reviews.",
     "emergency": "In an emergency call 123."
   },
   "states": {
@@ -57,7 +57,7 @@
         "body": "Know the cancellation policy first, then confirm. You get reminders before your visit."
       }
     },
-    "whyTitle": "Why patients trust Kiorex",
+    "whyTitle": "Why patients trust Kiorly",
     "features": {
       "verified": {
         "title": "Verified, not just listed",
@@ -78,7 +78,7 @@
     },
     "ctaTitle": "Ready to book?",
     "ctaBody": "Sign in with your phone number — no password to remember.",
-    "ctaPrimary": "Continue with Kiorex Passport",
+    "ctaPrimary": "Continue with Kiorly Passport",
     "ctaSecondary": "Browse doctors",
     "forClinics": "Are you a clinic or doctor? Learn about Kiorly at"
   },
@@ -236,7 +236,7 @@
     "depositFailed": "Couldn't start the payment. Please try again.",
     "depositFirst": "Please pay the deposit first.",
     "consents": "Consent",
-    "consentData": "I agree that Kiorex shares my name, phone number and booking details with the clinic to arrange this visit.",
+    "consentData": "I agree that Kiorly shares my name, phone number and booking details with the clinic to arrange this visit.",
     "consentReminders": "Send me reminders about this appointment (optional).",
     "consentRequired": "Please accept the first consent to confirm.",
     "confirm": "Confirm booking",
@@ -250,7 +250,7 @@
     "depositOpening": "Opening secure payment…",
     "pendingTitle": "Request sent to the clinic",
     "pendingBody": "This clinic confirms bookings by hand. Your time stays reserved and we'll tell you when it's confirmed.",
-    "depositAfterConfirm": "After you confirm, the secure Kiorex Pay page opens so you can pay the deposit."
+    "depositAfterConfirm": "After you confirm, the secure Kiorly Pay page opens so you can pay the deposit."
   },
   "status": {
     "INTENT": "Started",
@@ -337,14 +337,14 @@
     "title": "Account",
     "name": "Name",
     "phone": "Phone",
-    "managedBy": "Sign-in details are managed by Kiorex Passport.",
+    "managedBy": "Sign-in details are managed by Kiorly Passport.",
     "tabs": {
       "family": "Family",
       "consents": "Consents",
       "sessions": "Devices"
     },
     "deleteTitle": "Delete account",
-    "deleteBody": "Permanently delete your Kiorex account and personal data. You can download a copy of your data first.",
+    "deleteBody": "Permanently delete your Kiorly account and personal data. You can download a copy of your data first.",
     "deleteCta": "Delete my account",
     "deleteConfirmTitle": "Delete your account?",
     "deleteConfirmBody": "This can't be undone. Upcoming appointments will be cancelled.",
@@ -379,7 +379,7 @@
     "updated": "Updated {{date}}",
     "marketplace_processing": {
       "title": "Marketplace data processing",
-      "body": "Lets Kiorex process your details to book and manage visits."
+      "body": "Lets Kiorly process your details to book and manage visits."
     },
     "reminders": {
       "title": "Reminders",
@@ -400,14 +400,14 @@
   },
   "emergency": {
     "title": "This sounds like an emergency",
-    "body": "If you or someone near you is in danger, call the ambulance now. Kiorex can't help with emergencies and won't book an appointment for them.",
+    "body": "If you or someone near you is in danger, call the ambulance now. Kiorly can't help with emergencies and won't book an appointment for them.",
     "call": "Call {{number}}",
     "note": "123 is Egypt's ambulance number."
   },
   "signOutDlg": {
     "title": "Sign out",
     "open": "Sign out",
-    "confirm": "Sign out of Kiorex?",
+    "confirm": "Sign out of Kiorly?",
     "body": "You will be signed out on this device and it will stop receiving push notifications. Your appointments and records stay safe in your account.",
     "action": "Sign out",
     "menu": "Account menu, sign out"
@@ -431,16 +431,16 @@
     "save": "Save",
     "loading": "Loading…",
     "signInRequired": "Sign in to continue",
-    "signInRequiredHint": "This area is private to your Kiorex account.",
+    "signInRequiredHint": "This area is private to your Kiorly account.",
     "delete": "Delete"
   },
   "signIn": {
     "title": "Book a verified doctor in minutes",
     "subtitle": "Real slots, the fee upfront, and reviews only from patients who attended.",
-    "cta": "Continue with Kiorex Passport",
+    "cta": "Continue with Kiorly Passport",
     "browse": "Browse doctors first",
     "failed": "Sign-in didn't complete. Please try again.",
-    "passportNote": "One Kiorex Passport for all Kiorex services. Sign in with your phone number — no password.",
+    "passportNote": "One Kiorly Passport for all Kiorly services. Sign in with your phone number — no password.",
     "signingIn": "Signing you in…"
   },
   "settings": {
@@ -454,7 +454,7 @@
     "restart": "Close and reopen the app to apply the new layout direction."
   },
   "market": {
-    "awaitingTitle": "Kiorex is not live in your market yet",
+    "awaitingTitle": "Kiorly is not live in your market yet",
     "awaitingBody": "Booking for {{market}} opens once launch approval is complete. You can still browse and manage your account."
   },
   "services": {
@@ -469,13 +469,13 @@
     "paused": "Temporarily unavailable",
     "whatsapp": {
       "title": "Book on WhatsApp",
-      "body": "Prefer chatting? You can book the same real slots by messaging Kiorex on WhatsApp.",
+      "body": "Prefer chatting? You can book the same real slots by messaging Kiorly on WhatsApp.",
       "s1": "Send a message and choose a specialty.",
       "s2": "Pick a doctor and a time from the options we send.",
       "s3": "Confirm. You get the same confirmation and reminders as in the app.",
       "privacy": "Do not send symptoms or medical details in the chat. For an emergency call 123.",
       "open": "Open WhatsApp",
-      "soon": "The Kiorex WhatsApp number will be announced here at launch."
+      "soon": "The Kiorly WhatsApp number will be announced here at launch."
     },
     "all": "All services",
     "teleBody": "See a doctor by video from home.",
@@ -491,7 +491,7 @@
     "dentalBody": "Link your dental clinic to see your treatment plan, visits and reminders."
   },
   "channel": {
-    "marketplace": "Kiorex",
+    "marketplace": "Kiorly",
     "clinicLink": "Clinic link",
     "whatsapp": "WhatsApp"
   },
@@ -597,15 +597,15 @@
     "delete": "Delete record",
     "deleteTitle": "Delete this record?",
     "deleteBodyOwn": "This removes the file from your vault. This cannot be undone.",
-    "deleteBodyShared": "This removes Kiorex's copy from your vault. The clinic keeps its own record.",
+    "deleteBodyShared": "This removes Kiorly's copy from your vault. The clinic keeps its own record.",
     "deleteConfirm": "Delete",
     "deleteFailed": "We could not delete the record."
   },
   "sharing": {
-    "intro": "Choose which records your clinics may share into your Kiorex vault. You can switch any of these off at any time.",
+    "intro": "Choose which records your clinics may share into your Kiorly vault. You can switch any of these off at any time.",
     "gatedTitle": "New sharing is not available right now",
     "gatedBody": "Turning sharing on is temporarily unavailable. You can still turn it off.",
-    "revokeNote": "Turning a scope off removes Kiorex's copies and tells your clinics.",
+    "revokeNote": "Turning a scope off removes Kiorly's copies and tells your clinics.",
     "scope": {
       "VISIT_SUMMARY": {
         "title": "Visit summaries",
@@ -646,9 +646,9 @@
   "pharmacy": {
     "cart": "Cart",
     "myOrders": "My pharmacy orders",
-    "controlledNote": "Controlled medicines are not sold through Kiorex. Prescription medicines need a prescription from your records.",
+    "controlledNote": "Controlled medicines are not sold through Kiorly. Prescription medicines need a prescription from your records.",
     "noPharmacies": "No pharmacies available",
-    "noPharmaciesHint": "Pharmacies that accept Kiorex orders will appear here.",
+    "noPharmaciesHint": "Pharmacies that accept Kiorly orders will appear here.",
     "choose": "Pharmacy",
     "onePharmacy": "Your cart holds items from another pharmacy. Adding here replaces it.",
     "search": "Search medicines",
@@ -836,7 +836,7 @@
       "openError": "We could not open the video visit. Please try again.",
       "unavailable": "This video visit cannot be joined right now. Check the join window on your appointment.",
       "permissionTitle": "Camera and microphone needed",
-      "permissionBody": "Allow camera and microphone for Kiorex in Settings to join the video visit, or open it in your browser.",
+      "permissionBody": "Allow camera and microphone for Kiorly in Settings to join the video visit, or open it in your browser.",
       "openSettings": "Open settings",
       "openBrowser": "Open in browser",
       "phase": {
@@ -993,7 +993,7 @@
     "contactPhone": "Contact phone (international)",
     "language": "Message language",
     "attest": "This person agreed to receive updates about my visit.",
-    "consent": "I allow Kiorex to share my visit status with the contacts I add (you can withdraw this in Consents).",
+    "consent": "I allow Kiorly to share my visit status with the contacts I add (you can withdraw this in Consents).",
     "consentGranted": "Visit-status sharing consent is on (change it in Consents).",
     "whatsappMock": "Messages are sent by WhatsApp. In this test environment they are simulated.",
     "send": "Send invitation",
@@ -1034,18 +1034,18 @@
   },
   "deepLink": {
     "title": "Open this invitation",
-    "consent": "May we remember this invitation code on your device so your booking can be credited to where you heard about Kiorex? We do not fingerprint your device or track your location. You can change your mind later.",
+    "consent": "May we remember this invitation code on your device so your booking can be credited to where you heard about Kiorly? We do not fingerprint your device or track your location. You can change your mind later.",
     "allow": "Allow",
     "decline": "Not now",
     "draft": "Draft wording, pending legal approval.",
     "invalidTitle": "This link is not valid",
     "claimTitle": "Enter your invitation code",
-    "claimBody": "If you came from a Kiorex link on the web, enter the code shown there once. It is only used to credit your booking to the source you came from.",
+    "claimBody": "If you came from a Kiorly link on the web, enter the code shown there once. It is only used to credit your booking to the source you came from.",
     "claimLabel": "Invitation code",
     "claimInvalid": "This code is not valid"
   },
   "prefs": {
-    "hint": "Choose how Kiorex may contact you and what it may measure. Service messages about your visits always reach you.",
+    "hint": "Choose how Kiorly may contact you and what it may measure. Service messages about your visits always reach you.",
     "draft": "Draft wording (awaiting approval)",
     "serviceTitle": "Service messages",
     "serviceBody": "Booking confirmations, receipts, sign-in codes and care-critical alerts. These cannot be switched off here.",
@@ -1058,9 +1058,9 @@
     "remindersTitle": "Reminders",
     "remindersBody": "Appointment reminders and follow-up nudges.",
     "analyticsTitle": "Measurement",
-    "analyticsBody": "Allow Kiorex to link your visits to your account for measurement. Off unless you turn it on.",
+    "analyticsBody": "Allow Kiorly to link your visits to your account for measurement. Off unless you turn it on.",
     "marketingTitle": "Marketing messages",
-    "marketingBody": "News and offers from Kiorex, one channel at a time. Nothing is ticked for you.",
+    "marketingBody": "News and offers from Kiorly, one channel at a time. Nothing is ticked for you.",
     "marketingNotActive": "Marketing messages are not being sent yet. Your choice is saved for when they start.",
     "channel": {
       "WHATSAPP": "WhatsApp",
@@ -1081,7 +1081,7 @@
     "saved": "Saved",
     "error": "Could not save. Try again.",
     "classesTitle": "What each kind of message is",
-    "classesBody": "Kiorex sends four kinds of message. Three are part of the service and always reach you; only marketing is your choice.",
+    "classesBody": "Kiorly sends four kinds of message. Three are part of the service and always reach you; only marketing is your choice.",
     "classes": {
       "TRANSACTIONAL": {
         "name": "Service",
@@ -1105,12 +1105,12 @@
   },
   "corporate": {
     "title": "Company benefit",
-    "hint": "If your employer offers a Kiorex benefit, join with the code you were given.",
+    "hint": "If your employer offers a Kiorly benefit, join with the code you were given.",
     "joinTitle": "Join your company programme",
     "codeLabel": "Company code",
     "codeHelp": "Letters and numbers only. Dashes and spaces are ignored.",
     "join": "Join",
-    "orEmail": "No code? If your company e-mail address is verified in your Kiorex account, you can join without one.",
+    "orEmail": "No code? If your company e-mail address is verified in your Kiorly account, you can join without one.",
     "useEmail": "Use my verified work e-mail",
     "memberTitle": "You are in the {{sponsor}} programme",
     "until": "Valid until {{date}}",
@@ -1132,15 +1132,15 @@
       "CORPORATE_NOT_ELIGIBLE": "You are not eligible for this programme.",
       "CORPORATE_ALREADY_MEMBER": "You are already in a company programme. Leave it first to join another.",
       "CORPORATE_ACCOUNT_NOT_ACTIVE": "This programme is not active.",
-      "CORPORATE_EMAIL_NOT_VERIFIED": "Verify your work e-mail address in your Kiorex account first, or enter a company code.",
+      "CORPORATE_EMAIL_NOT_VERIFIED": "Verify your work e-mail address in your Kiorly account first, or enter a company code.",
       "GENERIC": "Something went wrong. Please try again."
     }
   },
   "referral": {
     "title": "Invite friends",
-    "hint": "Share Kiorex with people you care about. You are rewarded after a friend's first completed visit.",
+    "hint": "Share Kiorly with people you care about. You are rewarded after a friend's first completed visit.",
     "inviteTitle": "Your invite",
-    "inviteHint": "Anyone who joins with your link or code can book a doctor on Kiorex.",
+    "inviteHint": "Anyone who joins with your link or code can book a doctor on Kiorly.",
     "yourCode": "Your code",
     "yourLink": "Your invite link",
     "qrAlt": "QR code of your invite link",
@@ -1151,7 +1151,7 @@
     "copiedShort": "Copied",
     "copyFailed": "Could not copy the link",
     "whatsapp": "WhatsApp",
-    "shareText": "A friend invited you to Kiorex, where you can book a visit with a doctor. Join here: {{url}}",
+    "shareText": "A friend invited you to Kiorly, where you can book a visit with a doctor. Join here: {{url}}",
     "suspended": "Your invite is paused right now. Please contact support if you think this is a mistake.",
     "progress": "Your invites",
     "invited": "Friends invited",
@@ -1160,7 +1160,7 @@
     "emptyTitle": "No invites yet",
     "emptyHint": "Share your link and this page will show how many friends joined. It never shows who they are.",
     "rewardsTitle": "My rewards",
-    "rewardsHint": "Vouchers and credit you earned. They can only be used on Kiorex bookings.",
+    "rewardsHint": "Vouchers and credit you earned. They can only be used on Kiorly bookings.",
     "rewardsSummary_one": "{{count}} active reward worth {{amount}}",
     "rewardsSummary_other": "{{count}} active rewards worth {{amount}}",
     "rewardsNone": "Nothing earned yet",
@@ -1176,7 +1176,7 @@
     "credit": "Credit",
     "expiresOn": "Expires {{date}}",
     "endedOn": "Ended {{date}}",
-    "rewardRule": "Rewards can only be used on Kiorex bookings. They cannot be withdrawn, sent to someone else or exchanged for cash.",
+    "rewardRule": "Rewards can only be used on Kiorly bookings. They cannot be withdrawn, sent to someone else or exchanged for cash.",
     "terms": "Terms",
     "termsPlaceholder": "The referral terms are being finalised and will appear here before this feature opens.",
     "kind": {
@@ -1199,7 +1199,7 @@
       "REVERSED": "Cancelled"
     },
     "landing": {
-      "title": "A friend invited you to Kiorex",
+      "title": "A friend invited you to Kiorly",
       "body": "Find a doctor, book a time that works and pay securely. Sign up to accept the invite.",
       "signup": "Sign up and accept",
       "privacy": "Your friend never sees your details.",
@@ -1224,12 +1224,12 @@
     "title": "Sponsored discount",
     "line": "Discount sponsored by {{sponsor}} until {{date}}",
     "amount": "Sponsored discount, minus {{amount}}",
-    "note": "{{sponsor}} pays this discount. It is not a Kiorex discount. If you cancel, it is not refunded to you as cash or credit.",
+    "note": "{{sponsor}} pays this discount. It is not a Kiorly discount. If you cancel, it is not refunded to you as cash or credit.",
     "youPay": "Deposit after the discount"
   },
   "continuity": {
     "title": "Continue your care",
-    "intro": "Optional shortcuts after a visit. Kiorex sends nothing: these cards live only in your account.",
+    "intro": "Optional shortcuts after a visit. Kiorly sends nothing: these cards live only in your account.",
     "rx": {
       "title": "Send your prescription to a pharmacy",
       "body": "Your prescription is in your records. Choose a pharmacy and place the order when you are ready.",
@@ -1247,7 +1247,7 @@
     },
     "consent": {
       "label": "Keep my visit and this order connected",
-      "help": "Lets Kiorex count how care continues from a visit to a pharmacy, lab or home visit. It never shares what is in your prescription or tests, it never earns a reward and it never changes a price. Turn it off any time.",
+      "help": "Lets Kiorly count how care continues from a visit to a pharmacy, lab or home visit. It never shares what is in your prescription or tests, it never earns a reward and it never changes a price. Turn it off any time.",
       "draft": "Draft wording, pending legal review.",
       "on": "Connected",
       "off": "Not connected"
@@ -1260,7 +1260,7 @@
   "loyalty": {
     "title": "Loyalty",
     "hint": "Earn points on completed visits and exchange them for a voucher.",
-    "notMoney": "Points are not money. They have no cash value and cannot be transferred, gifted, sold or withdrawn. You can exchange a block of points for a voucher that works like any other Kiorex voucher.",
+    "notMoney": "Points are not money. They have no cash value and cannot be transferred, gifted, sold or withdrawn. You can exchange a block of points for a voucher that works like any other Kiorly voucher.",
     "tierTitle": "Your tier",
     "tier": {
       "NONE": "No tier yet",
@@ -1318,7 +1318,7 @@
   "dx": {
     "compare": {
       "title": "Compare labs",
-      "hint": "Prices, turnaround and facts for the same tests at different labs. The order never depends on what a lab pays Kiorex.",
+      "hint": "Prices, turnaround and facts for the same tests at different labs. The order never depends on what a lab pays Kiorly.",
       "tests": "Test codes (comma separated)",
       "testsPlaceholder": "CBC, TSH",
       "home": "Home collection",
@@ -1377,7 +1377,7 @@
         "shares": "Shares"
       },
       "none": "No results yet.",
-      "noneHint": "Results appear here after a lab releases them to your Kiorex vault with your consent.",
+      "noneHint": "Results appear here after a lab releases them to your Kiorly vault with your consent.",
       "verified": "Released by the lab",
       "unverified": "Unverified: you uploaded this",
       "withdrawn": "Withdrawn by the lab",
@@ -1388,7 +1388,7 @@
         "CLERICAL_ERROR": "clerical error",
         "OTHER": "other reason"
       },
-      "unverifiedNote": "This file came from you. Kiorex has not checked it. If text is ever read from it automatically, that text is a convenience and not proof.",
+      "unverifiedNote": "This file came from you. Kiorly has not checked it. If text is ever read from it automatically, that text is a convenience and not proof.",
       "provenance": "Performed by {{lab}}",
       "version": "Version {{n}}",
       "items": "{{count}} results",
@@ -1420,7 +1420,7 @@
       "me": "Me",
       "familyTitle": "Family and caregivers",
       "familyHint": "A child's results sit in their own profile. For an adult, a caregiver gets read-only access for a limited time and you can end it at any time.",
-      "caregiverId": "Caregiver's Kiorex account id",
+      "caregiverId": "Caregiver's Kiorly account id",
       "days": "Days of access",
       "grant": "Give read-only access",
       "revoke": "End access",
@@ -1737,7 +1737,7 @@
   "dentalCare": {
     "title": "My dental care",
     "hint": "Your treatment plan, next visit and check-ups from your dental clinic.",
-    "privacy": "Your clinic keeps your dental records. This screen reads them from the clinic when you open it, and Kiorex does not store them. You can unlink at any time.",
+    "privacy": "Your clinic keeps your dental records. This screen reads them from the clinic when you open it, and Kiorly does not store them. You can unlink at any time.",
     "none": "No dental clinic linked",
     "noneHint": "Ask your clinic for a one-time code and enter it here.",
     "link": "Link a clinic",
@@ -1936,10 +1936,10 @@
       "GENERIC": "We could not start the payment. Nothing was charged."
     }
   },
-  "care": {"title": "My care", "hint": "Dental, imaging, home nursing and physiotherapy in one place: book online, fill forms, review plans and do your exercises.", "privacy": "Each provider keeps your records. Kiorex shares only a private reference with them, never your name or phone, and keeps receipts of what you do here.", "product": {"DENTAL": "Dental", "RADIOLOGY": "Imaging", "NURSE": "Home nursing", "PHYSIO": "Physiotherapy"}, "productHint": {"DENTAL": "Check-ups and treatment", "RADIOLOGY": "X-ray, ultrasound and more", "NURSE": "A nurse visits you at home", "PHYSIO": "At the centre or at home"}, "book": {"title": "Book online", "cta": "Book", "steps": {"provider": "Provider", "service": "Service", "time": "Time", "confirm": "Confirm"}, "pickProvider": "Choose a provider", "pickService": "Choose a service", "pickTime": "Choose a time", "noProviders": "No provider takes online bookings here yet.", "noTimes": "No free times in the next two weeks. Try another service or provider.", "atHome": "At home", "atCentre": "At the centre", "minutes": "{{n}} min", "deposit": "Deposit {{amount}}", "price": "From {{amount}}", "priceOnAsk": "Price set by the provider", "hold": "Hold this time", "holding": "Holding…", "heldTitle": "This time is held for you", "heldBody": "Confirm before the timer ends, or it is released for others.", "confirm": "Confirm booking", "release": "Release", "confirmedTitle": "Booked", "confirmedBody": "{{provider}} has your booking for {{when}}.", "depositNote": "The provider asks for a deposit of {{amount}}. It is recorded here and not charged: the provider tells you how to pay.", "again": "Book another", "toCare": "Go to My care", "for": "Booking for", "homeVisits": "Home visits"}, "bookings": {"title": "Coming up", "none": "Nothing booked yet.", "held": "Held", "confirmed": "Confirmed", "finish": "Finish booking", "cancel": "Cancel", "cancelTitle": "Cancel this booking?", "cancelBody": "{{provider}} is told at once. This cannot be undone here.", "keep": "Keep it"}, "forms": {"title": "Forms to fill", "none": "No forms to fill.", "fill": "Fill in", "again": "Fill again", "reason": {"BEFORE_VISIT": "Before your visit", "OUTCOME_CHECK": "Progress check", "CONSENT": "Consent"}, "lastDone": "Last filled {{date}}", "scores": "Your scores", "better": "{{n}} points better since your first score", "worse": "{{n}} points higher than your first score", "same": "Same as your first score", "submit": "Send to the provider", "sent": "Sent. The provider has your answers.", "score": "Your score: {{score}} of {{max}}", "signHint": "Type your full name to sign. It counts as your signature on this form.", "signLabel": "Full name", "required": "Required", "range": "Between {{min}} and {{max}}", "yes": "Yes", "no": "No", "back": "Back to My care", "answerError": "Check this answer: {{field}}", "chooseAll": "Choose all that apply"}, "plans": {"title": "Plans and estimates", "none": "No plans yet.", "phase": "Phase {{n}}", "sessionsLeft": "{{left}} of {{planned}} sessions left", "estimate": "Estimate", "total": "Total", "yourShare": "You pay", "validUntil": "Valid until {{date}}", "accept": "Review and accept", "acceptTitle": "Accept this plan", "acceptCta": "I accept", "accepted": "Accepted", "state": {"PRESENTED": "Waiting for you", "ACCEPTED": "Accepted", "IN_PROGRESS": "In progress", "COMPLETED": "Completed", "WITHDRAWN": "Withdrawn"}, "why": {"ESTIMATE_MISMATCH": "The estimate could not be checked. Ask the provider.", "ESTIMATE_EXPIRED": "The estimate expired. Ask the provider for a new one.", "WORDING_NOT_APPROVED": "This plan is accepted in person."}, "unpriced": "Not priced yet"}, "hep": {"title": "Home exercises", "none": "No exercise programme yet.", "today": "Today", "nothingToday": "Rest day: nothing due today.", "done": "Done {{done}} of {{due}}", "tick": "Mark one round done", "allDone": "All done for today", "adherence": "Last 7 days", "rate": "{{rate}}% done", "noRate": "Nothing due yet", "sets": "{{sets}} × {{reps}}", "hold": "{{n}} seconds", "perDay": "{{n}} times a day"}, "family": {"title": "Family access", "hint": "Let a family member follow your home care: visit times, the care plan, visit summaries and invoices. They can only view. You can stop it at any time.", "open": "Family access", "invite": "Invite a family member", "phone": "Their mobile number", "phoneHint": "They need a Kiorex account with this number. We show the same message either way.", "days": "For how long", "daysOption": "{{n}} days", "send": "Send invitation", "invited": "If {{phone}} has a Kiorex account, they will see your invitation.", "given": "People who follow your care", "noneGiven": "Nobody yet.", "received": "Care you follow", "noneReceived": "No invitations.", "pending": "Waiting to accept", "active": "Active", "until": "Until {{date}}", "accept": "Accept", "leave": "Stop following", "revoke": "Stop access", "view": "View", "viewTitle": "{{name}}'s care", "schedule": "Upcoming visits", "carePlan": "Care plan", "summaries": "Visit summaries", "invoices": "Invoices", "balance": "Balance {{amount}}", "nothing": "Nothing to show yet.", "consent": "By inviting, you agree that this person can see these details until the date you chose or until you stop it."}, "errors": {"OFF": "Not offered here right now.", "DOWN": "The provider could not be reached. Try again in a moment.", "TAKEN": "That time was just taken. Pick another.", "EXPIRED": "The hold ended. Pick the time again.", "CHANGED": "Something changed since you opened it. Review it again.", "GUARDIAN": "You can book only for yourself or your own children.", "GENERIC": "Something went wrong. Try again."}, "unavailable": "{{provider}} is not available right now.", "notYet": "{{provider}}: not available in the app yet."},
-  "rel": {"nav": "My booking record", "navHint": "Private. Facts only, and you can dispute any entry", "title": "My booking record", "hint": "A private record of what happened at your bookings. It is never public, never in search, and never shown to other patients.", "back": "Account", "providerSees": "What a provider you book with sees", "providerSeesHint": "Only a provider you are booking or booked with sees this short summary, and every view is logged. They never see where else you went or why.", "basedOn": "Based on your last {{bookings}} bookings in the past {{months}} months", "stat": {"attended": "Attended", "noShows": "No-shows", "late": "Late cancellations", "overdue": "Overdue payments"}, "indicator": {"RELIABLE": "Reliable", "NEW": "New", "NOTE": "Worth a look"}, "deposit": "Because of recent no-shows, a provider may ask for a small booking deposit on routine appointments. You can always still book, and urgent or emergency visits are never affected.", "badge": {"title": "Valued patient badge", "earned": "You earned it: attended visits and no missed ones in this period.", "granted": "A provider recognised you as a valued patient.", "notYet": "Earn it with {{n}} attended visits and no missed ones. Providers can also recognise you.", "toggle": "Show my badge to providers I book with", "toggleHint": "Off by default. Only providers you book with can see it, and you can hide it at any time.", "shown": "Shown", "hidden": "Hidden"}, "entries": "Entries", "entriesHint": "Each entry disappears on its own once it is older than the window.", "empty": "Nothing here yet", "emptyHint": "Entries appear after your bookings on Kiorex.", "kind": {"ATTENDED": "Attended", "NO_SHOW": "No-show", "LATE_CANCEL": "Late cancellation", "PAYMENT_SETTLED": "Payment settled", "PAYMENT_OVERDUE": "Payment overdue"}, "type": {"CLINIC": "Clinic", "NURSE": "Nursing", "PHYSIO": "Physiotherapy", "DENTAL": "Dental", "RADIOLOGY": "Imaging", "PHARMACY": "Pharmacy", "LAB": "Lab"}, "status": {"ACTIVE": "Counted", "DISPUTED": "Under review: not counted", "EXCUSED": "Excused: not counted", "REMOVED": "Removed", "URGENT": "Urgent visit: not counted"}, "until": "Until {{date}}", "dispute": {"open": "Dispute", "title": "Dispute this entry", "body": "While we review it, this entry is not counted. A Kiorex team member decides and tells you why.", "reason": "What happened?", "note": "Anything else (optional)", "noteHint": "Please leave out health, identity and contact details.", "send": "Send dispute", "cancel": "Cancel", "sent": "Dispute sent. This entry is not counted while we review it.", "state": {"OPEN": "Dispute under review", "UPHELD": "Dispute accepted", "REJECTED": "Dispute not accepted"}, "reasons": {"DID_ATTEND": "I attended", "PROVIDER_CANCELLED": "The provider cancelled or changed it", "WRONG_PERSON": "This was not me", "EMERGENCY": "I had an emergency", "PAID_ALREADY": "I already paid", "OTHER": "Something else"}}, "excuse": {"PATIENT_ILLNESS": "Excused: illness", "PROVIDER_FAULT": "Excused: the provider's side", "OTHER_AGREED": "Excused by the provider"}, "sanctions": "Account decisions", "sanctionKind": {"WARNING": "Warning", "SUSPENSION": "Routine bookings paused"}, "sanctionStatus": {"ACTIVE": "In effect", "APPEALED": "Appeal under review", "LIFTED": "Lifted", "UPHELD": "Kept after appeal"}, "sanctionNote": "Urgent and emergency bookings are never paused.", "endsOn": "Ends {{date}}", "appeal": {"open": "Appeal", "title": "Appeal this decision", "note": "Tell us why", "send": "Send appeal", "sent": "Appeal sent."}, "privacy": {"title": "Why we keep this", "body": "Only to protect providers' time and keep booking open for everyone (purpose: booking protection). We record facts from your bookings, never a rating, an opinion or anything about your health. It is never used to refuse care.", "rights": "You can dispute any entry, download it with your account data, or delete it by deleting your account."}, "errors": {"generic": "Something went wrong. Please try again.", "NOTE_LOOKS_SENSITIVE": "Please remove health, identity or contact details from your note.", "ALREADY_HANDLED": "This entry is already under review.", "APPEAL_TOO_SHORT": "Please write at least 10 characters."}},
+  "care": {"title": "My care", "hint": "Dental, imaging, home nursing and physiotherapy in one place: book online, fill forms, review plans and do your exercises.", "privacy": "Each provider keeps your records. Kiorly shares only a private reference with them, never your name or phone, and keeps receipts of what you do here.", "product": {"DENTAL": "Dental", "RADIOLOGY": "Imaging", "NURSE": "Home nursing", "PHYSIO": "Physiotherapy"}, "productHint": {"DENTAL": "Check-ups and treatment", "RADIOLOGY": "X-ray, ultrasound and more", "NURSE": "A nurse visits you at home", "PHYSIO": "At the centre or at home"}, "book": {"title": "Book online", "cta": "Book", "steps": {"provider": "Provider", "service": "Service", "time": "Time", "confirm": "Confirm"}, "pickProvider": "Choose a provider", "pickService": "Choose a service", "pickTime": "Choose a time", "noProviders": "No provider takes online bookings here yet.", "noTimes": "No free times in the next two weeks. Try another service or provider.", "atHome": "At home", "atCentre": "At the centre", "minutes": "{{n}} min", "deposit": "Deposit {{amount}}", "price": "From {{amount}}", "priceOnAsk": "Price set by the provider", "hold": "Hold this time", "holding": "Holding…", "heldTitle": "This time is held for you", "heldBody": "Confirm before the timer ends, or it is released for others.", "confirm": "Confirm booking", "release": "Release", "confirmedTitle": "Booked", "confirmedBody": "{{provider}} has your booking for {{when}}.", "depositNote": "The provider asks for a deposit of {{amount}}. It is recorded here and not charged: the provider tells you how to pay.", "again": "Book another", "toCare": "Go to My care", "for": "Booking for", "homeVisits": "Home visits"}, "bookings": {"title": "Coming up", "none": "Nothing booked yet.", "held": "Held", "confirmed": "Confirmed", "finish": "Finish booking", "cancel": "Cancel", "cancelTitle": "Cancel this booking?", "cancelBody": "{{provider}} is told at once. This cannot be undone here.", "keep": "Keep it"}, "forms": {"title": "Forms to fill", "none": "No forms to fill.", "fill": "Fill in", "again": "Fill again", "reason": {"BEFORE_VISIT": "Before your visit", "OUTCOME_CHECK": "Progress check", "CONSENT": "Consent"}, "lastDone": "Last filled {{date}}", "scores": "Your scores", "better": "{{n}} points better since your first score", "worse": "{{n}} points higher than your first score", "same": "Same as your first score", "submit": "Send to the provider", "sent": "Sent. The provider has your answers.", "score": "Your score: {{score}} of {{max}}", "signHint": "Type your full name to sign. It counts as your signature on this form.", "signLabel": "Full name", "required": "Required", "range": "Between {{min}} and {{max}}", "yes": "Yes", "no": "No", "back": "Back to My care", "answerError": "Check this answer: {{field}}", "chooseAll": "Choose all that apply"}, "plans": {"title": "Plans and estimates", "none": "No plans yet.", "phase": "Phase {{n}}", "sessionsLeft": "{{left}} of {{planned}} sessions left", "estimate": "Estimate", "total": "Total", "yourShare": "You pay", "validUntil": "Valid until {{date}}", "accept": "Review and accept", "acceptTitle": "Accept this plan", "acceptCta": "I accept", "accepted": "Accepted", "state": {"PRESENTED": "Waiting for you", "ACCEPTED": "Accepted", "IN_PROGRESS": "In progress", "COMPLETED": "Completed", "WITHDRAWN": "Withdrawn"}, "why": {"ESTIMATE_MISMATCH": "The estimate could not be checked. Ask the provider.", "ESTIMATE_EXPIRED": "The estimate expired. Ask the provider for a new one.", "WORDING_NOT_APPROVED": "This plan is accepted in person."}, "unpriced": "Not priced yet"}, "hep": {"title": "Home exercises", "none": "No exercise programme yet.", "today": "Today", "nothingToday": "Rest day: nothing due today.", "done": "Done {{done}} of {{due}}", "tick": "Mark one round done", "allDone": "All done for today", "adherence": "Last 7 days", "rate": "{{rate}}% done", "noRate": "Nothing due yet", "sets": "{{sets}} × {{reps}}", "hold": "{{n}} seconds", "perDay": "{{n}} times a day"}, "family": {"title": "Family access", "hint": "Let a family member follow your home care: visit times, the care plan, visit summaries and invoices. They can only view. You can stop it at any time.", "open": "Family access", "invite": "Invite a family member", "phone": "Their mobile number", "phoneHint": "They need a Kiorly account with this number. We show the same message either way.", "days": "For how long", "daysOption": "{{n}} days", "send": "Send invitation", "invited": "If {{phone}} has a Kiorly account, they will see your invitation.", "given": "People who follow your care", "noneGiven": "Nobody yet.", "received": "Care you follow", "noneReceived": "No invitations.", "pending": "Waiting to accept", "active": "Active", "until": "Until {{date}}", "accept": "Accept", "leave": "Stop following", "revoke": "Stop access", "view": "View", "viewTitle": "{{name}}'s care", "schedule": "Upcoming visits", "carePlan": "Care plan", "summaries": "Visit summaries", "invoices": "Invoices", "balance": "Balance {{amount}}", "nothing": "Nothing to show yet.", "consent": "By inviting, you agree that this person can see these details until the date you chose or until you stop it."}, "errors": {"OFF": "Not offered here right now.", "DOWN": "The provider could not be reached. Try again in a moment.", "TAKEN": "That time was just taken. Pick another.", "EXPIRED": "The hold ended. Pick the time again.", "CHANGED": "Something changed since you opened it. Review it again.", "GUARDIAN": "You can book only for yourself or your own children.", "GENERIC": "Something went wrong. Try again."}, "unavailable": "{{provider}} is not available right now.", "notYet": "{{provider}}: not available in the app yet."},
+  "rel": {"nav": "My booking record", "navHint": "Private. Facts only, and you can dispute any entry", "title": "My booking record", "hint": "A private record of what happened at your bookings. It is never public, never in search, and never shown to other patients.", "back": "Account", "providerSees": "What a provider you book with sees", "providerSeesHint": "Only a provider you are booking or booked with sees this short summary, and every view is logged. They never see where else you went or why.", "basedOn": "Based on your last {{bookings}} bookings in the past {{months}} months", "stat": {"attended": "Attended", "noShows": "No-shows", "late": "Late cancellations", "overdue": "Overdue payments"}, "indicator": {"RELIABLE": "Reliable", "NEW": "New", "NOTE": "Worth a look"}, "deposit": "Because of recent no-shows, a provider may ask for a small booking deposit on routine appointments. You can always still book, and urgent or emergency visits are never affected.", "badge": {"title": "Valued patient badge", "earned": "You earned it: attended visits and no missed ones in this period.", "granted": "A provider recognised you as a valued patient.", "notYet": "Earn it with {{n}} attended visits and no missed ones. Providers can also recognise you.", "toggle": "Show my badge to providers I book with", "toggleHint": "Off by default. Only providers you book with can see it, and you can hide it at any time.", "shown": "Shown", "hidden": "Hidden"}, "entries": "Entries", "entriesHint": "Each entry disappears on its own once it is older than the window.", "empty": "Nothing here yet", "emptyHint": "Entries appear after your bookings on Kiorly.", "kind": {"ATTENDED": "Attended", "NO_SHOW": "No-show", "LATE_CANCEL": "Late cancellation", "PAYMENT_SETTLED": "Payment settled", "PAYMENT_OVERDUE": "Payment overdue"}, "type": {"CLINIC": "Clinic", "NURSE": "Nursing", "PHYSIO": "Physiotherapy", "DENTAL": "Dental", "RADIOLOGY": "Imaging", "PHARMACY": "Pharmacy", "LAB": "Lab"}, "status": {"ACTIVE": "Counted", "DISPUTED": "Under review: not counted", "EXCUSED": "Excused: not counted", "REMOVED": "Removed", "URGENT": "Urgent visit: not counted"}, "until": "Until {{date}}", "dispute": {"open": "Dispute", "title": "Dispute this entry", "body": "While we review it, this entry is not counted. A Kiorly team member decides and tells you why.", "reason": "What happened?", "note": "Anything else (optional)", "noteHint": "Please leave out health, identity and contact details.", "send": "Send dispute", "cancel": "Cancel", "sent": "Dispute sent. This entry is not counted while we review it.", "state": {"OPEN": "Dispute under review", "UPHELD": "Dispute accepted", "REJECTED": "Dispute not accepted"}, "reasons": {"DID_ATTEND": "I attended", "PROVIDER_CANCELLED": "The provider cancelled or changed it", "WRONG_PERSON": "This was not me", "EMERGENCY": "I had an emergency", "PAID_ALREADY": "I already paid", "OTHER": "Something else"}}, "excuse": {"PATIENT_ILLNESS": "Excused: illness", "PROVIDER_FAULT": "Excused: the provider's side", "OTHER_AGREED": "Excused by the provider"}, "sanctions": "Account decisions", "sanctionKind": {"WARNING": "Warning", "SUSPENSION": "Routine bookings paused"}, "sanctionStatus": {"ACTIVE": "In effect", "APPEALED": "Appeal under review", "LIFTED": "Lifted", "UPHELD": "Kept after appeal"}, "sanctionNote": "Urgent and emergency bookings are never paused.", "endsOn": "Ends {{date}}", "appeal": {"open": "Appeal", "title": "Appeal this decision", "note": "Tell us why", "send": "Send appeal", "sent": "Appeal sent."}, "privacy": {"title": "Why we keep this", "body": "Only to protect providers' time and keep booking open for everyone (purpose: booking protection). We record facts from your bookings, never a rating, an opinion or anything about your health. It is never used to refuse care.", "rights": "You can dispute any entry, download it with your account data, or delete it by deleting your account."}, "errors": {"generic": "Something went wrong. Please try again.", "NOTE_LOOKS_SENSITIVE": "Please remove health, identity or contact details from your note.", "ALREADY_HANDLED": "This entry is already under review.", "APPEAL_TOO_SHORT": "Please write at least 10 characters."}},
   "fb": {"type": {"CLINIC_DOCTOR": "Doctor visit", "NURSE": "Nursing visit", "PHYSIO": "Physiotherapy session", "PHARMACY": "Pharmacy order", "LAB": "Lab test", "RADIOLOGY": "Imaging exam", "DENTAL": "Dental visit"}, "form": {"title": "How was your experience?", "subtitle": "{{type}} · {{name}}", "overallQ": "Overall, how satisfied are you?", "stars": {"1": "Very poor", "2": "Poor", "3": "Okay", "4": "Good", "5": "Excellent"}, "starAria": "{{n}} of 5 stars: {{word}}", "detailsTitle": "Rate the details", "detailsHint": "Optional: tap only what you want to rate.", "tagsTitle": "What stood out?", "tagsHint": "Pick up to {{max}}.", "commentLabel": "Your review", "commentOptional": "optional", "commentPlaceholder": "What went well? What could be better?", "commentHint": "Please don't include names, phone numbers or health details. We remove personal details before publishing.", "counter": "{{n}} / {{max}}", "recommendQ": "How likely are you to recommend {{name}} to a friend or family member?", "recommendLow": "Not likely", "recommendHigh": "Very likely", "rephrase": "A few words in your comment can't be published. Could you rephrase it? Your stars count either way.", "rephraseHealth": "Your comment seems to mention a health condition. To protect your privacy, please leave it out.", "strippedNote": "We'll hide the phone number, email or ID you typed before your review is published.", "submit": "Post review", "update": "Update review", "sending": "Sending…", "editWindow": "You can change your review until {{date}}.", "privacy": "Only your first name and last initial are shown, with a “Verified visit” badge. Your visit details stay private.", "privacyInvite": "Your review is shown as “Verified patient”. Your visit details stay private.", "needOverall": "Choose an overall rating to continue.", "notCompleted": "You can rate this once the visit or order is completed.", "closed": "The edit window for this review has closed.", "yours": "Your review", "reply": "Response from {{name}}", "err": {"invalid": "This review link isn't valid.", "expired": "This review link has expired.", "off": "Reviews aren't available right now.", "notfound": "We couldn't find this visit.", "generic": "Something went wrong. Please try again."}}, "thanks": {"title": "Thank you for your feedback", "published": "Your review is now on the profile and helps others choose with confidence.", "pending": "Your stars are counted. Your comment will appear after a quick check by our team.", "noComment": "Your rating is now counted on the profile.", "stripped": "We removed personal details before publishing.", "edit": "Edit my review"}, "summary": {"title": "Patient reviews", "outOf": "out of 5", "count_one": "{{count}} verified rating", "count_other": "{{count}} verified ratings", "new": "New", "newHint": "Not enough reviews yet for a rating", "distribution": "Rating distribution", "starsRow": "{{n}} stars: {{count}} reviews", "byAspect": "What patients rate", "ratingAria": "Rated {{avg}} out of 5 from {{count}} reviews", "empty": "No reviews yet", "emptyHint": "Reviews come only from patients with a completed visit or order."}, "list": {"verified": "Verified visit", "anonymous": "Verified patient", "reply": "Response from the provider"}},
-  "careHub": {"nav": "Care follow-up", "navHint": "Open steps, calendar, medicine reminders and what you paid", "casesNav": "Help and problem reports", "casesHint": "Report a problem and follow it until it is fixed", "title": "Care follow-up", "hint": "What is still open, what is coming up, and what you paid through Kiorex.", "emergency": "This may be an emergency. Call {{number}} (ambulance) now.", "guide": {"title": "Where do I go?", "label": "Say what you want to do", "send": "Show me", "note": "A simple guide to Kiorex screens. It is not an AI and gives no medical advice. What you type is not saved.", "go": "Open", "intent": {"CLINICAL_QUESTION": "Kiorex cannot answer medical questions. Ask your doctor or pharmacist; you can book a doctor here.", "REPORT_PROBLEM": "Report a problem and we will track it.", "PAYMENTS": "Your payments and refunds.", "INSURANCE": "Your insurance details.", "PRESCRIPTIONS": "Prescriptions are in your records.", "RESULTS": "Results are in your wallet.", "APPOINTMENTS": "Your appointments.", "FAMILY": "Your family members.", "FIND_CARE": "Search for a doctor or service.", "UNKNOWN": "I did not understand. Try words like results, refund or appointment."}}, "loops": {"title": "Still open", "empty": "Nothing is waiting on you.", "overdue": "Overdue", "due": "Due {{date}}", "case": "We opened a case", "open": "Open", "kind": {"IMAGING_REPORT_DELAYED": "A scan report is late", "APPOINTMENT_CANCELLED": "An appointment was cancelled and is not rebooked", "LAB_ORDER_UNSCHEDULED": "A lab test your doctor ordered is not booked yet", "IMAGING_REFERRAL_UNSCHEDULED": "A scan referral is not booked yet", "RESULT_DELAYED": "A lab result is late", "RESULT_HELD": "A lab result is held while we check the account", "HANDOFF_FAILED": "A paid order has not reached the provider", "PRESCRIPTION_NOT_ORDERED": "A prescription was not ordered through Kiorex (ignore this if you got it elsewhere)", "FOLLOWUP_MISSED": "A follow-up date has passed", "APPROVAL_PENDING": "A provider is waiting for your approval", "CARE_PLAN_UNCONFIRMED": "A home care request is not confirmed yet"}}, "cal": {"title": "Next 14 days", "empty": "Nothing scheduled.", "kind": {"APPOINTMENT": "Appointment", "CARE_VISIT": "Care visit", "LAB_VISIT": "Lab visit", "FOLLOW_UP": "Follow-up", "MEDICINE": "Medicine"}}, "med": {"title": "Medicine reminders", "hint": "You write these yourself. Kiorex gives no dose advice and sends no message: save a reminder to your phone calendar to be alerted.", "name": "Medicine name", "times": "Times (HH:MM, separated by commas)", "start": "From", "end": "Until (optional)", "add": "Add reminder", "stop": "Stop", "stopLabel": "Stop reminder for {{name}}", "ics": "Add to phone calendar", "empty": "No reminders yet.", "invalid": "Check the name, the times and the dates.", "icsFailed": "Could not open the calendar file."}, "money": {"title": "Paid through Kiorex", "note": "Cash or card paid directly at a provider is not included.", "paid": "Paid", "refunded": "Refunded", "pending": "Refund pending", "empty": "No payments through Kiorex yet."}, "cases": {"title": "Help and problem reports", "hint": "Each report has a deadline. Safety, privacy, security, identity and payment reports are handled separately and need a second person to approve the outcome.", "new": "Report a problem", "category": "What is it about?", "summary": "What happened?", "summaryHint": "At least 10 characters. Do not include card numbers.", "send": "Send report", "empty": "No reports yet.", "due": "Resolve by {{date}}", "overdue": "Overdue", "outcome": "Outcome", "confirm": "Yes, it is fixed", "reopen": "No, reopen it", "ask": "Did this actually happen?", "comment": "Add information", "commentSend": "Add", "history": "History", "reference": "Reference {{id}}", "back": "All reports", "tooShort": "Please write at least 10 characters.", "failed": "Something went wrong. Try again.", "cat": {"BOOKING_PROBLEM": "A booking", "PROVIDER_SERVICE": "A provider's service", "ORDER_OR_DELIVERY": "An order or delivery", "CARE_SAFETY": "My safety or care", "WRONG_OR_MISSING_RESULT": "A wrong or missing result", "PRIVACY": "My privacy", "ACCOUNT_SECURITY": "My account security", "WRONG_IDENTITY": "Wrong person or identity", "PAYMENT_OR_REFUND": "A payment or refund", "OTHER": "Something else"}, "status": {"OPEN": "Received", "IN_PROGRESS": "Being worked on", "AWAITING_APPROVAL": "Waiting for approval", "RESOLVED": "Resolved, please confirm", "VERIFIED": "Closed"}, "event": {"OPENED": "Report received", "TAKEN": "Someone took your report", "REPLY": "Reply from Kiorex", "PATIENT_COMMENT": "You added information", "RESOLVED": "Marked resolved", "OUTCOME_CONFIRMED": "You confirmed the outcome", "REOPENED": "Reopened"}}},
+  "careHub": {"nav": "Care follow-up", "navHint": "Open steps, calendar, medicine reminders and what you paid", "casesNav": "Help and problem reports", "casesHint": "Report a problem and follow it until it is fixed", "title": "Care follow-up", "hint": "What is still open, what is coming up, and what you paid through Kiorly.", "emergency": "This may be an emergency. Call {{number}} (ambulance) now.", "guide": {"title": "Where do I go?", "label": "Say what you want to do", "send": "Show me", "note": "A simple guide to Kiorly screens. It is not an AI and gives no medical advice. What you type is not saved.", "go": "Open", "intent": {"CLINICAL_QUESTION": "Kiorly cannot answer medical questions. Ask your doctor or pharmacist; you can book a doctor here.", "REPORT_PROBLEM": "Report a problem and we will track it.", "PAYMENTS": "Your payments and refunds.", "INSURANCE": "Your insurance details.", "PRESCRIPTIONS": "Prescriptions are in your records.", "RESULTS": "Results are in your wallet.", "APPOINTMENTS": "Your appointments.", "FAMILY": "Your family members.", "FIND_CARE": "Search for a doctor or service.", "UNKNOWN": "I did not understand. Try words like results, refund or appointment."}}, "loops": {"title": "Still open", "empty": "Nothing is waiting on you.", "overdue": "Overdue", "due": "Due {{date}}", "case": "We opened a case", "open": "Open", "kind": {"IMAGING_REPORT_DELAYED": "A scan report is late", "APPOINTMENT_CANCELLED": "An appointment was cancelled and is not rebooked", "LAB_ORDER_UNSCHEDULED": "A lab test your doctor ordered is not booked yet", "IMAGING_REFERRAL_UNSCHEDULED": "A scan referral is not booked yet", "RESULT_DELAYED": "A lab result is late", "RESULT_HELD": "A lab result is held while we check the account", "HANDOFF_FAILED": "A paid order has not reached the provider", "PRESCRIPTION_NOT_ORDERED": "A prescription was not ordered through Kiorly (ignore this if you got it elsewhere)", "FOLLOWUP_MISSED": "A follow-up date has passed", "APPROVAL_PENDING": "A provider is waiting for your approval", "CARE_PLAN_UNCONFIRMED": "A home care request is not confirmed yet"}}, "cal": {"title": "Next 14 days", "empty": "Nothing scheduled.", "kind": {"APPOINTMENT": "Appointment", "CARE_VISIT": "Care visit", "LAB_VISIT": "Lab visit", "FOLLOW_UP": "Follow-up", "MEDICINE": "Medicine"}}, "med": {"title": "Medicine reminders", "hint": "You write these yourself. Kiorly gives no dose advice and sends no message: save a reminder to your phone calendar to be alerted.", "name": "Medicine name", "times": "Times (HH:MM, separated by commas)", "start": "From", "end": "Until (optional)", "add": "Add reminder", "stop": "Stop", "stopLabel": "Stop reminder for {{name}}", "ics": "Add to phone calendar", "empty": "No reminders yet.", "invalid": "Check the name, the times and the dates.", "icsFailed": "Could not open the calendar file."}, "money": {"title": "Paid through Kiorly", "note": "Cash or card paid directly at a provider is not included.", "paid": "Paid", "refunded": "Refunded", "pending": "Refund pending", "empty": "No payments through Kiorly yet."}, "cases": {"title": "Help and problem reports", "hint": "Each report has a deadline. Safety, privacy, security, identity and payment reports are handled separately and need a second person to approve the outcome.", "new": "Report a problem", "category": "What is it about?", "summary": "What happened?", "summaryHint": "At least 10 characters. Do not include card numbers.", "send": "Send report", "empty": "No reports yet.", "due": "Resolve by {{date}}", "overdue": "Overdue", "outcome": "Outcome", "confirm": "Yes, it is fixed", "reopen": "No, reopen it", "ask": "Did this actually happen?", "comment": "Add information", "commentSend": "Add", "history": "History", "reference": "Reference {{id}}", "back": "All reports", "tooShort": "Please write at least 10 characters.", "failed": "Something went wrong. Try again.", "cat": {"BOOKING_PROBLEM": "A booking", "PROVIDER_SERVICE": "A provider's service", "ORDER_OR_DELIVERY": "An order or delivery", "CARE_SAFETY": "My safety or care", "WRONG_OR_MISSING_RESULT": "A wrong or missing result", "PRIVACY": "My privacy", "ACCOUNT_SECURITY": "My account security", "WRONG_IDENTITY": "Wrong person or identity", "PAYMENT_OR_REFUND": "A payment or refund", "OTHER": "Something else"}, "status": {"OPEN": "Received", "IN_PROGRESS": "Being worked on", "AWAITING_APPROVAL": "Waiting for approval", "RESOLVED": "Resolved, please confirm", "VERIFIED": "Closed"}, "event": {"OPENED": "Report received", "TAKEN": "Someone took your report", "REPLY": "Reply from Kiorly", "PATIENT_COMMENT": "You added information", "RESOLVED": "Marked resolved", "OUTCOME_CONFIRMED": "You confirmed the outcome", "REOPENED": "Reopened"}}},
   "homeLayout": {"open": "Customise home", "hint": "Move or hide sections. Safety alerts always stay. Saved on this phone, and with your account when you are signed in.", "up": "Move up", "down": "Move down", "hide": "Hide", "show": "Show", "hidden": "hidden", "restore": "Restore default order", "done": "Done", "upLabel": "Move {{name}} up", "downLabel": "Move {{name}} down", "hideLabel": "Hide {{name}}", "showLabel": "Show {{name}}"},
   "medicalTravel": {
     "driver": {

@@ -48,7 +48,7 @@ function AppointmentDetailBody() {
   const active = b.status === "PENDING_CLINIC" || b.status === "CONFIRMED";
   const reviewedIds = new Set<string>(((reviews.data ?? []) as { bookingId?: string }[]).map((r) => r.bookingId ?? ""));
   const clinic = b.clinic;
-  const calEvent = { id: b.id, title: `Kiorex · ${b.doctor?.nameEn ?? ""}`.trim(), location: isHome(b) ? "" : clinic?.addressEn ?? "", startsAt: b.startsAt, endsAt: b.endsAt };
+  const calEvent = { id: b.id, title: `Kiorly · ${b.doctor?.nameEn ?? ""}`.trim(), location: isHome(b) ? "" : clinic?.addressEn ?? "", startsAt: b.startsAt, endsAt: b.endsAt };
   const open = (url: string) => void Linking.openURL(url).catch(() => setMsg(t("appointment.actionFailed")));
   const err = (e: unknown) => { const a = classifyBookingError(e); setMsg(a.kind === "window_closed" ? t("appointment.windowClosed") : t("appointment.actionFailed")); };
   const nearby = (slots.data ?? []).filter((s) => s.startsAt !== b.startsAt).slice(0, 12);

@@ -1,4 +1,4 @@
-// Patient feedback engine (contracts 1.64.0): the one review form (Kiorex bookings and orders, or a product's signed invitation) and the public ratings.
+// Patient feedback engine (contracts 1.64.0): the one review form (Kiorly bookings and orders, or a product's signed invitation) and the public ratings.
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, send } from "@/api/client";
 
