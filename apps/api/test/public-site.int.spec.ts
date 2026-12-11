@@ -58,11 +58,11 @@ describe('public site SSR (GRW-P1-E)', () => {
       const { LandingEditService } = await import('../src/growth/seo-automation/landing-edit.service');
       const svc = c.get(LandingEditService);
       const before = doc((await get('/en/eg/doctors/cardiology').expect(200)).text);
-      const d = await svc.createDraft(A, { pageKey: 'hub:cardiology', locale: 'en', title: 'Cardiologists in Egypt, book online | Kiorly', description: 'Compare verified cardiologists across Egypt and book a visit with live availability on Kiorly.' });
+      const d = await svc.createDraft(A, { pageKey: 'hub:cardiology', locale: 'en', title: 'Cardiologists in Egypt, book online | Kiorex', description: 'Compare verified cardiologists across Egypt and book a visit with live availability on Kiorex.' });
       await svc.submit(A, d.id); await svc.approve(B, d.id);
       c.get(PublicSiteCache).purgeAll();
       const after = doc((await get('/en/eg/doctors/cardiology').expect(200)).text);
-      expect(after.title).toBe('Cardiologists in Egypt, book online | Kiorly'); expect(after.description).toMatch(/^Compare verified cardiologists/);
+      expect(after.title).toBe('Cardiologists in Egypt, book online | Kiorex'); expect(after.description).toMatch(/^Compare verified cardiologists/);
       expect(after.h1).toBe(before.h1); expect(after.canonical).toBe(before.canonical); expect(after.robots).toBe(before.robots); expect(after.alternates).toEqual(before.alternates);
       expect(doc((await get('/ar/eg/doctors/cardiology').expect(200)).text).title).not.toBe(after.title); // the other locale is untouched
       expect(doc((await get('/en/eg/doctors/cardiology/cairo').expect(200)).text).title).not.toBe(after.title); // so is another page
@@ -75,7 +75,7 @@ describe('public site SSR (GRW-P1-E)', () => {
     it('renders title, description, h1, content, JSON-LD, canonical and hreflang without JavaScript', async () => {
       const r = await get('/en/eg/doctor/sara-hassan').expect(200);
       const d = doc(r.text);
-      expect(d.title).toMatch(/^Dr Sara Hassan, Cardiology \| Kiorly$/);
+      expect(d.title).toMatch(/^Dr Sara Hassan, Cardiology \| Kiorex$/);
       expect(d.description).toMatch(/Book Dr Sara Hassan, Cardiology/);
       expect(d.description.length).toBeLessThanOrEqual(155);
       expect(d.h1).toBe('Dr Sara Hassan');
@@ -100,7 +100,7 @@ describe('public site SSR (GRW-P1-E)', () => {
       const d = doc(r.text);
       expect(d.lang).toEqual(['ar', 'rtl']);
       expect(d.h1).toBe('د. سارة حسن');
-      expect(d.title).toContain('كيورلي');
+      expect(d.title).toContain('كيوريكس');
       expect(d.canonical).toBe(`${HOST}/ar/eg/doctor/sara-hassan`);
       expect(r.headers['content-language']).toBe('ar');
     });
