@@ -8373,6 +8373,34 @@
         ]
       }
     },
+    "/api/v1/identity/contexts": {
+      "get": {
+        "operationId": "RelationshipsController_contexts",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Organisations, facilities and branches the caller may choose to work in",
+        "tags": [
+          "identity"
+        ]
+      }
+    },
     "/api/v1/identity/notices/{id}/read": {
       "post": {
         "operationId": "RelationshipsController_read",
