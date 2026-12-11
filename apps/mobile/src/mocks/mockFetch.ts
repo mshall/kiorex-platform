@@ -332,6 +332,21 @@ async function route(method: string, path: string, url: URL, body: Any): Promise
     if (method === "POST" && act === "deposit-checkout") { const g = gate("kiorex.pay_deposits"); if (g) return g; b.depositStatus = "PAID"; return json(200, { paymentId: `pay_${b.id}`, checkoutUrl: `https://example.com/mock-pay/${b.id}`, amountMinor: b.depositAmountMinor, currency: "EGP" }); }
     if (method === "POST" && act === "review") { const g = gate("kiorex.reviews"); if (g) return g; if (b.status !== "COMPLETED") return err(403, "NOT_A_COMPLETED_VISIT", "Only completed Kiorex visits can be reviewed"); b.reviewed = true; return json(201, { id: "rv1", rating: body.rating }); }
   }
+  // synthetic fixtures for the notification, insurance, surgery and travel screens (offline mode only; no real people, insurers or companies)
+  if (method === "GET") {
+    const who = { practitioner: { id: "sp1", nameEn: "Dr Synthetic Surgeon", nameAr: "د. جراح تجريبي" }, facility: { id: "sf1", nameEn: "Synthetic Hospital", nameAr: "مستشفى تجريبي" } };
+    const agency = { id: "ag1", nameEn: "Synthetic Travel", nameAr: "رحلات تجريبية", languages: ["ar", "en"] };
+    if (path === "/me/notifications") return json(200, [{ id: "n1", kind: "LAB_RESULT_RELEASED", bookingId: null, body: "Your sample result is ready.", readAt: null, createdAt: new Date().toISOString() }]);
+    if (path === "/me/notification-preferences") return json(200, ["PUSH", "WHATSAPP", "SMS", "EMAIL"].map((channel) => ({ sub: "mock", channel, enabled: channel !== "SMS", quietStart: null, quietEnd: null })));
+    if (path === "/me/insurance/memberships") return json(200, { memberships: [{ id: "m1", insurerName: "Synthetic Insurer", planName: "Sample plan", memberNumberLast4: "1234", relationship: "SELF", isPrimary: true, validUntil: null, verificationStatus: "DECLARED", coverage: { displayAsApproved: false, label: "Declared" } }] });
+    if (path === "/surgical-care/procedures") return json(200, [{ procedureId: "sample_procedure", nameEn: "Sample procedure", nameAr: "عملية تجريبية" }]);
+    if (path.startsWith("/surgical-care/discovery/procedures/")) return json(200, { combinations: [{ ...who, indicativePrice: { currency: "EGP", fromMinor: 4000000, toMinor: 6000000 } }] });
+    if (path === "/surgical-care/discovery/bookings") return json(200, [{ id: "b1", caseId: "c1", status: "REQUESTED", ...who }]);
+    if (path === "/surgical-care/cases/c1/workspace") return json(200, { viewerRole: "patient", case: { id: "c1", journeyStatus: "QUOTED", medicalReadiness: "PENDING", clinicalConsentRecorded: false }, quotations: [{ quotationId: "q1", status: "ISSUED", patientPayableMinor: 5000000, currency: "EGP" }] });
+    if (path === "/medical-travel/packages") return json(200, [{ id: "p1", procedureId: "sample_procedure", titleEn: "Sample treatment package", titleAr: "باقة علاج تجريبية", currency: "EGP", totalMinor: 7500000, priceValidTo: "2027-06-30T00:00:00Z", cancellationTerms: "Sample terms", refundTerms: "Sample terms", agency, options: [who], included: ["PROCEDURE", "ACCOMMODATION"], excluded: ["TRANSPORT"] }]);
+    if (path === "/medical-travel/inquiries") return json(200, [{ id: "iq1", status: "QUOTED", agency, procedureId: "sample_procedure", quotations: [{ id: "tq1", status: "ISSUED", totalMinor: 7500000, currency: "EGP", validUntil: "2027-06-30T00:00:00Z", cancellationTerms: "Sample terms" }] }]);
+    if (path === "/medical-travel/coordinations" || /^\/medical-travel\/inquiries\/[^/]+\/documents$/.test(path)) return json(200, []);
+  }
   return err(404, "NOT_FOUND", `Mock has no route ${method} ${path}`);
 }
 
