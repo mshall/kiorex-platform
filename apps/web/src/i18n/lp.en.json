@@ -195,7 +195,24 @@
     "terms": "Terms of use and privacy policy: published at launch, after legal review.",
     "providers": "For providers",
     "product": "Kiorex",
-    "emergency": "In an emergency call 123."
+    "emergency": "In an emergency call 123.",
+    "explore": "Explore",
+    "pages": {
+      "discover": "Discover care",
+      "doctors": "Doctors",
+      "pharmacy": "Pharmacy",
+      "laboratory": "Laboratory",
+      "radiology": "Radiology",
+      "dental": "Dental",
+      "nursing": "Home nursing",
+      "surgery": "Surgical care",
+      "medical-tourism": "Medical tourism",
+      "health-passport": "Health Passport",
+      "family": "Family care",
+      "help": "Help",
+      "about": "About Kiorly",
+      "contact": "Contact"
+    }
   },
   "scene": {
     "label": "Animation controls",

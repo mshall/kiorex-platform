@@ -22,6 +22,7 @@ const MyCarePage = lazy(() => import("@/pages/MyCarePage"));
 const HelpCasesPage = lazy(() => import("@/pages/HelpCasesPage"));
 const ResultsPage = lazy(() => import("@/pages/ResultsPage"));
 const DoctorProfilePage = lazy(() => import("@/pages/DoctorProfilePage"));
+const InfoPage = lazy(() => import("@/info/InfoPage")); // patient information pages (Landing V3)
 const NotFoundPage = lazy(() => import("@/pages/NotFoundPage"));
 const AuthCallbackPage = lazy(() => import("@/pages/AuthCallbackPage"));
 const EntryPage = lazy(() => import("@/pages/EntryPage"));
@@ -125,6 +126,12 @@ function Root() {
 
 const guard = (el: React.JSX.Element) => <RequireAuth>{el}</RequireAuth>;
 
+/** A service address shared by the public page and the app screen: a signed-out visitor reads about the service, a signed-in one uses it. */
+function PublicOr({ slug, children }: { slug: string; children: React.JSX.Element }) {
+  const { status } = useAuth();
+  return status === "signedOut" ? <InfoPage slug={slug} /> : guard(children);
+}
+
 export function AppRoutes() {
   return (
     <Suspense fallback={<LoadingState />}>
@@ -149,7 +156,7 @@ export function AppRoutes() {
             <Route path="records/health-twin" element={guard(HealthWorkspacePage ? <HealthWorkspacePage Body={HealthTwinPage} /> : HealthTwinPage ? <HealthTwinPage /> : <></>)} />
           )}
           <Route path="records/:id" element={guard(<RecordDetailPage />)} />
-          <Route path="pharmacy" element={guard(<PharmacyPage />)} />
+          <Route path="pharmacy" element={<PublicOr slug="pharmacy"><PharmacyPage /></PublicOr>} />
           <Route path="pharmacy/orders" element={guard(<PharmacyOrdersPage />)} />
           <Route path="pharmacy/orders/:id" element={guard(<PharmacyOrderPage />)} />
           <Route path="lab" element={guard(<LabPage />)} />
@@ -162,7 +169,7 @@ export function AppRoutes() {
           <Route path="lab/bookings/:id" element={guard(<LabBookingPage />)} />
           <Route path="imaging" element={guard(<ImagingPage />)} />
           <Route path="imaging/book/:referralId" element={guard(<ImagingBookPage />)} />
-          <Route path="dental" element={guard(<DentalCarePage />)} />
+          <Route path="dental" element={<PublicOr slug="dental"><DentalCarePage /></PublicOr>} />
           <Route path="care" element={guard(<CareHubPage />)} />
           <Route path="care/book/:product" element={guard(<CareBookPage />)} />
           <Route path="care/forms/:providerId/:templateRef" element={guard(<CareFormPage />)} />
@@ -176,7 +183,7 @@ export function AppRoutes() {
           <Route path="apply/assist" element={guard(<ApplyAssistPage />)} />
           <Route path="payments/:id" element={guard(<PaymentPage />)} />
           <Route path="account/payments" element={guard(<AccountPaymentsPage />)} />
-          <Route path="telemedicine" element={guard(<TelemedicinePage />)} />
+          <Route path="telemedicine" element={<PublicOr slug="telemedicine"><TelemedicinePage /></PublicOr>} />
           <Route path="telemedicine/:id" element={guard(<TeleSessionPage />)} />
           <Route path="telemedicine/:id/room" element={guard(<TeleRoomPage />)} />
           <Route path="account" element={guard(<AccountPage />)} />
@@ -221,6 +228,25 @@ export function AppRoutes() {
           <Route path="pro/agencies/:id" element={guard(<ProAgencyReviewsPage />)} />
           <Route path="professionals" element={<ProfessionalsPage />} />
           <Route path="professionals/:id" element={<ProfessionalsPage />} />
+          <Route path="discover" element={<InfoPage slug="discover" />} />
+          <Route path="doctors" element={<InfoPage slug="doctors" />} />
+          <Route path="specialties" element={<InfoPage slug="specialties" />} />
+          <Route path="clinics" element={<InfoPage slug="clinics" />} />
+          <Route path="laboratory" element={<InfoPage slug="laboratory" />} />
+          <Route path="radiology" element={<InfoPage slug="radiology" />} />
+          <Route path="nursing" element={<InfoPage slug="nursing" />} />
+          <Route path="physiotherapy" element={<InfoPage slug="physiotherapy" />} />
+          <Route path="surgery" element={<InfoPage slug="surgery" />} />
+          <Route path="medical-tourism" element={<InfoPage slug="medical-tourism" />} />
+          <Route path="health-passport" element={<InfoPage slug="health-passport" />} />
+          <Route path="family" element={<InfoPage slug="family" />} />
+          <Route path="insurance" element={<InfoPage slug="insurance" />} />
+          <Route path="payments" element={<InfoPage slug="payments" />} />
+          <Route path="assistant" element={<InfoPage slug="assistant" />} />
+          <Route path="download" element={<InfoPage slug="download" />} />
+          <Route path="help" element={<InfoPage slug="help" />} />
+          <Route path="about" element={<InfoPage slug="about" />} />
+          <Route path="contact" element={<InfoPage slug="contact" />} />
           <Route path="*" element={<NotFoundPage />} />
         </Route>
       </Routes>
