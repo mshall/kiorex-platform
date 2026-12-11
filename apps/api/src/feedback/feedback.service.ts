@@ -557,10 +557,26 @@ export class FeedbackService implements OnModuleInit {
     };
   }
 
+  /** Reviews of one provider for a signed-in member of it; the caller checks the membership first. */
+  async receivedFor(providerType: string, providerRef: string) {
+    await this.assertOn();
+    const rows = await this.prisma.review.findMany({ where: { providerType, providerId: providerRef, status: { in: ['VISIBLE', 'PENDING_MODERATION'] } }, orderBy: { createdAt: 'desc' }, take: 50 });
+    return { items: rows.map((r) => ({ id: r.id, overall: r.rating, comment: r.commentState === 'PUBLISHED' || r.commentState === 'MASKED' ? r.text : null, author: r.authorLabel, createdAt: r.createdAt, reply: r.clinicReply ? { text: r.clinicReply, at: r.replyAt } : null })) };
+  }
+
+  /** The same public reply for a provider that has no product of its own (hospital, travel agency); the caller checks the membership first. */
+  async replyFor(providerType: string, providerRef: string, reviewId: string, text: string, actor: string) {
+    await this.assertOn();
+    return this.publishReply({ providerType, providerId: providerRef }, reviewId, text, actor);
+  }
+
   /** One public reply per review (editable). Personal data is stripped; offensive wording is refused (422) so the provider rephrases. */
   async reply(a: { product: string; orgRef: string; clientKey?: string; tenantOrgRef?: string }, reviewId: string, text: string) {
     await this.assertOn();
-    const scope = await this.orgScope(a);
+    return this.publishReply(await this.orgScope(a), reviewId, text, `${a.product}:${a.orgRef}`);
+  }
+
+  private async publishReply(scope: Prisma.ReviewWhereInput, reviewId: string, text: string, actor: string) {
     const r = await this.prisma.review.findFirst({ where: { AND: [scope, { id: reviewId }] } });
     if (!r) throw notFound('REVIEW_NOT_FOUND', 'Review not found');
     const t = String(text ?? '').trim().slice(0, MAX_COMMENT);
@@ -569,7 +585,7 @@ export class FeedbackService implements OnModuleInit {
     if (f.outcome === 'HOLD') throw unprocessable('REPLY_NEEDS_REPHRASE', 'Please rephrase the reply; it contains words we do not publish', { categories: f.categories });
     const first = !r.clinicReply;
     const upd = await this.prisma.review.update({ where: { id: r.id }, data: { clinicReply: f.text, replyAt: new Date() } });
-    await this.prisma.auditLog.create({ data: { actor: `${a.product}:${a.orgRef}`, action: first ? 'feedback.reply.create' : 'feedback.reply.edit', resource: 'Review', resourceId: r.id, metadata: { stripped: f.stripped } } });
+    await this.prisma.auditLog.create({ data: { actor, action: first ? 'feedback.reply.create' : 'feedback.reply.edit', resource: 'Review', resourceId: r.id, metadata: { stripped: f.stripped } } });
     return { id: upd.id, reply: { text: upd.clinicReply, at: upd.replyAt } };
   }
 }

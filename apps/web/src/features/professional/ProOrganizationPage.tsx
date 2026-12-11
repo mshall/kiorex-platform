@@ -5,6 +5,7 @@ import { useOrgFinance, useOrgHome } from "@/api/professional";
 import { PageHeader, StatusChip } from "@/components/kit";
 import { formatDate, formatDateTime } from "@/lib/format";
 import { Ledger } from "./ProFinancePage";
+import { ProviderReviews } from "./ProviderReviews";
 import { SchedulingRules } from "./SchedulingRules";
 import { Gate, Loaded, Nothing, Section, useNamed } from "./shared";
 
@@ -32,6 +33,7 @@ function Body({ orgRef }: { orgRef: string }) {
               {o.upcoming.length === 0 ? <Nothing /> : <ul className="space-y-1.5 text-sm">{o.upcoming.map((e, i) => <li key={i} className="flex justify-between gap-3"><span>{formatDateTime(e.startsAt, i18n.language)} · {who(e.practitionerId)}</span><span className="text-muted-foreground">{t(`pro.category.${e.category}`, e.category)}</span></li>)}</ul>}
             </Section>
             <SchedulingRules orgRef={orgRef} />
+            <ProviderReviews type="HOSPITAL" id={orgRef} />
             {money.data && <Section title={t("pro.finance.org")} testId="pro-org-finance"><Ledger data={money.data} /></Section>}
           </div>
         );

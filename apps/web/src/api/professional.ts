@@ -85,6 +85,9 @@ export const useExternalCalendars = () => useGet<{ calendars: ExternalCalendar[]
 export const useLegalHome = (id: string) => useGet<LegalHome>(["legal", id], `/organizations/legal/${encodeURIComponent(id)}`, !!id);
 export const useFacilityRules = (ref: string) => useGet<FacilityRules>(["rules", ref], `/organizations/${encodeURIComponent(ref)}/scheduling`, !!ref);
 
+export interface ReceivedReview { id: string; overall: number; comment: string | null; author: string; createdAt: string; reply: { text: string; at: string | null } | null }
+export const useReceivedReviews = (type: string, ref: string) => useGet<{ items: ReceivedReview[] }>(["reviews", type, ref], `/organizations/reviews/${type}/${encodeURIComponent(ref)}`, !!ref);
+
 export function useProActions() {
   const qc = useQueryClient();
   const done = { onSuccess: () => void qc.invalidateQueries({ queryKey: ["pro"] }) };
@@ -97,6 +100,7 @@ export function useProActions() {
     syncCalendar: useMutation({ mutationFn: (id: string) => unwrap(raw.POST(`${BASE}/me/external-calendars/${encodeURIComponent(id)}/sync`)), ...done }),
     disconnectCalendar: useMutation({ mutationFn: (id: string) => unwrap(raw.DELETE(`${BASE}/me/external-calendars/${encodeURIComponent(id)}`)), ...done }),
     saveRules: useMutation({ mutationFn: ({ ref, ...body }: { ref: string } & Partial<FacilityRules>) => unwrap(raw.PUT(`${BASE}/organizations/${encodeURIComponent(ref)}/scheduling`, { body: { ...body, onCall: body.onCall ?? undefined } })), ...done }),
+    replyReview: useMutation({ mutationFn: ({ type, ref, id, text }: { type: string; ref: string; id: string; text: string }) => unwrap(raw.PUT(`${BASE}/organizations/reviews/${type}/${encodeURIComponent(ref)}/${encodeURIComponent(id)}/reply`, { body: { text } })), ...done }),
     saveProfile: useMutation({ mutationFn: (body: Partial<{ [K in keyof ProfileSettings]: NonNullable<ProfileSettings[K]> }>) => unwrap(raw.PUT(`${BASE}/me/profile`, { body })), ...done }),
   };
 }

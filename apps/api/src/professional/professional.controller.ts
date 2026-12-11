@@ -4,6 +4,7 @@ import { CurrentUser, OpsOnly, Public, StepUp, type AuthUser } from '../common/a
 import { badRequest, forbidden, notFound } from '../common/errors';
 import { newId } from '../common/ids';
 import { ProductKeyGuard, RequiresFlag } from '../control-plane/control-plane-public';
+import { FeedbackService } from '../feedback/feedback-public';
 import { PrismaService } from '../prisma/prisma.service';
 import { ProfessionalAccessService } from './access.service';
 import { ProfessionalCalendarService } from './calendar.service';
@@ -117,13 +118,19 @@ export class ProfessionalSelfController {
 @Controller('professional/organizations')
 @RequiresFlag(PROFESSIONAL_WORKSPACE_FLAG)
 export class ProfessionalOrganizationController {
-  constructor(private readonly access: ProfessionalAccessService, private readonly workspace: ProfessionalWorkspaceService, private readonly calendar: ProfessionalCalendarService, private readonly finance: ProfessionalFinanceService, private readonly organizations: ProfessionalOrganizationService) {}
+  constructor(private readonly access: ProfessionalAccessService, private readonly workspace: ProfessionalWorkspaceService, private readonly calendar: ProfessionalCalendarService, private readonly finance: ProfessionalFinanceService, private readonly organizations: ProfessionalOrganizationService, private readonly feedback: FeedbackService) {}
 
   @Get() @ApiOperation({ summary: 'Facilities this account may open' }) @ApiOkResponse(OBJ)
   async mine(@CurrentUser() u: AuthUser) { return { orgRefs: await this.access.facilitiesOf(u.sub), organizations: await this.organizations.mine(u.sub) }; }
 
   @Get('legal/:organizationId') @ApiOperation({ summary: 'Home of a legal organisation: facilities, products, members, partners, contracts, credentials, integrations, exceptions' }) @ApiOkResponse(OBJ)
   legal(@CurrentUser() u: AuthUser, @Param('organizationId') id: string) { return this.organizations.home(u.sub, id); }
+
+  @Get('reviews/:type/:ref') @ApiOperation({ summary: 'Reviews received by a hospital or travel agency, for its own members' }) @ApiOkResponse(OBJ)
+  async reviews(@CurrentUser() u: AuthUser, @Param('type') type: string, @Param('ref') ref: string) { await this.organizations.mayAnswer(u.sub, type, ref); return this.feedback.receivedFor(type, ref); }
+
+  @Put('reviews/:type/:ref/:id/reply') @ApiOperation({ summary: 'Public reply to a review (editable; 422 REPLY_NEEDS_REPHRASE)' }) @ApiOkResponse(OBJ)
+  async reply(@CurrentUser() u: AuthUser, @Param('type') type: string, @Param('ref') ref: string, @Param('id') id: string, @Body() body: D.ReviewReplyDto) { await this.organizations.mayAnswer(u.sub, type, ref); return this.feedback.replyFor(type, ref, id, body.text, u.sub); }
 
   @Get(':facilityRef/scheduling') @ApiOperation({ summary: 'Opening hours, resource capacities and on-call limits' }) @ApiOkResponse(OBJ)
   async rules(@CurrentUser() u: AuthUser, @Param('facilityRef') f: string) { await this.organizations.facility(u.sub, f); return this.calendar.facilityRules(f); }

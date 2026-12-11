@@ -136,3 +136,7 @@ export class ProductEarningDto {
   @IsIn(['EXPECTED', 'SETTLED']) status!: string;
   @IsISO8601() occurredAt!: string;
 }
+
+export class ReviewReplyDto {
+  @IsString() @MaxLength(1000) text!: string;
+}

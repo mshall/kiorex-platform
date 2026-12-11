@@ -142,4 +142,17 @@ describe('professional operating system, round 2', () => {
     await c.http().get(path).set(member).expect(404);
     expect(await c.prisma.review.count({ where: { providerType: 'HOSPITAL', providerId: 'fac_a' } })).toBe(1);
   });
+
+  it('only the hospital itself reads and answers its reviews, and the reply is public', async () => {
+    const sc = await c.prisma.surgicalCase.create({ data: { patientSub: 'sub_pat', facilityRef: 'fac_a', journeyStatus: 'COMPLETED' } });
+    await c.http().post(`/api/v1/feedback/services/surgery/${sc.id}`).set(patient).send({ overall: 4 }).expect(200);
+    const url = `${BASE}/organizations/reviews/HOSPITAL/fac_a`;
+    const { items } = (await c.http().get(url).set(manager).expect(200)).body;
+    expect(items).toHaveLength(1);
+    await c.http().get(url).set(member).expect(403);
+    await c.http().put(`${url}/${items[0].id}/reply`).set(patient).send({ text: 'Thank you' }).expect(403);
+    await c.http().put(`${BASE}/organizations/reviews/TRAVEL_AGENCY/ag_1/${items[0].id}/reply`).set(member).send({ text: 'Thank you' }).expect(403);
+    await c.http().put(`${url}/${items[0].id}/reply`).set(manager).send({ text: 'Thank you for your visit' }).expect(200);
+    expect((await c.http().get('/api/v1/feedback/providers/HOSPITAL/fac_a/reviews').expect(200)).body.items[0].reply.text).toBe('Thank you for your visit');
+  });
 });

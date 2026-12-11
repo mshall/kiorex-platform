@@ -207,5 +207,11 @@
     "onCall": "On-call limit",
     "maxHours": "Maximum hours in 7 days",
     "rest": "Rest after a shift (hours)"
+  },
+  "reviews": {
+    "title": "Reviews received",
+    "reply": "Your public reply",
+    "send": "Publish reply",
+    "failed": "The reply was not published. Rephrase it and try again."
   }
 }

@@ -19,7 +19,7 @@ function Roles() {
     <Section title={t("pro.roles.title")} testId="pro-roles">
       <ul className="flex flex-wrap gap-2 text-sm">
         {roles.map((r) => (
-          <li key={`${r.mode}-${r.ref}`}><Link className="inline-block rounded-full border border-input bg-card px-3 py-1.5 font-medium" to={r.path}>{[t(`pro.roles.${r.mode}`, r.mode), r.nameEn || r.nameAr ? named(r.nameEn, r.nameAr) : null].filter(Boolean).join(" · ")}</Link></li>
+          <li key={`${r.mode}-${r.ref}`}><Link className="inline-block rounded-full border border-input bg-card px-3 py-1.5 font-medium" to={r.path}>{[t(`pro.roles.${r.mode}`, r.mode), r.nameEn || r.nameAr ? named(r.nameEn, r.nameAr) : null].filter(Boolean).join(" · ")}</Link>{r.mode === "AGENCY" && r.ref && <Link className="ms-2 underline" to={`/pro/agencies/${r.ref}`}>{t("pro.reviews.title")}</Link>}</li>
         ))}
       </ul>
     </Section>

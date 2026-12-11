@@ -108,6 +108,13 @@ export class ProfessionalOrganizationService {
     return false;
   }
 
+  /** Who may read and answer a provider's reviews: whoever schedules the hospital, or an active member of the travel agency. */
+  async mayAnswer(sub: string, providerType: string, ref: string): Promise<void> {
+    if (providerType === 'HOSPITAL') { await this.facility(sub, ref); return; }
+    if (providerType === 'TRAVEL_AGENCY' && (await this.prisma.travelAgencyMember.findFirst({ where: { agencyId: ref, sub, active: true }, select: { id: true } }))) return;
+    throw forbidden('ORGANIZATION_SCOPE_FORBIDDEN', 'Not authorised for this organisation');
+  }
+
   async facility(sub: string, facilityId: string) {
     const f = await this.prisma.registryFacility.findUnique({ where: { id: facilityId } });
     if (!f) throw notFound('REGISTRY_RECORD_NOT_FOUND', 'Facility not found');
