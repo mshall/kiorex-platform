@@ -72,6 +72,9 @@ export class CredentialsService {
       if (!changed.count) throw conflict('CREDENTIAL_CHANGED', 'The credential changed since you read it');
       const losing = input.status === 'REVOKED' || input.status === 'SUSPENDED';
       const casesToReview = losing ? await this.affectedCases(tx, { kind: row.subjectKind, id: row.subjectId }) : [];
+      const subject = { kind: row.subjectKind, id: row.subjectId };
+      await this.support.notify(tx, subject, `CREDENTIAL_${input.status}`, { type: 'CREDENTIAL', id }, `cred:${id}:${input.version + 1}`);
+      await tx.identityReviewItem.createMany({ data: casesToReview.map((caseId) => ({ kind: 'CREDENTIAL_LOST', refType: 'SURGICAL_CASE', refId: caseId, subjectKind: row.subjectKind, subjectId: row.subjectId, dedupeKey: `cred:${id}:${input.version + 1}:${caseId}` })), skipDuplicates: true });
       await this.support.record(tx, u, { subjectType: 'CREDENTIAL', subjectId: id, version: input.version + 1, from: row.status, to: input.status, reason: input.reason, refs: { type: row.type, subjectKind: row.subjectKind, subjectId: row.subjectId, ...(losing ? { casesToReview } : {}) } });
       return { credential: await tx.identityCredential.findUniqueOrThrow({ where: { id } }), casesToReview };
     });

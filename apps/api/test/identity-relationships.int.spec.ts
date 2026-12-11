@@ -22,7 +22,9 @@ describe('identity relationships, credentials and claims', () => {
     ownerA = await c.as('sub_owner_a'); ownerB = await c.as('sub_owner_b');
     doctor = await c.as('sub_doc', { roles: ['clinician'] }); stranger = await c.as('sub_stranger');
     await gate('kiorex.identity_relationships');
+    for (const id of ['orgA', 'orgB', 'orgZ']) await organization(id);
   });
+  const organization = (id: string) => c.prisma.masterOrganization.create({ data: { id, legalName: id, legalNameAr: id, registrationAuthority: 'TEST', registrationNumber: id, status: 'VERIFIED', createdBy: 'fixture' } });
 
   /** Operations verify that `sub` represents the organisation (the bootstrap of every organisation). */
   async function representative(sub: string, h: H, org: string) {
@@ -163,5 +165,99 @@ describe('identity relationships, credentials and claims', () => {
     // reassignment and facility change are re-checked: no moving to a site without privilege, no keeping a revoked licence
     await sc(ops, `/cases/${kase.id}/facility`, { facilityRef: 'fac_b', orgRef: 'orgB' }).expect(409);
     
+  });
+
+  it('lets a delegate act only on what the delegator holds, honours purpose limits and refuses unknown or closed organisations', async () => {
+    await representative('sub_owner_a', ownerA, 'orgA');
+    await member('orgA', ownerA, 'sub_doc', doctor, ['SCHEDULE', 'VIEW_ORG']);
+    const asked = (await post(doctor, '/relationships', { type: 'DELEGATED_ACCESS', source: { kind: 'ACCOUNT', id: 'sub_stranger' }, target: { kind: 'ACCOUNT', id: 'sub_doc' }, permissions: ['SCHEDULE'], validTo: '2031-01-01' }).expect(201)).body;
+    expect((await can(stranger, 'SCHEDULE', { organizationId: 'orgA' })).allowed).toBe(false);
+    const live = (await post(stranger, `/relationships/${asked.id}/decision`, { decision: 'APPROVE', version: 1 }).expect(201)).body;
+    expect((await can(stranger, 'SCHEDULE', { organizationId: 'orgA' })).allowed).toBe(true);
+    expect((await can(stranger, 'VIEW_ORG', { organizationId: 'orgA' })).allowed).toBe(false);
+    await post(doctor, `/relationships/${asked.id}/status`, { status: 'REVOKED', version: live.version, reason: 'done' }).expect(201);
+    expect((await can(stranger, 'SCHEDULE', { organizationId: 'orgA' })).allowed).toBe(false);
+
+    await member('orgA', ownerA, 'sub_owner_b', ownerB, ['VIEW_ORG'], { restrictions: { purposes: ['FINANCE'] } });
+    expect((await can(ownerB, 'VIEW_ORG', { organizationId: 'orgA' })).reasons).toEqual(['PURPOSE_REQUIRED']);
+    expect((await can(ownerB, 'VIEW_ORG', { organizationId: 'orgA', purpose: 'CARE' })).reasons).toEqual(['PURPOSE_NOT_ALLOWED']);
+    expect((await can(ownerB, 'VIEW_ORG', { organizationId: 'orgA', purpose: 'FINANCE' })).allowed).toBe(true);
+
+    await post(ownerA, '/relationships', { type: 'MEMBER_OF', source: { kind: 'ACCOUNT', id: 'sub_doc' }, target: { kind: 'ORGANIZATION', id: 'nowhere' } }).expect(404);
+    await post(ownerA, `/ops/organizations/orgA/close`, { reason: 'closing down' }).expect(403);
+    const closed = (await post(ops, '/ops/organizations/orgA/close', { reason: 'closing down' }).expect(201)).body;
+    expect(closed.ended.length).toBeGreaterThanOrEqual(3);
+    expect((await can(ownerA, 'MANAGE_RELATIONSHIPS', { organizationId: 'orgA' })).reasons).toEqual(['ORGANIZATION_CLOSED']);
+    await post(ops, '/ops/organizations/orgA/close', { reason: 'again' }).expect(409);
+  });
+
+  it('transfers ownership in one step and re-proposes links after a merge without moving access', async () => {
+    const first = (await post(ownerA, '/relationships', { type: 'OWNS', source: { kind: 'ACCOUNT', id: 'sub_owner_a' }, target: { kind: 'ORGANIZATION', id: 'orgA' }, permissions: ['VIEW_ORG', 'MANAGE_RELATIONSHIPS'], evidenceRef: 'deed-1' }).expect(201)).body;
+    await post(ops2, `/relationships/${first.id}/decision`, { decision: 'APPROVE', version: 1 }).expect(201);
+    const next = (await post(ownerB, '/relationships', { type: 'OWNS', source: { kind: 'ACCOUNT', id: 'sub_owner_b' }, target: { kind: 'ORGANIZATION', id: 'orgA' }, permissions: ['VIEW_ORG', 'MANAGE_RELATIONSHIPS'], evidenceRef: 'deed-2' }).expect(201)).body;
+    const done = (await post(ops, '/ops/organizations/orgA/transfer', { relationshipId: next.id, version: 1, reason: 'sale agreement' }).expect(201)).body;
+    expect(done.ended).toEqual([first.id]);
+    expect((await can(ownerA, 'MANAGE_RELATIONSHIPS', { organizationId: 'orgA' })).allowed).toBe(false);
+    expect((await can(ownerB, 'MANAGE_RELATIONSHIPS', { organizationId: 'orgA' })).allowed).toBe(true);
+
+    await post(ops, '/ops/organizations/orgA/carry-over', { reason: 'merge' }).expect(409);
+    await c.prisma.masterOrganization.update({ where: { id: 'orgA' }, data: { status: 'MERGED', mergedIntoId: 'orgB' } });
+    const moved = (await post(ops, '/ops/organizations/orgA/carry-over', { reason: 'registry merge' }).expect(201)).body;
+    expect(moved.proposed).toHaveLength(1);
+    expect((await can(ownerB, 'VIEW_ORG', { organizationId: 'orgB' })).allowed).toBe(false);
+    const queue = (await get(ops, '/ops/queue').expect(200)).body;
+    expect(queue.relationships.map((r: any) => r.id)).toContain(moved.proposed[0]);
+    await get(ownerB, '/ops/queue').expect(403);
+    await post(ops2, `/relationships/${moved.proposed[0]}/decision`, { decision: 'APPROVE', version: 1 }).expect(201);
+    expect((await can(ownerB, 'VIEW_ORG', { organizationId: 'orgB' })).allowed).toBe(true);
+  });
+
+  it('needs the facility to confirm a claim, and lets the rightful person dispute a wrong link', async () => {
+    await seedEligibility(c, [], ['fac_a'], ['proc_knee']);
+    const p = await c.prisma.registryPractitioner.create({ data: { nameEn: 'Synthetic Claimant', nameAr: 'طبيب', specialty: 'ORTHOPAEDICS', licenceAuthority: 'SYN', licenceNumber: 'CL-1', status: 'VERIFIED', createdBy: 'seed' } });
+    await c.prisma.registryAffiliation.create({ data: { practitionerId: p.id, facilityId: 'fac_a', status: 'ACTIVE', requestedBy: 'seed' } });
+    const op = (await post(ops, '/relationships', { type: 'OPERATES', source: { kind: 'ORGANIZATION', id: 'orgA' }, target: { kind: 'FACILITY', id: 'fac_a' }, evidenceRef: 'lic' }).expect(201)).body;
+    await post(ops2, `/relationships/${op.id}/decision`, { decision: 'APPROVE', version: 1 }).expect(201);
+    await representative('sub_owner_a', ownerA, 'orgA');
+    await member('orgA', ownerA, 'sub_owner_b', ownerB, ['MANAGE_RELATIONSHIPS'], { allBranches: true });
+
+    await post(ops, '/claims', { practitionerId: p.id, intendedSub: 'sub_doc', facilityId: 'fac_zz' }).expect(400);
+    const issued = (await post(ops, '/claims', { practitionerId: p.id, intendedSub: 'sub_doc', facilityId: 'fac_a' }).expect(201)).body;
+    await post(doctor, '/claims/redeem', { token: issued.token, evidenceRef: 'id-1' }).expect(201);
+    expect((await post(ops2, `/claims/${issued.id}/decision`, { decision: 'APPROVE', reason: 'checked' }).expect(409)).body.code).toBe('CLAIM_NOT_CONFIRMED');
+    await post(stranger, `/claims/${issued.id}/confirm`).expect(404);
+    await post(doctor, `/claims/${issued.id}/confirm`).expect(404);
+    expect((await get(ownerB, '/me').expect(200)).body.toConfirm.map((x: any) => x.id)).toEqual([issued.id]);
+    await post(ownerB, `/claims/${issued.id}/confirm`).expect(201);
+    await post(ops2, `/claims/${issued.id}/decision`, { decision: 'APPROVE', reason: 'checked' }).expect(201);
+    expect((await c.prisma.registryPractitioner.findUniqueOrThrow({ where: { id: p.id } })).accountSub).toBe('sub_doc');
+
+    expect((await post(stranger, '/disputes', { licenceNumber: 'CL-1', evidenceRef: 'id-2' }).expect(201)).body).toEqual({ status: 'RECEIVED' });
+    expect((await post(stranger, '/disputes', { licenceNumber: 'NO-SUCH', evidenceRef: 'id-2' }).expect(201)).body).toEqual({ status: 'RECEIVED' });
+    const [d] = (await get(ops, '/ops/queue').expect(200)).body.disputes;
+    await post(doctor, `/disputes/${d.id}/decision`, { decision: 'DISMISS', version: 1, reason: 'mine' }).expect(403);
+    await post(ops, `/disputes/${d.id}/decision`, { decision: 'UPHOLD', version: 1, reason: 'register checked' }).expect(201);
+    await post(ops, `/disputes/${d.id}/decision`, { decision: 'DISMISS', version: 1, reason: 'again' }).expect(409);
+    expect((await c.prisma.registryPractitioner.findUniqueOrThrow({ where: { id: p.id } })).accountSub).toBeNull();
+    expect((await get(doctor, '/me').expect(200)).body.notices.map((n: any) => n.kind)).toContain('DISPUTE_UPHELD');
+  });
+
+  it('creates expiry reminders once and a review item for each case a lost credential touches', async () => {
+    const soon = new Date(Date.now() + 20 * 86400_000).toISOString();
+    const sub = (await post(doctor, '/credentials', { subject: { kind: 'ACCOUNT', id: 'sub_doc' }, type: 'PROFESSIONAL_LICENCE', issuer: 'SYN', number: 'EXP-1', effectiveFrom: '2026-01-01', expiresAt: soon, evidenceRef: 'd' }).expect(201)).body;
+    await post(ops, `/credentials/${sub.id}/status`, { status: 'VERIFIED', version: 1, reason: 'ok', verificationMethod: 'PRIMARY_SOURCE', verificationSource: 'SYN' }).expect(201);
+    await post(ops, '/ops/reminders').expect(201);
+    await post(ops, '/ops/reminders').expect(201);
+    const mine = (await get(doctor, '/me').expect(200)).body.notices.filter((n: any) => n.kind === 'CREDENTIAL_EXPIRING');
+    expect(mine).toHaveLength(1);
+    await post(stranger, `/notices/${mine[0].id}/read`).expect(404);
+    await post(doctor, `/notices/${mine[0].id}/read`).expect(201);
+
+    await c.prisma.surgicalCase.create({ data: { patientSub: 'sub_p', clinicianRef: 'sub_doc', procedureId: 'proc_knee' } });
+    const revoked = (await post(ops, `/credentials/${sub.id}/status`, { status: 'REVOKED', version: 2, reason: 'regulator' }).expect(201)).body;
+    const items = (await get(ops, '/ops/queue').expect(200)).body.reviewItems;
+    expect(revoked.casesToReview).toHaveLength(1);
+    expect(items.map((i: any) => i.refId)).toEqual(revoked.casesToReview);
+    expect((await get(ops, '/ops/unmapped-memberships').expect(200)).body.memberships).toEqual([]);
   });
 });

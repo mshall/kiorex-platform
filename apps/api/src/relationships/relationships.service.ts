@@ -4,7 +4,7 @@ import type { AuthUser } from '../common/auth';
 import { badRequest, conflict, forbidden, notFound } from '../common/errors';
 import { PrismaService } from '../prisma/prisma.service';
 import { IdentitySupport, isOps, type Ref } from './identity-support.service';
-import { canMove, effectiveStatus, typeRule, type Status } from './relationship-rules';
+import { canMove, effectiveStatus, PURPOSES, typeRule, type Status } from './relationship-rules';
 
 export interface RelationshipRequest {
   type: string;
@@ -37,7 +37,9 @@ export class RelationshipsService {
     const found =
       ref.kind === 'PRACTITIONER' ? await this.prisma.registryPractitioner.findUnique({ where: { id: ref.id }, select: { id: true } })
         : ref.kind === 'FACILITY' ? await this.prisma.registryFacility.findUnique({ where: { id: ref.id }, select: { id: true } })
-          : ref; // ACCOUNT, ORGANIZATION, BRANCH and PRODUCT are canonical references owned elsewhere
+          : ref.kind === 'ORGANIZATION' ? await this.prisma.masterOrganization.findFirst({ where: { id: ref.id, status: { notIn: ['CLOSED', 'MERGED'] } }, select: { id: true } })
+            : ref.kind === 'BRANCH' ? await this.prisma.registryBranch.findFirst({ where: { id: ref.id, status: { notIn: ['CLOSED', 'MERGED'] } }, select: { id: true } })
+              : ref; // ACCOUNT and PRODUCT are references owned elsewhere
     if (!found) throw notFound('IDENTITY_ENTITY_NOT_FOUND', `Unknown ${ref.kind.toLowerCase()} reference`);
   }
 
@@ -51,6 +53,8 @@ export class RelationshipsService {
     if (rule.evidenceRequired && !input.evidenceRef) throw badRequest('RELATIONSHIP_EVIDENCE_REQUIRED', 'Evidence is required for this relationship');
     if (rule.agreementRequired && !input.agreementRef) throw badRequest('RELATIONSHIP_AGREEMENT_REQUIRED', 'An agreement reference is required');
     if (rule.expiryRequired && !input.validTo) throw badRequest('RELATIONSHIP_EXPIRY_REQUIRED', 'This relationship must have an end date');
+    const purposes = (input.restrictions as { purposes?: unknown } | undefined)?.purposes;
+    if (purposes !== undefined && (!Array.isArray(purposes) || purposes.some((p) => !(PURPOSES as readonly string[]).includes(p as string)))) throw badRequest('RELATIONSHIP_PURPOSE_UNKNOWN', 'Unknown purpose restriction');
     const validFrom = input.validFrom ? new Date(input.validFrom) : new Date();
     const validTo = input.validTo ? new Date(input.validTo) : null;
     if (validTo && (validTo <= validFrom || validTo <= new Date())) throw badRequest('RELATIONSHIP_DATES_INVALID', 'The end date must be after the start and in the future');
@@ -121,7 +125,13 @@ export class RelationshipsService {
     const rows = await this.prisma.identityRelationship.findMany({
       where: { OR: refs.flatMap((r) => [{ sourceKind: r.kind, sourceId: r.id }, { targetKind: r.kind, targetId: r.id }]) }, orderBy: { createdAt: 'desc' }, take: 200,
     });
-    return rows.map(view);
+    const names = await this.support.names(this.prisma, rows.flatMap((r) => [src(r), tgt(r)]));
+    // `side` tells the screen which actions to offer; the services decide again on every write.
+    const mine = new Set(refs.map((r) => `${r.kind}:${r.id}`));
+    return rows.map((r) => ({
+      ...view(r), source: names.get(`${r.sourceKind}:${r.sourceId}`) ?? null, target: names.get(`${r.targetKind}:${r.targetId}`) ?? null,
+      side: mine.has(`${r.sourceKind}:${r.sourceId}`) ? 'SOURCE' : 'TARGET', mayDecide: r.status === 'PENDING_COUNTERPARTY' && r.requestedBy !== u.sub && mine.has(r.requestedSide === 'SOURCE' ? `${r.targetKind}:${r.targetId}` : `${r.sourceKind}:${r.sourceId}`),
+    }));
   }
 
   private async move(u: AuthUser, row: Row, to: Status, version: number, reason: string | null, extra: Prisma.IdentityRelationshipUpdateManyMutationInput = {}) {
@@ -131,6 +141,7 @@ export class RelationshipsService {
       const changed = await tx.identityRelationship.updateMany({ where: { id: row.id, version, status: row.status }, data: { status: to, version: { increment: 1 }, reason, ...extra } });
       if (!changed.count) throw conflict('RELATIONSHIP_CHANGED', 'The relationship changed since you read it');
       await this.support.record(tx, u, { subjectType: 'RELATIONSHIP', subjectId: row.id, version: version + 1, from: row.status, to, reason, refs: { type: row.type } });
+      await this.support.notify(tx, src(row), `RELATIONSHIP_${to}`, { type: 'RELATIONSHIP', id: row.id }, `rel:${row.id}:${version + 1}`);
       return view(await tx.identityRelationship.findUniqueOrThrow({ where: { id: row.id } }));
     });
   }

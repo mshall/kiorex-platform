@@ -14,6 +14,8 @@ export interface GrantFact extends Timed {
   branchId: string | null;
   allBranches: boolean;
   permissions: string[];
+  /** `purposes` limits what the grant may be used for. */
+  restrictions?: unknown;
 }
 export interface AccessContext { organizationId?: string; facilityId?: string; branchId?: string }
 export interface Decision { allowed: boolean; reasons: string[]; relationshipIds: string[] }
@@ -27,6 +29,8 @@ export interface DecisionInput {
   grants: GrantFact[];
   /** OPERATES links of the context organisation, so an organisation-wide grant can reach a facility it operates today. */
   operates: GrantFact[];
+  /** Why the caller is asking. A grant limited to some purposes needs it. */
+  purpose?: string;
 }
 
 export function decide(i: DecisionInput, at: Date): Decision {
@@ -56,5 +60,10 @@ export function decide(i: DecisionInput, at: Date): Decision {
 
   const granting = live.filter((g) => g.permissions.includes(i.permission) && typeRule(g.type)?.permissions.includes(i.permission));
   if (!granting.length) return { allowed: false, reasons: ['PERMISSION_NOT_GRANTED'], relationshipIds: [] };
-  return { allowed: true, reasons: [], relationshipIds: granting.map((g) => g.id) };
+  const fit = granting.filter((g) => {
+    const only = (g.restrictions as { purposes?: string[] } | null | undefined)?.purposes;
+    return !only?.length || (!!i.purpose && only.includes(i.purpose));
+  });
+  if (!fit.length) return { allowed: false, reasons: [i.purpose ? 'PURPOSE_NOT_ALLOWED' : 'PURPOSE_REQUIRED'], relationshipIds: [] };
+  return { allowed: true, reasons: [], relationshipIds: fit.map((g) => g.id) };
 }

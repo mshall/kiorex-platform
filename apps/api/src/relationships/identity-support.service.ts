@@ -4,7 +4,7 @@ import type { AuthUser } from '../common/auth';
 import { PrismaService } from '../prisma/prisma.service';
 import { OutboxService } from '../outbox/outbox-public';
 import { decide, type AccessContext, type Decision, type GrantFact } from './authorization';
-import { isLive, type EntityKind, type Permission } from './relationship-rules';
+import { DELEGABLE, isLive, type EntityKind, type Permission } from './relationship-rules';
 
 export type Db = Prisma.TransactionClient | PrismaService;
 export interface Ref { kind: string; id: string }
@@ -22,13 +22,60 @@ export class IdentitySupport {
     return [{ kind: 'ACCOUNT', id: sub }, ...(p ? [{ kind: 'PRACTITIONER', id: p.id }] : [])];
   }
 
-  async authorize(db: Db, sub: string, permission: Permission, context: AccessContext, at = new Date()): Promise<Decision> {
-    const subjects = await this.subjectsOf(db, sub);
-    const grants = (await db.identityRelationship.findMany({ where: { OR: subjects.map((s) => ({ sourceKind: s.kind, sourceId: s.id })) } })) as GrantFact[];
+  async authorize(db: Db, sub: string, permission: Permission, context: AccessContext, at = new Date(), purpose?: string): Promise<Decision> {
+    const dead = await this.contextBlock(db, context);
+    if (dead) return { allowed: false, reasons: [dead], relationshipIds: [] };
     const operates = context.organizationId
       ? ((await db.identityRelationship.findMany({ where: { type: 'OPERATES', sourceKind: 'ORGANIZATION', sourceId: context.organizationId } })) as GrantFact[])
       : [];
-    return decide({ subjects, permission, context, grants, operates }, at);
+    const own = async (who: string) => {
+      const subjects = await this.subjectsOf(db, who);
+      const grants = (await db.identityRelationship.findMany({ where: { OR: subjects.map((s) => ({ sourceKind: s.kind, sourceId: s.id })) } })) as GrantFact[];
+      return decide({ subjects, permission, context, grants, operates, purpose }, at);
+    };
+    const direct = await own(sub);
+    if (direct.allowed || !DELEGABLE.includes(permission)) return direct;
+    // Delegated access: the delegate gets what the delegator holds today, one hop only.
+    const delegations = await db.identityRelationship.findMany({ where: { type: 'DELEGATED_ACCESS', sourceKind: 'ACCOUNT', sourceId: sub } });
+    for (const d of delegations.filter((x) => isLive(x, at) && x.permissions.includes(permission))) {
+      const theirs = await own(d.targetId);
+      if (theirs.allowed) return { allowed: true, reasons: [], relationshipIds: [d.id, ...theirs.relationshipIds] };
+    }
+    return direct;
+  }
+
+  /** A closed, suspended or merged organisation, facility or branch authorizes nothing, whatever the relationships say. */
+  private async contextBlock(db: Db, c: AccessContext): Promise<string | null> {
+    const dead = ['CLOSED', 'SUSPENDED', 'MERGED'];
+    const found = await Promise.all([
+      c.organizationId ? db.masterOrganization.findUnique({ where: { id: c.organizationId }, select: { status: true } }).then((r) => ['ORGANIZATION', r] as const) : null,
+      c.facilityId ? db.registryFacility.findUnique({ where: { id: c.facilityId }, select: { status: true } }).then((r) => ['FACILITY', r] as const) : null,
+      c.branchId ? db.registryBranch.findUnique({ where: { id: c.branchId }, select: { status: true } }).then((r) => ['BRANCH', r] as const) : null,
+    ]);
+    for (const f of found) if (f?.[1] && dead.includes(f[1].status)) return `${f[0]}_${f[1].status}`;
+    return null;
+  }
+
+  /** Display names for canonical references; accounts stay opaque. */
+  async names(db: Db, refs: Ref[]): Promise<Map<string, { nameEn: string; nameAr: string }>> {
+    const ids = (k: string) => [...new Set(refs.filter((r) => r.kind === k).map((r) => r.id))];
+    const [p, f, o, b] = await Promise.all([
+      db.registryPractitioner.findMany({ where: { id: { in: ids('PRACTITIONER') } }, select: { id: true, nameEn: true, nameAr: true } }),
+      db.registryFacility.findMany({ where: { id: { in: ids('FACILITY') } }, select: { id: true, nameEn: true, nameAr: true } }),
+      db.masterOrganization.findMany({ where: { id: { in: ids('ORGANIZATION') } }, select: { id: true, legalName: true, legalNameAr: true } }),
+      db.registryBranch.findMany({ where: { id: { in: ids('BRANCH') } }, select: { id: true, nameEn: true, nameAr: true } }),
+    ]);
+    return new Map([
+      ...p.map((x) => [`PRACTITIONER:${x.id}`, { nameEn: x.nameEn, nameAr: x.nameAr }] as const),
+      ...f.map((x) => [`FACILITY:${x.id}`, { nameEn: x.nameEn, nameAr: x.nameAr }] as const),
+      ...o.map((x) => [`ORGANIZATION:${x.id}`, { nameEn: x.legalName, nameAr: x.legalNameAr }] as const),
+      ...b.map((x) => [`BRANCH:${x.id}`, { nameEn: x.nameEn, nameAr: x.nameAr }] as const),
+    ]);
+  }
+
+  /** An in-app notice only: nothing is sent anywhere. Repeats of the same fact are ignored. */
+  async notify(tx: Db, to: Ref, kind: string, ref: { type: string; id: string }, dedupe: string, dueAt?: Date | null) {
+    await tx.identityNotice.createMany({ data: [{ recipientKind: to.kind, recipientId: to.id, kind, refType: ref.type, refId: ref.id, dueAt: dueAt ?? null, dedupeKey: dedupe }], skipDuplicates: true });
   }
 
   /** May `sub` speak for this entity today? Platform operations are handled by the caller, never here. */

@@ -46,6 +46,9 @@ const ProFinancePage = lazy(() => import("@/features/professional/ProFinancePage
 const ProProfilePage = lazy(() => import("@/features/professional/ProProfilePage"));
 const ProOrganizationPage = lazy(() => import("@/features/professional/ProOrganizationPage"));
 const ProfessionalsPage = lazy(() => import("@/features/professional/ProfessionalsPage"));
+// Identity relationships, credentials and claims (flag kiorex.identity_relationships)
+const IdentityPage = lazy(() => import("@/features/identity/IdentityPage"));
+const IdentityOpsPage = lazy(() => import("@/features/identity/IdentityOpsPage"));
 const ServicesPage = lazy(() => import("@/pages/ServicesPage"));
 const PharmacyPage = lazy(() => import("@/pages/PharmacyPage"));
 const PharmacyOrdersPage = lazy(() => import("@/pages/PharmacyOrdersPage").then((m) => ({ default: m.PharmacyOrdersPage })));
@@ -206,6 +209,8 @@ export function AppRoutes() {
           <Route path="pro/finance" element={guard(<ProFinancePage />)} />
           <Route path="pro/profile" element={guard(<ProProfilePage />)} />
           <Route path="pro/organizations/:ref" element={guard(<ProOrganizationPage />)} />
+          <Route path="identity" element={guard(<IdentityPage />)} />
+          <Route path="identity/ops" element={guard(<IdentityOpsPage />)} />
           <Route path="professionals" element={<ProfessionalsPage />} />
           <Route path="professionals/:id" element={<ProfessionalsPage />} />
           <Route path="*" element={<NotFoundPage />} />

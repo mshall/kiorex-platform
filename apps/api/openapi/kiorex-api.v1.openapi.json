@@ -8276,6 +8276,465 @@
         ]
       }
     },
+    "/api/v1/identity/claims/{id}/confirm": {
+      "post": {
+        "operationId": "RelationshipsController_confirmClaim",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "A facility manager confirms the claimant",
+        "tags": [
+          "identity"
+        ]
+      }
+    },
+    "/api/v1/identity/me": {
+      "get": {
+        "operationId": "RelationshipsController_me",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Notices, open claims and claims waiting for the caller to confirm",
+        "tags": [
+          "identity"
+        ]
+      }
+    },
+    "/api/v1/identity/notices/{id}/read": {
+      "post": {
+        "operationId": "RelationshipsController_read",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Mark a notice as read",
+        "tags": [
+          "identity"
+        ]
+      }
+    },
+    "/api/v1/identity/disputes": {
+      "post": {
+        "operationId": "RelationshipsController_dispute",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DisputeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Say that a professional record linked to another account is yours",
+        "tags": [
+          "identity"
+        ]
+      }
+    },
+    "/api/v1/identity/disputes/{id}/decision": {
+      "post": {
+        "operationId": "RelationshipsController_decideDispute",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DisputeDecisionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Operations uphold or dismiss a dispute",
+        "tags": [
+          "identity"
+        ]
+      }
+    },
+    "/api/v1/identity/ops/queue": {
+      "get": {
+        "operationId": "RelationshipsController_queue",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Everything waiting for platform operations",
+        "tags": [
+          "identity"
+        ]
+      }
+    },
+    "/api/v1/identity/ops/review-items/{id}/resolve": {
+      "post": {
+        "operationId": "RelationshipsController_resolve",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReasonDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Close a review item with what was done",
+        "tags": [
+          "identity"
+        ]
+      }
+    },
+    "/api/v1/identity/ops/reminders": {
+      "post": {
+        "operationId": "RelationshipsController_reminders",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Create expiry reminders now (also runs on a timer)",
+        "tags": [
+          "identity"
+        ]
+      }
+    },
+    "/api/v1/identity/ops/organizations/{id}/transfer": {
+      "post": {
+        "operationId": "RelationshipsController_transfer",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TransferDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Approve a new owner and end the previous ownership and representation",
+        "tags": [
+          "identity"
+        ]
+      }
+    },
+    "/api/v1/identity/ops/organizations/{id}/close": {
+      "post": {
+        "operationId": "RelationshipsController_close",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReasonDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Close an organisation and end its relationships",
+        "tags": [
+          "identity"
+        ]
+      }
+    },
+    "/api/v1/identity/ops/organizations/{id}/carry-over": {
+      "post": {
+        "operationId": "RelationshipsController_carryOver",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReasonDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "After a registry merge, propose the old relationships on the surviving organisation",
+        "tags": [
+          "identity"
+        ]
+      }
+    },
+    "/api/v1/identity/ops/unmapped-memberships": {
+      "get": {
+        "operationId": "RelationshipsController_unmapped",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Product-local memberships that have no canonical relationship (read only)",
+        "tags": [
+          "identity"
+        ]
+      }
+    },
     "/api/v1/revenue-assurance/workspace": {
       "get": {
         "operationId": "RevenueAssuranceController_workspace",
@@ -54870,6 +55329,15 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 128
+          },
+          "purpose": {
+            "type": "string",
+            "enum": [
+              "ADMIN",
+              "CARE",
+              "FINANCE",
+              "OPERATIONS"
+            ]
           }
         },
         "required": [
@@ -54995,6 +55463,11 @@
             "type": "string",
             "minLength": 8,
             "maxLength": 20
+          },
+          "facilityId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
           }
         },
         "required": [
@@ -55039,6 +55512,110 @@
         },
         "required": [
           "decision",
+          "reason"
+        ]
+      },
+      "DisputeDto": {
+        "type": "object",
+        "properties": {
+          "partnerRef": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "ATTRIBUTION",
+              "EXISTING_PATIENT",
+              "SERVICE_COMPLETION",
+              "QUOTATION",
+              "FEE_CALCULATION",
+              "REFUND",
+              "SETTLEMENT",
+              "CONTRACT_INTERPRETATION"
+            ]
+          },
+          "caseId": {
+            "type": "string"
+          },
+          "feeId": {
+            "type": "string"
+          },
+          "evidenceRef": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 200
+          },
+          "description": {
+            "type": "string",
+            "minLength": 5,
+            "maxLength": 1000
+          }
+        },
+        "required": [
+          "partnerRef",
+          "kind",
+          "caseId",
+          "evidenceRef",
+          "description"
+        ]
+      },
+      "DisputeDecisionDto": {
+        "type": "object",
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "UNDER_REVIEW",
+              "ESCALATED",
+              "UPHELD",
+              "REJECTED"
+            ]
+          },
+          "note": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 1000
+          }
+        },
+        "required": [
+          "decision",
+          "note"
+        ]
+      },
+      "ReasonDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "reason"
+        ]
+      },
+      "TransferDto": {
+        "type": "object",
+        "properties": {
+          "relationshipId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "version": {
+            "type": "number",
+            "minimum": 1
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          }
+        },
+        "required": [
+          "relationshipId",
+          "version",
           "reason"
         ]
       },
@@ -55524,29 +56101,6 @@
           "note"
         ]
       },
-      "DisputeDecisionDto": {
-        "type": "object",
-        "properties": {
-          "decision": {
-            "type": "string",
-            "enum": [
-              "UNDER_REVIEW",
-              "ESCALATED",
-              "UPHELD",
-              "REJECTED"
-            ]
-          },
-          "note": {
-            "type": "string",
-            "minLength": 3,
-            "maxLength": 1000
-          }
-        },
-        "required": [
-          "decision",
-          "note"
-        ]
-      },
       "RemedyDto": {
         "type": "object",
         "properties": {
@@ -55707,50 +56261,6 @@
           "openingMinor",
           "closingMinor",
           "lines"
-        ]
-      },
-      "DisputeDto": {
-        "type": "object",
-        "properties": {
-          "partnerRef": {
-            "type": "string"
-          },
-          "kind": {
-            "type": "string",
-            "enum": [
-              "ATTRIBUTION",
-              "EXISTING_PATIENT",
-              "SERVICE_COMPLETION",
-              "QUOTATION",
-              "FEE_CALCULATION",
-              "REFUND",
-              "SETTLEMENT",
-              "CONTRACT_INTERPRETATION"
-            ]
-          },
-          "caseId": {
-            "type": "string"
-          },
-          "feeId": {
-            "type": "string"
-          },
-          "evidenceRef": {
-            "type": "string",
-            "minLength": 2,
-            "maxLength": 200
-          },
-          "description": {
-            "type": "string",
-            "minLength": 5,
-            "maxLength": 1000
-          }
-        },
-        "required": [
-          "partnerRef",
-          "kind",
-          "caseId",
-          "evidenceRef",
-          "description"
         ]
       },
       "CostDto": {
@@ -56496,19 +57006,6 @@
           "counterpartyKind",
           "counterpartyId",
           "validFrom"
-        ]
-      },
-      "ReasonDto": {
-        "type": "object",
-        "properties": {
-          "reason": {
-            "type": "string",
-            "minLength": 3,
-            "maxLength": 500
-          }
-        },
-        "required": [
-          "reason"
         ]
       },
       "PairDto": {
