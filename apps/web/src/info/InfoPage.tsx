@@ -44,10 +44,11 @@ function Actions({ def }: { def: InfoPageDef }) {
   const outline = buttonVariants({ size: "lg", variant: "outline" });
   // the search is public; every other destination is private, so a signed-out visitor goes through the entry page and comes back
   const href = def.to && (signedIn || def.to === "/search") ? def.to : `/signin?returnTo=${encodeURIComponent(def.to ?? "/")}`;
+  // join is drawn while the session is still being checked, so the cards do not move when it settles
   return (
     <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
       {open && <Link to={href} className={primary} data-testid="info-continue">{def.slug === "help" ? common.helpCase : def.to === "/search" ? common.search : common.start}</Link>}
-      {!signedIn && status !== "loading" && <Link to="/join" className={open ? outline : primary} data-testid="info-join">{common.join}</Link>}
+      {!signedIn && <Link to="/join" className={open ? outline : primary} data-testid="info-join">{common.join}</Link>}
       {def.slug === "contact" && (
         <>
           <Link to="/help" className={outline}>{common.helpCase}</Link>
