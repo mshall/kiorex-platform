@@ -14,7 +14,7 @@ export function PublicLayout({ ctx, children }: { ctx: TemplateCtx; children: Re
       <a className="kxp-skip" href="#main">{ctx.t("skip")}</a>
       <header className="kxp-header">
         <div className="kxp-wrap kxp-header-row">
-          <a href={homePath(ctx)} className="kxp-logo" aria-label={ctx.t("brand")}><img src={ctx.locale === "ar" ? "/brand/kiorly-lockup-ar.svg" : "/brand/kiorly-lockup.svg"} alt="" height={40} /></a>
+          <a href={homePath(ctx)} className="kxp-logo" aria-label={ctx.t("brand")}><img src={ctx.locale === "ar" ? "/brand/kiorly-lockup-ar.svg" : "/brand/kiorly-lockup.svg"} alt="" width={ctx.locale === "ar" ? 149 : 167} height={40} /></a>
           <nav className="kxp-nav" aria-label="Primary">
             <a href={`/${ctx.locale}/search`}>{ctx.t("nav.search")}</a>
             <a href={switched} hrefLang={other} lang={other} className="kxp-lang">{ctx.t("lang.other")}</a>
