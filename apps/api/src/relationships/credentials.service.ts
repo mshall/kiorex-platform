@@ -22,6 +22,10 @@ export interface CredentialSubmission {
 export class CredentialsService {
   constructor(private readonly prisma: PrismaService, private readonly support: IdentitySupport) {}
 
+  /** What else a professional has booked, supplied from outside so this module does not depend on the calendar (which depends on it). */
+  private bookings: (practitionerId: string, from: Date, to: Date) => Promise<Array<{ id: string; source: string }>> = async () => [];
+  useBookings(source: CredentialsService['bookings']): void { this.bookings = source; }
+
   async submit(u: AuthUser, input: CredentialSubmission) {
     if (!isOps(u) && !(await this.support.controls(this.prisma, u.sub, input.subject))) throw forbidden('CREDENTIAL_NOT_YOURS', 'You can only submit credentials for yourself or an organisation you manage');
     const effectiveFrom = new Date(input.effectiveFrom);
@@ -72,6 +76,9 @@ export class CredentialsService {
       if (!changed.count) throw conflict('CREDENTIAL_CHANGED', 'The credential changed since you read it');
       const losing = input.status === 'REVOKED' || input.status === 'SUSPENDED';
       const casesToReview = losing ? await this.affectedCases(tx, { kind: row.subjectKind, id: row.subjectId }) : [];
+      // Reservations already in a professional's calendar are listed too; nothing is cancelled for them.
+      const booked = losing && row.subjectKind === 'PRACTITIONER' ? (await this.bookings(row.subjectId, now, new Date(now.getTime() + 365 * 86400_000))).filter((e) => e.source !== 'PERSONAL') : [];
+      await tx.identityReviewItem.createMany({ data: booked.map((e) => ({ kind: 'CREDENTIAL_LOST', refType: 'CALENDAR_ENTRY', refId: e.id, subjectKind: row.subjectKind, subjectId: row.subjectId, dedupeKey: `cred:${id}:${input.version + 1}:${e.id}` })), skipDuplicates: true });
       const subject = { kind: row.subjectKind, id: row.subjectId };
       await this.support.notify(tx, subject, `CREDENTIAL_${input.status}`, { type: 'CREDENTIAL', id }, `cred:${id}:${input.version + 1}`);
       await tx.identityReviewItem.createMany({ data: casesToReview.map((caseId) => ({ kind: 'CREDENTIAL_LOST', refType: 'SURGICAL_CASE', refId: caseId, subjectKind: row.subjectKind, subjectId: row.subjectId, dedupeKey: `cred:${id}:${input.version + 1}:${caseId}` })), skipDuplicates: true });

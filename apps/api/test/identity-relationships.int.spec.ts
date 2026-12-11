@@ -278,6 +278,19 @@ describe('identity relationships, credentials and claims', () => {
     await c.http().post(`${BASE}/authorize/product`).set(doctor).send({}).expect(401);
   });
 
+  it('offers only the organisations, facilities and branches the caller may work in', async () => {
+    await seedEligibility(c, [], ['fac_a'], ['proc_knee']);
+    await representative('sub_owner_a', ownerA, 'orgA');
+    const op = (await post(ops, '/relationships', { type: 'OPERATES', source: { kind: 'ORGANIZATION', id: 'orgA' }, target: { kind: 'FACILITY', id: 'fac_a' }, evidenceRef: 'lic' }).expect(201)).body;
+    await post(ops2, `/relationships/${op.id}/decision`, { decision: 'APPROVE', version: 1 }).expect(201);
+    const branch = await c.prisma.registryBranch.create({ data: { organizationId: 'orgA', nameEn: 'Synthetic Branch', nameAr: 'فرع', createdBy: 'seed' } });
+    await member('orgA', ownerA, 'sub_doc', doctor, ['SCHEDULE'], { branchId: branch.id });
+    const [mine] = (await get(doctor, '/contexts').expect(200)).body.organizations;
+    expect([mine.id, mine.permissions]).toEqual(['orgA', []]);
+    expect(mine.sites.map((x: any) => [x.kind, x.id, x.permissions])).toEqual([['BRANCH', branch.id, ['SCHEDULE']]]);
+    expect((await get(stranger, '/contexts').expect(200)).body.organizations).toEqual([]);
+  });
+
   it('refuses an invented organisation from an ordinary user, and a closed one from everyone', async () => {
     const claim = { type: 'REPRESENTS', source: { kind: 'ACCOUNT', id: 'sub_stranger' }, target: { kind: 'ORGANIZATION', id: 'org_invented' }, evidenceRef: 'e' };
     expect((await post(stranger, '/relationships', claim).expect(404)).body.code).toBe('IDENTITY_ENTITY_NOT_FOUND');

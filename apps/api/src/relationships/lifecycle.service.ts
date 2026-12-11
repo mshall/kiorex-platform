@@ -5,7 +5,7 @@ import { conflict, forbidden, notFound } from '../common/errors';
 import { FlagsService } from '../control-plane/control-plane-public';
 import { PrismaService } from '../prisma/prisma.service';
 import { IdentitySupport } from './identity-support.service';
-import { OPEN_STATUSES } from './relationship-rules';
+import { isLive, OPEN_STATUSES, PERMISSIONS } from './relationship-rules';
 
 /** Reminder points, in days before expiry; the nearest one reached is the one noted. */
 const REMIND_DAYS = [7, 30, 60];
@@ -58,6 +58,43 @@ export class IdentityLifecycleService implements OnModuleInit, OnModuleDestroy {
     if (!visible) throw notFound('NOTICE_NOT_FOUND', 'Notice not found');
     await this.prisma.identityNotice.update({ where: { id }, data: { readAt: new Date() } });
     return { id, read: true };
+  }
+
+  /**
+   * The places the caller may choose to work in: each organisation, and within it the facilities it operates and its branches,
+   * with exactly what the caller may do there today. Choosing one is only a selection; every write is decided again.
+   */
+  async contexts(u: AuthUser) {
+    const subjects = await this.support.subjectsOf(this.prisma, u.sub);
+    const now = new Date();
+    const mine = (await this.prisma.identityRelationship.findMany({ where: { OR: subjects.map((s) => ({ sourceKind: s.kind, sourceId: s.id })) } })).filter((r) => isLive(r, now));
+    const ids = (kind: string) => [...new Set(mine.filter((r) => r.targetKind === kind).map((r) => r.targetId))];
+    // A grant on a branch or a facility leads to the organisation that operates it.
+    const operatedBy = await this.prisma.identityRelationship.findMany({ where: { type: 'OPERATES', status: 'ACTIVE', targetId: { in: [...ids('FACILITY'), ...ids('BRANCH')] } } });
+    const orgIds = [...new Set([...ids('ORGANIZATION'), ...operatedBy.filter((r) => isLive(r, now)).map((r) => r.sourceId)])].slice(0, 50);
+    const allowedIn = async (context: { organizationId: string; facilityId?: string; branchId?: string }) => {
+      const out: string[] = [];
+      for (const p of PERMISSIONS) if ((await this.support.authorize(this.prisma, u.sub, p, context)).allowed) out.push(p);
+      return out;
+    };
+    const organizations = [];
+    for (const organizationId of orgIds) {
+      const operates = (await this.prisma.identityRelationship.findMany({ where: { type: 'OPERATES', sourceKind: 'ORGANIZATION', sourceId: organizationId, status: 'ACTIVE' } })).filter((r) => isLive(r, now));
+      const branches = await this.prisma.registryBranch.findMany({ where: { organizationId }, select: { id: true }, take: 100 });
+      const places = [
+        ...operates.map((o) => ({ kind: o.targetKind, id: o.targetId })),
+        ...branches.map((b) => ({ kind: 'BRANCH', id: b.id })).filter((b) => !operates.some((o) => o.targetId === b.id)),
+      ];
+      const names = await this.support.names(this.prisma, [{ kind: 'ORGANIZATION', id: organizationId }, ...places]);
+      const sites = [];
+      for (const s of places) {
+        const permissions = await allowedIn(s.kind === 'FACILITY' ? { organizationId, facilityId: s.id } : { organizationId, branchId: s.id });
+        if (permissions.length) sites.push({ kind: s.kind, id: s.id, name: names.get(`${s.kind}:${s.id}`) ?? null, permissions });
+      }
+      const permissions = await allowedIn({ organizationId });
+      if (permissions.length || sites.length) organizations.push({ id: organizationId, name: names.get(`ORGANIZATION:${organizationId}`) ?? null, permissions, sites });
+    }
+    return { organizations };
   }
 
   /** The answer is the same whether or not a record matches, so this cannot be used to look people up. */

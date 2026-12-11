@@ -27,6 +27,7 @@ export interface Credential { id: string; subjectKind: string; subjectId: string
 export interface Notice { id: string; kind: string; dueAt: string | null; readAt: string | null; createdAt: string }
 export interface Claim { id: string; status: string }
 export interface Mine { accountSub: string; notices: Notice[]; claims: Claim[]; toConfirm: Array<{ id: string; practitionerId: string; practitioner: Name }> }
+export interface Contexts { organizations: Array<{ id: string; name: Name; permissions: string[]; sites: Array<{ kind: string; id: string; name: Name; permissions: string[] }> }> }
 export interface Queue {
   relationships: Relationship[];
   credentials: Credential[];

@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { FeatureGate } from "@/hooks/useFeature";
 import { useGet, useSend } from "@/api/medicalTravel";
 import { ActionButton, ActionForm, ErrorLine, Rows, Section, Tabs, useArabic, when } from "@/pages/medical-travel/shared";
-import { CREDENTIAL_TYPES, ID, IDENTITY_FLAG, KINDS, TYPES, tone, useLabel, useWho, type Claim, type Credential, type Mine, type Notice, type Relationship } from "./identity";
+import { CREDENTIAL_TYPES, ID, IDENTITY_FLAG, KINDS, TYPES, tone, useLabel, useWho, type Claim, type Contexts, type Credential, type Mine, type Notice, type Relationship } from "./identity";
 
 const control = "h-11 w-full rounded-xl border border-input bg-card px-3 text-sm";
 
@@ -96,8 +96,27 @@ function Relationships({ accountSub }: { accountSub: string }) {
   const [kind, setKind] = useState("ORGANIZATION");
   const [id, setId] = useState("");
   const list = useGet<Relationship[]>(`${ID}/relationships${entity ? `?kind=${entity.kind}&id=${encodeURIComponent(entity.id)}` : ""}`);
+  const places = useGet<Contexts>(`${ID}/contexts`);
+  const who = useWho();
+  const allowed = (p: string[]) => p.map((x) => label("permission", x)).join("، ") || t("idn.noPermissions");
   return (
     <>
+      {!!places.data?.organizations?.length && (
+        <Section title={t("idn.whereIWork")} id="idn-contexts">
+          <p className="text-sm text-muted-foreground">{t("idn.whereIWorkHint")}</p>
+          <ul className="divide-y">{places.data.organizations.map((o) => (
+            <li key={o.id} className="space-y-1 py-3 text-sm">
+              <button type="button" className="font-medium text-primary underline" onClick={() => setEntity({ kind: "ORGANIZATION", id: o.id })}>{who("ORGANIZATION", o.id, o.name)}</button>
+              <p className="text-muted-foreground">{allowed(o.permissions)}</p>
+              {o.sites.length > 0 && (
+                <ul className="ms-4 space-y-1">{o.sites.map((s) => (
+                  <li key={s.id}><button type="button" className="text-primary underline" onClick={() => setEntity({ kind: s.kind, id: s.id })}>{who(s.kind, s.id, s.name)}</button> <span className="text-muted-foreground">{allowed(s.permissions)}</span></li>
+                ))}</ul>
+              )}
+            </li>
+          ))}</ul>
+        </Section>
+      )}
       <Section title={entity ? `${label("kind", entity.kind)} ${entity.id}` : t("idn.mine")} id="idn-relationships">
         <form className="flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); setEntity(id.trim() ? { kind, id: id.trim() } : null); }}>
           <FormField label={t("idn.viewFor")}><select className={control} value={kind} onChange={(e) => setKind(e.target.value)}>{KINDS.filter((k) => k !== "ACCOUNT" && k !== "PRODUCT").map((k) => <option key={k} value={k}>{label("kind", k)}</option>)}</select></FormField>

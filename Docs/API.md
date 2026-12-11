@@ -770,6 +770,7 @@
 | POST | `/api/v1/identity/claims/{id}/decision` | Operations approve, reject or revoke a claim |
 | POST | `/api/v1/identity/claims/{id}/confirm` | A facility manager confirms the claimant |
 | GET | `/api/v1/identity/me` | Notices, open claims and claims waiting for the caller to confirm |
+| GET | `/api/v1/identity/contexts` | Organisations, facilities and branches the caller may choose to work in |
 | POST | `/api/v1/identity/notices/{id}/read` | Mark a notice as read |
 | POST | `/api/v1/identity/account-disputes` | Say that a professional record linked to another account is yours |
 | POST | `/api/v1/identity/account-disputes/{id}/decision` | Operations uphold or dismiss a dispute |
