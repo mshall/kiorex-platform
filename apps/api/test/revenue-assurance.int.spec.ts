@@ -1,6 +1,7 @@
 import 'reflect-metadata';
 import { createCtx, TestCtx } from './harness';
 import { seedEligibility } from './surgical-registry-fixture';
+import { OutboxService } from '../src/outbox/outbox-public';
 
 /**
  * Surgical V2 wave 4: the twelve revenue assurance layers on the REAL database. Synthetic fixtures only: no PHI, no real partner, no money movement.
@@ -174,8 +175,15 @@ describe('revenue assurance', () => {
     await post(fin, `/fees/${feeId}/collections`, { amountMinor: 1_000, evidenceRef: 'bank-1' }).expect(409);
     await post(fin, `/fees/${feeId}/collections`, { amountMinor: 3_000, evidenceRef: 'bank-2', paymentId: 'pay_none' }).expect(409);
 
-    await c.prisma.paymentIntent.create({ data: { id: 'pay_fee', clinicId: 'fac_a', amountMinor: 3_000, currency: 'EGP', psp: 'fake', status: 'CAPTURED', purpose: 'SURGICAL_FEE', orderRef: feeId } });
-    expect((await post(fin, `/fees/${feeId}/collections`, { amountMinor: 3_000, evidenceRef: 'psp', paymentId: 'pay_fee' }).expect(201)).body.state).toBe('COLLECTED');
+    // the paying hospital opens a Kiorly Pay checkout; the capture records the collection and moves the held funds to fee revenue
+    await post(hp_b, `/partner/fac_a/fees/${feeId}/checkout`).expect(403);
+    const co = (await post(hp_a, `/partner/fac_a/fees/${feeId}/checkout`).expect(201)).body;
+    expect(co).toMatchObject({ amountMinor: 3_000, currency: 'EGP' });
+    await c.http().post(`/api/v1/pay/fake-checkout/${co.paymentId}/complete`).send({ outcome: 'pay' }).expect(200);
+    await c.get(OutboxService).processBatch();
+    expect((await c.prisma.raFee.findUniqueOrThrow({ where: { id: feeId } })).state).toBe('COLLECTED');
+    const net = async (account: string) => { const r = (await c.prisma.ledgerEntry.aggregate({ where: { account }, _sum: { debitMinor: true, creditMinor: true } }))._sum; return (r.creditMinor ?? 0) - (r.debitMinor ?? 0); };
+    expect([await net('SURGICAL_SERVICE_FEES'), await net(`HELD:ra:${feeId}`)]).toEqual([3_000, 0]);
     const entries = () => c.prisma.ledgerEntry.findMany({ where: { account: 'SURGICAL_SERVICE_FEES' } });
     expect((await entries()).reduce((a, e) => a + e.creditMinor - e.debitMinor, 0)).toBe(3_000);
 

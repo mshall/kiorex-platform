@@ -1,10 +1,10 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, OnModuleInit } from '@nestjs/common';
 import { reconcile } from '@kiorex/engines';
 import type { Prisma } from '../prisma/generated/client';
 import { PrismaService, Tx } from '../prisma/prisma.service';
 import type { AuthUser } from '../common/auth';
 import { badRequest, conflict, notFound } from '../common/errors';
-import { ledger, postLedgerTx, reverseLedgerTx } from '../pay/pay-public';
+import { ledger, PayService, postLedgerTx, reverseLedgerTx } from '../pay/pay-public';
 import type { FeeTerms } from './ra-rules';
 import { AgreementRow, agreementTerms, applicableAgreements, entitlementFor, loadCase } from './ra-dossier';
 import { assertSecondPerson, audit, coveredCaseIds, ensureRaCase, lock, parseDate, record, requireParty, sha256 } from './ra.shared';
@@ -16,8 +16,31 @@ const OPEN_STATES = ['ELIGIBLE', 'PENDING_APPROVAL', 'INVOICED', 'DISPUTED'];
 
 /** Layers 4, 5, 7, 8: quotation-bound entitlement, fee lifecycle, ledger posting and partner statement reconciliation. */
 @Injectable()
-export class RaFinanceService {
-  constructor(private readonly prisma: PrismaService) {}
+export class RaFinanceService implements OnModuleInit {
+  constructor(private readonly prisma: PrismaService, private readonly pay: PayService) {}
+
+  onModuleInit() {
+    this.pay.onOrderCaptured('SURGICAL_FEE', async (p) => {
+      const f = await this.prisma.raFee.findUnique({ where: { id: p.orderRef } });
+      // a fee that was waived, reversed or already settled keeps the money held for finance to refund; nothing is forced into it
+      if (!f || f.state !== 'INVOICED' || f.collectedMinor + p.amountMinor > f.amountMinor) {
+        if (f && !(await this.prisma.raFeeEvent.findUnique({ where: { entryKey: `collect:${p.paymentId}` } }))) await audit(this.prisma, 'system', 'surgical.fee.payment_unapplied', 'RaFee', f.id, { paymentId: p.paymentId, state: f.state });
+        return;
+      }
+      await this.collect({ sub: 'system' } as AuthUser, f.id, { paymentId: p.paymentId, amountMinor: p.amountMinor, evidenceRef: `pay:${p.paymentId}` });
+    });
+  }
+
+  /** Layer 5: the paying partner settles an invoiced fee through Kiorly Pay. The capture is what records the collection. */
+  async checkout(u: AuthUser, partyRef: string, feeId: string) {
+    await requireParty(this.prisma, u, partyRef);
+    const f = await this.prisma.raFee.findUnique({ where: { id: feeId } });
+    if (!f || f.payerPartyRef !== partyRef) throw notFound('RA_FEE_NOT_FOUND', 'Fee not found');
+    if (f.state !== 'INVOICED') throw conflict('RA_BAD_STATE', 'Only an invoiced fee can be paid');
+    const intent = await this.pay.createOrderIntent({ orderRef: f.id, purpose: 'SURGICAL_FEE', sub: u.sub, partnerId: `ra:${f.id}`, amountMinor: f.amountMinor - f.collectedMinor, currency: f.currency });
+    await audit(this.prisma, u.sub, 'surgical.fee.checkout_opened', 'RaFee', f.id, { paymentId: intent.id });
+    return { paymentId: intent.id, status: intent.status, amountMinor: intent.amountMinor, currency: intent.currency, checkoutUrl: intent.checkoutUrl };
+  }
 
   private async data(caseId: string) {
     const d = await loadCase(this.prisma, caseId);
@@ -126,7 +149,8 @@ export class RaFinanceService {
         if (!p || p.status !== 'CAPTURED' || p.purpose !== 'SURGICAL_FEE' || p.orderRef !== id) throw conflict('RA_PAYMENT_NOT_FOR_FEE', 'No captured payment for this fee');
         if (p.currency !== f.currency || p.amountMinor !== input.amountMinor) throw conflict('RA_PAYMENT_MISMATCH', 'Payment amount or currency differs');
         ledgerKey = `ra-fee:${id}:${p.id}`;
-        await postLedgerTx(tx, { key: ledgerKey, kind: 'SURGICAL_FEE_RECEIVED', paymentId: p.id, currency: f.currency, postings: [{ account: ledger.A.clearing, debit: input.amountMinor, credit: 0 }, { account: SURGICAL_FEE_ACCOUNT, debit: 0, credit: input.amountMinor }] });
+        await postLedgerTx(tx, { key: ledgerKey, kind: 'SURGICAL_FEE_RECEIVED', paymentId: p.id, currency: f.currency, // the capture already booked PSP receivable -> held; collecting only moves held funds to fee revenue
+        postings: [{ account: ledger.bookFor(p.operatingModel, p.clinicId, p.merchantId).held, debit: input.amountMinor, credit: 0 }, { account: SURGICAL_FEE_ACCOUNT, debit: 0, credit: input.amountMinor }] });
       }
       await this.event(tx, id, key, 'COLLECTED', input.amountMinor, u.sub, { evidenceRef: input.evidenceRef, ledgerKey });
       await audit(tx, u.sub, 'surgical.fee.collected', 'RaFee', id, { amountMinor: input.amountMinor, ledgerPosted: !!ledgerKey });

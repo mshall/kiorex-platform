@@ -187,6 +187,9 @@ export class RevenueAssurancePartnerController {
   @Get('partner/:partyRef/statements') @RaOp('partner.read') @ApiOperation({ summary: 'Own statements' }) @ApiOkResponse(OBJ)
   partnerStatements(@CurrentUser() u: AuthUser, @Param('partyRef') partyRef: string) { return this.fin.partnerStatements(u, partyRef); }
 
+  @Post('partner/:partyRef/fees/:feeId/checkout') @RaOp('partner.approve') @ApiOperation({ summary: 'Pay an invoiced fee through Kiorly Pay' }) @ApiOkResponse(OBJ)
+  checkout(@CurrentUser() u: AuthUser, @Param('partyRef') partyRef: string, @Param('feeId') feeId: string) { return this.fin.checkout(u, partyRef, feeId); }
+
   @Post('partner/disputes') @RaOp('partner.write') @ApiOperation({ summary: 'Raise a dispute with evidence' }) @ApiOkResponse(OBJ)
   raiseDispute(@CurrentUser() u: AuthUser, @Body() b: D.DisputeDto) { return this.ops.raiseDispute(u, b); }
 
