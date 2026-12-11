@@ -46,4 +46,4 @@ export function actionsFor(m: { status: string; operability: string }, canChange
   return m.operability === "paused" || m.operability === "disabled" ? ["enable"] : ["pause", "disable"];
 }
 export const errorCode = (e: unknown): string | null => { const c = (e as { code?: unknown } | null)?.code; return typeof c === "string" ? c : null; };
-export const kiorexTone = (k: { known: boolean; live: boolean; state: string }): "success" | "warning" | "neutral" => (k.live ? "success" : k.known ? "warning" : "neutral");
+export const kiorlyTone = (k: { known: boolean; live: boolean; state: string }): "success" | "warning" | "neutral" => (k.live ? "success" : k.known ? "warning" : "neutral");

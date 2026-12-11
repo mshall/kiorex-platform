@@ -134,9 +134,9 @@ export class CardGatewayPspAdapter extends HttpPspAdapter {
 }
 
 /** Kiorex Pay as a provider: the reference implementation of the neutral gateway contract (payment.mapping.ts), reached with its own URL / key / webhook secret. The Clinic consumes the same contract through @kiorex/pay-contract. */
-export const kiorexPayEnv = (env: Env = process.env): ProviderEnv => ({ ...providerEnv('PAYMENT', {}), mode: 'real', provider: 'gateway', apiUrl: (env.KIOREXPAY_API_URL ?? '').trim().replace(/\/+$/, ''), apiKey: env.KIOREXPAY_API_KEY ?? '', webhookSecret: env.KIOREXPAY_WEBHOOK_SECRET ?? '' });
-export class KiorexPayPspAdapter extends HttpPspAdapter {
-  constructor(env: Env = process.env, fetchImpl: FetchLike = outboundFetch, s: PspSettings = PSP_DEFAULTS) { super('kiorex_pay', paymentMapping, fetchImpl, () => kiorexPayEnv(env), s, pepperOf(env)); }
+export const kiorlyPayEnv = (env: Env = process.env): ProviderEnv => ({ ...providerEnv('PAYMENT', {}), mode: 'real', provider: 'gateway', apiUrl: (env.KIOREXPAY_API_URL ?? '').trim().replace(/\/+$/, ''), apiKey: env.KIOREXPAY_API_KEY ?? '', webhookSecret: env.KIOREXPAY_WEBHOOK_SECRET ?? '' });
+export class KiorlyPayPspAdapter extends HttpPspAdapter {
+  constructor(env: Env = process.env, fetchImpl: FetchLike = outboundFetch, s: PspSettings = PSP_DEFAULTS) { super('kiorex_pay', paymentMapping, fetchImpl, () => kiorlyPayEnv(env), s, pepperOf(env)); }
 }
 
 /** Stripe in TEST MODE (see vendors/stripe.ts). Live keys are refused by keyModeProblem / vendorPspProblems unless STRIPE_ALLOW_LIVE=true. */

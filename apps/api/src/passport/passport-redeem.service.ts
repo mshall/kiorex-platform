@@ -7,7 +7,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { PASSPORT_KEYS } from './passport-keys';
 import { PassportPartnerAuthService, type PassportPartnerAuth } from './passport-partner-auth.service';
 import { PassportService } from './passport.service';
-import { VERIFY_HTTP, guardianMayShare, kiorexPatientRef, projectFields, sanitiseFields, verifyPassport, type SubjectSource, PASSPORT_PRODUCTS } from './passport-core';
+import { VERIFY_HTTP, guardianMayShare, kiorlyPatientRef, projectFields, sanitiseFields, verifyPassport, type SubjectSource, PASSPORT_PRODUCTS } from './passport-core';
 
 export const HEALTH_PASSPORT_REDEEMED = 'HealthPassportRedeemed';
 const num = (k: string, d: number) => { const n = Number(process.env[k]); return Number.isFinite(n) && process.env[k] !== undefined && process.env[k] !== '' ? n : d; };
@@ -53,7 +53,7 @@ export class PassportRedeemService implements OnModuleInit {
     const src = await this.source(row);
     if (!src) throw forbidden('PASSPORT_SUBJECT_UNAVAILABLE', 'The person behind this passport is no longer available');
     const out = projectFields(src, grant.fields, requested);
-    const ref = kiorexPatientRef(row.subjectSub, row.dependantId, a.orgRef, a.product);
+    const ref = kiorlyPatientRef(row.subjectSub, row.dependantId, a.orgRef, a.product);
     const now = new Date();
     await this.prisma.$transaction(async (tx) => {
       await this.passport.event({ subjectSub: row.subjectSub, dependantId: row.dependantId, kind: 'REDEEMED', grantId: grant.id, jti: row.jti, providerOrgId: a.orgRef, providerProduct: a.product, providerName, purpose: row.purpose, fields: out.released }, tx as never);

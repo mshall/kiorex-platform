@@ -6,7 +6,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import type { AuthUser } from '../common/auth';
 
 /** What the Kiorex side knows about the same country (the launch gate `market.<cc>.live`), shown read-only next to the Clinic market. */
-export interface KiorexMarketState { known: boolean; live: boolean; state: string; flag: string | null }
+export interface KiorlyMarketState { known: boolean; live: boolean; state: string; flag: string | null }
 
 const ID = /^[A-Za-z0-9_-]{1,64}$/;
 /** Allowed fields per change: nothing else is forwarded (a client cannot smuggle an actor, a status or any Market column through this route). */
@@ -52,14 +52,14 @@ export class KiorlyMarketsService {
     }
   }
 
-  private async kiorex(): Promise<Map<string, KiorexMarketState>> {
-    const out = new Map<string, KiorexMarketState>();
+  private async kiorex(): Promise<Map<string, KiorlyMarketState>> {
+    const out = new Map<string, KiorlyMarketState>();
     try {
       for (const m of await this.markets.list()) out.set(m.code, { known: true, live: m.live, state: m.state, flag: m.flag });
     } catch (e) { this.log.warn(`kiorex market state unavailable: ${(e as Error).name}`); }
     return out;
   }
-  private withKiorex<T extends { code: string }>(m: T, state: Map<string, KiorexMarketState>): T & { kiorex: KiorexMarketState } {
+  private withKiorex<T extends { code: string }>(m: T, state: Map<string, KiorlyMarketState>): T & { kiorex: KiorlyMarketState } {
     return { ...m, kiorex: state.get(m.code.toUpperCase()) ?? { known: false, live: false, state: 'NOT_CONFIGURED', flag: null } };
   }
 

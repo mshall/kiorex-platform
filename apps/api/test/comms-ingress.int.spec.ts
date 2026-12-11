@@ -164,9 +164,9 @@ describe('ADR-101 communications hub ingress', () => {
       await c.prisma.commsProductConfig.update({ where: { product: 'kiorly-clinic' }, data: { replyRouting: true } }); // the product serves {callbackUrl}/replies
       const r = await call('POST', '/requests', req()).expect(202);
       received.length = 0;
-      const hub = c.get(MessagingHub); let kiorexHandled = 0; hub.onInbound('WHATSAPP', async () => { kiorexHandled++; });
+      const hub = c.get(MessagingHub); let kiorlyHandled = 0; hub.onInbound('WHATSAPP', async () => { kiorlyHandled++; });
       await hub.receive({ channel: 'WHATSAPP', from: '+201000001234', buttonPayload: 'CONFIRM', text: 'Yes', providerRef: 'wamid.reply1' } as any);
-      expect(kiorexHandled).toBe(0);
+      expect(kiorlyHandled).toBe(0);
       const row = await c.prisma.outboxEvent.findFirstOrThrow({ where: { type: 'comms.status_callback' }, orderBy: { createdAt: 'desc' } });
       expect(JSON.stringify(row.payload)).not.toContain('+20100'); expect(JSON.stringify(row.payload)).not.toContain('Yes');
       await c.get(OutboxService).processBatch();
@@ -174,7 +174,7 @@ describe('ADR-101 communications hub ingress', () => {
       expect(got.raw && JSON.parse(got.raw)).toMatchObject({ communicationId: r.body.communicationId, orgId: 'org_1', channel: 'WHATSAPP', buttonPayload: 'CONFIRM', text: 'Yes' });
       expect(verifyWebhook({ secret: CB_SECRET, body: got.raw, timestamp: got.headers['x-kiorly-timestamp'], signature: got.headers['x-kiorly-signature'] }).ok).toBe(true);
       await hub.receive({ channel: 'WHATSAPP', from: '+201000006666', text: 'hello', providerRef: 'wamid.reply2' } as any);
-      expect(kiorexHandled).toBe(1);
+      expect(kiorlyHandled).toBe(1);
     });
 
     it('reply routing is opt-in per product: without a declared reply endpoint the reply stays with Kiorex (audited), nothing is queued for the product, nothing can go DEAD', async () => {

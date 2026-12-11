@@ -20,7 +20,7 @@ export const ltvMinor = (feeMinor: number, disputeRate: number, payMarginMinor =
 export interface ChargeFact { kind: 'CHARGE' | 'REVERSAL'; status: string; amountMinor: number }
 export const REVENUE_STATUSES = ['CONFIRMED', 'BILLED'] as const;
 /** Kiorex revenue = CONFIRMED or BILLED charges minus reversals. PENDING, DISPUTED and WAIVED charges are not revenue yet (or ever). */
-export function kiorexRevenue(facts: readonly ChargeFact[]) {
+export function kiorlyRevenue(facts: readonly ChargeFact[]) {
   const charged = facts.filter((f) => f.kind === 'CHARGE' && (REVENUE_STATUSES as readonly string[]).includes(f.status)).reduce((s, f) => s + f.amountMinor, 0);
   const reversed = facts.filter((f) => f.kind === 'REVERSAL').reduce((s, f) => s + f.amountMinor, 0);
   const pending = facts.filter((f) => f.kind === 'CHARGE' && f.status === 'PENDING').reduce((s, f) => s + f.amountMinor, 0);

@@ -83,7 +83,7 @@ export function insecureProductionSecrets(env: Env = process.env, devDefaults: R
   return Object.entries(devDefaults).filter(([k, dev]) => { const v = env[k]?.trim(); return !v || v === dev || /change_me|dev[-_]only|_dev_/i.test(v); }).map(([k]) => k);
 }
 
-export const KIOREX_DEV_SECRET_DEFAULTS: Record<string, string> = {
+export const KIORLY_DEV_SECRET_DEFAULTS: Record<string, string> = {
   FIELD_ENCRYPTION_KEY: 'a2lvcmV4LWRldi1vbmx5LWZpZWxkLWtleS0zMmJ5dGU=',
   KIORLY_CLIENT_SECRET: 'kx_dev_secret_change_me',
   KIORLY_WEBHOOK_SECRET: 'kx_dev_webhook_secret',
@@ -94,7 +94,7 @@ export const KIOREX_DEV_SECRET_DEFAULTS: Record<string, string> = {
 };
 
 export function assertProductionSecrets(env: Env = process.env): void {
-  const bad = insecureProductionSecrets(env, KIOREX_DEV_SECRET_DEFAULTS);
+  const bad = insecureProductionSecrets(env, KIORLY_DEV_SECRET_DEFAULTS);
   if (bad.length) throw new Error(`Refusing to start in production with missing or published dev secrets: ${bad.join(', ')} (set real values from Secrets Manager; ALLOW_INSECURE_DEFAULT_SECRETS=true is for staging bring-up only)`);
 }
 

@@ -1,7 +1,7 @@
 import { issuePassportToken } from '@kiorex/patient-identity';
 import { Logger } from '@nestjs/common';
 import { PassportKeysGuard, passportKeysFactory } from './passport-keys';
-import { guardianMayShare, kiorexPatientRef, parseKeyring, projectFields, sanitiseFields, signPassport, validScope, verifyPassport } from './passport-core';
+import { guardianMayShare, kiorlyPatientRef, parseKeyring, projectFields, sanitiseFields, signPassport, validScope, verifyPassport } from './passport-core';
 
 const KEYS = [{ kid: 'k2', secret: 'secret-two-0123456789' }, { kid: 'k1', secret: 'secret-one-0123456789' }];
 const NOW = new Date('2027-04-12T10:00:00Z');
@@ -117,11 +117,11 @@ describe('field policy and projection', () => {
 
 describe('kiorexPatientRef (pseudonym per provider)', () => {
   it('is stable for one provider and different across providers, products and dependants', () => {
-    const a = kiorexPatientRef('sub_1', null, 'org_a', 'CLINIC');
-    expect(a).toBe(kiorexPatientRef('sub_1', null, 'org_a', 'CLINIC'));
-    expect(a).not.toBe(kiorexPatientRef('sub_1', null, 'org_b', 'CLINIC'));
-    expect(a).not.toBe(kiorexPatientRef('sub_1', null, 'org_a', 'LAB'));
-    expect(a).not.toBe(kiorexPatientRef('sub_1', 'dep_1', 'org_a', 'CLINIC'));
+    const a = kiorlyPatientRef('sub_1', null, 'org_a', 'CLINIC');
+    expect(a).toBe(kiorlyPatientRef('sub_1', null, 'org_a', 'CLINIC'));
+    expect(a).not.toBe(kiorlyPatientRef('sub_1', null, 'org_b', 'CLINIC'));
+    expect(a).not.toBe(kiorlyPatientRef('sub_1', null, 'org_a', 'LAB'));
+    expect(a).not.toBe(kiorlyPatientRef('sub_1', 'dep_1', 'org_a', 'CLINIC'));
     expect(a).not.toContain('sub_1');
   });
 });

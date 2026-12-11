@@ -1,4 +1,4 @@
-import { allowedCorsOrigins, assertProductionSecrets, corsOriginAllowed, insecureProductionSecrets, KIOREX_DEV_SECRET_DEFAULTS, securityHeaderMap, securityHeaders, swaggerEnabled, trustedProxyHops } from './security';
+import { allowedCorsOrigins, assertProductionSecrets, corsOriginAllowed, insecureProductionSecrets, KIORLY_DEV_SECRET_DEFAULTS, securityHeaderMap, securityHeaders, swaggerEnabled, trustedProxyHops } from './security';
 
 /** Pentest 2026-11 regression tests: CORS allow-list, security headers, swagger gating, published-dev-secret refusal, trusted proxy hops. */
 describe('http hardening (security)', () => {
@@ -39,7 +39,7 @@ describe('http hardening (security)', () => {
     expect(swaggerEnabled({ NODE_ENV: 'development', SWAGGER_ENABLED: 'false' })).toBe(false);
   });
   it('production refuses to start on the published dev secrets, development is untouched', () => {
-    const devEnv: Record<string, string> = { ...KIOREX_DEV_SECRET_DEFAULTS };
+    const devEnv: Record<string, string> = { ...KIORLY_DEV_SECRET_DEFAULTS };
     expect(() => assertProductionSecrets({ NODE_ENV: 'production', ...devEnv })).toThrow(/FIELD_ENCRYPTION_KEY/);
     expect(() => assertProductionSecrets({ NODE_ENV: 'production' })).toThrow(/KIORLY_WEBHOOK_SECRET/); // unset == falls back to the dev default
     expect(() => assertProductionSecrets({ NODE_ENV: 'development' })).not.toThrow();

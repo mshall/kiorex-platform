@@ -2,7 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 
 /** The Clinic consent purpose that governs Kiorex receiving the patient's records (Clinic consent-policy.constants CONSENT_PURPOSE_MARKETPLACE). */
-export const KIOREX_SHARING_PURPOSES: ReadonlySet<string> = new Set(['MARKETPLACE_SHARING']);
+export const KIORLY_SHARING_PURPOSES: ReadonlySet<string> = new Set(['MARKETPLACE_SHARING']);
 
 export type IdentityLinkOutcome = 'APPLIED' | 'IGNORED';
 interface Env { tenantId?: string; occurredAt?: string; data?: Record<string, any> }
@@ -60,7 +60,7 @@ export class IdentityLinkEventsService {
 
   async onConsent(type: 'PatientConsentRevoked' | 'PatientConsentGranted', env: Env): Promise<IdentityLinkOutcome> {
     const d = env.data ?? {};
-    if (!KIOREX_SHARING_PURPOSES.has(String(d.purposeCode ?? ''))) return 'IGNORED';
+    if (!KIORLY_SHARING_PURPOSES.has(String(d.purposeCode ?? ''))) return 'IGNORED';
     const clinics = await this.clinicsOf(env.tenantId ?? d.tenantId);
     if (!clinics.length || !d.patientId) return 'IGNORED';
     const at = this.at(env);

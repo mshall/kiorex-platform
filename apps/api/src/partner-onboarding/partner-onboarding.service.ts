@@ -66,8 +66,8 @@ export function stripReservedReadiness(r: unknown): Record<string, unknown> {
   for (const k of RESERVED_READINESS_KEYS) delete out[k];
   return out;
 }
-type KiorexRecord = { documentIntelligence?: Record<string, unknown>; whatsappOptIn?: { number: string; evidenceRef: string; recordedBy: string; recordedAt: string }; policyInputs?: Record<string, unknown> };
-const kiorexRecord = (r: { verification?: unknown }): KiorexRecord => ((r.verification && typeof r.verification === 'object' ? r.verification : {}) as KiorexRecord);
+type KiorlyRecord = { documentIntelligence?: Record<string, unknown>; whatsappOptIn?: { number: string; evidenceRef: string; recordedBy: string; recordedAt: string }; policyInputs?: Record<string, unknown> };
+const kiorlyRecord = (r: { verification?: unknown }): KiorlyRecord => ((r.verification && typeof r.verification === 'object' ? r.verification : {}) as KiorlyRecord);
 const maskNumber = (n: string) => (n.length > 6 ? `${n.slice(0, 4)}…${n.slice(-3)}` : '…');
 
 @Injectable()
@@ -100,7 +100,7 @@ export class PartnerOnboardingService implements OnModuleInit, OnModuleDestroy {
   /** What the console and the partner see. No secrets, no PHI. */
   view(r: Awaited<ReturnType<PartnerOnboardingService['row']>>) {
     const input = this.input(r); const steps = computeSteps(input);
-    const ver = kiorexRecord(r);
+    const ver = kiorlyRecord(r);
     const policy = adviceForConnection({ kind: r.kind as ConnKind, market: r.market, readiness: (r.readiness ?? {}) as Record<string, unknown>, verification: ver.policyInputs ?? null });
     return {
       verification: { documentIntelligence: ver.documentIntelligence ?? null, whatsappOptIn: ver.whatsappOptIn ? { masked: maskNumber(ver.whatsappOptIn.number), recordedAt: ver.whatsappOptIn.recordedAt, recordedBy: ver.whatsappOptIn.recordedBy, evidenceRef: ver.whatsappOptIn.evidenceRef } : null },
@@ -407,7 +407,7 @@ export class PartnerOnboardingService implements OnModuleInit, OnModuleDestroy {
     });
     const stored = { ...advice, provenance: 'FIXTURE' as const };
     // OB-13: Kiorex-only record; the partner-writable readiness snapshot is never touched
-    const u = await this.prisma.partnerConnection.update({ where: { id }, data: { verification: { ...kiorexRecord(r), documentIntelligence: stored } as any } });
+    const u = await this.prisma.partnerConnection.update({ where: { id }, data: { verification: { ...kiorlyRecord(r), documentIntelligence: stored } as any } });
     await this.audit(actor, 'document_intelligence', id, { recommendation: advice.recommendation, quality: advice.quality, classification: advice.classification });
     return { ...stored, connectionId: id, view: this.view(u) };
   }
@@ -533,7 +533,7 @@ export class PartnerOnboardingService implements OnModuleInit, OnModuleDestroy {
   // ───────────────────────── outbound: notifications (mock layer) and clinic push ─────────────────────────
 
   private async guidedWhatsappTarget(r: { verification?: unknown; market?: string }, templateId: string, locale: string): Promise<string | null> {
-    const opt = kiorexRecord(r).whatsappOptIn;
+    const opt = kiorlyRecord(r).whatsappOptIn;
     if (!opt?.number) return null;
     if (!(await this.flags.isEnabled('kiorex.onboarding_whatsapp', { market: r.market ?? 'EG' }))) return null;
     const tpl = await this.prisma.whatsappTemplate.findFirst({ where: { key: templateId, language: locale, status: 'APPROVED' } });
@@ -547,12 +547,12 @@ export class PartnerOnboardingService implements OnModuleInit, OnModuleDestroy {
     if (!/^\+[1-9]\d{7,14}$/.test(number)) throw badRequest('INVALID_NUMBER', 'Give the number in international form (+20...)');
     if (evidenceRef.length < 5) throw badRequest('EVIDENCE_REQUIRED', 'Record where the opt-in is kept (form, call or message reference)');
     const r = await this.row(id);
-    const u = await this.prisma.partnerConnection.update({ where: { id }, data: { verification: { ...kiorexRecord(r), whatsappOptIn: { number, evidenceRef, recordedBy: actor, recordedAt: new Date().toISOString() } } as any } });
+    const u = await this.prisma.partnerConnection.update({ where: { id }, data: { verification: { ...kiorlyRecord(r), whatsappOptIn: { number, evidenceRef, recordedBy: actor, recordedAt: new Date().toISOString() } } as any } });
     await this.audit(actor, 'whatsapp_opt_in_recorded', id, { masked: maskNumber(number), evidenceRef });
     return this.view(u);
   }
   async withdrawWhatsappOptIn(actor: string, id: string) {
-    const r = await this.row(id); const v = { ...kiorexRecord(r) }; delete v.whatsappOptIn;
+    const r = await this.row(id); const v = { ...kiorlyRecord(r) }; delete v.whatsappOptIn;
     const u = await this.prisma.partnerConnection.update({ where: { id }, data: { verification: v as any } });
     await this.audit(actor, 'whatsapp_opt_in_withdrawn', id, {});
     return this.view(u);
