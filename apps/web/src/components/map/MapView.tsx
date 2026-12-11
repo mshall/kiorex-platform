@@ -22,7 +22,7 @@ export interface MapViewProps {
 }
 
 type Geo = "idle" | "locating" | "denied" | "unsupported" | "unavailable";
-const INDIGO = "#362FA2", CORAL = "#E8735E", OCEAN = "#0369A1";
+const INDIGO = "#3730A3", CORAL = "#E8735E", OCEAN = "#0369A1";
 const SRC = "kx-points";
 
 export const webglAvailable = (): boolean => {

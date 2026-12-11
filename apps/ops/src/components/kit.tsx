@@ -3,7 +3,7 @@ import { cloneElement, isValidElement, useId, type ReactElement, type ReactNode 
 import { Check } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { CountUp } from "@/brand/cards/Cards";
-import { MASTER } from "@/brand/kiorex-logo/geometry";
+import { KiorlyLogo } from "@/brand/kiorly-logo";
 
 export function PageHeader({ title, hint, icon, actions, badge, className, id }: { title: ReactNode; hint?: ReactNode; icon?: ReactNode; actions?: ReactNode; badge?: ReactNode; className?: string; id?: string }) {
   return (
@@ -89,21 +89,13 @@ export function Stepper({ steps, current, label, className }: { steps: string[];
   );
 }
 
-/** Brand illustration for empty / error / offline / search states: the KIOREX waveform mark (founder spec 25 Nov 2026, geometry from the brand module) in a soft disc (no stock art). */
+/** Brand illustration for empty / error / offline / search states: the Kiorly icon (founder geometry via the brand kit) in a soft disc (no stock art). Status is shown by the ring, never by the accent. */
 export function StateArt({ kind = "empty", className }: { kind?: "empty" | "error" | "offline" | "search" | "success"; className?: string }) {
-  const dim = kind === "offline" ? 0.5 : 1;
-  const pulseCls = kind === "error" ? "stroke-destructive" : kind === "success" ? "stroke-success" : "stroke-pulse";
+  const ring = kind === "error" ? "stroke-destructive" : kind === "success" ? "stroke-success" : kind === "search" ? "stroke-primary" : "stroke-transparent";
   return (
-    <svg viewBox="0 0 120 120" className={cn("h-24 w-24", className)} aria-hidden="true" focusable="false">
-      <circle cx="60" cy="60" r="54" className="fill-accent" />
-      <svg x="14" y="21" width="92" height="77" viewBox={MASTER.markViewBox}>
-        {MASTER.leftBars.map(([x, y, w, h], i) => <rect key={`l${i}`} x={x} y={y} width={w} height={h} rx={MASTER.barRx} className="fill-primary" opacity={dim} />)}
-        {MASTER.rightBars.map(([x, y, w, h], i) => <rect key={`r${i}`} x={x} y={y} width={w} height={h} rx={MASTER.barRx} className="fill-ocean" opacity={dim} />)}
-        {kind === "offline"
-          ? <polyline points="24,65 126,65" fill="none" strokeWidth={MASTER.pulseStroke} strokeLinecap="round" strokeDasharray="0.1 5" className="stroke-pulse" />
-          : <polyline points={MASTER.pulsePoints} fill="none" strokeWidth={MASTER.pulseStroke} strokeLinecap="round" strokeLinejoin="round" className={cn(pulseCls, "kx-pulse-draw")} style={{ ["--kx-pulse-len" as string]: 160 }} />}
-      </svg>
-      {kind === "search" && <circle cx="94" cy="94" r="12" fill="none" strokeWidth="4" className="stroke-primary" />}
-    </svg>
+    <span className={cn("relative inline-flex h-24 w-24 items-center justify-center rounded-full bg-accent", kind === "offline" && "opacity-60", className)} aria-hidden="true">
+      <KiorlyLogo variant="icon" size={52} decorative />
+      <svg viewBox="0 0 96 96" className={cn("absolute inset-0 h-full w-full fill-none", ring)} strokeWidth="3" focusable="false"><circle cx="48" cy="48" r="45" /></svg>
+    </span>
   );
 }

@@ -1102,7 +1102,7 @@
     "mix": "Origin mix",
     "providerLed": "Provider-led bookings",
     "providerLedHint": "No Kiorly fee",
-    "marketplace": "Kiorex-originated bookings",
+    "marketplace": "Kiorly-originated bookings",
     "marketplaceHint": "Fee applies to attended new patients",
     "unattributed": "Unattributed bookings",
     "unattributedHint": "No evidence either way",

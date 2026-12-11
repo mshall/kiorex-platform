@@ -88,7 +88,7 @@
     },
     "DENTAL_PROCEDURE_CURATED": {
      "title": "No dental procedure list has been approved yet",
-     "hint": "Import the Kiorex-curated dental list (codes KXD-). It is not CDT or SNOMED CT; those need their own licence. Dental clinics see an empty list until a second super admin approves it."
+     "hint": "Import the Kiorly-curated dental list (codes KXD-). It is not CDT or SNOMED CT; those need their own licence. Dental clinics see an empty list until a second super admin approves it."
     }
    },
    "noMatch": "Nothing matches these filters.",
