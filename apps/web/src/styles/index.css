@@ -464,9 +464,9 @@ html.kx-from-prerender .kx-page { animation: none; }
 }
 
 /* Marketing scenes follow the product tokens (canvas needs hex values). Light is the default; .dark is the full dark variant. */
-.kx-lp { --kxm-a: #362FA2; --kxm-b: #0369a1; --kxm-c: #e8735e; --kxm-paper: #f4f6fc; --kxm-ink: #141416; }
-.dark .kx-lp { --kxm-a: #a5a0f5; --kxm-b: #38bdf8; --kxm-c: #f09483; --kxm-paper: #121214; --kxm-ink: #f4f3f0; --kxm-line: rgba(165, 160, 245, 0.28); }
-.dark .kxm-chat li[data-kxm-line="listen"], .dark .kxm-node[aria-pressed="true"] { background: #362FA2; }
+.kx-lp { --kxm-a: #3730A3; --kxm-b: #0369A1; --kxm-c: #E8735E; --kxm-paper: #F8FAFC; --kxm-ink: #111827; }
+.dark .kx-lp { --kxm-a: #6366F1; --kxm-b: #38BDF8; --kxm-c: #E8735E; --kxm-paper: #101322; --kxm-ink: #F1F5F9; --kxm-line: rgba(99, 102, 241, 0.28); }
+.dark .kxm-chat li[data-kxm-line="listen"], .dark .kxm-node[aria-pressed="true"] { background: #4F46E5; }
 .kx-lp .kxm-on-dark { --kxm-a: #A29DF5; }
 .kx-lp .kxm-backdrop { position: absolute; min-height: 0; z-index: 0; }
 .kx-lp .kc-board { padding: 0; margin: 0; list-style: none; }
