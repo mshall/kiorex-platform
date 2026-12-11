@@ -11,11 +11,6 @@ export interface Palette {
   onInk: string; onDanger: string; soft: string; danger: string; dangerSoft: string; success: string; successSoft: string; warning: string; warningSoft: string; overlay: string;
   raised: string; subtle: string; hairline: string; borderStrong: string; subtleText: string; pulseSoft: string; info: string; infoSoft: string; inkHover: string;
 }
-/** Kiorly patient brand (founder, 11 Dec 2026): violet primary. */
-const patientPrimary = {
-  light: { ink: "#362FA2", onInk: "#FFFFFF", inkHover: "#2A2580", soft: "#EDECF8" },
-  dark: { ink: "#8B85F0", onInk: "#141416", inkHover: "#A29DF5" },
-};
 const build = (scheme: "light" | "dark"): Palette => {
   const c = colorsFor(scheme);
   const brandPalette: Palette = {
@@ -24,7 +19,8 @@ const build = (scheme: "light" | "dark"): Palette => {
     success: c.success, successSoft: c.successSoft, warning: c.warning, warningSoft: c.warningSoft, overlay: c.overlay,
     raised: c.surfaceRaised, subtle: c.bgSubtle, hairline: c.hairline, borderStrong: c.borderStrong, subtleText: c.textSubtle, pulseSoft: c.accentSoft, info: c.info, infoSoft: c.infoSoft, inkHover: c.primaryHover,
   };
-  return { ...brandPalette, ...paperNative[scheme], ...patientPrimary[scheme] }; // paper surfaces (shared with the web apps)
+  // Light: paper surfaces (shared with the web apps), brand indigo primary. Dark: the brand navy tokens (Unified Brand Identity V1.0), not the old charcoal paper dark.
+  return scheme === "dark" ? brandPalette : { ...brandPalette, ...paperNative[scheme], ink: c.primary, onInk: c.onPrimary, inkHover: c.primaryHover, soft: c.primarySoft };
 };
 export const light: Palette = build("light");
 export const dark: Palette = build("dark");

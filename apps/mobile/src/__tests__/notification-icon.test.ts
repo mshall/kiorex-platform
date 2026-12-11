@@ -7,7 +7,7 @@ import path from "path";
 import zlib from "zlib";
 
 const root = path.resolve(__dirname, "../..");
-const ACCENT = "#362FA2";
+const ACCENT = "#3730A3";
 
 function decodePng(buf: Buffer) {
   expect(buf.subarray(1, 4).toString()).toBe("PNG");
