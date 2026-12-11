@@ -6,7 +6,8 @@
 /** Mirrors apps/api/src/auth/internal-roles.ts (test/internal-roles.int.spec.ts fails on drift). */
 export const CONSOLE_ROLES = ["super_admin", "ops_admin", "finance", "support", "growth_admin", "marketing", "sales", "legal", "hr",
   "kiorly_admin", "kiorly_ops", "kiorly_marketing", "kiorly_sales", "kiorly_finance", "kiorly_legal", "kiorly_hr", "kiorly_support",
-  "pricing_publisher"] as const;
+  "pricing_publisher",
+  "identity_provider_steward", "identity_org_steward", "identity_workforce_steward"] as const;
 export type ConsoleRole = (typeof CONSOLE_ROLES)[number];
 export const KIORLY_ONLY_ROLES: readonly string[] = CONSOLE_ROLES.filter((r) => r.startsWith("kiorly_"));
 export const ROLE_BRAND: Record<string, "kiorex" | "kiorly"> = Object.fromEntries(CONSOLE_ROLES.map((r) => [r, r.startsWith("kiorly_") ? "kiorly" : "kiorex"]));
@@ -16,6 +17,8 @@ export const DASHBOARDS_BY_ROLE: Record<string, readonly string[]> = {
   kiorly_admin: ["operations"], kiorly_ops: ["operations"], kiorly_marketing: ["marketing"], kiorly_sales: ["sales"], kiorly_finance: ["finance"], kiorly_legal: ["legal"], kiorly_hr: ["hr", "access-review"], kiorly_support: ["support"],
   // Pricing publisher lands on marketing (plan editor); publish still API-gated.
   pricing_publisher: ["marketing"],
+  // Stewards have no dashboard: home opens the Identity Governance Center.
+  identity_provider_steward: [], identity_org_steward: [], identity_workforce_steward: [],
 };
 export const isConsoleRole = (r: string): r is ConsoleRole => (CONSOLE_ROLES as readonly string[]).includes(r);
 export const hasConsoleRole = (roles: readonly string[]): boolean => roles.some(isConsoleRole);
@@ -35,11 +38,13 @@ const OPS: readonly string[] = ["ops_admin", "super_admin"];
 const KIORLY: readonly string[] = ["kiorly_ops", "kiorly_admin"]; // the ADR-062 operations roles; the kiorly_* department roles are listed per path
 const MONEY: readonly string[] = ["super_admin", "finance"];
 const ALL: readonly string[] = CONSOLE_ROLES;
+export const STEWARDS: readonly string[] = ["identity_provider_steward", "identity_org_steward", "identity_workforce_steward"];
 export const PAY_CONTROL: readonly string[] = ["super_admin", "ops_admin", "finance"];
 
 /** Longest matching prefix wins. A path nobody lists is refused for every role (deny by default, like the API). */
 const RULES: ReadonlyArray<readonly [string, readonly string[]]> = [
   ["/home", ALL],
+  ["/identity-governance", ["super_admin", ...STEWARDS]],
   // internal back office (internal-roles.ts): HR directory and access review per brand, masked support lookup, SEO settings (owned by the SEO settings work)
   ["/staff", ["super_admin", "hr", "kiorly_hr"]], ["/access-review", ["super_admin", "hr", "kiorly_hr"]], ["/support-lookup", ["super_admin", "support", "kiorly_support"]],
   ["/seo", ["super_admin", "ops_admin", "marketing", "kiorly_marketing"]],

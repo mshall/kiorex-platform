@@ -47,7 +47,11 @@ describe('universal identity: indexes, duplicates, merge/unmerge, migration', ()
     await post(noMfa, `/records/ORGANIZATION/${o.id}/status`, { status: 'VERIFIED', reason: 'checked' }).expect(401);
     await post(b, `/records/ORGANIZATION/${o.id}/status`, { status: 'VERIFIED', reason: 'checked' }).expect(201);
     const f = (await post(a, '/facilities', { market: 'EG', kind: 'HOSPITAL', nameEn: 'Synthetic Hospital', nameAr: 'مستشفى تجريبي', licenceAuthority: 'SYN', licenceNumber: 'F-1' }).expect(201)).body;
-    await post(a, `/facilities/${f.id}/operator`, { organizationId: o.id }).expect(201);
+    // Even the first operator needs a second person.
+    const op = (await post(a, `/facilities/${f.id}/operator`, { organizationId: o.id, reason: 'operating licence names it', evidenceRefs: ['doc:licence-1'] }).expect(201)).body;
+    expect(op.status).toBe('PENDING');
+    await post(a, `/governance/proposals/${op.id}/approve`, { contentHash: op.contentHash }).expect(403);
+    await post(b, `/governance/proposals/${op.id}/approve`, { contentHash: op.contentHash }).expect(201);
     await post(a, '/branches', { organizationId: o.id, facilityId: f.id, market: 'EG', nameEn: 'Synthetic Branch', nameAr: 'فرع تجريبي' }).expect(201);
     await post(a, '/branches', { organizationId: 'missing', market: 'EG', nameEn: 'Synthetic Branch', nameAr: 'فرع تجريبي' }).expect(404);
     await post(a, '/workforce', { market: 'EG', nameEn: 'Synthetic Driver', nameAr: 'سائق تجريبي', category: 'DRIVER' }).expect(201);
@@ -170,4 +174,72 @@ describe('universal identity: indexes, duplicates, merge/unmerge, migration', ()
     await call('CLINIC', 'kiorly-lab', {}).expect(403);
     await c.http().post('/api/v1/identity-resolver/matches').send({}).expect(401);
   });
+
+  it('keeps the legal profile behind a second person and accepts only listed address and contact fields', async () => {
+    const o = await createOrg('1');
+    const bad = await propose(a, 'correction', { entityType: 'ORGANIZATION', id: o.id, changes: { contacts: [{ type: 'MAIN', nationalId: '29001010100011' }] } }).expect(400);
+    expect(bad.body.code).toBe('PROFILE_FIELD_INVALID');
+    const changes = { addresses: [{ type: 'REGISTERED', city: 'Cairo', country: 'EG' }], contacts: [{ type: 'MAIN', email: 'desk@example.test' }], effectiveFrom: '2020-01-01T00:00:00Z' };
+    const p = (await propose(a, 'correction', { entityType: 'ORGANIZATION', id: o.id, changes }).expect(201)).body;
+    await post(b, `/governance/proposals/${p.id}/approve`, { contentHash: p.contentHash }).expect(201);
+    const d = (await get(a, `/records/ORGANIZATION/${o.id}`).expect(200)).body;
+    expect(d.record.addresses).toEqual(changes.addresses);
+    expect(d.record.effectiveFrom).toBe('2020-01-01T00:00:00.000Z');
+    expect(d.control).toEqual([]);
+  });
+
+  it('shows each steward the waiting items of its own domains as ids and states', async () => {
+    const o = await createOrg('1');
+    await c.prisma.identityRelationship.create({ data: { type: 'OWNS', sourceKind: 'ACCOUNT', sourceId: 'acct_1', targetKind: 'ORGANIZATION', targetId: o.id, permissions: [], status: 'UNDER_VERIFICATION', requestedBy: 'acct_1', requestedSide: 'SOURCE' } });
+    await c.prisma.identityCredential.create({ data: { subjectKind: 'PRACTITIONER', subjectId: 'x', type: 'LICENCE', issuer: 'SYN', number: '1', scope: [], effectiveFrom: new Date(), evidenceRef: 'doc:1', submittedBy: 'acct_1' } });
+    const forOrg = (await get(orgSteward, '/governance/queues').expect(200)).body;
+    expect(forOrg.ownershipDisputes).toHaveLength(1);
+    expect(forOrg.credentialVerification).toEqual([]);
+    expect(forOrg.patientConflicts).toBeNull();
+    const forProvider = (await get(providerSteward, '/governance/queues').expect(200)).body;
+    expect(forProvider.credentialVerification).toHaveLength(1);
+    expect(forProvider.ownershipDisputes).toEqual([]);
+    expect((await get(a, '/governance/queues').expect(200)).body.patientConflicts).toBe(0);
+  });
+
+  it('reports a dry run: plan, duplicates inside the sources and ambiguity, and lists runs per domain', async () => {
+    await createOrg('1');
+    const rec = (localId: string, number: string) => ({ entityType: 'ORGANIZATION', product: 'KIORLY_LAB', localId, market: 'EG', name: 'Synthetic Other', authority: 'SYN', number });
+    const run = (await post(orgSteward, '/migration/dry-runs', { records: [rec('a', '1'), rec('b', '7'), rec('c', '7')] }).expect(201)).body;
+    const report = (await get(orgSteward, `/migration/runs/${run.id}/summary`).expect(200)).body;
+    expect(report.plan).toEqual({ mapOnApply: 1, alreadyMapped: 0, needsReview: 0, notInRegistry: 2 });
+    expect(report.duplicatesInSources).toHaveLength(1);
+    expect(report.duplicatesInSources[0].map((r: { localId: string }) => r.localId).sort()).toEqual(['b', 'c']);
+    expect((await get(orgSteward, '/migration/runs').expect(200)).body).toHaveLength(1);
+    expect((await get(providerSteward, '/migration/runs').expect(200)).body).toHaveLength(0);
+    await get(providerSteward, `/migration/runs/${run.id}/summary`).expect(403);
+  });
+
+
+  it('holds merges while a record is disputed, and only a second person closes the dispute', async () => {
+    const x = await createOrg('1'); const y = await createOrg('2', { registrationAuthority: 'SYN2' });
+    const p = (await propose(a, 'merge', { entityType: 'ORGANIZATION', sourceId: x.id, targetId: y.id }).expect(201)).body;
+    const body = { entityType: 'ORGANIZATION', entityId: x.id, reason: 'representative says these differ', evidenceRefs: ['doc:letter-1'] };
+    const d = (await post(a, '/disputes', body).expect(201)).body;
+    await post(a, '/disputes', body).expect(409);
+    const blocked = await post(b, `/governance/proposals/${p.id}/approve`, { contentHash: p.contentHash }).expect(409);
+    expect(blocked.body.code).toBe('IDENTITY_DISPUTE_OPEN');
+    expect((await get(orgSteward, '/governance/queues').expect(200)).body.domains.find((q: { entityType: string }) => q.entityType === 'ORGANIZATION').disputes).toHaveLength(1);
+    await post(a, `/disputes/${d.id}/resolve`, { outcome: 'DISMISSED', resolution: 'checked' }).expect(403);
+    await post(b, `/disputes/${d.id}/resolve`, { outcome: 'DISMISSED', resolution: 'checked' }).expect(201);
+    await post(b, `/governance/proposals/${p.id}/approve`, { contentHash: p.contentHash }).expect(201);
+  });
+
+  it('keeps departments and cost centres inside their own organization', async () => {
+    const x = await createOrg('1'); const y = await createOrg('2');
+    const unit = (over: Record<string, unknown> = {}) => ({ kind: 'DEPARTMENT', code: 'CARD', nameEn: 'Cardiology', nameAr: 'القلب', ...over });
+    const parent = (await post(a, `/organizations/${x.id}/units`, unit()).expect(201)).body;
+    await post(a, `/organizations/${x.id}/units`, unit()).expect(409);
+    await post(a, `/organizations/${y.id}/units`, unit({ parentId: parent.id })).expect(400);
+    await post(a, `/organizations/${x.id}/units`, unit({ code: 'CARD-1', parentId: parent.id })).expect(201);
+    await post(a, `/units/${parent.id}/deactivate`, { reason: 'closed' }).expect(409);
+    expect((await get(a, `/records/ORGANIZATION/${x.id}`).expect(200)).body.units).toHaveLength(2);
+    await post(providerSteward, `/organizations/${x.id}/units`, unit({ code: 'Z' })).expect(403);
+  });
+
 });

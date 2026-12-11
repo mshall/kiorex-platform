@@ -3,14 +3,14 @@ import type { AuthUser } from '../common/auth';
 import { badRequest, conflict, forbidden, notFound } from '../common/errors';
 import { Prisma, type IdentityProposal } from '../prisma/generated/client';
 import { PrismaService, type Tx } from '../prisma/prisma.service';
-import { assertDomain } from './identity-access';
+import { assertDomain, mayManage } from './identity-access';
 import { IdentityGovernanceService, migrationApplyEnabled } from './identity-governance.service';
 import { record, table } from './identity-store';
 import type { EntityType } from './identity.types';
 import { identifierKey, nameKey } from './normalize';
 
 export interface SourceRecord { entityType: EntityType; product: string; sourceOrgRef?: string; localId: string; market?: string; name?: string; authority?: string; number?: string }
-export const PLATFORM_SOURCES = ['MARKETPLACE_LISTINGS', 'LAB_FACILITIES', 'IMAGING_FACILITIES'] as const;
+export const PLATFORM_SOURCES = ['MARKETPLACE_LISTINGS', 'LAB_FACILITIES', 'IMAGING_FACILITIES', 'MEDICAL_TRAVEL_AGENCIES'] as const;
 const MAX = 5000;
 
 /**
@@ -32,6 +32,11 @@ export class IdentityMigrationService {
         out.set(`P|${r.clinicId}|${r.clinicianId}`, { entityType: 'PRACTITIONER', product: 'KIORLY_CLINIC', sourceOrgRef: r.tenantId ?? r.clinicId, localId: r.clinicianId, market: r.market, name: r.nameEn ?? undefined });
       }
       return [...out.values()];
+    }
+    if (source === 'MEDICAL_TRAVEL_AGENCIES') {
+      assertDomain(u, 'ORGANIZATION');
+      const rows = await this.prisma.travelAgency.findMany({ orderBy: { id: 'asc' }, take: MAX, select: { id: true, market: true, legalName: true, licenceAuthority: true, licenceNumber: true } });
+      return rows.map((r) => ({ entityType: 'ORGANIZATION', product: 'MEDICAL_TRAVEL', localId: r.id, market: r.market, name: r.legalName, authority: r.licenceAuthority, number: r.licenceNumber }));
     }
     assertDomain(u, 'FACILITY');
     if (source === 'LAB_FACILITIES') {
@@ -76,6 +81,40 @@ export class IdentityMigrationService {
     const run = await this.run(u, runId);
     const items = await this.prisma.identityMigrationItem.findMany({ where: { runId, ...(decision ? { decision } : {}) }, orderBy: { id: 'asc' }, take: MAX });
     return { ...run, items };
+  }
+
+  /** Runs whose every record kind the caller stewards. */
+  async list(u: AuthUser) {
+    const runs = await this.prisma.identityMigrationRun.findMany({ orderBy: { createdAt: 'desc' }, take: 100 });
+    const kinds = await this.prisma.identityMigrationItem.findMany({ where: { runId: { in: runs.map((r) => r.id) } }, distinct: ['runId', 'entityType'], select: { runId: true, entityType: true } });
+    return runs.filter((r) => kinds.filter((k) => k.runId === r.id).every((k) => mayManage(u, k.entityType as EntityType)));
+  }
+
+  /**
+   * The dry-run report: what would happen, what is ambiguous, and which records inside the batch describe the same identifier (possible duplicates in the
+   * sources themselves). Local ids and canonical ids only; names stay in the items.
+   */
+  async dryRunReport(u: AuthUser, runId: string) {
+    const run = await this.run(u, runId);
+    const items = await this.prisma.identityMigrationItem.findMany({ where: { runId }, orderBy: { id: 'asc' }, take: MAX });
+    const ref = (i: (typeof items)[number]) => ({ entityType: i.entityType, product: i.product, sourceOrgRef: i.sourceOrgRef, localId: i.localId });
+    const byIdentifier = new Map<string, typeof items>();
+    const byEntity: Record<string, Record<string, number>> = {};
+    for (const i of items) {
+      const f = i.facts as { market?: string; authority?: string; number?: string };
+      const row = (byEntity[i.entityType] ??= {});
+      row[i.decision] = (row[i.decision] ?? 0) + 1;
+      if (!f.authority || !f.number) continue;
+      const key = `${i.entityType}|${f.market}|${f.authority}|${identifierKey(f.number)}`;
+      byIdentifier.set(key, [...(byIdentifier.get(key) ?? []), i]);
+    }
+    await record(this.prisma, u, 'migration_report_read', 'MIGRATION', runId);
+    return {
+      runId, source: run.source, status: run.status, createdAt: run.createdAt, total: items.length, byEntity,
+      plan: { mapOnApply: items.filter((i) => i.decision === 'MATCH_IDENTIFIER').length, alreadyMapped: items.filter((i) => i.decision === 'ALREADY_MAPPED').length, needsReview: items.filter((i) => ['AMBIGUOUS', 'REVIEW_NAME', 'INSUFFICIENT'].includes(i.decision)).length, notInRegistry: items.filter((i) => i.decision === 'NEW').length },
+      duplicatesInSources: [...byIdentifier.values()].filter((g) => g.length > 1).map((g) => g.map(ref)),
+      ambiguous: items.filter((i) => i.decision === 'AMBIGUOUS').map((i) => ({ ...ref(i), candidateIds: i.candidateIds })),
+    };
   }
 
   async propose(u: AuthUser, runId: string, kind: 'MIGRATION_APPLY' | 'MIGRATION_ROLLBACK', reason: string, evidenceRefs: string[]) {

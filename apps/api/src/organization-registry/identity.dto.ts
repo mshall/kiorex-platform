@@ -1,6 +1,6 @@
 import { ArrayMaxSize, ArrayMinSize, IsArray, IsIn, IsISO8601, IsObject, IsOptional, IsString, Matches, MaxLength, MinLength, ValidateNested } from 'class-validator';
 import { Type } from 'class-transformer';
-import { ENTITY_TYPES, MAPPING_PRODUCTS, ORG_CLASSIFICATIONS, PROFESSIONS, WORKFORCE_CATEGORIES, type EntityType } from './identity.types';
+import { ENTITY_TYPES, MAPPING_PRODUCTS, ORG_CLASSIFICATIONS, PROFESSIONS, UNIT_KINDS, WORKFORCE_CATEGORIES, type EntityType } from './identity.types';
 import { PLATFORM_SOURCES } from './identity-migration.service';
 
 const ID = /^[A-Za-z0-9_.-]{1,80}$/;
@@ -20,6 +20,7 @@ export class IdentityCreatePractitionerDto {
   @IsOptional() @Matches(REF) accountSub?: string;
   @IsOptional() @IsIn(PROFESSIONS) profession?: string;
   @IsOptional() @IsString() @MaxLength(200) displayName?: string;
+  @IsOptional() @IsArray() @ArrayMaxSize(10) @IsString({ each: true }) @MaxLength(60, { each: true }) titles?: string[];
   @IsOptional() @IsArray() @ArrayMaxSize(30) @IsString({ each: true }) subSpecialties?: string[];
   @IsOptional() @IsArray() @ArrayMaxSize(20) @IsString({ each: true }) languages?: string[];
 }
@@ -58,7 +59,6 @@ export class IdentityCreateWorkforceDto {
   @IsOptional() @Matches(REF) accountSub?: string;
 }
 export class IdentityStatusDto extends IdentityReasonDto { @IsIn(['VERIFIED', 'SUSPENDED', 'CLOSED']) status!: 'VERIFIED' | 'SUSPENDED' | 'CLOSED' }
-export class IdentityOperatorDto { @Matches(ID) organizationId!: string }
 export class IdentityRegistrationDto {
   @IsIn(ENTITY_TYPES) entityType!: EntityType;
   @Matches(ID) entityId!: string;
@@ -94,6 +94,24 @@ export class IdentityMergeProposalDto extends IdentityEvidencedDto {
   @Matches(ID) sourceId!: string;
   @Matches(ID) targetId!: string;
 }
+export class IdentityDisputeDto extends IdentityEvidencedDto {
+  @IsIn(ENTITY_TYPES) entityType!: EntityType;
+  @Matches(ID) entityId!: string;
+}
+export class IdentityDisputeResolveDto {
+  @IsIn(['UPHELD', 'DISMISSED']) outcome!: 'UPHELD' | 'DISMISSED';
+  @IsString() @MinLength(3) @MaxLength(500) resolution!: string;
+}
+export class IdentityUnitDto {
+  @IsIn(UNIT_KINDS) kind!: 'DEPARTMENT' | 'COST_CENTER';
+  @Matches(ID) code!: string;
+  @IsString() @MinLength(2) @MaxLength(200) nameEn!: string;
+  @IsString() @MinLength(2) @MaxLength(200) nameAr!: string;
+  @IsOptional() @Matches(ID) parentId?: string;
+  @IsOptional() @Matches(ID) branchId?: string;
+}
+export class IdentityUnitDeactivateDto extends IdentityReasonDto {}
+export class IdentityOperatorDto extends IdentityEvidencedDto { @Matches(ID) organizationId!: string }
 export class IdentityUnmergeProposalDto extends IdentityEvidencedDto { @Matches(ID) mergeRecordId!: string }
 export class IdentityCorrectionProposalDto extends IdentityEvidencedDto {
   @IsIn(ENTITY_TYPES) entityType!: EntityType;

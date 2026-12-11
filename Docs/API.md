@@ -774,6 +774,10 @@
 | POST | `/api/v1/identity/branches` |  |
 | POST | `/api/v1/identity/workforce` |  |
 | POST | `/api/v1/identity/facilities/{id}/operator` |  |
+| POST | `/api/v1/identity/organizations/{id}/units` |  |
+| POST | `/api/v1/identity/units/{id}/deactivate` |  |
+| POST | `/api/v1/identity/disputes` |  |
+| POST | `/api/v1/identity/disputes/{id}/resolve` |  |
 | GET | `/api/v1/identity/records/{type}/{id}` |  |
 | POST | `/api/v1/identity/records/{type}/{id}/status` |  |
 | POST | `/api/v1/identity/resolve` |  |
@@ -792,6 +796,8 @@
 | POST | `/api/v1/identity/governance/proposals/{id}/approve` |  |
 | POST | `/api/v1/identity/governance/proposals/{id}/reject` |  |
 | POST | `/api/v1/identity/migration/dry-runs` |  |
+| GET | `/api/v1/identity/migration/runs` |  |
+| GET | `/api/v1/identity/migration/runs/{id}/summary` |  |
 | GET | `/api/v1/identity/migration/runs/{id}` |  |
 | POST | `/api/v1/identity/migration/runs/{id}/proposals` |  |
 | POST | `/api/v1/identity/migration/proposals/{id}/approve` |  |
