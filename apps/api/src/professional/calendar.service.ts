@@ -207,12 +207,12 @@ export class ProfessionalCalendarService {
   /**
    * Record something that has already happened elsewhere (a booking made while the calendar was unreachable, an external busy block).
    * It is never refused: if it collides it is kept unenforced and shows up as a conflict.
+   * The same reference with another practitioner moves the commitment to them, which frees the first one.
    */
   async record(r: BookingRequest): Promise<{ entry: ProfessionalCalendarEntry; conflict: boolean }> {
     const w = this.windows(r);
     return this.locked(r.practitionerId, async (tx) => {
       const prior = await tx.professionalCalendarEntry.findUnique({ where: { source_sourceRef: { source: r.source, sourceRef: r.sourceRef } } });
-      if (prior && prior.practitionerId !== r.practitionerId) throw conflict('REFERENCE_IN_USE', 'This reference already belongs to another commitment');
       const clash = (await this.clashes(tx, r.practitionerId, w.blockedFrom, w.blockedTo, r.facilityId ?? null, prior?.id)).length > 0;
       const data = { practitionerId: r.practitionerId, category: r.category, orgRef: r.orgRef ?? null, facilityId: r.facilityId ?? null, startsAt: r.startsAt, endsAt: r.endsAt, ...w, enforced: !clash, state: 'CONFIRMED', holdExpiresAt: null, privateTitle: r.title ?? null };
       const entry = prior

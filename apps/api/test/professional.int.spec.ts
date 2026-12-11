@@ -113,6 +113,12 @@ describe('professional operating system', () => {
     // a booking made while disconnected is recorded and flagged, never silently accepted
     const late = (await product('records', { ...body, reference: 'p2', startsAt: day(10, 30), endsAt: day(11, 30) }).expect(201)).body;
     expect(late.conflict).toBe(true);
+    // the product moves a booking to another of its practitioners: one row, the first one is free again
+    const other = (await c.prisma.registryPractitioner.create({ data: { market: 'EG', nameEn: 'Second Synthetic', nameAr: 'طبيب تجريبي', specialty: 'ORTHOPAEDICS', licenceAuthority: 'SYN', licenceNumber: 'L2', status: 'VERIFIED', createdBy: 'seed', verifiedBy: 'seed2' } })).id;
+    await c.prisma.professionalLink.create({ data: { practitionerId: other, product: 'CLINIC', orgRef: 'org_c', externalRef: 'clin_2', createdBy: 'seed' } });
+    await product('records', { ...body, practitionerRef: 'clin_2', reference: 'p3', startsAt: day(12), endsAt: day(13) }).expect(201);
+    await product('records', { ...body, reference: 'p3', startsAt: day(12), endsAt: day(13) }).expect(201);
+    expect((await c.prisma.professionalCalendarEntry.findMany({ where: { sourceRef: 'org_c:p3' } })).map((e) => e.practitionerId)).toEqual([pid]);
     const mine = (await c.http().get(`${BASE}/me/calendar?from=${day(9)}&to=${day(18)}`).set(doctor).expect(200)).body;
     expect(mine.conflicts).toHaveLength(1);
     expect((await c.http().get(`${BASE}/me/tasks`).set(doctor).expect(200)).body.tasks.map((t: { kind: string }) => t.kind)).toContain('CALENDAR_CONFLICT');
