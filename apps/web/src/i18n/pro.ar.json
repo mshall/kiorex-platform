@@ -23,7 +23,13 @@
     "SUSPENDED": "موقوف",
     "ACTIVE": "نشط",
     "REQUESTED": "في انتظار الموافقة",
-    "REVOKED": "منتهي"
+    "REVOKED": "منتهي",
+    "PENDING_COUNTERPARTY": "بانتظار الرد",
+    "UNDER_VERIFICATION": "قيد التحقق",
+    "TERMINATED": "منتهية",
+    "EXPIRED": "منتهية الصلاحية",
+    "SUBMITTED": "مقدمة",
+    "CLOSED": "مغلقة"
   },
   "severity": {
     "URGENT": "عاجل",
@@ -40,7 +46,12 @@
     "CALENDAR_CONFLICT": "تعارض بين موعدين",
     "FACILITY_LICENCE_EXPIRY": "ترخيص المنشأة ينتهي",
     "PRACTITIONER_NOT_VERIFIED": "ممارس غير موثق",
-    "PRACTITIONER_LICENCE_EXPIRY": "ترخيص ممارس ينتهي"
+    "PRACTITIONER_LICENCE_EXPIRY": "ترخيص ممارس ينتهي",
+    "INVITATION_PENDING": "دعوة بانتظار ردك",
+    "CONTRACT_RENEWAL": "اتفاقية تنتهي قريبًا",
+    "CREDENTIAL_EXPIRY": "مستند اعتماد ينتهي قريبًا",
+    "PAYMENTS_OUTSTANDING": "مستحقات متأخرة أكثر من 30 يومًا",
+    "NOTICE": "إشعار"
   },
   "category": {
     "APPOINTMENT": "موعد",
@@ -76,6 +87,15 @@
       "TENTATIVELY_HELD": "محجوز مؤقتًا",
       "UNKNOWN": "غير معروف",
       "UNAVAILABLE": "غير متاح"
+    },
+    "external": "تقاويم أخرى",
+    "externalHint": "اتصالات تجريبية فقط: لا يوجد مزود تقويم خارجي متصل بعد. لا يُستورد سوى وقت الانشغال.",
+    "externalName": "الاسم",
+    "connect": "إضافة اتصال تجريبي",
+    "sync": "تحديث",
+    "connection": {
+      "CONNECTED": "متصل",
+      "ERROR": "لا يستجيب"
     }
   },
   "surgeon": {
@@ -127,7 +147,19 @@
     "hint": "معلومات هذه الجهة فقط.",
     "branches": "الفروع",
     "exceptions": "يحتاج متابعة",
-    "people": "الممارسون"
+    "people": "الممارسون",
+    "legalHint": "ما يخص هذه المؤسسة فقط.",
+    "registrations": "التسجيلات القانونية",
+    "facilities": "المنشآت والفروع",
+    "products": "المنتجات والاشتراكات",
+    "integrations": "التكاملات",
+    "members": "الأشخاص والأدوار",
+    "partners": "الشركاء",
+    "contracts": "العقود",
+    "credentials": "مستندات الاعتماد",
+    "money": "مدفوعات المهنيين",
+    "hidden": "دورك لا يشمل هذا.",
+    "consolidated": "مجموع كل المنشآت. دون تحويل عملات أو استبعاد للمعاملات البينية."
   },
   "public": {
     "title": "الممارسون الصحيون",
@@ -139,5 +171,41 @@
     "verifiedPatient": "مريض موثق",
     "disclaimer": "التقييمات تعبر عن تجربة المرضى، وليست مقياسًا للمهارة الطبية أو ضمانًا للنتائج."
   },
-  "navHint": "للممارسين الصحيين: التقويم والمهام والحالات"
+  "navHint": "للممارسين الصحيين: التقويم والمهام والحالات",
+  "contracts": "العقود والعضويات",
+  "unread": "{{count}} جديد",
+  "markRead": "تحديد الكل كمقروء",
+  "roles": {
+    "title": "تبديل الدور",
+    "PATIENT": "رعايتي الشخصية",
+    "PRACTITIONER": "مقدم رعاية صحية",
+    "OWNER": "مالك",
+    "ORG_ADMIN": "مسؤول المؤسسة",
+    "ORG_MEMBER": "عضو بالمؤسسة",
+    "FACILITY": "منشأة",
+    "AGENCY": "شركة سياحة علاجية"
+  },
+  "relationship": {
+    "OWNS": "ملكية",
+    "REPRESENTS": "تمثيل",
+    "MEMBER_OF": "عضوية",
+    "EMPLOYED_BY": "توظيف",
+    "WORKS_AT": "يعمل لدى",
+    "CONTRACTS_WITH": "تعاقد",
+    "COORDINATES_WITH": "تنسيق",
+    "SUBSCRIBES_TO": "اشتراك",
+    "DELEGATED_ACCESS": "تفويض",
+    "MEDICAL_TRAVEL_AGREEMENT": "اتفاقية سياحة علاجية"
+  },
+  "rules": {
+    "title": "قواعد الجدولة",
+    "hoursHint": "مواعيد العمل بتوقيت القاهرة. اترك كل الأيام دون تحديد لعدم وضع حد.",
+    "resources": "الغرف والأجهزة",
+    "resource": "المعرّف",
+    "capacity": "العدد في الوقت نفسه",
+    "add": "إضافة",
+    "onCall": "حد النوبات تحت الطلب",
+    "maxHours": "أقصى ساعات خلال 7 أيام",
+    "rest": "الراحة بعد النوبة (بالساعات)"
+  }
 }

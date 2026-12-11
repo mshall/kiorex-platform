@@ -21,8 +21,10 @@ const FLAG = 'kiorex.patient_feedback';
 const AI_FLAG = 'kiorex.review_ai_moderation';
 const MAX_COMMENT = 1000;
 const MAX_TAGS = 8;
-export type ServiceKind = 'booking' | 'pharmacy' | 'lab' | 'imaging';
-export const SERVICE_KINDS: readonly ServiceKind[] = ['booking', 'pharmacy', 'lab', 'imaging'];
+export type ServiceKind = 'booking' | 'pharmacy' | 'lab' | 'imaging' | 'surgery' | 'travel';
+/** Refuses a review by someone who works for, or is, the thing reviewed. Registered by the module that knows those relationships. */
+export type ReviewGuard = (r: { sub: string; providerType: string; providerRef: string }) => Promise<void>;
+export const SERVICE_KINDS: readonly ServiceKind[] = ['booking', 'pharmacy', 'lab', 'imaging', 'surgery', 'travel'];
 
 /** A verified, completed service the patient may review (one review per service). */
 interface Service {
@@ -144,7 +146,19 @@ export class FeedbackService implements OnModuleInit {
       const f = await this.prisma.imagingFacilityRecord.findUnique({ where: { facilityId: o.facilityId }, select: { name: true, nameAr: true } });
       return { key: id, sub, providerType: 'RADIOLOGY', providerRef: o.facilityId, orgRef: null, providerName: { en: f?.name ?? null, ar: f?.nameAr ?? f?.name ?? null }, source: 'KIOREX_ORDER', completed: o.status === 'REPORT_RELEASED' };
     }
-    throw badRequest('SERVICE_KIND_INVALID', 'kind must be booking, pharmacy, lab or imaging');
+    if (kind === 'surgery') {
+      const c = await this.prisma.surgicalCase.findUnique({ where: { id }, select: { patientSub: true, facilityRef: true, journeyStatus: true } });
+      if (!c || c.patientSub !== sub || !c.facilityRef) throw notFound('SERVICE_NOT_FOUND', 'Surgical case not found');
+      const f = await this.prisma.registryFacility.findUnique({ where: { id: c.facilityRef }, select: { nameEn: true, nameAr: true } });
+      return { key: `surgery:${id}`, sub, providerType: 'HOSPITAL', providerRef: c.facilityRef, orgRef: c.facilityRef, providerName: { en: f?.nameEn ?? null, ar: f?.nameAr ?? null }, source: 'KIOREX_ORDER', completed: ['COMPLETED', 'CLOSED'].includes(c.journeyStatus) };
+    }
+    if (kind === 'travel') {
+      const t = await this.prisma.travelTrip.findUnique({ where: { id }, select: { patientSub: true, agencyId: true, status: true } });
+      if (!t || t.patientSub !== sub) throw notFound('SERVICE_NOT_FOUND', 'Trip not found');
+      const a = await this.prisma.travelAgency.findUnique({ where: { id: t.agencyId }, select: { nameEn: true, nameAr: true, orgRef: true } });
+      return { key: `travel:${id}`, sub, providerType: 'TRAVEL_AGENCY', providerRef: t.agencyId, orgRef: a?.orgRef ?? null, providerName: { en: a?.nameEn ?? null, ar: a?.nameAr ?? null }, source: 'KIOREX_ORDER', completed: ['COMPLETED', 'CLOSED'].includes(t.status) };
+    }
+    throw badRequest('SERVICE_KIND_INVALID', 'kind must be booking, pharmacy, lab, imaging, surgery or travel');
   }
 
   /** A product's signed review invitation (sv1, contracts 1.63.0/1.64.0): the link itself proves a completed visit at that organisation. Works without a Kiorex login. */
@@ -165,6 +179,10 @@ export class FeedbackService implements OnModuleInit {
   }
 
   // ───────────────────────── patient: form, submit, edit ─────────────────────────
+
+  private readonly guards: ReviewGuard[] = [];
+  registerGuard(guard: ReviewGuard) { this.guards.push(guard); }
+  async assertMayReview(r: { sub: string; providerType: string; providerRef: string }) { for (const g of this.guards) await g(r); }
 
   async assertOn() { await this.flags.assertEnabled(FLAG, { market: MARKET }); }
 
@@ -187,6 +205,7 @@ export class FeedbackService implements OnModuleInit {
   async submit(s: Service, i: ReviewInput, actor: { name?: string | null }) {
     await this.assertOn();
     if (!s.completed) throw forbidden('NOT_A_COMPLETED_SERVICE', 'Only a completed visit or order can be reviewed');
+    await this.assertMayReview(s);
     const cfgT = await this.config(s.providerType);
     const set = await this.settings();
     const v = this.validate(i, cfgT);

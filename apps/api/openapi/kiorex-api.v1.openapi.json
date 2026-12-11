@@ -20866,7 +20866,7 @@
             }
           }
         },
-        "summary": "The review form of one completed Kiorex booking or order (kind booking | pharmacy | lab | imaging): provider type and name, dimensions and tags, the existing review",
+        "summary": "The review form of one completed Kiorex booking or order (kind booking | pharmacy | lab | imaging | surgery | travel): provider type and name, dimensions and tags, the existing review",
         "tags": [
           "feedback"
         ]
@@ -48613,6 +48613,226 @@
         ]
       }
     },
+    "/api/v1/professional/me/roles": {
+      "get": {
+        "operationId": "ProfessionalSelfController_roles",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Modes this account can switch between; choosing one grants nothing",
+        "tags": [
+          "professional"
+        ]
+      }
+    },
+    "/api/v1/professional/me/memberships": {
+      "get": {
+        "operationId": "ProfessionalSelfController_memberships",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Own memberships, employments and contracts",
+        "tags": [
+          "professional"
+        ]
+      }
+    },
+    "/api/v1/professional/me/notifications": {
+      "get": {
+        "operationId": "ProfessionalSelfController_notifications",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Tasks and product notices with read state",
+        "tags": [
+          "professional"
+        ]
+      }
+    },
+    "/api/v1/professional/me/notifications/read": {
+      "post": {
+        "operationId": "ProfessionalSelfController_markRead",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NoticeReadDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Mark notifications as seen",
+        "tags": [
+          "professional"
+        ]
+      }
+    },
+    "/api/v1/professional/me/external-calendars": {
+      "get": {
+        "operationId": "ProfessionalSelfController_externalCalendars",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "External calendar connections (mock provider only)",
+        "tags": [
+          "professional"
+        ]
+      },
+      "post": {
+        "operationId": "ProfessionalSelfController_connect",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExternalCalendarDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Connect a mock external calendar and import its busy time",
+        "tags": [
+          "professional"
+        ]
+      }
+    },
+    "/api/v1/professional/me/external-calendars/{id}/sync": {
+      "post": {
+        "operationId": "ProfessionalSelfController_syncExternal",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Import again",
+        "tags": [
+          "professional"
+        ]
+      }
+    },
+    "/api/v1/professional/me/external-calendars/{id}": {
+      "delete": {
+        "operationId": "ProfessionalSelfController_disconnect",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Disconnect and remove the imported busy time",
+        "tags": [
+          "professional"
+        ]
+      }
+    },
     "/api/v1/professional/me/home": {
       "get": {
         "operationId": "ProfessionalSelfController_home",
@@ -48915,6 +49135,110 @@
           }
         },
         "summary": "Facilities this account may open",
+        "tags": [
+          "professional"
+        ]
+      }
+    },
+    "/api/v1/professional/organizations/legal/{organizationId}": {
+      "get": {
+        "operationId": "ProfessionalOrganizationController_legal",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Home of a legal organisation: facilities, products, members, partners, contracts, credentials, integrations, exceptions",
+        "tags": [
+          "professional"
+        ]
+      }
+    },
+    "/api/v1/professional/organizations/{facilityRef}/scheduling": {
+      "get": {
+        "operationId": "ProfessionalOrganizationController_rules",
+        "parameters": [
+          {
+            "name": "facilityRef",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Opening hours, resource capacities and on-call limits",
+        "tags": [
+          "professional"
+        ]
+      },
+      "put": {
+        "operationId": "ProfessionalOrganizationController_setRules",
+        "parameters": [
+          {
+            "name": "facilityRef",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FacilityRulesDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Set opening hours, resource capacities and on-call limits (only the parts sent are replaced)",
         "tags": [
           "professional"
         ]
@@ -49289,6 +49613,72 @@
           }
         },
         "summary": "Cancel (safe to repeat)",
+        "tags": [
+          "professional"
+        ]
+      }
+    },
+    "/api/v1/professional/product/notices": {
+      "post": {
+        "operationId": "ProfessionalProductController_notice",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProductNoticeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Push or resolve a notification for a linked practitioner (idempotent per reference). No patient data in the text.",
+        "tags": [
+          "professional"
+        ]
+      }
+    },
+    "/api/v1/professional/product/earnings": {
+      "post": {
+        "operationId": "ProfessionalProductController_earning",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProductEarningDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Report a practitioner's compensation from a product (immutable per reference; corrections are new adjustment rows)",
         "tags": [
           "professional"
         ]
@@ -71455,6 +71845,63 @@
           "evidenceRef"
         ]
       },
+      "NoticeReadDto": {
+        "type": "object",
+        "properties": {
+          "ids": {
+            "maxItems": 200,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 200
+            }
+          }
+        },
+        "required": [
+          "ids"
+        ]
+      },
+      "ExternalBusyDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "startsAt": {
+            "type": "string"
+          },
+          "endsAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "startsAt",
+          "endsAt"
+        ]
+      },
+      "ExternalCalendarDto": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "busy": {
+            "maxItems": 200,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExternalBusyDto"
+            }
+          },
+          "fail": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "label"
+        ]
+      },
       "WorkingHourDto": {
         "type": "object",
         "properties": {
@@ -71560,6 +72007,93 @@
           }
         }
       },
+      "FacilityHoursDto": {
+        "type": "object",
+        "properties": {
+          "weekday": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 6
+          },
+          "startMinute": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1439
+          },
+          "endMinute": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 1440
+          },
+          "timezone": {
+            "type": "string",
+            "maxLength": 64
+          }
+        },
+        "required": [
+          "weekday",
+          "startMinute",
+          "endMinute",
+          "timezone"
+        ]
+      },
+      "ResourceCapacityDto": {
+        "type": "object",
+        "properties": {
+          "resourceKey": {
+            "type": "string"
+          },
+          "capacity": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 500
+          }
+        },
+        "required": [
+          "resourceKey",
+          "capacity"
+        ]
+      },
+      "OnCallLimitDto": {
+        "type": "object",
+        "properties": {
+          "maxMinutesPer7d": {
+            "type": "number",
+            "minimum": 60,
+            "maximum": 10080
+          },
+          "restAfterMinutes": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 2880
+          }
+        },
+        "required": [
+          "maxMinutesPer7d"
+        ]
+      },
+      "FacilityRulesDto": {
+        "type": "object",
+        "properties": {
+          "hours": {
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FacilityHoursDto"
+            }
+          },
+          "resources": {
+            "maxItems": 200,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ResourceCapacityDto"
+            }
+          },
+          "onCall": {
+            "$ref": "#/components/schemas/OnCallLimitDto"
+          }
+        }
+      },
       "PractitionerHoldDto": {
         "type": "object",
         "properties": {
@@ -71580,6 +72114,9 @@
               "ON_CALL",
               "EXTERNAL"
             ]
+          },
+          "resourceKey": {
+            "type": "string"
           },
           "startsAt": {
             "type": "string"
@@ -71703,6 +72240,125 @@
           "orgRef",
           "reference",
           "source"
+        ]
+      },
+      "ProductNoticeDto": {
+        "type": "object",
+        "properties": {
+          "orgRef": {
+            "type": "string"
+          },
+          "practitionerRef": {
+            "type": "string"
+          },
+          "reference": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "CLINIC",
+              "DENTAL",
+              "HOSPITAL",
+              "NURSE",
+              "TELEMEDICINE",
+              "MEDICAL_TRAVEL"
+            ]
+          },
+          "kind": {
+            "type": "string"
+          },
+          "titleEn": {
+            "type": "string",
+            "maxLength": 140
+          },
+          "titleAr": {
+            "type": "string",
+            "maxLength": 140
+          },
+          "dueAt": {
+            "type": "string"
+          },
+          "resolved": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "orgRef",
+          "practitionerRef",
+          "reference",
+          "source",
+          "kind",
+          "titleEn",
+          "titleAr"
+        ]
+      },
+      "ProductEarningDto": {
+        "type": "object",
+        "properties": {
+          "orgRef": {
+            "type": "string"
+          },
+          "practitionerRef": {
+            "type": "string"
+          },
+          "reference": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "CLINIC",
+              "DENTAL",
+              "HOSPITAL",
+              "NURSE",
+              "TELEMEDICINE",
+              "MEDICAL_TRAVEL"
+            ]
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "CONSULTATION",
+              "PROFESSIONAL_SERVICE",
+              "SURGEON_FEE",
+              "HOSPITAL_PAYMENT",
+              "AGENCY_PAYMENT",
+              "TELEMEDICINE",
+              "ADJUSTMENT",
+              "REFUND"
+            ]
+          },
+          "amountMinor": {
+            "type": "number",
+            "minimum": -1000000000,
+            "maximum": 1000000000
+          },
+          "currency": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "EXPECTED",
+              "SETTLED"
+            ]
+          },
+          "occurredAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "orgRef",
+          "practitionerRef",
+          "reference",
+          "source",
+          "kind",
+          "amountMinor",
+          "currency",
+          "status",
+          "occurredAt"
         ]
       },
       "ProductAvailabilityDto": {

@@ -193,6 +193,40 @@ describe('surgical-care V4.2 closure', () => {
     });
   });
 
+  describe('surgical reservations on the practitioner calendar', () => {
+    const entries = () => c.prisma.professionalCalendarEntry.findMany({ where: { source: 'SURGICAL' } });
+    const at = (h: number) => new Date(Date.now() + h * 3_600_000).toISOString();
+    const slot = { resourceKey: 'or1', startsAt: at(24), endsAt: at(26), ttlMinutes: 30 };
+    const surgeon = () => c.prisma.registryPractitioner.findUniqueOrThrow({ where: { accountSub: 'sub_cl1' } });
+    const other = async (startsAt: string, endsAt: string) => c.prisma.professionalCalendarEntry.create({ data: { practitionerId: (await surgeon()).id, source: 'CLINIC', sourceRef: 'busy', category: 'APPOINTMENT', startsAt, endsAt, blockedFrom: startsAt, blockedTo: endsAt, state: 'CONFIRMED', createdBy: 'seed' } });
+
+    it('a hold takes the surgeon\u2019s time, confirm keeps it, cancel frees it', async () => {
+      await gate('kiorex.professional_workspace'); await gate('kiorex.professional_calendar');
+      await assignAll(); await assess();
+      await post(co1, `/cases/${caseId}/facility-hold`, slot).expect(201);
+      expect((await entries()).map((e) => e.state)).toEqual(['HELD']);
+      await post(co1, `/cases/${caseId}/facility-hold/confirm`).expect(201);
+      expect((await entries()).map((e) => e.state)).toEqual(['CONFIRMED']);
+      await post(co1, `/cases/${caseId}/facility-hold/cancel`).expect(201);
+      expect((await entries()).map((e) => e.state)).toEqual(['CANCELLED']);
+    });
+
+    it('a surgeon busy elsewhere refuses the reservation and leaves no facility hold', async () => {
+      await gate('kiorex.professional_workspace'); await gate('kiorex.professional_calendar');
+      await assignAll(); await assess();
+      await other(at(25), at(27));
+      expect((await post(co1, `/cases/${caseId}/facility-hold`, slot)).body.code).toBe('PRACTITIONER_NOT_AVAILABLE');
+      expect(await c.prisma.surgicalFacilityHold.count({ where: { caseId } })).toBe(0);
+    });
+
+    it('with the flag off nothing changes', async () => {
+      await assignAll(); await assess();
+      await other(at(25), at(27));
+      await post(co1, `/cases/${caseId}/facility-hold`, slot).expect(201);
+      expect(await entries()).toEqual([]);
+    });
+  });
+
   describe('immutable quotation versions', () => {
     it('content of an issued quotation cannot change or be deleted; re-issue is a new revision that names the one it replaces', async () => {
       await assignAll(); await assess();

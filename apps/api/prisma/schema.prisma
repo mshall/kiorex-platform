@@ -6362,6 +6362,8 @@ model ProfessionalCalendarEntry {
   holdExpiresAt  DateTime?
   /// Visible to the practitioner only. Never returned to organisations or products.
   privateTitle   String?
+  /// A bounded facility resource (theatre, room, device) the commitment occupies
+  resourceKey    String?
   createdBy      String
   createdAt      DateTime  @default(now())
   updatedAt      DateTime  @updatedAt
@@ -7520,4 +7522,74 @@ model RaAction {
   updatedAt     DateTime  @updatedAt
 
   @@index([orgRef, status])
+}
+
+// ---- professional-os round 2: facility limits, external calendars (mock), notices ----
+
+/// Opening hours of a facility (or branch). No rows = no restriction recorded.
+model ProfessionalFacilityHours {
+  id          String @id @default(cuid())
+  facilityId  String
+  weekday     Int
+  startMinute Int
+  endMinute   Int
+  timezone    String
+
+  @@index([facilityId])
+}
+
+/// How many commitments one facility resource can carry at once. No row = 1.
+model ProfessionalResourceLimit {
+  facilityId  String
+  resourceKey String
+  capacity    Int
+
+  @@id([facilityId, resourceKey])
+}
+
+model ProfessionalOnCallLimit {
+  facilityId       String @id
+  maxMinutesPer7d  Int
+  restAfterMinutes Int    @default(0)
+}
+
+model ProfessionalExternalCalendar {
+  id             String    @id @default(cuid())
+  practitionerId String
+  /// MOCK only; real providers need credentials and are not built
+  provider       String
+  label          String
+  /// What the mock provider answers with
+  fixture        Json
+  status         String    @default("CONNECTED")
+  lastSyncAt     DateTime?
+  createdAt      DateTime  @default(now())
+
+  @@index([practitionerId])
+}
+
+/// A notification pushed by a product. Derived tasks are not stored here.
+model ProfessionalNotice {
+  id             String    @id @default(cuid())
+  practitionerId String
+  source         String
+  sourceRef      String
+  orgRef         String
+  kind           String
+  titleEn        String
+  titleAr        String
+  dueAt          DateTime?
+  resolvedAt     DateTime?
+  createdAt      DateTime  @default(now())
+
+  @@unique([source, sourceRef])
+  @@index([practitionerId, createdAt])
+}
+
+model ProfessionalNoticeRead {
+  sub    String
+  key    String
+  readAt DateTime @default(now())
+
+  @@id([sub, key])
 }

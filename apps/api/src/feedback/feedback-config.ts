@@ -5,7 +5,7 @@
  * NEEDS_HUMAN: Arabic wording is a draft for a native-speaker copy review (Egyptian-neutral MSA).
  */
 
-export const PROVIDER_TYPES = ['CLINIC_DOCTOR', 'NURSE', 'PHYSIO', 'PHARMACY', 'LAB', 'RADIOLOGY', 'DENTAL'] as const;
+export const PROVIDER_TYPES = ['CLINIC_DOCTOR', 'NURSE', 'PHYSIO', 'PHARMACY', 'LAB', 'RADIOLOGY', 'DENTAL', 'HOSPITAL', 'TRAVEL_AGENCY'] as const;
 export type ProviderType = (typeof PROVIDER_TYPES)[number];
 export const isProviderType = (v: unknown): v is ProviderType => typeof v === 'string' && (PROVIDER_TYPES as readonly string[]).includes(v);
 
@@ -59,6 +59,16 @@ export const DEFAULT_CONFIG: Record<ProviderType, Omit<TypeConfig, 'providerType
     version: 1,
     dimensions: dims(['collection_comfort', 'Sample collection comfort', 'الراحة أثناء سحب العينة'], ['punctuality', 'On time', 'الالتزام بالموعد'], ['turnaround', 'Result turnaround', 'سرعة ظهور النتائج'], ['hygiene', 'Hygiene and safety', 'النظافة والسلامة'], ['staff_courtesy', 'Staff courtesy', 'لباقة الطاقم'], ['value', 'Value for money', 'القيمة مقابل السعر'], ['recommend', 'Would recommend', 'أنصح به']),
     tags: tags(['painless_draw', 'Painless draw', 'سحب بدون ألم'], ['fast_results', 'Fast results', 'نتائج سريعة'], ['clear_report', 'Clear report', 'تقرير واضح'], ['home_visit_on_time', 'Home visit on time', 'زيارة منزلية في الموعد'], ['clean', 'Very clean', 'نظيف جدًا'], ['delayed_results', 'Delayed results', 'تأخر النتائج', 'NEGATIVE'], ...COMMON_NEG.slice(0, 1)),
+  },
+  HOSPITAL: {
+    version: 1,
+    dimensions: dims(['admission', 'Admission and paperwork', 'إجراءات الدخول'], ['communication', 'Communication', 'التواصل'], ['care', 'Care of the staff', 'رعاية الطاقم'], ['cleanliness', 'Cleanliness', 'النظافة'], ['waiting_time', 'Waiting time', 'وقت الانتظار'], ['discharge', 'Discharge instructions', 'وضوح تعليمات الخروج']),
+    tags: tags(['clean', 'Very clean', 'نظيف جدًا'], ['caring_staff', 'Caring staff', 'طاقم متعاون'], ['well_organised', 'Well organised', 'تنظيم جيد'], ...COMMON_NEG),
+  },
+  TRAVEL_AGENCY: {
+    version: 1,
+    dimensions: dims(['coordination', 'Coordination', 'التنسيق'], ['communication', 'Communication', 'التواصل'], ['travel', 'Travel arrangements', 'ترتيبات السفر'], ['accommodation', 'Accommodation', 'الإقامة'], ['transparency', 'Clear costs', 'وضوح التكلفة'], ['support', 'Support when needed', 'الدعم عند الحاجة']),
+    tags: tags(['responsive', 'Responsive', 'سريع الاستجابة'], ['as_promised', 'As agreed', 'كما تم الاتفاق'], ['good_driver', 'Good transfers', 'انتقالات جيدة'], ...COMMON_NEG),
   },
   RADIOLOGY: {
     version: 1,

@@ -23,7 +23,13 @@
     "SUSPENDED": "Suspended",
     "ACTIVE": "Active",
     "REQUESTED": "Awaiting approval",
-    "REVOKED": "Ended"
+    "REVOKED": "Ended",
+    "PENDING_COUNTERPARTY": "Awaiting an answer",
+    "UNDER_VERIFICATION": "Being verified",
+    "TERMINATED": "Ended",
+    "EXPIRED": "Expired",
+    "SUBMITTED": "Submitted",
+    "CLOSED": "Closed"
   },
   "severity": {
     "URGENT": "Urgent",
@@ -40,7 +46,12 @@
     "CALENDAR_CONFLICT": "Two commitments overlap",
     "FACILITY_LICENCE_EXPIRY": "Facility licence expiring",
     "PRACTITIONER_NOT_VERIFIED": "Practitioner not verified",
-    "PRACTITIONER_LICENCE_EXPIRY": "Practitioner licence expiring"
+    "PRACTITIONER_LICENCE_EXPIRY": "Practitioner licence expiring",
+    "INVITATION_PENDING": "An invitation awaits your answer",
+    "CONTRACT_RENEWAL": "Agreement ending soon",
+    "CREDENTIAL_EXPIRY": "Credential expiring",
+    "PAYMENTS_OUTSTANDING": "Payments outstanding for over 30 days",
+    "NOTICE": "Notification"
   },
   "category": {
     "APPOINTMENT": "Appointment",
@@ -76,6 +87,15 @@
       "TENTATIVELY_HELD": "Held",
       "UNKNOWN": "Unknown",
       "UNAVAILABLE": "Not available"
+    },
+    "external": "Other calendars",
+    "externalHint": "Test connections only: no outside calendar provider is connected yet. Only busy time is ever imported.",
+    "externalName": "Name",
+    "connect": "Add test connection",
+    "sync": "Refresh",
+    "connection": {
+      "CONNECTED": "Connected",
+      "ERROR": "Not answering"
     }
   },
   "surgeon": {
@@ -127,7 +147,19 @@
     "hint": "Only this organisation's information.",
     "branches": "Branches",
     "exceptions": "Needs attention",
-    "people": "Practitioners"
+    "people": "Practitioners",
+    "legalHint": "Only what concerns this organisation.",
+    "registrations": "Legal registrations",
+    "facilities": "Facilities and branches",
+    "products": "Products and subscriptions",
+    "integrations": "Integrations",
+    "members": "People and roles",
+    "partners": "Partners",
+    "contracts": "Contracts",
+    "credentials": "Credentials",
+    "money": "Professional payments",
+    "hidden": "Your role does not include this.",
+    "consolidated": "All facilities together. No currency conversion or intercompany elimination."
   },
   "public": {
     "title": "Healthcare professionals",
@@ -139,5 +171,41 @@
     "verifiedPatient": "Verified patient",
     "disclaimer": "Reviews describe patients' experience. They are not a measure of clinical skill or a promise of results."
   },
-  "navHint": "For healthcare professionals: calendar, tasks and cases"
+  "navHint": "For healthcare professionals: calendar, tasks and cases",
+  "contracts": "Contracts and memberships",
+  "unread": "{{count}} new",
+  "markRead": "Mark all as seen",
+  "roles": {
+    "title": "Switch role",
+    "PATIENT": "My own care",
+    "PRACTITIONER": "Healthcare professional",
+    "OWNER": "Owner",
+    "ORG_ADMIN": "Organisation administrator",
+    "ORG_MEMBER": "Organisation member",
+    "FACILITY": "Facility",
+    "AGENCY": "Medical travel company"
+  },
+  "relationship": {
+    "OWNS": "Owner",
+    "REPRESENTS": "Representative",
+    "MEMBER_OF": "Member",
+    "EMPLOYED_BY": "Employment",
+    "WORKS_AT": "Works at",
+    "CONTRACTS_WITH": "Contract",
+    "COORDINATES_WITH": "Coordination",
+    "SUBSCRIBES_TO": "Subscription",
+    "DELEGATED_ACCESS": "Delegated access",
+    "MEDICAL_TRAVEL_AGREEMENT": "Medical travel agreement"
+  },
+  "rules": {
+    "title": "Scheduling rules",
+    "hoursHint": "Opening hours, Cairo time. Leave all days unticked for no limit.",
+    "resources": "Rooms and equipment",
+    "resource": "Identifier",
+    "capacity": "How many at once",
+    "add": "Add",
+    "onCall": "On-call limit",
+    "maxHours": "Maximum hours in 7 days",
+    "rest": "Rest after a shift (hours)"
+  }
 }

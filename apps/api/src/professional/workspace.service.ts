@@ -14,6 +14,9 @@ export interface Task {
   orgNameAr: string | null;
   dueAt: Date | null;
   link: string | null;
+  /** Only product notifications carry their own words; derived tasks are named from `kind`. */
+  titleEn?: string;
+  titleAr?: string;
 }
 export type TaskSource = (who: { sub: string; practitionerId: string }) => Promise<Task[]>;
 

@@ -6,6 +6,7 @@ import { Route, Routes } from "react-router-dom";
 import { server } from "@/test/mocks/server";
 import { renderApp } from "@/test/utils";
 import ProHomePage from "@/features/professional/ProHomePage";
+import ProLegalPage from "@/features/professional/ProLegalPage";
 import ProCalendarPage from "@/features/professional/ProCalendarPage";
 import ProfessionalsPage from "@/features/professional/ProfessionalsPage";
 
@@ -56,5 +57,24 @@ describe("professional workspace", () => {
     renderApp(<Routes><Route path="/professionals/:id" element={<ProfessionalsPage />} /></Routes>, { lang: "en", route: "/professionals/p1" });
     expect((await screen.findByTestId("pro-offers")).querySelectorAll("a")).toHaveLength(2);
     expect(screen.getByTestId("pro-reviews")).toHaveTextContent("Clinic One");
+  });
+
+  it("hides the sections of a legal organisation that the role does not include", async () => {
+    server.use(flags, http.get(`${BASE}/organizations/legal/uo_1`, () => HttpResponse.json({
+      organization: { legalName: "Synthetic Group", legalNameAr: "مجموعة", status: "VERIFIED", classifications: [], registrationAuthority: "SYN", registrationNumber: "R1" },
+      legalRegistrations: [], facilities: [], branches: [], subscriptions: [], products: [], integrations: [], members: null, affiliations: [], partners: [], contracts: null, credentials: [], finance: null, consolidated: null, exceptions: [],
+    })));
+    renderApp(<Routes><Route path="/pro/legal/:id" element={<ProLegalPage />} /></Routes>, { lang: "en", route: "/pro/legal/uo_1" });
+    expect(await screen.findByTestId("pro-legal-members")).toHaveTextContent("Your role does not include this.");
+    expect(screen.getByTestId("pro-legal-finance")).toHaveTextContent("Your role does not include this.");
+  });
+
+  it("offers a role switch when the account has more than its own care", async () => {
+    server.use(flags,
+      http.get(`${BASE}/me/home`, () => HttpResponse.json({ code: "NOT_A_PRACTITIONER", message: "x" }, { status: 404 })),
+      http.get(`${BASE}/me/roles`, () => HttpResponse.json({ roles: [{ mode: "PATIENT", ref: null, nameEn: null, nameAr: null, path: "/my-care" }, { mode: "OWNER", ref: "uo_1", nameEn: "Synthetic Group", nameAr: null, path: "/pro/legal/uo_1" }] })),
+    );
+    renderApp(<ProHomePage />, { lang: "en" });
+    expect((await screen.findByTestId("pro-roles")).querySelectorAll("a")).toHaveLength(2);
   });
 });
