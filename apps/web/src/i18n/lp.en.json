@@ -1,6 +1,9 @@
 {
   "skip": "Skip to content",
-  "business": { "ask": "Run a clinic, pharmacy or lab?", "link": "Kiorly for Business" },
+  "business": {
+    "ask": "Run a clinic, pharmacy or lab?",
+    "link": "Kiorly for Business"
+  },
   "nav": {
     "providers": "For business",
     "joinUs": "Join us",
@@ -359,6 +362,27 @@
         "label": "Surgical case (preview)",
         "value": "Waiting for assessment",
         "sub": "With the provider"
+      }
+    }
+  },
+  "glance": {
+    "eyebrow": "Your health, at a glance",
+    "title": "Everything you track, in one calm view",
+    "lead": "Activity, sleep, your heart rate, reminders and updates from your care team, brought together in one place.",
+    "demo": "Example figures only",
+    "disclaimer": "These figures are invented to show the layout. They are not your data, a measurement or medical advice.",
+    "fallback": {
+      "steps": {
+        "label": "Steps today (example)",
+        "value": "5,240"
+      },
+      "heart": {
+        "label": "Resting heart rate (example)",
+        "value": "68 bpm"
+      },
+      "sleep": {
+        "label": "Sleep last night (example)",
+        "value": "7 h 30 m"
       }
     }
   }
