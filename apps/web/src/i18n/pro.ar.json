@@ -110,6 +110,41 @@
       "NOT_STARTED": "لم يتم التقييم",
       "APPROVED": "جاهز طبيًا",
       "PENDING": "التقييم قيد الانتظار"
+    },
+    "tasks": "المطلوب",
+    "quotations": "عروض الأسعار في حالاتك",
+    "disputes": "النزاعات في حالاتك",
+    "open": "ساعات العمل",
+    "approvedByMe": "بموافقتك الطبية",
+    "next": {
+      "ASSESS": "استشارة: قيّم المريض",
+      "CONSENT": "سجّل الموافقة الطبية",
+      "READINESS": "اعتمد الجاهزية الطبية",
+      "FOLLOW_UP": "المتابعة بعد الجراحة"
+    },
+    "quote": {
+      "DRAFT": "مسودة",
+      "ISSUED": "صادر",
+      "ACCEPTED": "مقبول",
+      "EXPIRED": "منتهي",
+      "SUPERSEDED": "مستبدل"
+    },
+    "disputeState": {
+      "OPEN": "مفتوح",
+      "UNDER_REVIEW": "قيد المراجعة",
+      "ESCALATED": "مُصعّد",
+      "UPHELD": "مقبول",
+      "REJECTED": "مرفوض"
+    },
+    "dispute": {
+      "ATTRIBUTION": "مصدر المريض",
+      "EXISTING_PATIENT": "مريض سابق",
+      "SERVICE_COMPLETION": "إتمام الخدمة",
+      "QUOTATION": "عرض السعر",
+      "FEE_CALCULATION": "حساب الرسوم",
+      "REFUND": "استرداد",
+      "SETTLEMENT": "تسوية",
+      "CONTRACT_INTERPRETATION": "تفسير العقد"
     }
   },
   "finance": {

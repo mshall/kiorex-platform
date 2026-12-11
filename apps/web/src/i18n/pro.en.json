@@ -110,6 +110,41 @@
       "NOT_STARTED": "Not assessed",
       "APPROVED": "Medically ready",
       "PENDING": "Assessment pending"
+    },
+    "tasks": "To do",
+    "quotations": "Quotations on your cases",
+    "disputes": "Disputes on your cases",
+    "open": "Open",
+    "approvedByMe": "Your medical approval",
+    "next": {
+      "ASSESS": "Consultation: assess the patient",
+      "CONSENT": "Record clinical consent",
+      "READINESS": "Approve medical readiness",
+      "FOLLOW_UP": "Follow-up after surgery"
+    },
+    "quote": {
+      "DRAFT": "Draft",
+      "ISSUED": "Issued",
+      "ACCEPTED": "Accepted",
+      "EXPIRED": "Expired",
+      "SUPERSEDED": "Replaced"
+    },
+    "disputeState": {
+      "OPEN": "Open",
+      "UNDER_REVIEW": "Under review",
+      "ESCALATED": "Escalated",
+      "UPHELD": "Upheld",
+      "REJECTED": "Rejected"
+    },
+    "dispute": {
+      "ATTRIBUTION": "Who brought the patient",
+      "EXISTING_PATIENT": "Existing patient",
+      "SERVICE_COMPLETION": "Whether the service was completed",
+      "QUOTATION": "Quotation",
+      "FEE_CALCULATION": "Fee calculation",
+      "REFUND": "Refund",
+      "SETTLEMENT": "Settlement",
+      "CONTRACT_INTERPRETATION": "Contract terms"
     }
   },
   "finance": {

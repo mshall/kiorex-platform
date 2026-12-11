@@ -19,9 +19,14 @@ export interface Segment { from: string; to: string; status: "AVAILABLE" | "BUSY
 export interface WorkingHour { facilityId?: string | null; weekday: number; startMinute: number; endMinute: number; timezone: string }
 export interface CalendarData { availability: Segment[]; entries: Entry[]; hours: WorkingHour[]; conflicts: Array<{ a: Entry; b: Entry }> }
 export interface Surgeon {
-  sites: Affiliation[];
-  cases: Array<{ id: string; patientDisplayRef: string | null; procedureId: string | null; procedureNameEn: string | null; procedureNameAr: string | null; facilityNameEn: string | null; facilityNameAr: string | null; journeyStatus: string; medicalReadiness: string }>;
+  sites: Array<Affiliation & { hours?: WorkingHour[] }>;
+  cases: Array<{ id: string; patientDisplayRef: string | null; procedureId: string | null; procedureNameEn: string | null; procedureNameAr: string | null; facilityNameEn: string | null; facilityNameAr: string | null; journeyStatus: string; medicalReadiness: string; next: string | null }>;
   surgeries: Entry[];
+  profile: { nameEn: string; nameAr: string; specialty: string; status: string; licenceValidTo: string | null };
+  expiring: Array<{ id: string; kind: string; orgNameEn: string | null; orgNameAr: string | null; dueAt: string }>;
+  quotations: Array<{ quotationId: string; caseId: string; status: string; validUntil: string | null; approvedByMe: boolean }>;
+  disputes: Array<{ id: string; caseId: string; kind: string; state: string; reviewDueAt: string }>;
+  earnings: Total[];
 }
 export interface Finance { totals: Total[]; entries: Array<{ id: string; orgRef?: string; kind: string; amountMinor: number; currency: string; status: string; occurredAt: string }> }
 export interface ProfileSettings { published: boolean; bioEn: string | null; bioAr: string | null; languages: string[]; showAffiliations: boolean }
