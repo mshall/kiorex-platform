@@ -1,10 +1,12 @@
+import { OrganizationRegistryService } from '../organization-registry/organization-registry-public';
+import { AiGatewayService } from '../ai-gateway/ai-gateway-public';
 import { Injectable } from '@nestjs/common';
 import type { Prisma } from '../prisma/generated/client';
 import { PrismaService } from '../prisma/prisma.service';
 import type { AuthUser } from '../common/auth';
 import { badRequest, conflict, forbidden, notFound } from '../common/errors';
 import { marketZone, zoneOffsetMinutes } from '../common/market-time';
-import { FeeTerms, Finding, assessCompletion, confirmsCompletion, detectCase, leakageMetrics, liveEvidence, partnerRisk } from './ra-rules';
+import { FeeTerms, Finding, assessCompletion, confirmsCompletion, detectCase, leakageMetrics, liveEvidence, detectionQuality, partnerPatterns, ADVISOR_STEPS, reviewQueue, recurringWeaknesses, partnerRisk } from './ra-rules';
 import { agreementTerms, applicableAgreements, entitlementFor, isCancelled, loadCase, missingReports } from './ra-dossier';
 import { assertSecondPerson, audit, coveredCaseIds, lock, parseDate, partyRefs, record, requireParty } from './ra.shared';
 import type * as D from './revenue-assurance.dto';
@@ -21,7 +23,7 @@ const OPEN_DISPUTE = ['OPEN', 'UNDER_REVIEW', 'ESCALATED'];
 /** Layers 9, 10, 11 and the operations workspace: detection, investigations, disputes, remedies and measurement. */
 @Injectable()
 export class RaOversightService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly registry: OrganizationRegistryService, private readonly ai: AiGatewayService, private readonly prisma: PrismaService) {}
 
   // ── Layer 9: detection ──────────────────────────────────────────────────
   async findingsFor(caseId: string, now = new Date()): Promise<Finding[]> {
@@ -82,18 +84,24 @@ export class RaOversightService {
     for (const caseId of ids) {
       const findings = await this.findingsFor(caseId);
       const prints = findings.map((f) => `${f.key}:${caseId}`);
-      const stale = await this.prisma.raAlert.updateMany({ where: { caseId, status: 'SUSPECTED', investigationId: null, fingerprint: { notIn: prints } }, data: { status: 'DISMISSED', resolvedAt: new Date() } });
-      cleared += stale.count;
-      const partnerRef = (await this.prisma.surgicalCase.findUnique({ where: { id: caseId }, select: { facilityRef: true } }))?.facilityRef ?? null;
-      for (const f of findings) {
-        const fingerprint = `${f.key}:${caseId}`;
-        if (await this.prisma.raAlert.findUnique({ where: { fingerprint } })) continue;
-        const created = await this.prisma.raAlert.createMany({ data: [{ ruleId: f.ruleId, severity: f.severity, category: f.category, caseId, partnerRef, fingerprint, evidence: f.evidence as Prisma.InputJsonValue, currency: f.currency, exposureMinor: f.exposureMinor }], skipDuplicates: true });
-        if (created.count) {
-          raised += 1;
-          await record(this.prisma, 'SurgicalLeakageAlerted', 'SurgicalCase', caseId, { caseId, ruleId: f.ruleId, severity: f.severity }, fingerprint);
+      const changed = await this.prisma.$transaction(async (tx) => {
+        const stale = await tx.raAlert.updateMany({ where: { caseId, status: 'SUSPECTED', investigationId: null, fingerprint: { notIn: prints } }, data: { status: 'DISMISSED', resolvedAt: new Date() } });
+        let added = 0;
+        const partnerRef = (await tx.surgicalCase.findUnique({ where: { id: caseId }, select: { facilityRef: true } }))?.facilityRef ?? null;
+        for (const f of findings) {
+          const fingerprint = `${f.key}:${caseId}`;
+          if (await tx.raAlert.findUnique({ where: { fingerprint } })) continue;
+          const created = await tx.raAlert.createMany({ data: [{ ruleId: f.ruleId, severity: f.severity, category: f.category, caseId, partnerRef, fingerprint, evidence: f.evidence as Prisma.InputJsonValue, currency: f.currency, exposureMinor: f.exposureMinor }], skipDuplicates: true });
+          if (created.count) {
+            added += 1;
+            await record(tx, 'SurgicalLeakageAlerted', 'SurgicalCase', caseId, { caseId, ruleId: f.ruleId, severity: f.severity }, fingerprint);
+          }
         }
-      }
+        if (stale.count || added) await audit(tx, u.sub, 'surgical.leakage.alerted', 'SurgicalCase', caseId, { raised: added, cleared: stale.count });
+        return { added, dismissed: stale.count };
+      });
+      raised += changed.added;
+      cleared += changed.dismissed;
     }
     await audit(this.prisma, u.sub, 'surgical.leakage.alerted', 'RaAlert', 'scan', { cases: ids.length, raised, cleared });
     return { casesScanned: ids.length, raised, cleared };
@@ -124,6 +132,25 @@ export class RaOversightService {
     };
   }
 
+  /**
+   * §74 advisor: explains, orders and suggests from deterministic results; the optional model only rewords them. It writes nothing but
+   * its own usage record: no accusation, attribution change, posting, deduction or restriction can happen here.
+   */
+  async advise(u: AuthUser, caseId: string, lang: 'en' | 'ar') {
+    const summary = await this.caseSummary(caseId);
+    const steps = [...new Set([...summary.findings.map((f) => ADVISOR_STEPS[f.ruleId] ?? 'OPEN_INVESTIGATION'), ...summary.suggestedSteps])];
+    // only codes, counts and minor-unit amounts leave this service: no names, references or free text
+    const facts = JSON.stringify({ completion: summary.completion.confidence, liveEvidence: summary.liveEvidence, findings: summary.findings.map((f) => ({ rule: f.ruleId, severity: f.severity, exposureMinor: f.exposureMinor, currency: f.currency })), steps });
+    const narrative = await this.ai.narrateOps(u.sub, 'kiorex.revenue_advisor_ai', facts, lang);
+    return { ...summary, steps, narrative, basis: narrative ? 'RULES_WITH_AI_WORDING' : 'RULE_BASED_SUMMARY_NOT_AI', decides: false };
+  }
+
+  async advisorQueue() {
+    const open = await this.prisma.raAlert.findMany({ where: { status: { in: ['SUSPECTED', 'UNDER_REVIEW'] } } });
+    const all = await this.prisma.raAlert.findMany({ where: { status: { not: 'DISMISSED' } }, select: { ruleId: true, category: true } });
+    return { queue: reviewQueue(open).slice(0, 50).map((a) => ({ ...a, suggestedStep: ADVISOR_STEPS[a.ruleId] ?? 'OPEN_INVESTIGATION' })), openCount: open.length, recurring: recurringWeaknesses(all) };
+  }
+
   /** §85: every number on the workspace can be traced to these rows. */
   async trace(caseId: string) {
     const d = await loadCase(this.prisma, caseId);
@@ -139,8 +166,19 @@ export class RaOversightService {
       case: { id: d.c.id, externalRef: d.raCase?.externalRef ?? null, journeyStatus: d.c.journeyStatus, market: d.c.market, facilityRef: d.c.facilityRef, clinicianRef: d.c.clinicianRef, agencyRef: d.raCase?.agencyRef ?? null, procedureId: d.c.procedureId },
       attribution: d.attributions,
       quotations: d.quotations.map((q) => ({ quotationId: q.quotationId, revision: q.revision, status: q.status, currency: q.currency, patientPayableMinor: q.patientPayableMinor, issuedAt: q.issuedAt, acceptedAt: q.acceptedAt, lines: q.linesJson })),
+      directPayments: await this.prisma.raDirectPayment.findMany({ where: { caseId } }),
+      parties: await this.lineage(d.c.facilityRef, d.raCase?.agencyRef ?? null),
       snapshots, evidence: d.evidence, fees: d.fees, feeEvents, statementLines: d.statementLines, payments: d.payments, alerts, investigations, disputes: d.disputes,
     };
+  }
+
+  /** I-109: the canonical registry id behind each opaque partner ref, following merges. Null means nobody has mapped it yet. */
+  private async lineage(facilityRef: string | null, agencyRef: string | null) {
+    const refs = [
+      ...(facilityRef ? [{ ref: facilityRef, kind: 'FACILITY' as const, product: 'SURGICAL_CARE' }] : []),
+      ...(agencyRef ? [{ ref: agencyRef, kind: 'ORGANIZATION' as const, product: 'MEDICAL_TRAVEL' }] : []),
+    ];
+    return Promise.all(refs.map(async (r) => ({ ref: r.ref, kind: r.kind, canonicalId: await this.registry.resolveMapping(r.kind, r.product, r.ref) })));
   }
 
   // ── Layer 10: investigations ────────────────────────────────────────────
@@ -263,18 +301,22 @@ export class RaOversightService {
     if (!inv || inv.proposedOutcome !== 'CONFIRMED' || !inv.approvedBy) throw conflict('RA_NOT_CONFIRMED', 'A remedy needs an approved, confirmed investigation');
     const agreement = await this.prisma.raAgreement.findFirst({ where: { agreementKey: input.agreementKey, status: 'APPROVED', payerPartyRef: input.partnerRef }, orderBy: { version: 'desc' } });
     if (!agreement || !((agreement.terms as FeeTerms).remedies ?? []).includes(input.kind)) throw forbidden('RA_REMEDY_NOT_CONTRACTED', 'The agreement does not grant this remedy');
-    const r = await this.prisma.raRemedy.create({ data: { agreementKey: input.agreementKey, partnerRef: input.partnerRef, kind: input.kind, investigationId: input.investigationId, proposedBy: u.sub } });
-    await audit(this.prisma, u.sub, 'ra.remedy_proposed', 'RaRemedy', r.id, { kind: r.kind });
-    return r;
+    return this.prisma.$transaction(async (tx) => {
+      const r = await tx.raRemedy.create({ data: { agreementKey: input.agreementKey, partnerRef: input.partnerRef, kind: input.kind, investigationId: input.investigationId, proposedBy: u.sub } });
+      await audit(tx, u.sub, 'ra.remedy_proposed', 'RaRemedy', r.id, { kind: r.kind });
+      return r;
+    });
   }
   async decideRemedy(u: AuthUser, id: string, approve: boolean) {
     const r = await this.prisma.raRemedy.findUnique({ where: { id } });
     if (!r) throw notFound('RA_REMEDY_NOT_FOUND', 'Not found');
     assertSecondPerson(r.proposedBy, u.sub);
-    const done = await this.prisma.raRemedy.updateMany({ where: { id, state: 'PROPOSED' }, data: { state: approve ? 'APPROVED' : 'REJECTED', approvedBy: u.sub } });
-    if (!done.count) throw conflict('RA_NOT_PENDING', 'Already decided');
-    await audit(this.prisma, u.sub, 'ra.remedy_decided', 'RaRemedy', id, { approve });
-    return { id, state: approve ? 'APPROVED' : 'REJECTED', executed: false };
+    return this.prisma.$transaction(async (tx) => {
+      const done = await tx.raRemedy.updateMany({ where: { id, state: 'PROPOSED' }, data: { state: approve ? 'APPROVED' : 'REJECTED', approvedBy: u.sub } });
+      if (!done.count) throw conflict('RA_NOT_PENDING', 'Already decided');
+      await audit(tx, u.sub, 'ra.remedy_decided', 'RaRemedy', id, { approve });
+      return { id, state: approve ? 'APPROVED' : 'REJECTED', executed: false };
+    });
   }
   remedies() { return this.prisma.raRemedy.findMany({ orderBy: { createdAt: 'desc' } }); }
 
@@ -290,8 +332,19 @@ export class RaOversightService {
       this.prisma.raAttributionCorrection.count({ where: { caseId: { in: ids }, state: 'APPROVED' } }),
     ]);
     const now = new Date();
+    const [cases, quotes, submitted] = await Promise.all([
+      this.prisma.surgicalCase.findMany({ where: { id: { in: ids } }, select: { id: true, createdAt: true, journeyStatus: true } }),
+      this.prisma.surgicalQuotation.findMany({ where: { caseId: { in: ids }, status: 'ACCEPTED' }, select: { caseId: true } }),
+      this.prisma.raStatement.findMany({ where: { partnerRef }, select: { id: true, periodEnd: true, createdAt: true, reconciliation: true } }),
+    ]);
+    const accepted = new Set(quotes.map((q) => q.caseId));
     return {
       partnerRef,
+      patterns: partnerPatterns({
+        cases: cases.map((c) => ({ id: c.id, createdAt: c.createdAt, cancelled: /CANCEL/.test(c.journeyStatus), accepted: accepted.has(c.id) })),
+        statements: submitted.map((s) => ({ id: s.id, periodEnd: s.periodEnd, createdAt: s.createdAt, differing: (s.reconciliation as { amountDiffers?: unknown[] } | null)?.amountDiffers?.length ?? 0 })),
+        fees, now,
+      }),
       ...partnerRisk({
         cases: ids.length, casesWithEvidence: evidence.length, statementsExpected: ids.length, statementsReceived: statements.length,
         overdueObligations: fees.filter((f) => f.state === 'INVOICED' && f.dueAt && f.dueAt < now).length,
@@ -365,6 +418,7 @@ export class RaOversightService {
     ]);
     return {
       timezone: marketZone(),
+      detectionQuality: detectionQuality(alerts),
       cases: { total: ids.length, active: ids.filter((id) => !/CANCEL|COMPLETE|CLOSED/.test(byId.get(id)!.journeyStatus)).length, bySource: count((id) => source.get(id) ?? 'NOT_RECORDED'), bySurgeon: count((id) => byId.get(id)!.clinicianRef), byHospital: count((id) => byId.get(id)!.facilityRef), byAgency: count((id) => ra.get(id)?.agencyRef) },
       money,
       queues: {

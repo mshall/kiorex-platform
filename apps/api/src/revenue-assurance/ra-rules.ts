@@ -380,3 +380,90 @@ export function twinSimulate(b: TwinBaseline, ch: TwinChange) {
   const scenario = run(ch);
   return { basis: 'SIMULATION' as const, currency: b.currency, baseline, scenario, contributionDeltaMinor: scenario.contributionMinor - baseline.contributionMinor };
 }
+
+// ── Layer 9: partner-level patterns, detector quality, supplier prices ──────
+export interface PatternInput {
+  cases: Array<{ id: string; createdAt: Date; cancelled: boolean; accepted: boolean }>;
+  statements: Array<{ id: string; periodEnd: Date; createdAt: Date; differing: number }>;
+  fees: Array<{ id: string; state: string }>;
+  now: Date;
+}
+/** Review thresholds only: crossing one asks a person to look, it never establishes wrongdoing or changes money. */
+export const PATTERN_THRESHOLDS = { minSample: 20, cancellationBps: 3000, conversionDropBps: 2000, lateReportDays: 30, repeatCount: 3, adjustmentBps: 2000, windowDays: 90 };
+export function partnerPatterns(i: PatternInput, t: typeof PATTERN_THRESHOLDS = PATTERN_THRESHOLDS) {
+  const out: Array<{ pattern: string; status: 'REVIEW' | 'NORMAL' | 'SAMPLE_TOO_SMALL'; count: number; sample: number; evidence: string[] }> = [];
+  const add = (pattern: string, hit: boolean, count: number, sample: number, minimum: number, evidence: string[]) =>
+    out.push({ pattern, status: sample < minimum ? 'SAMPLE_TOO_SMALL' : hit ? 'REVIEW' : 'NORMAL', count, sample, evidence: hit && sample >= minimum ? evidence : [] });
+  const bps = (n: number, d: number) => (d ? Math.floor((n * 10_000) / d) : 0);
+
+  const cancelled = i.cases.filter((c) => c.cancelled);
+  add('UNUSUAL_CANCELLATIONS', bps(cancelled.length, i.cases.length) > t.cancellationBps, cancelled.length, i.cases.length, t.minSample, cancelled.map((c) => `case:${c.id}`));
+
+  const window = (from: number, to: number) => i.cases.filter((c) => { const age = (i.now.getTime() - c.createdAt.getTime()) / 86_400_000; return age >= from && age < to; });
+  const recent = window(0, t.windowDays), before = window(t.windowDays, 2 * t.windowDays);
+  const rate = (xs: typeof recent) => bps(xs.filter((c) => c.accepted).length, xs.length);
+  add('CONVERSION_CHANGE', rate(before) - rate(recent) > t.conversionDropBps, recent.filter((c) => c.accepted).length, Math.min(recent.length, before.length), t.minSample, recent.filter((c) => !c.accepted).map((c) => `case:${c.id}`));
+
+  const late = i.statements.filter((s) => s.createdAt.getTime() - s.periodEnd.getTime() > t.lateReportDays * 86_400_000);
+  add('REPEATED_LATE_REPORTING', late.length >= t.repeatCount, late.length, i.statements.length, t.repeatCount, late.map((s) => `statement:${s.id}`));
+  const differing = i.statements.filter((s) => s.differing > 0);
+  add('REPEATED_FINANCIAL_DISCREPANCIES', differing.length >= t.repeatCount, differing.length, i.statements.length, t.repeatCount, differing.map((s) => `statement:${s.id}`));
+  const adjusted = i.fees.filter((f) => ['WAIVED', 'REVERSED', 'WRITTEN_OFF'].includes(f.state));
+  add('ABNORMAL_ADJUSTMENT_FREQUENCY', bps(adjusted.length, i.fees.length) > t.adjustmentBps, adjusted.length, i.fees.length, t.minSample, adjusted.map((f) => `fee:${f.id}`));
+  return out;
+}
+
+/**
+ * Measured quality of the detectors from human decisions: precision = confirmed / (confirmed + rejected) per rule.
+ * Recall is NOT reported: leakage nobody found cannot be counted.
+ */
+export function detectionQuality(alerts: Array<{ ruleId: string; status: string; investigationId: string | null }>) {
+  const rules = new Map<string, { ruleId: string; raised: number; confirmed: number; rejected: number; pending: number; clearedByData: number }>();
+  for (const a of alerts) {
+    const r = rules.get(a.ruleId) ?? { ruleId: a.ruleId, raised: 0, confirmed: 0, rejected: 0, pending: 0, clearedByData: 0 };
+    rules.set(a.ruleId, r);
+    r.raised += 1;
+    if (a.status === 'CONFIRMED') r.confirmed += 1;
+    else if (a.status === 'SUSPECTED' || a.status === 'UNDER_REVIEW') r.pending += 1;
+    else if (a.investigationId) r.rejected += 1;
+    else r.clearedByData += 1; // closed by a rescan, no human judged it
+  }
+  return [...rules.values()].sort((a, b) => a.ruleId.localeCompare(b.ruleId)).map((r) => ({ ...r, precisionBps: r.confirmed + r.rejected ? Math.floor((r.confirmed * 10_000) / (r.confirmed + r.rejected)) : null }));
+}
+
+/** Unit prices that went up between the two latest versions of a supplier's contract. */
+export function supplierPriceIncreases(contracts: Array<{ supplierId: string; version: number; ratesJson: unknown }>) {
+  const out: Array<{ supplierId: string; key: string; fromMinor: number; toMinor: number; currency: string; version: number }> = [];
+  const by = new Map<string, typeof contracts>();
+  for (const c of contracts) by.set(c.supplierId, [...(by.get(c.supplierId) ?? []), c]);
+  for (const [supplierId, rows] of by) {
+    const [latest, previous] = [...rows].sort((a, b) => b.version - a.version);
+    if (!latest || !previous) continue;
+    type Rate = { key: string; unitPriceMinor: number; currency: string };
+    const old = new Map(((previous.ratesJson ?? []) as Rate[]).map((r) => [`${r.key}:${r.currency}`, r.unitPriceMinor]));
+    for (const r of (latest.ratesJson ?? []) as Rate[]) {
+      const was = old.get(`${r.key}:${r.currency}`);
+      if (was !== undefined && r.unitPriceMinor > was) out.push({ supplierId, key: r.key, fromMinor: was, toMinor: r.unitPriceMinor, currency: r.currency, version: latest.version });
+    }
+  }
+  return out;
+}
+
+// ── §74: advisor (suggestions only) ─────────────────────────────────────────
+/** The authorised next step per rule. Each is a request a person makes; none moves money or restricts anyone. */
+export const ADVISOR_STEPS: Record<string, string> = {
+  COMPLETION_WITHOUT_FEE: 'REVIEW_AGREEMENT_AND_POST_FEE', FEE_RECALCULATION_MISMATCH: 'RECALCULATE_AND_PROPOSE_ADJUSTMENT', MISSING_PARTNER_REPORT: 'REQUEST_PARTNER_STATEMENT',
+  DUPLICATE_POSTING: 'PROPOSE_REVERSAL_OF_DUPLICATE', PAYMENT_CONFLICT: 'RECONCILE_PAYMENT_RECORDS', ACCEPTED_TERMS_ALTERED: 'ESCALATE_RECORD_INTEGRITY', ATTRIBUTION_HISTORY_GAP: 'ESCALATE_RECORD_INTEGRITY',
+  MISSING_ATTRIBUTION: 'RECORD_ATTRIBUTION', CANCELLED_WITH_COMPLETION: 'REQUEST_FACILITY_CONFIRMATION', CONFLICTING_REPORTS: 'REQUEST_FACILITY_CONFIRMATION', INVOICE_DIFFERS_FROM_QUOTE: 'REQUEST_INVOICE_EXPLANATION',
+  AGENCY_COMPLETION_UNSETTLED: 'REQUEST_PARTNER_STATEMENT', OVERDUE_OBLIGATION: 'FOLLOW_AGREED_COLLECTION_PROCESS', FACILITY_CHANGED: 'REQUEST_FACILITY_CHANGE_REASON', REPEATED_ATTRIBUTION_DISPUTES: 'REVIEW_ATTRIBUTION_EVIDENCE',
+};
+const SEVERITY_RANK: Record<string, number> = { CRITICAL: 0, HIGH: 1, ANALYTICAL: 2 };
+export function reviewQueue<T extends { severity: string; exposureMinor: number | null; detectedAt: Date }>(alerts: T[]): T[] {
+  return [...alerts].sort((a, b) => (SEVERITY_RANK[a.severity] ?? 3) - (SEVERITY_RANK[b.severity] ?? 3) || (b.exposureMinor ?? 0) - (a.exposureMinor ?? 0) || a.detectedAt.getTime() - b.detectedAt.getTime());
+}
+/** Rules that keep coming back: where the process, not one case, is weak. */
+export function recurringWeaknesses(alerts: Array<{ ruleId: string; category: string }>, minimum = 3) {
+  const m = new Map<string, { ruleId: string; category: string; count: number }>();
+  for (const a of alerts) { const r = m.get(a.ruleId) ?? { ruleId: a.ruleId, category: a.category, count: 0 }; r.count += 1; m.set(a.ruleId, r); }
+  return [...m.values()].filter((r) => r.count >= minimum).sort((a, b) => b.count - a.count);
+}
