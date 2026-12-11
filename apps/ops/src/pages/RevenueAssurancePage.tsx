@@ -10,6 +10,7 @@ import { CardSkeleton, ErrorState, UnavailableState } from "@/components/states"
 import { PageHeader, StatCard, StatusChip, type Tone } from "@/components/kit";
 import { ApiError } from "@/api/errors";
 import { useRaOpenInvestigation, useRaScan, useRaStatementDecision, useRaTrace, useRaWorkspace, type Filters } from "@/api/revenueAssurance";
+import { AgreementsPanel, CaseCommands } from "./RevenueAssuranceActions";
 import { formatDateTime } from "@/lib/format";
 
 const SEVERITY: Record<string, Tone> = { CRITICAL: "danger", HIGH: "warning", ANALYTICAL: "info" };
@@ -56,7 +57,7 @@ export default function RevenueAssurancePage() {
 
       <Tabs defaultValue="overview">
         <TabsList className="flex-wrap">
-          {["overview", "cases", "exceptions", "investigations", "statements", "deadlines"].map((k) => <TabsTrigger key={k} value={k}>{t(`ra.tabs.${k}`)}</TabsTrigger>)}
+          {["overview", "cases", "exceptions", "investigations", "statements", "deadlines", "agreements"].map((k) => <TabsTrigger key={k} value={k}>{t(`ra.tabs.${k}`)}</TabsTrigger>)}
         </TabsList>
 
         <TabsContent value="overview" className="space-y-4">
@@ -104,6 +105,7 @@ export default function RevenueAssurancePage() {
               <DataTable caption={t("ra.col.quotations")} empty={empty} rows={trace.data.quotations} rowKey={(r) => r.quotationId} columns={[{ key: "v", header: t("ra.col.version"), cell: (r) => r.revision }, { key: "st", header: t("ra.col.status"), cell: (r) => r.status }, { key: "a", header: t("ra.col.amount"), cell: (r) => money(r.patientPayableMinor, r.currency) }]} />
               <DataTable caption={t("ra.col.evidence")} empty={empty} rows={trace.data.evidence} rowKey={(r) => r.id} columns={[{ key: "c", header: t("ra.col.category"), cell: (r) => r.category }, { key: "s", header: t("ra.col.source"), cell: (r) => r.sourceKind }, { key: "k", header: t("ra.col.claim"), cell: (r) => r.claim }, { key: "at", header: t("ra.col.when"), cell: (r) => when(r.occurredAt) }]} />
               <DataTable caption={t("ra.col.fees")} empty={empty} rows={trace.data.fees} rowKey={(r) => r.id} columns={[{ key: "g", header: t("ra.col.agreement"), cell: (r) => <bdi>{r.agreementKey}</bdi> }, { key: "st", header: t("ra.col.status"), cell: (r) => r.state }, { key: "a", header: t("ra.col.amount"), cell: (r) => money(r.amountMinor, r.currency) }, { key: "c", header: t("ra.col.collected"), cell: (r) => money(r.collectedMinor, r.currency) }]} />
+              <CaseCommands key={trace.data.case.id} trace={trace.data} />
               <DataTable caption={t("ra.col.history")} empty={empty} rows={trace.data.feeEvents} rowKey={(r) => r.id} columns={[{ key: "k", header: t("ra.col.status"), cell: (r) => r.kind }, { key: "at", header: t("ra.col.when"), cell: (r) => when(r.at) }, { key: "l", header: t("ra.col.ledger"), cell: (r) => <bdi>{r.ledgerKey ?? t("ra.notPosted")}</bdi> }]} />
             </section>
           )}
@@ -143,6 +145,8 @@ export default function RevenueAssurancePage() {
               ) },
             ]} />
         </TabsContent>
+
+        <TabsContent value="agreements"><AgreementsPanel /></TabsContent>
 
         <TabsContent value="deadlines" className="space-y-3">
           <DataTable caption={t("ra.settlementDeadlines")} empty={empty} rows={d.queues.settlementDeadlines} rowKey={(r) => r.feeId}
