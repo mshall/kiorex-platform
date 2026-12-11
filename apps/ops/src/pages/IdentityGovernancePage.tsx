@@ -10,7 +10,7 @@ import { CardSkeleton, ErrorState } from "@/components/states";
 import { FormField, PageHeader, StatCard, StatusChip } from "@/components/kit";
 import { ApiError } from "@/api/errors";
 import { useAuth } from "@/auth/AuthProvider";
-import { ENTITY_TYPES, SOURCES, useCandidates, useDetail, usePost, useProposal, useQueues, useReport, useRuns, type EntityType, type Item, type Queues } from "@/api/identityGovernance";
+import { ENTITY_TYPES, SOURCES, useCandidates, useDetail, usePost, useProposal, useQueues, useReport, useRuns, type Detail, type EntityType, type Item, type Queues } from "@/api/identityGovernance";
 
 const ROUTE = "/identity-governance";
 const select = "h-11 rounded-lg border bg-background px-3 text-sm";
@@ -94,6 +94,7 @@ function QueuesTab({ data, open }: { data: Queues; open: (id: string) => void })
       <Block id="idg-proposals" title={t("idg.pending")} empty={!data.domains.some((d) => d.pendingProposals.length)}>
         <List>{data.domains.flatMap((d) => d.pendingProposals.map((p) => <Row key={p.id}><span>{t(`idg.kinds.${p.kind}`)} · {t(`idg.types.${d.entityType}`)}<span className="block"><Id>{p.id}</Id></span></span><Button size="sm" onClick={() => open(p.id)}>{t("idg.review")}</Button></Row>))}</List>
       </Block>
+      <ItemList id="disputes" title={t("idg.disputes")} items={data.domains.flatMap((d) => (d.disputes ?? []).map((x) => ({ id: x.id, type: x.entityId, targetKind: d.entityType, status: "OPEN" })))} />
       {data.patientConflicts !== null && <Block title={t("idg.patient")}><p className="text-sm">{t("idg.patientCount", { n: data.patientConflicts })} <Link className="underline" to="/identity">{t("idg.patientOpen")}</Link></p></Block>}
       <ItemList id="claims" title={t("idg.claims")} items={data.accountClaims} />
       <ItemList id="credentials" title={t("idg.credentials")} items={data.credentialVerification} subject />
@@ -164,6 +165,22 @@ function RegisterForm({ type, onCreated }: { type: EntityType; onCreated: (id: s
   );
 }
 
+function Units({ organizationId, units }: { organizationId: string; units: NonNullable<Detail["units"]> }) {
+  const { t, i18n } = useTranslation(); const { run, busy } = useRun(); const [v, setV] = useState({ kind: "DEPARTMENT", code: "", nameEn: "", nameAr: "" });
+  const submit = (e: FormEvent) => { e.preventDefault(); run(`organizations/${organizationId}/units`, v, () => setV({ ...v, code: "", nameEn: "", nameAr: "" })); };
+  return (
+    <Block id="idg-units" title={t("idg.units")}>
+      <List>{units.map((u) => <Row key={u.id}><span><bdi>{i18n.language.startsWith("ar") ? u.nameAr : u.nameEn}</bdi><span className="block text-xs text-muted-foreground">{t(`idg.unitKinds.${u.kind}`)} · <Id>{u.code}</Id></span></span>
+        {u.active ? <Button size="sm" variant="outline" disabled={busy} onClick={() => run(`units/${u.id}/deactivate`, { reason: t("idg.deactivate") })}>{t("idg.deactivate")}</Button> : <StatusChip>{t("idg.states.CLOSED")}</StatusChip>}</Row>)}</List>
+      <form onSubmit={submit} className="grid gap-2 md:grid-cols-4">
+        <select className={select} aria-label={t("idg.unitKind")} value={v.kind} onChange={(e) => setV({ ...v, kind: e.target.value })}>{["DEPARTMENT", "COST_CENTER"].map((k) => <option key={k} value={k}>{t(`idg.unitKinds.${k}`)}</option>)}</select>
+        {(["code", "nameEn", "nameAr"] as const).map((f) => <Input key={f} required aria-label={t(`idg.fields.${f}`)} placeholder={t(`idg.fields.${f}`)} value={v[f]} onChange={(e) => setV({ ...v, [f]: e.target.value })} />)}
+        <div className="md:col-span-4"><Button type="submit" size="sm" disabled={busy}>{t("idg.addUnit")}</Button></div>
+      </form>
+    </Block>
+  );
+}
+
 function RecordsTab({ open }: { open: (id: string) => void }) {
   const { t } = useTranslation(); const [type, setType] = useState<EntityType>("ORGANIZATION"); const [id, setId] = useState("");
   const [ref, setRef] = useState<{ type: EntityType; id: string } | null>(null); const q = useDetail(ref); const { run, busy } = useRun();
@@ -191,8 +208,12 @@ function RecordsTab({ open }: { open: (id: string) => void }) {
           <Block title={t("idg.mappings")} empty={!d.mappings.length}><List>{d.mappings.map((m) => <Row key={m.id}><span><bdi>{m.product}</bdi> · <Id>{m.localId}</Id></span><StatusChip>{m.status}</StatusChip></Row>)}</List></Block>
           {!!d.control?.length && <Block title={t("idg.control")}><List>{d.control.map((c) => <Row key={c.id}><span><bdi>{c.type}</bdi> · <Id>{c.sourceId}</Id></span><StatusChip>{c.status}</StatusChip></Row>)}</List></Block>}
           {!!d.previousNames.length && <Block title={t("idg.previousNames")}><ul className="text-sm">{d.previousNames.map((n) => <li key={n.id}><bdi>{n.legalName}</bdi> · <bdi>{n.legalNameAr}</bdi></li>)}</ul></Block>}
+          {!!d.disputes?.length && <Block id="idg-record-disputes" title={t("idg.disputes")}><List>{d.disputes.map((x) => <Row key={x.id}><span><bdi>{x.reason}</bdi></span><span className="flex flex-wrap items-center gap-2"><StatusChip tone={x.status === "OPEN" ? "warning" : "neutral"}>{t(`idg.states.${x.status}`, { defaultValue: x.status })}</StatusChip>
+            {x.status === "OPEN" && (["UPHELD", "DISMISSED"] as const).map((o) => <Button key={o} size="sm" variant="outline" disabled={busy || ev.reason.trim().length < 3} onClick={() => run(`disputes/${x.id}/resolve`, { outcome: o, resolution: ev.reason.trim() })}>{t(`idg.actions.${o}`)}</Button>)}</span></Row>)}</List></Block>}
+          {ref.type === "ORGANIZATION" && <Units key={ref.id} organizationId={ref.id} units={d.units ?? []} />}
           <Evidence value={ev} onChange={setEv} />
           <div className="flex flex-wrap gap-2">
+            <Button variant="outline" size="sm" disabled={busy || !ready(ev) || d.disputes?.some((x) => x.status === "OPEN")} onClick={() => run("disputes", { entityType: ref.type, entityId: ref.id, ...evidenced(ev) })}>{t("idg.openDispute")}</Button>
             {(["VERIFIED", "SUSPENDED"] as const).map((s) => <Button key={s} variant="outline" size="sm" disabled={busy || ev.reason.trim().length < 3} onClick={() => run(`records/${ref.type}/${ref.id}/status`, { status: s, reason: ev.reason.trim() })}>{t(`idg.actions.${s}`)}</Button>)}
             {d.merges.filter((m) => !m.undoneAt).map((m) => <Button key={m.id} size="sm" variant="outline" disabled={busy || !ready(ev)} onClick={() => run("governance/proposals/unmerge", { mergeRecordId: m.id, ...evidenced(ev) }, opened)}>{t("idg.unmerge")} <Id>{m.sourceId}</Id></Button>)}
           </div>

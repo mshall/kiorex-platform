@@ -49698,6 +49698,161 @@
         ]
       }
     },
+    "/api/v1/identity/organizations/{id}/units": {
+      "post": {
+        "operationId": "IdentityController_unit",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IdentityUnitDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "identity"
+        ]
+      }
+    },
+    "/api/v1/identity/units/{id}/deactivate": {
+      "post": {
+        "operationId": "IdentityController_unitOff",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IdentityUnitDeactivateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "identity"
+        ]
+      }
+    },
+    "/api/v1/identity/disputes": {
+      "post": {
+        "operationId": "IdentityController_dispute",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IdentityDisputeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "identity"
+        ]
+      }
+    },
+    "/api/v1/identity/disputes/{id}/resolve": {
+      "post": {
+        "operationId": "IdentityController_resolveDispute",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IdentityDisputeResolveDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "identity"
+        ]
+      }
+    },
     "/api/v1/identity/records/{type}/{id}": {
       "get": {
         "operationId": "IdentityController_detail",
@@ -71888,6 +72043,14 @@
             "type": "string",
             "maxLength": 200
           },
+          "titles": {
+            "maxItems": 10,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 60
+            }
+          },
           "subSpecialties": {
             "maxItems": 30,
             "type": "array",
@@ -72133,6 +72296,114 @@
           "organizationId",
           "evidenceRefs",
           "reason"
+        ]
+      },
+      "IdentityUnitDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "DEPARTMENT",
+              "COST_CENTER"
+            ]
+          },
+          "code": {
+            "type": "string"
+          },
+          "nameEn": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 200
+          },
+          "nameAr": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 200
+          },
+          "parentId": {
+            "type": "string"
+          },
+          "branchId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "code",
+          "nameEn",
+          "nameAr"
+        ]
+      },
+      "IdentityUnitDeactivateDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "reason"
+        ]
+      },
+      "IdentityDisputeDto": {
+        "type": "object",
+        "properties": {
+          "entityType": {
+            "type": "string",
+            "enum": [
+              "PRACTITIONER",
+              "ORGANIZATION",
+              "FACILITY",
+              "BRANCH",
+              "WORKFORCE"
+            ]
+          },
+          "entityId": {
+            "type": "string"
+          },
+          "evidenceRefs": {
+            "minItems": 1,
+            "maxItems": 20,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "entityType",
+          "entityId",
+          "evidenceRefs",
+          "reason"
+        ]
+      },
+      "IdentityDisputeResolveDto": {
+        "type": "object",
+        "properties": {
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "UPHELD",
+              "DISMISSED"
+            ]
+          },
+          "resolution": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "outcome",
+          "resolution"
         ]
       },
       "IdentityStatusDto": {

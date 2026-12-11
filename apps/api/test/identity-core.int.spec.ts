@@ -215,4 +215,31 @@ describe('universal identity: indexes, duplicates, merge/unmerge, migration', ()
     await get(providerSteward, `/migration/runs/${run.id}/summary`).expect(403);
   });
 
+
+  it('holds merges while a record is disputed, and only a second person closes the dispute', async () => {
+    const x = await createOrg('1'); const y = await createOrg('2', { registrationAuthority: 'SYN2' });
+    const p = (await propose(a, 'merge', { entityType: 'ORGANIZATION', sourceId: x.id, targetId: y.id }).expect(201)).body;
+    const body = { entityType: 'ORGANIZATION', entityId: x.id, reason: 'representative says these differ', evidenceRefs: ['doc:letter-1'] };
+    const d = (await post(a, '/disputes', body).expect(201)).body;
+    await post(a, '/disputes', body).expect(409);
+    const blocked = await post(b, `/governance/proposals/${p.id}/approve`, { contentHash: p.contentHash }).expect(409);
+    expect(blocked.body.code).toBe('IDENTITY_DISPUTE_OPEN');
+    expect((await get(orgSteward, '/governance/queues').expect(200)).body.domains.find((q: { entityType: string }) => q.entityType === 'ORGANIZATION').disputes).toHaveLength(1);
+    await post(a, `/disputes/${d.id}/resolve`, { outcome: 'DISMISSED', resolution: 'checked' }).expect(403);
+    await post(b, `/disputes/${d.id}/resolve`, { outcome: 'DISMISSED', resolution: 'checked' }).expect(201);
+    await post(b, `/governance/proposals/${p.id}/approve`, { contentHash: p.contentHash }).expect(201);
+  });
+
+  it('keeps departments and cost centres inside their own organization', async () => {
+    const x = await createOrg('1'); const y = await createOrg('2');
+    const unit = (over: Record<string, unknown> = {}) => ({ kind: 'DEPARTMENT', code: 'CARD', nameEn: 'Cardiology', nameAr: 'القلب', ...over });
+    const parent = (await post(a, `/organizations/${x.id}/units`, unit()).expect(201)).body;
+    await post(a, `/organizations/${x.id}/units`, unit()).expect(409);
+    await post(a, `/organizations/${y.id}/units`, unit({ parentId: parent.id })).expect(400);
+    await post(a, `/organizations/${x.id}/units`, unit({ code: 'CARD-1', parentId: parent.id })).expect(201);
+    await post(a, `/units/${parent.id}/deactivate`, { reason: 'closed' }).expect(409);
+    expect((await get(a, `/records/ORGANIZATION/${x.id}`).expect(200)).body.units).toHaveLength(2);
+    await post(providerSteward, `/organizations/${x.id}/units`, unit({ code: 'Z' })).expect(403);
+  });
+
 });

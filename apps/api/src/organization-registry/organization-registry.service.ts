@@ -50,6 +50,31 @@ export class OrganizationRegistryService {
     }));
   }
 
+  async createUnit(u: AuthUser, organizationId: string, input: { kind: 'DEPARTMENT' | 'COST_CENTER'; code: string; nameEn: string; nameAr: string; parentId?: string; branchId?: string }) {
+    assertDomain(u, 'ORGANIZATION');
+    return unique('UNIT_CODE_IN_USE', () => this.prisma.$transaction(async (tx) => {
+      await this.live(tx, 'ORGANIZATION', organizationId);
+      // A parent or branch of another organization would leak structure across legal entities.
+      if (input.parentId && !(await tx.identityOrgUnit.findFirst({ where: { id: input.parentId, organizationId, kind: input.kind, active: true } }))) throw badRequest('UNIT_PARENT_INVALID', 'The parent must be an active unit of the same kind in this organization');
+      if (input.branchId && !(await tx.registryBranch.findFirst({ where: { id: input.branchId, organizationId } }))) throw badRequest('UNIT_BRANCH_INVALID', 'The branch belongs to another organization');
+      const row = await tx.identityOrgUnit.create({ data: { ...input, organizationId, createdBy: u.sub } });
+      await record(tx, u, 'unit_created', 'ORGANIZATION', organizationId, { unitId: row.id, kind: row.kind }, 'IdentityCorrected');
+      return row;
+    }));
+  }
+
+  async deactivateUnit(u: AuthUser, unitId: string, reason: string) {
+    assertDomain(u, 'ORGANIZATION');
+    return this.prisma.$transaction(async (tx) => {
+      const unit = await tx.identityOrgUnit.findUnique({ where: { id: unitId } });
+      if (!unit) throw notFound('UNIT_NOT_FOUND', 'Unit not found');
+      if (await tx.identityOrgUnit.count({ where: { parentId: unitId, active: true } })) throw conflict('UNIT_HAS_CHILDREN', 'Deactivate the units under it first');
+      const row = await tx.identityOrgUnit.update({ where: { id: unitId }, data: { active: false } });
+      await record(tx, u, 'unit_deactivated', 'ORGANIZATION', unit.organizationId, { unitId, reason }, 'IdentityCorrected');
+      return row;
+    });
+  }
+
   /** Practitioner and facility records are verified and suspended by the provider registry; the other three here. Verifier is never the creator. */
   async setStatus(u: AuthUser, t: EntityType, id: string, status: 'VERIFIED' | 'SUSPENDED' | 'CLOSED', reason: string) {
     assertDomain(u, t);
@@ -143,8 +168,13 @@ export class OrganizationRegistryService {
         select: { id: true, type: true, sourceKind: true, sourceId: true, status: true, validFrom: true, validTo: true, evidenceRef: true }, orderBy: { createdAt: 'asc' },
       })
       : [];
+    const disputes = await this.prisma.identityDispute.findMany({ where: { entityType: t, entityId: id }, orderBy: { createdAt: 'asc' } });
+    // A survivor also shows the units of the records merged into it; they stay attached to their own legal record so an unmerge needs nothing moved.
+    const units = t === 'ORGANIZATION'
+      ? await this.prisma.identityOrgUnit.findMany({ where: { organizationId: { in: [id, ...merges.filter((m) => m.targetId === id && !m.undoneAt).map((m) => m.sourceId)] } }, orderBy: [{ kind: 'asc' }, { code: 'asc' }] })
+      : [];
     await record(this.prisma, u, 'record_read', t, id);
-    return { entityType: t, record: row, registrations, mappings, merges, previousNames, control };
+    return { entityType: t, record: row, registrations, mappings, merges, previousNames, control, disputes, units };
   }
 
   /** Resolution by exact identifier only: no name search, no listing, a minimal answer. */
