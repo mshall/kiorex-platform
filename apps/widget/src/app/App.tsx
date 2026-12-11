@@ -1,4 +1,4 @@
-import { KiorexLogo } from '../brand/kiorex-logo/KiorexLogo.preact';
+import { KiorlyLogo } from '../brand/kiorly-logo/KiorlyLogo.preact';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
 import { ApiError, call, get, hasBearer, post, setBearer, setWidgetToken } from './api';
@@ -92,7 +92,7 @@ function Shell({ cfg, boot, lang, online, children }: { cfg: WidgetConfig | null
       </div>
       {!online && <div class="alert warn" role="status">{T('offline')}</div>}
       {children}
-      <div class="foot"><KiorexLogo variant="mark" height={16} title="" class="foot-mark" /><span>{T('brandLine')}</span></div>
+      <div class="foot"><KiorlyLogo variant="icon" size={16} decorative class="foot-mark" /><span>{T('brandLine')}</span></div>
     </div>
   );
 }

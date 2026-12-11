@@ -89,7 +89,7 @@ test.describe('embedded on an allow-listed site (another origin)', () => {
     await page.goto(`${SITES}/host.html?org=nile-clinic&locale=en&color=red&radius=999`);
     await expect(widget(page).getByRole('button', { name: T.en.next })).toBeVisible({ timeout: 20_000 });
     const f2 = page.frames().find((f) => f.url().includes('/v1/embed/'))!;
-    expect(await f2.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--kx-accent').trim())).toBe('#362FA2');
+    expect(await f2.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--kx-accent').trim())).toBe('#3730A3');
     expect(await f2.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--kx-radius').trim())).toBe('10px');
   });
 

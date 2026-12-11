@@ -7746,7 +7746,7 @@ model TravelPortal {
   headlineAr String   @default("")
   aboutEn    String   @default("")
   aboutAr    String   @default("")
-  accent     String   @default("#362FA2")
+  accent     String   @default("#3730A3")
   updatedBy  String
   updatedAt  DateTime @updatedAt
 }
