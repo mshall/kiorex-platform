@@ -1,0 +1,461 @@
+{
+ "common": {
+  "open": "Open",
+  "soon": "Coming soon",
+  "start": "Continue",
+  "join": "Create an account",
+  "search": "Search doctors",
+  "how": "How it works",
+  "good": "Good to know",
+  "related": "Related services",
+  "all": "All services",
+  "demo": "Illustration with made up data",
+  "who": "Who is responsible",
+  "providers": "For providers",
+  "helpCase": "Open a help case",
+  "privacy": "Privacy choices"
+ },
+ "pages": {
+  "discover": {
+   "title": "Discover care",
+   "lead": "Every service in one place, with an honest note on what is open today.",
+   "points": [
+    {
+     "t": "One account",
+     "b": "Book and follow your care with a single Kiorly sign in."
+    },
+    {
+     "t": "Providers stay in charge",
+     "b": "Each clinic, lab, pharmacy and centre runs its own service and keeps its own records."
+    },
+    {
+     "t": "Sharing is your choice",
+     "b": "Clinical records are shared only when you authorise it. Nothing is shared automatically."
+    }
+   ],
+   "steps": [],
+   "note": "Availability differs by service and market. A page marked coming soon cannot be booked."
+  },
+  "doctors": {
+   "title": "Doctors",
+   "lead": "Search verified doctors, see real open times from the clinic's own schedule, and see the fee before you book.",
+   "points": [
+    {
+     "t": "Verified profiles",
+     "b": "A doctor has one profile, even when they work in several clinics."
+    },
+    {
+     "t": "Price per location",
+     "b": "The consultation fee is shown for the clinic you choose."
+    },
+    {
+     "t": "Follow up",
+     "b": "Your appointments and visit follow up stay in your account."
+    }
+   ],
+   "steps": [
+    "Search by specialty or name",
+    "Choose a clinic and an open time",
+    "Review the fee and confirm",
+    "Attend and follow up"
+   ],
+   "note": "Kiorly does not diagnose or choose a doctor for you. In an emergency call your local emergency number."
+  },
+  "specialties": {
+   "title": "Specialties",
+   "lead": "Not sure where to start? Search by specialty, or explore by body area.",
+   "points": [
+    {
+     "t": "Search a specialty",
+     "b": "Type a specialty in search to see doctors who list it."
+    },
+    {
+     "t": "Explore by body area",
+     "b": "A navigation aid that points to related specialties. It is not a diagnosis."
+    }
+   ],
+   "steps": [],
+   "note": "A body area does not tell what is wrong. A clinician has to assess you."
+  },
+  "clinics": {
+   "title": "Clinics",
+   "lead": "Compare clinics by location, doctors and fees, then book an open time.",
+   "points": [
+    {
+     "t": "Real schedules",
+     "b": "Open times come from the clinic's own calendar."
+    },
+    {
+     "t": "Several locations",
+     "b": "Each location shows its own address, doctors and fees."
+    }
+   ],
+   "steps": [],
+   "note": "Clinics are responsible for their medical services and records."
+  },
+  "pharmacy": {
+   "title": "Pharmacy",
+   "lead": "Order from a pharmacy you choose, for delivery or pickup, and follow your order.",
+   "points": [
+    {
+     "t": "Prescriptions",
+     "b": "Medicines that need a prescription are dispensed only against a valid one, checked by the pharmacist."
+    },
+    {
+     "t": "Delivery or pickup",
+     "b": "Choose how you receive your order where the pharmacy offers it."
+    },
+    {
+     "t": "Order tracking",
+     "b": "See each step from acceptance to handover."
+    }
+   ],
+   "steps": [
+    "Choose a pharmacy",
+    "Add items or attach your prescription",
+    "Pharmacist reviews the order",
+    "Receive your order"
+   ],
+   "note": "Kiorly does not advertise prescription medicines and does not replace the pharmacist's judgement."
+  },
+  "laboratory": {
+   "title": "Laboratory",
+   "lead": "Find tests, compare laboratories, book a visit or home collection, and read released results.",
+   "points": [
+    {
+     "t": "Compare",
+     "b": "Compare the price and preparation for the tests you need."
+    },
+    {
+     "t": "Home collection",
+     "b": "Offered where the laboratory provides it."
+    },
+    {
+     "t": "Released results",
+     "b": "You see a result after the laboratory releases it. Sharing it is your choice."
+    }
+   ],
+   "steps": [
+    "Pick your tests",
+    "Choose a laboratory and time",
+    "Sample is collected",
+    "Result is released"
+   ],
+   "note": "A result needs a clinician to interpret it."
+  },
+  "radiology": {
+   "title": "Radiology",
+   "lead": "Book imaging from a referral, read how to prepare, and receive the released report.",
+   "points": [
+    {
+     "t": "Referral first",
+     "b": "Many examinations need a clinician's referral."
+    },
+    {
+     "t": "Preparation",
+     "b": "The centre tells you what to do before the examination."
+    },
+    {
+     "t": "Released report",
+     "b": "The report appears after a radiologist signs it."
+    }
+   ],
+   "steps": [
+    "Receive a referral",
+    "Book a centre",
+    "Attend the examination",
+    "Read the report with your doctor"
+   ],
+   "note": "Imaging safety questions are answered by the imaging centre."
+  },
+  "dental": {
+   "title": "Dental",
+   "lead": "Find a dentist, review a treatment plan and its quotation, and follow each visit.",
+   "points": [
+    {
+     "t": "Treatment plans",
+     "b": "A plan shows the stages and what each one costs before you accept it."
+    },
+    {
+     "t": "Orthodontics and implants",
+     "b": "Long treatments keep their visits in one timeline."
+    },
+    {
+     "t": "Follow up",
+     "b": "Reminders and notes from your practice."
+    }
+   ],
+   "steps": [],
+   "note": "The treating dentist decides the clinical plan."
+  },
+  "nursing": {
+   "title": "Home nursing",
+   "lead": "Ask for a qualified nurse at home, once or as recurring care, and follow the visit.",
+   "points": [
+    {
+     "t": "Qualified professionals",
+     "b": "Visits are carried out by verified providers within their licence."
+    },
+    {
+     "t": "After an operation",
+     "b": "Planned follow up care at home when your doctor asks for it."
+    },
+    {
+     "t": "Family coordination",
+     "b": "An authorised family member can help arrange visits."
+    }
+   ],
+   "steps": [
+    "Describe the care needed",
+    "Choose a time",
+    "Visit status updates",
+    "Follow up"
+   ],
+   "note": "Home nursing is not an emergency service."
+  },
+  "physiotherapy": {
+   "title": "Physiotherapy",
+   "lead": "Book physiotherapy sessions and follow the exercises your therapist sets.",
+   "points": [
+    {
+     "t": "Sessions",
+     "b": "At a centre or at home, where the provider offers it."
+    },
+    {
+     "t": "Exercise plan",
+     "b": "Your therapist's plan, with a record of what you did."
+    }
+   ],
+   "steps": [],
+   "note": "Stop and seek advice if an exercise causes new or severe pain."
+  },
+  "telemedicine": {
+   "title": "Telemedicine",
+   "lead": "Speak with a doctor by video when a remote visit is suitable.",
+   "points": [
+    {
+     "t": "Booked visits",
+     "b": "Choose a time, join from your account, and keep the visit summary."
+    },
+    {
+     "t": "When it is not suitable",
+     "b": "Your doctor may ask you to come in for an examination."
+    }
+   ],
+   "steps": [],
+   "note": "Do not use a video visit for an emergency."
+  },
+  "surgery": {
+   "title": "Surgical care",
+   "lead": "Understand a planned operation from the first question to recovery, with a clear line between who does what.",
+   "points": [
+    {
+     "t": "Qualified surgeons and hospitals",
+     "b": "Only combinations the hospital has approved for that procedure are offered."
+    },
+    {
+     "t": "Assessment before quotation",
+     "b": "A quotation follows a medical assessment and states what is and is not included."
+    },
+    {
+     "t": "Payment is not readiness",
+     "b": "Only the treating team decides that you are medically ready."
+    }
+   ],
+   "steps": [],
+   "note": "No outcome is guaranteed. Surgery carries risks that your surgeon must explain."
+  },
+  "medical-tourism": {
+   "title": "Medical tourism",
+   "lead": "Treatment from qualified providers, travel arranged by a licensed medical tourism company, coordinated in one journey.",
+   "points": [
+    {
+     "t": "The company",
+     "b": "Travel, stay, transport and interpreters are the responsibility of the company and its suppliers."
+    },
+    {
+     "t": "The medical providers",
+     "b": "The surgeon and hospital are responsible for assessment, treatment and clinical follow up."
+    },
+    {
+     "t": "Kiorly",
+     "b": "A marketplace that connects the parties. Kiorly is not a travel operator."
+    }
+   ],
+   "steps": [],
+   "note": "Check the company's licence and read the cancellation terms before you pay."
+  },
+  "health-passport": {
+   "title": "Health Passport",
+   "lead": "One verified identity and the records you are authorised to hold, shared only when you choose.",
+   "points": [
+    {
+     "t": "Your timeline",
+     "b": "Appointments, prescriptions, results and reports that providers release to you."
+    },
+    {
+     "t": "Separate provider records",
+     "b": "Each provider keeps its own record. Your passport links to what you may see."
+    },
+    {
+     "t": "Consent",
+     "b": "You decide who can see what, and can withdraw it."
+    }
+   ],
+   "steps": [],
+   "note": "It does not hold every medical record from every provider."
+  },
+  "family": {
+   "title": "Family care",
+   "lead": "Arrange care for children and the people who authorise you, with clear boundaries.",
+   "points": [
+    {
+     "t": "Children",
+     "b": "A parent or approved guardian books and follows visits."
+    },
+    {
+     "t": "Adults",
+     "b": "Another adult's records need their authorisation. Being family is not enough."
+    },
+    {
+     "t": "Reminders and costs",
+     "b": "Medication reminders and health spending for the people you manage."
+    }
+   ],
+   "steps": [],
+   "note": "You can only act for another person within the permission they or the law give you."
+  },
+  "insurance": {
+   "title": "Insurance",
+   "lead": "Keep your insurance details with your account and see what a provider says about cover.",
+   "points": [
+    {
+     "t": "Your details",
+     "b": "Store your policy details once and use them when a provider accepts them."
+    },
+    {
+     "t": "Approvals",
+     "b": "Cover and approvals are decided by your insurer."
+    }
+   ],
+   "steps": [],
+   "note": "Kiorly is not an insurer and does not promise cover."
+  },
+  "payments": {
+   "title": "Kiorly Pay",
+   "lead": "See the price before you pay and keep your receipts, where online payment is enabled.",
+   "points": [
+    {
+     "t": "Price first",
+     "b": "The amount is shown before you confirm."
+    },
+    {
+     "t": "Receipts",
+     "b": "Your payments are listed in your account."
+    },
+    {
+     "t": "Pay at the provider",
+     "b": "Where online payment is not offered, you pay the provider directly."
+    }
+   ],
+   "steps": [],
+   "note": "Online payment is not available for every service or market."
+  },
+  "assistant": {
+   "title": "Kiorly AI",
+   "lead": "A planned assistant for finding services and preparing questions. It does not diagnose.",
+   "points": [
+    {
+     "t": "Find services",
+     "b": "Describe what you are looking for in your own words."
+    },
+    {
+     "t": "Prepare for a visit",
+     "b": "Collect questions to ask your clinician."
+    },
+    {
+     "t": "Reach a person",
+     "b": "Hand over to human support when needed."
+    }
+   ],
+   "steps": [],
+   "note": "The examples on this page are written in advance. No live model is answering."
+  },
+  "download": {
+   "title": "The Kiorly app",
+   "lead": "The patient app is being prepared. It is not in the app stores yet.",
+   "points": [
+    {
+     "t": "Find and book",
+     "b": "Doctors, services and your appointments."
+    },
+    {
+     "t": "Your records",
+     "b": "Results, prescriptions and your Health Passport."
+    },
+    {
+     "t": "Until then",
+     "b": "Use the website on your phone with the same account."
+    }
+   ],
+   "steps": [],
+   "note": "We will publish store links here only when the app is really available."
+  },
+  "help": {
+   "title": "Help",
+   "lead": "Answers to common questions, and where to raise a problem.",
+   "points": [
+    {
+     "t": "Bookings",
+     "b": "Open Appointments in your account to change or cancel, within the clinic's rules."
+    },
+    {
+     "t": "A problem with a visit or order",
+     "b": "Signed in patients can open and follow a case."
+    },
+    {
+     "t": "Privacy choices",
+     "b": "Change what you allow at any time."
+    }
+   ],
+   "steps": [],
+   "note": "For a medical emergency call your local emergency number, not support."
+  },
+  "about": {
+   "title": "About Kiorly",
+   "lead": "Kiorly connects patients with healthcare services. Kiorly for Business gives providers the tools to run them.",
+   "points": [
+    {
+     "t": "For patients",
+     "b": "Find, book and follow care."
+    },
+    {
+     "t": "For providers",
+     "b": "Clinics, pharmacies, laboratories, radiology, dental and nursing."
+    },
+    {
+     "t": "What we will not do",
+     "b": "Invent reviews, doctors, prices or availability."
+    }
+   ],
+   "steps": [],
+   "note": "The service is in an early pilot. Availability is limited."
+  },
+  "contact": {
+   "title": "Contact",
+   "lead": "How to reach us depends on who you are.",
+   "points": [
+    {
+     "t": "Patients",
+     "b": "Sign in and open a help case so we can see the booking or order concerned."
+    },
+    {
+     "t": "Providers",
+     "b": "Apply or ask about Kiorly for Business on the business site."
+    }
+   ],
+   "steps": [],
+   "note": "We do not ask for medical details by email or social media."
+  }
+ }
+}

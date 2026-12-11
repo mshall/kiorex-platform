@@ -16,11 +16,11 @@ export function CareDirectory({ entries = CARE_DIRECTORY }: { entries?: CareEntr
   const on = useLiveFlags();
   return (
     <ul className="kx-lp-care-grid" data-testid="care-directory">
-      {entries.map(({ id, icon: Icon, to, flag }) => {
+      {entries.map(({ id, icon: Icon, to, flag, info }) => {
         const open = !flag || on(flag);
         return (
           <li key={id}>
-            <Link to={open ? to : "/services"} className="kx-lp-care-tile group" data-testid={`care-${id}`} data-open={open}>
+            <Link to={open ? to : (info ?? "/services")} className="kx-lp-care-tile group" data-testid={`care-${id}`} data-open={open}>
               <span className="kx-lp-icon-well kx-lp-icon-well-lg">
                 <Icon className="h-6 w-6" aria-hidden="true" />
               </span>
