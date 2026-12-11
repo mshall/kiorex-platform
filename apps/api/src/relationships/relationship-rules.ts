@@ -7,6 +7,10 @@ export type EntityKind = (typeof ENTITY_KINDS)[number];
 
 export const PERMISSIONS = ['VIEW_ORG', 'MANAGE_RELATIONSHIPS', 'MANAGE_STAFF', 'SCHEDULE', 'PRACTISE', 'VIEW_FINANCE', 'COORDINATE_CASES'] as const;
 export type Permission = (typeof PERMISSIONS)[number];
+/** What a delegate may exercise on another account's behalf. Never management or finance. */
+export const DELEGABLE: readonly Permission[] = ['VIEW_ORG', 'SCHEDULE'];
+export const PURPOSES = ['ADMIN', 'CARE', 'FINANCE', 'OPERATIONS'] as const;
+export type Purpose = (typeof PURPOSES)[number];
 
 export interface TypeRule {
   source: readonly EntityKind[];

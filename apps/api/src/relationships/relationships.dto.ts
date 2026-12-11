@@ -1,7 +1,7 @@
 import { Type } from 'class-transformer';
 import { IsArray, IsBoolean, IsIn, IsISO8601, IsInt, IsObject, IsOptional, IsString, Length, Min, ValidateNested } from 'class-validator';
 import { CREDENTIAL_SUBJECTS, CREDENTIAL_TYPES } from './credential-rules';
-import { ENTITY_KINDS, PERMISSIONS, RELATIONSHIP_TYPES } from './relationship-rules';
+import { ENTITY_KINDS, PERMISSIONS, PURPOSES, RELATIONSHIP_TYPES } from './relationship-rules';
 
 export class RefDto {
   @IsIn(ENTITY_KINDS) kind!: string;
@@ -36,6 +36,14 @@ export class AuthorizeDto {
   @IsOptional() @IsString() @Length(1, 128) organizationId?: string;
   @IsOptional() @IsString() @Length(1, 128) facilityId?: string;
   @IsOptional() @IsString() @Length(1, 128) branchId?: string;
+  @IsOptional() @IsIn(PURPOSES) purpose?: string;
+}
+export class ProductAuthorizeDto {
+  @IsString() @Length(1, 200) sub!: string;
+  @IsIn(PERMISSIONS) permission!: (typeof PERMISSIONS)[number];
+  @IsString() @Length(1, 120) localOrgId!: string;
+  @IsOptional() @IsString() @Length(1, 120) localBranchId?: string;
+  @IsOptional() @IsIn(PURPOSES) purpose?: string;
 }
 export class CredentialSubmitDto {
   @ValidateNested() @Type(() => RefDto) subject!: RefDto;
@@ -59,6 +67,7 @@ export class ClaimIssueDto {
   @IsString() @Length(1, 128) practitionerId!: string;
   @IsOptional() @IsString() @Length(1, 128) intendedSub?: string;
   @IsOptional() @IsString() @Length(8, 20) intendedPhone?: string;
+  @IsOptional() @IsString() @Length(1, 128) facilityId?: string;
 }
 export class ClaimRedeemDto {
   @IsString() @Length(20, 64) token!: string;
@@ -66,6 +75,25 @@ export class ClaimRedeemDto {
 }
 export class ClaimDecisionDto {
   @IsIn(['APPROVE', 'REJECT', 'REVOKE']) decision!: 'APPROVE' | 'REJECT' | 'REVOKE';
+  @IsString() @Length(1, 300) reason!: string;
+}
+export class AccountDisputeDto {
+  @IsString() @Length(1, 128) licenceNumber!: string;
+  @IsOptional() @IsIn(['EG', 'SA', 'AE']) market?: string;
+  @IsString() @Length(1, 256) evidenceRef!: string;
+}
+export class AccountDisputeDecisionDto {
+  @IsIn(['UPHOLD', 'DISMISS']) decision!: 'UPHOLD' | 'DISMISS';
+  @IsInt() @Min(1) version!: number;
+  @IsString() @Length(1, 300) reason!: string;
+}
+export class RelationshipReasonDto {
+  @IsString() @Length(1, 300) reason!: string;
+}
+export class TransferDto {
+  /** A pending OWNS relationship, requested by the new owner with evidence. */
+  @IsString() @Length(1, 128) relationshipId!: string;
+  @IsInt() @Min(1) version!: number;
   @IsString() @Length(1, 300) reason!: string;
 }
 export const SUBJECT_KINDS = CREDENTIAL_SUBJECTS;

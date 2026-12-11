@@ -6529,6 +6529,10 @@ model IdentityCredential {
 
 /// One single-use invitation to link an account to an existing professional record. Only hashes of the token and the phone are kept.
 model IdentityAccountClaim {
+  /// When set, a manager of this facility has to confirm the claimant before operations approve.
+  facilityId        String?
+  confirmedBy       String?
+  confirmedAt       DateTime?
   id              String    @id @default(cuid())
   practitionerId  String
   tokenHash       String    @unique
@@ -7568,6 +7572,55 @@ model RaAction {
   updatedAt     DateTime  @updatedAt
 
   @@index([orgRef, status])
+}
+
+// identity-access round 2: notices, review queue and account-link disputes
+model IdentityNotice {
+  id            String    @id @default(cuid())
+  recipientKind String
+  recipientId   String
+  kind          String
+  refType       String
+  refId         String
+  dueAt         DateTime?
+  readAt        DateTime?
+  dedupeKey     String    @unique
+  createdAt     DateTime  @default(now())
+
+  @@index([recipientKind, recipientId, createdAt])
+}
+
+model IdentityReviewItem {
+  id          String    @id @default(cuid())
+  kind        String
+  refType     String
+  refId       String
+  subjectKind String
+  subjectId   String
+  status      String    @default("OPEN")
+  resolution  String?
+  resolvedBy  String?
+  resolvedAt  DateTime?
+  dedupeKey   String    @unique
+  createdAt   DateTime  @default(now())
+
+  @@index([status, createdAt])
+}
+
+model IdentityAccountDispute {
+  id             String    @id @default(cuid())
+  practitionerId String
+  raisedBy       String
+  evidenceRef    String
+  status         String    @default("OPEN")
+  decidedBy      String?
+  reason         String?
+  version        Int       @default(1)
+  createdAt      DateTime  @default(now())
+  decidedAt      DateTime?
+
+  @@index([status, createdAt])
+  @@index([practitionerId])
 }
 
 // ---- professional-os round 2: facility limits, external calendars (mock), notices ----

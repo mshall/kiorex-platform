@@ -6,6 +6,7 @@ import { RequiresFlag } from '../control-plane/control-plane-public';
 import { PrismaService } from '../prisma/prisma.service';
 import { ClaimsService } from './claims.service';
 import { CredentialsService } from './credentials.service';
+import { IdentityLifecycleService } from './lifecycle.service';
 import { IdentitySupport, type Ref } from './identity-support.service';
 import { RelationshipsService } from './relationships.service';
 import { ENTITY_KINDS } from './relationship-rules';
@@ -33,6 +34,7 @@ export class RelationshipsController {
     private readonly claims: ClaimsService,
     private readonly support: IdentitySupport,
     private readonly prisma: PrismaService,
+    private readonly lifecycle: IdentityLifecycleService,
   ) {}
 
   @Post('relationships') @ApiOperation({ summary: 'Request a relationship for yourself or an organisation you manage' }) @ApiOkResponse(OBJ)
@@ -52,8 +54,8 @@ export class RelationshipsController {
 
   @Post('authorize') @ApiOperation({ summary: 'May the caller do this in this organisation, facility or branch now?' }) @ApiOkResponse(OBJ)
   authorize(@CurrentUser() u: AuthUser, @Body() body: D.AuthorizeDto) {
-    const { permission, ...context } = body;
-    return this.support.authorize(this.prisma, u.sub, permission, context);
+    const { permission, purpose, ...context } = body;
+    return this.support.authorize(this.prisma, u.sub, permission, context, new Date(), purpose);
   }
 
   @Post('credentials') @ApiOperation({ summary: 'Submit a credential (not valid until verified)' }) @ApiOkResponse(OBJ)
@@ -75,4 +77,40 @@ export class RelationshipsController {
 
   @Post('claims/:id/decision') @OpsOnly() @StepUp() @ApiOperation({ summary: 'Operations approve, reject or revoke a claim' }) @ApiOkResponse(OBJ)
   decideClaim(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body() body: D.ClaimDecisionDto) { return this.claims.decide(u, id, body); }
+
+  @Post('claims/:id/confirm') @ApiOperation({ summary: 'A facility manager confirms the claimant' }) @ApiOkResponse(OBJ)
+  confirmClaim(@CurrentUser() u: AuthUser, @Param('id') id: string) { return this.claims.confirm(u, id); }
+
+  @Get('me') @ApiOperation({ summary: 'Notices, open claims and claims waiting for the caller to confirm' }) @ApiOkResponse(OBJ)
+  me(@CurrentUser() u: AuthUser) { return this.lifecycle.mine(u); }
+
+  @Post('notices/:id/read') @ApiOperation({ summary: 'Mark a notice as read' }) @ApiOkResponse(OBJ)
+  read(@CurrentUser() u: AuthUser, @Param('id') id: string) { return this.lifecycle.markRead(u, id); }
+
+  @Post('account-disputes') @ApiOperation({ summary: 'Say that a professional record linked to another account is yours' }) @ApiOkResponse(OBJ)
+  dispute(@CurrentUser() u: AuthUser, @Body() body: D.AccountDisputeDto) { return this.lifecycle.raiseDispute(u, body); }
+
+  @Post('account-disputes/:id/decision') @OpsOnly() @StepUp() @ApiOperation({ summary: 'Operations uphold or dismiss a dispute' }) @ApiOkResponse(OBJ)
+  decideDispute(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body() body: D.AccountDisputeDecisionDto) { return this.lifecycle.decideDispute(u, id, body); }
+
+  @Get('ops/queue') @OpsOnly() @ApiOperation({ summary: 'Everything waiting for platform operations' }) @ApiOkResponse(OBJ)
+  queue() { return this.lifecycle.queue(); }
+
+  @Post('ops/review-items/:id/resolve') @OpsOnly() @StepUp() @ApiOperation({ summary: 'Close a review item with what was done' }) @ApiOkResponse(OBJ)
+  resolve(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body() body: D.RelationshipReasonDto) { return this.lifecycle.resolveItem(u, id, body.reason); }
+
+  @Post('ops/reminders') @OpsOnly() @ApiOperation({ summary: 'Create expiry reminders now (also runs on a timer)' }) @ApiOkResponse(OBJ)
+  reminders() { return this.lifecycle.sweep(); }
+
+  @Post('ops/organizations/:id/transfer') @OpsOnly() @StepUp() @ApiOperation({ summary: 'Approve a new owner and end the previous ownership and representation' }) @ApiOkResponse(OBJ)
+  transfer(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body() body: D.TransferDto) { return this.lifecycle.transfer(u, id, body); }
+
+  @Post('ops/organizations/:id/close') @OpsOnly() @StepUp() @ApiOperation({ summary: 'Close an organisation and end its relationships' }) @ApiOkResponse(OBJ)
+  close(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body() body: D.RelationshipReasonDto) { return this.lifecycle.close(u, id, body.reason); }
+
+  @Post('ops/organizations/:id/carry-over') @OpsOnly() @StepUp() @ApiOperation({ summary: 'After a registry merge, propose the old relationships on the surviving organisation' }) @ApiOkResponse(OBJ)
+  carryOver(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body() body: D.RelationshipReasonDto) { return this.lifecycle.carryOver(u, id, body.reason); }
+
+  @Get('ops/unmapped-memberships') @OpsOnly() @ApiOperation({ summary: 'Product-local memberships that have no canonical relationship (read only)' }) @ApiOkResponse(OBJ)
+  unmapped() { return this.lifecycle.unmappedMemberships(); }
 }

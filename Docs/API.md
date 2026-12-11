@@ -768,6 +768,19 @@
 | POST | `/api/v1/identity/claims` | Issue a single-use claim for a professional record |
 | POST | `/api/v1/identity/claims/redeem` | Claim a professional record with identity evidence |
 | POST | `/api/v1/identity/claims/{id}/decision` | Operations approve, reject or revoke a claim |
+| POST | `/api/v1/identity/claims/{id}/confirm` | A facility manager confirms the claimant |
+| GET | `/api/v1/identity/me` | Notices, open claims and claims waiting for the caller to confirm |
+| POST | `/api/v1/identity/notices/{id}/read` | Mark a notice as read |
+| POST | `/api/v1/identity/account-disputes` | Say that a professional record linked to another account is yours |
+| POST | `/api/v1/identity/account-disputes/{id}/decision` | Operations uphold or dismiss a dispute |
+| GET | `/api/v1/identity/ops/queue` | Everything waiting for platform operations |
+| POST | `/api/v1/identity/ops/review-items/{id}/resolve` | Close a review item with what was done |
+| POST | `/api/v1/identity/ops/reminders` | Create expiry reminders now (also runs on a timer) |
+| POST | `/api/v1/identity/ops/organizations/{id}/transfer` | Approve a new owner and end the previous ownership and representation |
+| POST | `/api/v1/identity/ops/organizations/{id}/close` | Close an organisation and end its relationships |
+| POST | `/api/v1/identity/ops/organizations/{id}/carry-over` | After a registry merge, propose the old relationships on the surviving organisation |
+| GET | `/api/v1/identity/ops/unmapped-memberships` | Product-local memberships that have no canonical relationship (read only) |
+| POST | `/api/v1/identity/authorize/product` | A product asks whether a person may do something in one of its organisations |
 | POST | `/api/v1/identity/practitioners` |  |
 | POST | `/api/v1/identity/facilities` |  |
 | POST | `/api/v1/identity/organizations` |  |

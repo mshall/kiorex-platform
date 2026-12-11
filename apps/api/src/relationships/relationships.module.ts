@@ -1,4 +1,9 @@
 import { Module } from '@nestjs/common';
+import { ControlPlaneModule } from '../control-plane/control-plane-public';
+import { ProviderRegistryModule } from '../provider-registry/provider-registry-public';
+import { OrganizationRegistryModule } from '../organization-registry/organization-registry-public';
+import { ProductAuthorizeController } from './product-authorize.controller';
+import { IdentityLifecycleService } from './lifecycle.service';
 import { ClaimsService } from './claims.service';
 import { CredentialsService } from './credentials.service';
 import { IdentitySupport } from './identity-support.service';
@@ -7,8 +12,9 @@ import { RelationshipsService } from './relationships.service';
 
 /** OutboxModule and PrismaModule are global. */
 @Module({
-  controllers: [RelationshipsController],
-  providers: [IdentitySupport, RelationshipsService, CredentialsService, ClaimsService],
+  imports: [ControlPlaneModule, ProviderRegistryModule, OrganizationRegistryModule],
+  controllers: [RelationshipsController, ProductAuthorizeController],
+  providers: [IdentitySupport, RelationshipsService, CredentialsService, ClaimsService, IdentityLifecycleService],
   exports: [IdentitySupport, CredentialsService],
 })
 export class RelationshipsModule {}
