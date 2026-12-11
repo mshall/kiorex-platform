@@ -9,7 +9,7 @@ import { signInAs, stack } from "./session";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const AXE = path.resolve(here, "../../../../node_modules/axe-core/axe.min.js");
-const FLAGS = ["kiorex.surgical_care", "kiorex.surgical_travel", "kiorex.revenue_assurance", "kiorex.health_passport", "kiorex.identity_relationships", "kiorex.professional_calendar", "kiorex.professional_profiles", "kiorex.professional_workspace"];
+const FLAGS = ["kiorex.surgical_care", "kiorex.surgical_travel", "kiorex.revenue_assurance", "kiorex.identity_relationships", "kiorex.professional_calendar", "kiorex.professional_profiles", "kiorex.professional_workspace"];
 const OPS = ["super_admin", "ops_admin"];
 const SCREENS: [string, string, string[]][] = [
   ["mt_patient", "/surgery", ["patient"]], ["mt_patient", "/surgical-care", ["patient"]], ["mt_patient", "/surgical-care/discover", ["patient"]], ["mt_patient", "/medical-travel", ["patient"]],
@@ -26,7 +26,7 @@ async function gates(api: APIRequestContext) {
     .setIssuer(s.issuer).setAudience("kiorex-api").setSubject("mt_ops").setIssuedAt().setExpirationTime("1h").sign(await importJWK(s.privateJwk, "RS256"));
   for (const key of FLAGS) {
     const r = await api.put(`${s.api}/api/v1/admin/flags/${key}/gate`, { headers: { authorization: `Bearer ${t}` }, data: { gateId: "UI-REVIEW-GATE", approver: "ui review", approvedOn: "2027-01-01", documentUrl: "https://example.test/fixture" } });
-    if (!r.ok()) console.log(`gate ${key}: ${r.status()}`);
+    if (!r.ok()) console.warn(`gate ${key}: ${r.status()}`);
   }
 }
 
