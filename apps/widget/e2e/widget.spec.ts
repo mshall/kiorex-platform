@@ -71,9 +71,12 @@ test.describe('embedded on an allow-listed site (another origin)', () => {
     expect(await overflow()).toBeLessThanOrEqual(0);
     await signInAndHold(page, w, 'en');
     expect(await overflow()).toBeLessThanOrEqual(0);
-    const h = await page.locator('iframe[data-kx]').evaluate((f) => f.getBoundingClientRect().height);
-    const content = await frame.evaluate(() => document.documentElement.scrollHeight);
-    expect(Math.abs(h - Math.max(320, content))).toBeLessThanOrEqual(4);
+    // the new height reaches the host by postMessage, after the step has already rendered inside the frame: wait for it, with the same 4px bound
+    await expect.poll(async () => {
+      const h = await page.locator('iframe[data-kx]').evaluate((f) => f.getBoundingClientRect().height);
+      const content = await frame.evaluate(() => document.documentElement.scrollHeight);
+      return Math.abs(h - Math.max(320, content));
+    }, { timeout: 5_000 }).toBeLessThanOrEqual(4);
     for (const btn of await w.getByRole('button').all()) { const b = await btn.boundingBox(); if (b) expect(b.height).toBeGreaterThanOrEqual(43); }
   });
 
