@@ -68,7 +68,7 @@ export default function MapView({ points, selectedId, onSelect, onLocate, classN
       el.setAttribute("data-testid", "map-cluster");
       el.setAttribute("aria-label", latest.current.t("map.cluster", { count: p.point_count }));
       const size = p.point_count < 10 ? 36 : p.point_count < 50 ? 44 : 52;
-      el.style.cssText = `width:${size}px;height:${size}px;border-radius:9999px;background:${INDIGO};color:#fff;border:3px solid ${CORAL};font:600 13px/1 system-ui,sans-serif;cursor:pointer;box-shadow:0 2px 8px rgba(54, 47, 162,.35);font-variant-numeric:tabular-nums`;
+      el.style.cssText = `width:${size}px;height:${size}px;border-radius:9999px;background:${INDIGO};color:#fff;border:3px solid ${CORAL};font:600 13px/1 system-ui,sans-serif;cursor:pointer;box-shadow:0 2px 8px rgba(55, 48, 163,.35);font-variant-numeric:tabular-nums`;
       el.textContent = new Intl.NumberFormat(document.documentElement.lang === "ar" ? "ar-EG" : "en").format(p.point_count);
       const coords = (f.geometry as Point).coordinates as [number, number];
       el.addEventListener("click", () => {

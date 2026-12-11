@@ -1,5 +1,5 @@
 /* Kiorly for patients uses the core product accent of the Unified Brand Identity V1.0: Indigo #3730A3 (light) and #6366F1 (dark), navy dark surfaces.
-   Same values as the shared tokens (src/brand/tokens.css, vendored from the brand kit); kept as an explicit unlayered override so the patient app cannot drift. #362FA2 is retired. */
+   Same values as the shared tokens (src/brand/tokens.css, vendored from the brand kit); kept as an explicit unlayered override so the patient app cannot drift. The previous indigo is retired. */
 :root {
   --kx-primary: #3730A3; --kx-primary-hover: #2E2785; --kx-primary-soft: #EEF0FB; --kx-focus: #3730A3;
   --kx-gradient: linear-gradient(135deg, #2E2785 0%, #3730A3 55%, #0369A1 100%);

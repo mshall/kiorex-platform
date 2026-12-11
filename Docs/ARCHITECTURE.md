@@ -165,7 +165,7 @@ Dark mode: `.dark` on `<html>`, set from `localStorage["kx-theme"]` or `prefers-
 
 ### 4. Logo and the pulse motif
 
-* `LogoMark`: indigo ">" and ocean "<" chevrons facing each other with the coral ECG pulse crossing the gap (founder artwork, `_brand/kiorex-mark.svg`); `Logo` = lockup (mark | coral rule | KIOREX), swapped to the inverse tone under `.dark`. App icon / favicon: indigo-to-ocean gradient tile, white chevrons, coral pulse.
+* `LogoMark`: indigo ">" and ocean "<" chevrons facing each other with the coral ECG pulse crossing the gap (founder artwork, `_brand/kiorly-brand/source/kiorly-icon.svg`); `Logo` = lockup (mark | coral rule | KIOREX), swapped to the inverse tone under `.dark`. App icon / favicon: indigo-to-ocean gradient tile, white chevrons, coral pulse.
 * The pulse line is a **sparing** brand device: `PulseDivider` (section breaks, footer), `PulseLoader` (the line draws itself while loading), the hero watermark, and the ECG in the logo. It is not used as wallpaper or on every card.
 * Reduced motion: all animation is disabled under `prefers-reduced-motion`.
 

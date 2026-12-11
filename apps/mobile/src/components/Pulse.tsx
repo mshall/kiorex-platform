@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Animated, Easing, View, type ViewStyle } from "react-native";
 import Svg, { Polyline, Rect } from "react-native-svg";
-import { MASTER } from "@/brand/kiorex-logo/geometry";
+import { MASTER } from "@/brand/pulse-geometry";
 import { useTheme } from "@/theme";
 import { animationsEnabled, useReducedMotion } from "@/lib/motion";
 
