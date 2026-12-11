@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type { Prisma } from '../prisma/generated/client';
 import type { AuthUser } from '../common/auth';
-import { badRequest, conflict, notFound } from '../common/errors';
+import { badRequest, conflict, forbidden, notFound } from '../common/errors';
 import { PrismaService } from '../prisma/prisma.service';
 import type { PassportPartnerAuth } from '../passport/passport-public';
 
@@ -9,6 +9,9 @@ export const COORDINATION_PRODUCTS = ['CLINIC', 'NURSE', 'LAB', 'RADIOLOGY', 'PH
 export const COORDINATION_SERVICES = ['CONSULTATION', 'LAB_TEST', 'IMAGING', 'MEDICINE_FULFILMENT', 'NURSING_VISIT', 'DENTAL_VISIT'] as const;
 /** The product that signs for a coordination: Nurse is part of the Clinic product. */
 const signerOf = (product: string) => (product === 'NURSE' ? 'CLINIC' : product);
+
+/** Products where one registration serves many centres: the signed call must name the centre (X-Kiorly-Org-Ref), and only that centre's rows are visible. */
+const MULTI_CENTRE = ['DENTAL', 'RADIOLOGY'];
 
 /**
  * Agency to provider coordination across the healthcare products. The agency asks; the patient agrees; only then does the provider see it.
@@ -59,7 +62,8 @@ export class CoordinationService {
 
   private scope(a: PassportPartnerAuth) {
     const products = COORDINATION_PRODUCTS.filter((x) => signerOf(x) === a.product);
-    return { providerOrgRef: a.orgRef, product: { in: [...products] }, consentedAt: { not: null } };
+    if (a.tenantOrgRef && !MULTI_CENTRE.includes(a.product)) throw forbidden('PARTNER_ORG_MISMATCH', 'A partner can only act for its own organisation');
+    return { providerOrgRef: a.tenantOrgRef ?? a.orgRef, product: { in: [...products] }, consentedAt: { not: null } };
   }
 
   async forProvider(a: PassportPartnerAuth) {
@@ -77,7 +81,7 @@ export class CoordinationService {
     const from = input.status === 'COMPLETED' ? ['ACCEPTED'] : ['REQUESTED'];
     const res = await this.prisma.travelCoordination.updateMany({ where: { id, status: { in: from } }, data: { status: input.status, ...(input.scheduledAt ? { scheduledAt: new Date(input.scheduledAt) } : {}) } });
     if (!res.count) throw conflict('COORDINATION_STATE', `The request is ${row.status}`);
-    await this.log(`partner:${a.product}:${a.orgRef}`, 'coordination_response', id, { status: input.status });
+    await this.log(`partner:${a.product}:${a.tenantOrgRef ?? a.orgRef}`, 'coordination_response', id, { status: input.status });
     return { id, status: input.status };
   }
 

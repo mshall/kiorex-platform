@@ -180,8 +180,8 @@ export class CoordinationProviderController {
   constructor(private readonly coordination: CoordinationService, private readonly auth: PassportPartnerAuthService) {}
 
   @Public() @SIGNED() @Get() @ApiOperation({ summary: 'Open requests for the calling organisation' }) @ApiOkResponse(OBJ)
-  async list(@Req() req: PassportPartnerReq) { return this.coordination.forProvider(await this.auth.authenticate(req)); }
+  async list(@Req() req: PassportPartnerReq) { return this.coordination.forProvider(await this.auth.authenticate(req, { tenantOrgRef: true })); }
 
   @Public() @SIGNED() @Post(':id/response') @ApiOperation({ summary: 'Accept, decline or complete a request' }) @ApiOkResponse(OBJ)
-  async respond(@Req() req: PassportPartnerReq, @Param('id') id: string, @Body() b: D.CoordinationResponseDto) { return this.coordination.respond(await this.auth.authenticate(req), id, b); }
+  async respond(@Req() req: PassportPartnerReq, @Param('id') id: string, @Body() b: D.CoordinationResponseDto) { return this.coordination.respond(await this.auth.authenticate(req, { tenantOrgRef: true }), id, b); }
 }

@@ -1,5 +1,6 @@
 import 'reflect-metadata';
 import { signKiorlyRequest } from '@kiorex/contracts';
+import { encryptField } from '../src/common/crypto';
 import { createCtx, TestCtx } from './harness';
 import { seedEligibility } from './surgical-registry-fixture';
 
@@ -144,5 +145,21 @@ describe('medical travel round 2', () => {
     expect((await c.prisma.travelAgency.findUniqueOrThrow({ where: { id: agency } })).status).toBe('APPROVED');
     await post(ops, `${MT}/review/agencies/${agency}/entitlement`, { active: true, reason: 'renewed' }).expect(201);
     await get(owner, `${base}/coordinations`).expect(200);
+  });
+
+  it('a Dental registration shared by many practices sees only the requests of the practice it names', async () => {
+    const KEY = { id: 'reg_dental_syn', key: 'kd_syn_client', secret: 'kd_syn_webhook_secret_000' };
+    await c.prisma.partnerRegistration.create({ data: { id: KEY.id, kind: 'DENTAL', name: KEY.id, baseUrl: 'http://127.0.0.1:1', clientKey: KEY.key, clientSecretEnc: encryptField('cs_unused_0123456789'), webhookSecretEnc: encryptField(KEY.secret) } });
+    const P = '/api/v1/vertical/medical-travel/coordinations';
+    const dental = (practice: string) => {
+      const sig = signKiorlyRequest({ clientKey: KEY.key, clientSecret: KEY.secret, method: 'GET', path: P });
+      return c.http().get(P).set({ ...(sig.headers as unknown as H), 'x-kiorly-org-ref': practice });
+    };
+    const trip = (await post(coord, `${base}/trips`, { travellerName: 'Synthetic Person' }).expect(201)).body.id as string;
+    await c.prisma.travelTrip.update({ where: { id: trip }, data: { patientSub: 'sub_p1' } });
+    const id = (await post(coord, `${base}/trips/${trip}/coordinations`, { product: 'DENTAL', providerOrgRef: 'practice_a', service: 'DENTAL_VISIT' }).expect(201)).body.id as string;
+    await post(pat, `${MT}/coordinations/${id}/consent`, { agree: true }).expect(201);
+    expect((await dental('practice_a').expect(200)).body).toHaveLength(1);
+    expect((await dental('practice_b').expect(200)).body).toEqual([]);
   });
 });
