@@ -1,0 +1,34 @@
+// The patient information pages. One entry here plus its words in content.{en,ar}.json is a page: no new component.
+// `flag` decides "open" from the control plane, fail closed. `to` is where an open page continues; without it the page offers an account.
+import { Activity, CircleHelp, CreditCard, FlaskConical, HeartPulse, IdCard, Info, LayoutGrid, Mail, MessageCircle, Pill, ScanLine, ShieldCheck, Smartphone, Stethoscope, Building2, Plane, Users, Video, ListTree, type LucideIcon } from "lucide-react";
+import { SurgicalIcon, ToothIcon } from "@/components/icons/care";
+
+export interface InfoPageDef { slug: string; icon: LucideIcon | typeof ToothIcon; flag?: string; to?: string; soon?: boolean; related: string[] }
+
+export const INFO_PAGES: readonly InfoPageDef[] = [
+  { slug: "discover", icon: LayoutGrid, related: [] },
+  { slug: "doctors", icon: Stethoscope, to: "/search", related: ["clinics", "specialties", "telemedicine"] },
+  { slug: "specialties", icon: ListTree, to: "/search", related: ["doctors", "clinics"] },
+  { slug: "clinics", icon: Building2, to: "/search", related: ["doctors", "payments", "insurance"] },
+  { slug: "pharmacy", icon: Pill, flag: "kiorex.pharmacy_orders", to: "/pharmacy", related: ["doctors", "payments", "family"] },
+  { slug: "laboratory", icon: FlaskConical, flag: "kiorex.lab_bookings", to: "/lab", related: ["radiology", "health-passport"] },
+  { slug: "radiology", icon: ScanLine, flag: "kiorex.radiology_bookings", to: "/imaging", related: ["laboratory", "health-passport"] },
+  { slug: "dental", icon: ToothIcon, flag: "dental.patient_app", to: "/dental", related: ["family", "payments", "insurance"] },
+  { slug: "nursing", icon: HeartPulse, flag: "kiorex.home_visits", to: "/care", related: ["physiotherapy", "family"] },
+  { slug: "physiotherapy", icon: Activity, flag: "kiorex.home_visits", to: "/care", related: ["nursing", "doctors"] },
+  { slug: "telemedicine", icon: Video, flag: "kiorex.telemedicine", to: "/telemedicine", related: ["doctors", "pharmacy"] },
+  { slug: "surgery", icon: SurgicalIcon, flag: "kiorex.surgical_care", to: "/surgical-care", related: ["medical-tourism", "insurance", "payments"] },
+  { slug: "medical-tourism", icon: Plane, soon: true, related: ["surgery", "payments"] },
+  { slug: "health-passport", icon: IdCard, flag: "kiorex.health_passport", to: "/passport", related: ["family", "laboratory", "radiology"] },
+  { slug: "family", icon: Users, related: ["health-passport", "nursing", "pharmacy"] },
+  { slug: "insurance", icon: ShieldCheck, related: ["payments", "clinics"] },
+  { slug: "payments", icon: CreditCard, related: ["insurance", "clinics"] },
+  { slug: "assistant", icon: MessageCircle, soon: true, related: ["doctors", "help"] },
+  { slug: "download", icon: Smartphone, soon: true, related: ["health-passport", "help"] },
+  { slug: "help", icon: CircleHelp, to: "/help/cases", related: ["contact"] },
+  { slug: "about", icon: Info, related: ["contact", "download"] },
+  { slug: "contact", icon: Mail, related: ["help", "about"] },
+];
+
+export type InfoSlug = (typeof INFO_PAGES)[number]["slug"];
+export const infoPage = (slug: string) => INFO_PAGES.find((p) => p.slug === slug)!;

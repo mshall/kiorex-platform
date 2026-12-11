@@ -79,7 +79,7 @@ export function AppLayout() {
             <NavLink to="/" end className={navCls}>{t("nav.home")}</NavLink>
             <NavLink to="/search" className={navCls}>{t("nav.search")}</NavLink>
             {signedIn && <NavLink to="/appointments" className={navCls}>{t("nav.appointments")}</NavLink>}
-            <NavLink to="/services" className={navCls}>{t("nav.services")}</NavLink>
+            <NavLink to={signedIn ? "/services" : "/discover"} className={navCls}>{t("nav.services")}</NavLink>
             {!signedIn && status !== "loading" && <a href={kiorlyJoinUrl(pageI18n.language)} target="_blank" rel="noopener noreferrer" className={navCls({ isActive: false })} data-testid="nav-providers">{t("lp.nav.providers")}<span className="sr-only"> ({t("lp.kiorly.external")})</span></a>}
             {signedIn && <NavLink to="/records" className={navCls}>{t("nav.records")}</NavLink>}
             {signedIn && <NavLink to="/account" className={navCls}>{t("nav.account")}</NavLink>}
@@ -122,6 +122,11 @@ export function AppLayout() {
               <p className="pt-2 text-xs">{t("lp.footer.terms")}</p>
             </nav>
           </div>
+          <nav aria-label={t("lp.footer.explore")} className="flex flex-wrap gap-x-5 border-t pt-4 text-sm text-muted-foreground">
+            {(["discover", "doctors", "pharmacy", "laboratory", "radiology", "dental", "nursing", "surgery", "medical-tourism", "health-passport", "family", "help", "about", "contact"] as const).map((s) => (
+              <Link key={s} to={`/${s}`} className="inline-flex min-h-11 items-center hover:underline">{t(`lp.footer.pages.${s}`)}</Link>
+            ))}
+          </nav>
         </div>
       </footer>
 

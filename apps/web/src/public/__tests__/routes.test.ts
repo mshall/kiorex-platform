@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { matchPublicPath, PRIVATE_SPA_ROUTES, PUBLIC_ROUTES, publicPath, SPA_PASSTHROUGH_PAGES } from "../routes";
+import { INFO_SPA_ROUTES, matchPublicPath, PRIVATE_SPA_ROUTES, PUBLIC_ROUTES, publicPath, SPA_PASSTHROUGH_PAGES } from "../routes";
 import { buildPath, parsePublicPath, ROUTES, SPA_PASSTHROUGH_PAGES as API_PASSTHROUGH } from "../../../../api/src/public-site/url-policy";
 
 const ROOT = resolve(__dirname, "../../..");
@@ -40,7 +40,7 @@ describe("route snapshot: every App.tsx route is public-table or noindex", () =>
   const app = read("src/App.tsx");
   const routes = [...app.matchAll(/<Route[^>]*\spath="([^"]+)"/g)].map((m) => `/${m[1]!.replace(/^\//, "")}`).filter((p) => p !== "/*").sort();
   it("lists the SPA routes exactly (a new route must be classified here on purpose)", () => {
-    expect(routes).toEqual([...PRIVATE_SPA_ROUTES].sort());
+    expect(routes).toEqual([...PRIVATE_SPA_ROUTES, ...INFO_SPA_ROUTES].sort());
   });
   it("an SPA route inside the public namespace must be a declared pass-through (the API serves the SPA shell, noindex), identical on both sides", () => {
     expect([...SPA_PASSTHROUGH_PAGES]).toEqual([...API_PASSTHROUGH]);

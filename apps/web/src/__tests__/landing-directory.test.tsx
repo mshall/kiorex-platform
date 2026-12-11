@@ -15,7 +15,7 @@ describe("landing service directory", () => {
     expect(screen.getByTestId("care-doctors")).toHaveAttribute("data-open", "true");
     for (const e of CARE_DIRECTORY.filter((x) => x.flag)) {
       expect(screen.getByTestId(`care-${e.id}`)).toHaveAttribute("data-open", "false");
-      expect(screen.getByTestId(`care-${e.id}`)).toHaveAttribute("href", "/services");
+      expect(screen.getByTestId(`care-${e.id}`)).toHaveAttribute("href", e.info);
     }
   });
   it("takes a future category from configuration alone", () => {
