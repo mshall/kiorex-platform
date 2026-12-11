@@ -11,7 +11,7 @@ const COPY = {
 export function CrashScreen({ retry }: { error: Error; retry: () => Promise<void> | void }) {
   const c = COPY[i18next.language?.startsWith("ar") ? "ar" : "en"];
   const button = (label: string, testID: string, onPress: () => void) => (
-    <Pressable testID={testID} accessibilityRole="button" onPress={onPress} style={{ minHeight: 48, minWidth: 200, borderRadius: 12, backgroundColor: "#3730A3", alignItems: "center", justifyContent: "center", paddingHorizontal: 20 }}>
+    <Pressable testID={testID} accessibilityRole="button" onPress={onPress} style={{ minHeight: 48, minWidth: 200, borderRadius: 12, backgroundColor: "#362FA2", alignItems: "center", justifyContent: "center", paddingHorizontal: 20 }}>
       <Text style={{ color: "#FFFFFF", fontWeight: "600" }}>{label}</Text>
     </Pressable>
   );

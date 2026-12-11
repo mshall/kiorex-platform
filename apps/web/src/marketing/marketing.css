@@ -1,6 +1,6 @@
 /* Shared marketing motion styles. Each product maps --kxm-a (brand purple), --kxm-b, --kxm-c, --kxm-ink, --kxm-paper to its own tokens.
    --kxm-* values must be hex or rgb() so the canvases can read them. */
-:root { --kxm-a: #3730a3; --kxm-b: #0369a1; --kxm-c: #e8735e; --kxm-ink: #141416; --kxm-paper: #f4f6fc; --kxm-line: rgba(55, 48, 163, 0.16); }
+:root { --kxm-a: #362FA2; --kxm-b: #0369a1; --kxm-c: #e8735e; --kxm-ink: #141416; --kxm-paper: #f4f6fc; --kxm-line: rgba(54, 47, 162, 0.16); }
 
 /* a scene host shows a soft poster until its canvas draws, and keeps it without JS or WebGL */
 .kxm-scene { position: relative; isolation: isolate; min-height: 14rem; }
@@ -24,7 +24,7 @@
 @property --kxm-turn { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
 .kxm-glow { position: relative; }
 .kxm-glow::before { content: ""; position: absolute; inset: -2px; border-radius: inherit; padding: 2px; pointer-events: none;
-  background: conic-gradient(from var(--kxm-turn), transparent 0 62%, #c4b5fd 74%, #fff 80%, var(--kxm-c) 88%, transparent 96%);
+  background: conic-gradient(from var(--kxm-turn), transparent 0 62%, #A29DF5 74%, #fff 80%, var(--kxm-c) 88%, transparent 96%);
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
 @media (prefers-reduced-motion: no-preference) { .kxm-glow::before { animation: kxm-turn 5s linear infinite; } }
 @keyframes kxm-turn { to { --kxm-turn: 360deg; } }

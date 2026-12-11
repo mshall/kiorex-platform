@@ -5,13 +5,13 @@
 export type Bar = readonly [x: number, y: number, width: number, height: number];
 
 export const COLORS = {
-  light: { indigo: "#3730A3", ocean: "#0369A1", coral: "#E8735E", wordmark: "#3730A3", wordmarkX: "#0369A1" },
+  light: { indigo: "#362FA2", ocean: "#0369A1", coral: "#E8735E", wordmark: "#362FA2", wordmarkX: "#0369A1" },
   dark: { indigo: "#6366F1", ocean: "#38BDF8", coral: "#E8735E", wordmark: "#F4F6FC", wordmarkX: "#38BDF8" },
   /** Monochrome (print / thermal): one colour, `currentColor` in components. Spec ink: #0F172A or #000000. */
   mono: { ink: "#0F172A" },
   ground: "#F4F6FC",
   darkSurface: "#404040",
-  badgeGradient: { from: "#3730A3", to: "#0369A1" },
+  badgeGradient: { from: "#362FA2", to: "#0369A1" },
 } as const;
 
 /** A. Master lockup (variant="full", viewBox 0 0 440 130) and the mark (variant="mark", viewBox 20 20 110 90): the same artwork, the mark just crops the viewBox. */

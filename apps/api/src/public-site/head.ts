@@ -45,7 +45,7 @@ export function composeDocument(i: DocumentInput): { html: string; styleHash: st
     `<meta name="robots" content="${robotsMeta(i.indexable && !i.forceNoindex)}">`,
     `<link rel="canonical" href="${escapeHtml(i.canonical)}">`,
     ...i.alternates.map((a) => `<link rel="alternate" hreflang="${escapeHtml(a.hreflang)}" href="${escapeHtml(a.href)}">`),
-    '<meta name="theme-color" content="#3730A3">',
+    '<meta name="theme-color" content="#362FA2">',
     `<meta property="og:type" content="website"><meta property="og:site_name" content="${escapeHtml(i.siteName)}">`,
     `<meta property="og:title" content="${escapeHtml(i.title)}"><meta property="og:description" content="${escapeHtml(i.description)}">`,
     `<meta property="og:url" content="${escapeHtml(i.canonical)}"><meta property="og:image" content="${escapeHtml(i.ogImage)}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">`,

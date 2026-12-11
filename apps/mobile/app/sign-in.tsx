@@ -24,7 +24,7 @@ export default function SignIn() {
   const go = async () => { await login(); };
   useEffect(() => { if (status === "signedIn") router.replace((next as never) ?? "/(tabs)"); }, [status, next, router]);
 
-  const tint = scheme === "dark" ? "rgba(139,133,240,0.14)" : "rgba(55,48,163,0.07)";
+  const tint = scheme === "dark" ? "rgba(139,133,240,0.14)" : "rgba(54, 47, 162,0.07)";
   return (
     <View style={{ flex: 1, backgroundColor: colors.ground }}>
       {/* the only decoration: a whisper of indigo at the very top of the screen, fading to the ground colour (no banner) */}

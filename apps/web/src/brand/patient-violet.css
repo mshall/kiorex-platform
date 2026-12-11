@@ -1,16 +1,16 @@
-/* Kiorly for patients: the primary colour is violet (founder, 11 Dec 2026). Overrides the shared brand tokens for this app only;
-   unlayered, so it wins over the layered tokens, shadcn bridge and paper theme. Provider apps keep Indigo. */
+/* Kiorly for patients: the primary colour is #362FA2 on every Kiorly surface (founder, 11 Dec 2026). Same as the shared brand tokens; kept as an explicit override so the patient app cannot drift.
+   Unlayered, so it wins over the layered tokens, shadcn bridge and paper theme. */
 :root {
-  --kx-primary: #6D28D9; --kx-primary-hover: #5B21B6; --kx-primary-soft: #F3E8FF; --kx-focus: #6D28D9;
-  --kx-gradient: linear-gradient(135deg, #5B21B6 0%, #9333EA 100%);
-  --primary: 263 70% 50%; --ring: 263 70% 50%;
+  --kx-primary: #362FA2; --kx-primary-hover: #2A2580; --kx-primary-soft: #EDECF8; --kx-focus: #362FA2;
+  --kx-gradient: linear-gradient(135deg, #2A2580 0%, #6A63D8 100%);
+  --primary: 244 55% 41%; --ring: 244 55% 41%;
 }
 :root[data-theme="dark"], .dark {
-  --kx-primary: #C084FC; --kx-primary-hover: #D8B4FE; --kx-primary-soft: #404040; --kx-focus: #D8B4FE;
-  --primary: 270 95% 75%; --ring: 269 100% 86%;
+  --kx-primary: #8B85F0; --kx-primary-hover: #A29DF5; --kx-primary-soft: #404040; --kx-focus: #A29DF5;
+  --primary: 243 78% 73%; --ring: 230 94% 82%;
 }
 @media (prefers-color-scheme: dark) {
-  :root[data-theme="auto"] { --kx-primary: #C084FC; --kx-primary-hover: #D8B4FE; --kx-primary-soft: #404040; --kx-focus: #D8B4FE; --primary: 270 95% 75%; --ring: 269 100% 86%; }
+  :root[data-theme="auto"] { --kx-primary: #8B85F0; --kx-primary-hover: #A29DF5; --kx-primary-soft: #404040; --kx-focus: #A29DF5; --primary: 243 78% 73%; --ring: 230 94% 82%; }
 }
-.kx-lp { --kxm-a: #6d28d9; --kxm-b: #9333ea; }
-.dark .kxm-chat li[data-kxm-line="listen"], .dark .kxm-node[aria-pressed="true"] { background: #6d28d9; }
+.kx-lp { --kxm-a: #362fa2; --kxm-b: #6A63D8; }
+.dark .kxm-chat li[data-kxm-line="listen"], .dark .kxm-node[aria-pressed="true"] { background: #362fa2; }

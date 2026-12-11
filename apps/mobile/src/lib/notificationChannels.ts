@@ -17,7 +17,7 @@ export async function ensureNotificationChannels(os: string, Notifications: Noti
   let n = 0;
   for (const c of NOTIFICATION_CHANNELS) {
     try {
-      await Notifications.setNotificationChannelAsync(c.id, { name: lang === "ar" ? c.nameAr : c.nameEn, importance: (Notifications.AndroidImportance as Record<string, number> | undefined)?.[c.importance] ?? 3, vibrationPattern: [0, 250, 250, 250], lightColor: "#3730A3", showBadge: true } as never);
+      await Notifications.setNotificationChannelAsync(c.id, { name: lang === "ar" ? c.nameAr : c.nameEn, importance: (Notifications.AndroidImportance as Record<string, number> | undefined)?.[c.importance] ?? 3, vibrationPattern: [0, 250, 250, 250], lightColor: "#362FA2", showBadge: true } as never);
       n++;
     } catch { /* channel creation is best effort */ }
   }
