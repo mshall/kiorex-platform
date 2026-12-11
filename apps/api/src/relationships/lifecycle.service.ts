@@ -64,7 +64,7 @@ export class IdentityLifecycleService implements OnModuleInit, OnModuleDestroy {
   async raiseDispute(u: AuthUser, input: { licenceNumber: string; market?: string; evidenceRef: string }) {
     const p = await this.prisma.registryPractitioner.findFirst({ where: { licenceNumber: input.licenceNumber, market: input.market ?? 'EG', accountSub: { not: null } } });
     if (p && p.accountSub !== u.sub) {
-      await this.prisma.identityDispute.create({ data: { practitionerId: p.id, raisedBy: u.sub, evidenceRef: input.evidenceRef } })
+      await this.prisma.identityAccountDispute.create({ data: { practitionerId: p.id, raisedBy: u.sub, evidenceRef: input.evidenceRef } })
         .catch((e: { code?: string }) => { if (e.code !== 'P2002') throw e; });
     }
     return { status: 'RECEIVED' };
@@ -72,20 +72,20 @@ export class IdentityLifecycleService implements OnModuleInit, OnModuleDestroy {
 
   /** UPHOLD unlinks the record. The rightful person then gets a claim invitation as anyone else would: nothing is linked here. */
   async decideDispute(u: AuthUser, id: string, input: { decision: 'UPHOLD' | 'DISMISS'; version: number; reason: string }) {
-    const row = await this.prisma.identityDispute.findUnique({ where: { id } });
+    const row = await this.prisma.identityAccountDispute.findUnique({ where: { id } });
     if (!row) throw notFound('DISPUTE_NOT_FOUND', 'Dispute not found');
     if (row.status !== 'OPEN') throw conflict('DISPUTE_CLOSED', 'This dispute is already decided');
     const p = await this.prisma.registryPractitioner.findUniqueOrThrow({ where: { id: row.practitionerId } });
     if (row.raisedBy === u.sub || p.accountSub === u.sub) throw forbidden('MAKER_CHECKER_SAME_PRINCIPAL', 'Someone not party to the dispute has to decide it');
     const status = input.decision === 'UPHOLD' ? 'UPHELD' : 'DISMISSED';
     return this.prisma.$transaction(async (tx) => {
-      const changed = await tx.identityDispute.updateMany({ where: { id, version: input.version, status: 'OPEN' }, data: { status, decidedBy: u.sub, decidedAt: new Date(), reason: input.reason, version: { increment: 1 } } });
+      const changed = await tx.identityAccountDispute.updateMany({ where: { id, version: input.version, status: 'OPEN' }, data: { status, decidedBy: u.sub, decidedAt: new Date(), reason: input.reason, version: { increment: 1 } } });
       if (!changed.count) throw conflict('DISPUTE_CHANGED', 'The dispute changed since you read it');
       // identity-core: replace with provider-registry unlinkAccount() when it is published.
       if (status === 'UPHELD' && p.accountSub) await tx.registryPractitioner.updateMany({ where: { id: p.id, accountSub: p.accountSub }, data: { accountSub: null } });
-      await tx.auditLog.create({ data: { actor: u.sub, action: `identity.dispute_${status.toLowerCase()}`, resource: 'IdentityDispute', resourceId: id, metadata: { practitionerId: p.id, reason: input.reason } } });
+      await tx.auditLog.create({ data: { actor: u.sub, action: `identity.dispute_${status.toLowerCase()}`, resource: 'IdentityAccountDispute', resourceId: id, metadata: { practitionerId: p.id, reason: input.reason } } });
       for (const sub of [row.raisedBy, p.accountSub]) if (sub) await this.support.notify(tx, { kind: 'ACCOUNT', id: sub }, `DISPUTE_${status}`, { type: 'DISPUTE', id }, `dispute:${id}:${sub}`);
-      return tx.identityDispute.findUniqueOrThrow({ where: { id } });
+      return tx.identityAccountDispute.findUniqueOrThrow({ where: { id } });
     });
   }
 
@@ -94,7 +94,7 @@ export class IdentityLifecycleService implements OnModuleInit, OnModuleDestroy {
       this.prisma.identityRelationship.findMany({ where: { status: 'UNDER_VERIFICATION' }, orderBy: { createdAt: 'asc' }, take: 100 }),
       this.prisma.identityCredential.findMany({ where: { status: 'SUBMITTED' }, orderBy: { createdAt: 'asc' }, take: 100 }),
       this.prisma.identityAccountClaim.findMany({ where: { status: 'PENDING_REVIEW' }, select: { id: true, practitionerId: true, claimedBy: true, evidenceRef: true, facilityId: true, confirmedAt: true, createdAt: true }, take: 100 }),
-      this.prisma.identityDispute.findMany({ where: { status: 'OPEN' }, orderBy: { createdAt: 'asc' }, take: 100 }),
+      this.prisma.identityAccountDispute.findMany({ where: { status: 'OPEN' }, orderBy: { createdAt: 'asc' }, take: 100 }),
       this.prisma.identityReviewItem.findMany({ where: { status: 'OPEN' }, orderBy: { createdAt: 'asc' }, take: 100 }),
     ]);
     const names = await this.support.names(this.prisma, [

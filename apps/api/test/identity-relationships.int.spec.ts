@@ -233,12 +233,12 @@ describe('identity relationships, credentials and claims', () => {
     await post(ops2, `/claims/${issued.id}/decision`, { decision: 'APPROVE', reason: 'checked' }).expect(201);
     expect((await c.prisma.registryPractitioner.findUniqueOrThrow({ where: { id: p.id } })).accountSub).toBe('sub_doc');
 
-    expect((await post(stranger, '/disputes', { licenceNumber: 'CL-1', evidenceRef: 'id-2' }).expect(201)).body).toEqual({ status: 'RECEIVED' });
-    expect((await post(stranger, '/disputes', { licenceNumber: 'NO-SUCH', evidenceRef: 'id-2' }).expect(201)).body).toEqual({ status: 'RECEIVED' });
+    expect((await post(stranger, '/account-disputes', { licenceNumber: 'CL-1', evidenceRef: 'id-2' }).expect(201)).body).toEqual({ status: 'RECEIVED' });
+    expect((await post(stranger, '/account-disputes', { licenceNumber: 'NO-SUCH', evidenceRef: 'id-2' }).expect(201)).body).toEqual({ status: 'RECEIVED' });
     const [d] = (await get(ops, '/ops/queue').expect(200)).body.disputes;
-    await post(doctor, `/disputes/${d.id}/decision`, { decision: 'DISMISS', version: 1, reason: 'mine' }).expect(403);
-    await post(ops, `/disputes/${d.id}/decision`, { decision: 'UPHOLD', version: 1, reason: 'register checked' }).expect(201);
-    await post(ops, `/disputes/${d.id}/decision`, { decision: 'DISMISS', version: 1, reason: 'again' }).expect(409);
+    await post(doctor, `/account-disputes/${d.id}/decision`, { decision: 'DISMISS', version: 1, reason: 'mine' }).expect(403);
+    await post(ops, `/account-disputes/${d.id}/decision`, { decision: 'UPHOLD', version: 1, reason: 'register checked' }).expect(201);
+    await post(ops, `/account-disputes/${d.id}/decision`, { decision: 'DISMISS', version: 1, reason: 'again' }).expect(409);
     expect((await c.prisma.registryPractitioner.findUniqueOrThrow({ where: { id: p.id } })).accountSub).toBeNull();
     expect((await get(doctor, '/me').expect(200)).body.notices.map((n: any) => n.kind)).toContain('DISPUTE_UPHELD');
   });

@@ -179,7 +179,7 @@ function Claims({ me, token }: { me: Mine; token: string }) {
       </Section>
       <Section title={t("idn.dispute")}>
         <p className="text-sm text-muted-foreground">{t("idn.disputeHint")}</p>
-        <ActionForm path={`${ID}/disputes`} submit={t("idn.submit")} onDone={() => setSent(true)} fields={[{ name: "licenceNumber", label: t("idn.licenceNumber"), required: true }, { name: "evidenceRef", label: t("idn.evidence"), required: true }]} />
+        <ActionForm path={`${ID}/account-disputes`} submit={t("idn.submit")} onDone={() => setSent(true)} fields={[{ name: "licenceNumber", label: t("idn.licenceNumber"), required: true }, { name: "evidenceRef", label: t("idn.evidence"), required: true }]} />
         {sent && <p role="status" className="text-sm font-medium">{t("idn.disputeReceived")}</p>}
       </Section>
     </>

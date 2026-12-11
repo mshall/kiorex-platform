@@ -16,7 +16,7 @@ export const migrationApplyEnabled = () => process.env.KX_IDENTITY_MIGRATION_APP
 
 /** Fields a CORRECTION may change. Status, accounts, merge pointers and verification are never "corrected". */
 export const CORRECTABLE: Record<EntityType, string[]> = {
-  PRACTITIONER: ['nameEn', 'nameAr', 'displayName', 'specialty', 'subSpecialties', 'languages', 'profession', 'licenceAuthority', 'licenceNumber', 'licenceValidTo'],
+  PRACTITIONER: ['nameEn', 'nameAr', 'displayName', 'titles', 'specialty', 'subSpecialties', 'languages', 'profession', 'licenceAuthority', 'licenceNumber', 'licenceValidTo'],
   ORGANIZATION: ['legalName', 'legalNameAr', 'tradingNames', 'classifications', 'registrationAuthority', 'registrationNumber', 'addresses', 'contacts', 'effectiveFrom'],
   FACILITY: ['nameEn', 'nameAr', 'kind', 'licenceAuthority', 'licenceNumber', 'licenceValidTo', 'organizationId'],
   BRANCH: ['nameEn', 'nameAr', 'timezone', 'address', 'organizationId', 'facilityId'],
@@ -99,6 +99,35 @@ export class IdentityGovernanceService {
     if (!keys.length || refused.length) throw badRequest('FIELD_NOT_CORRECTABLE', 'Only listed identity fields can be corrected', { refused });
     assertProfileChanges(changes);
     return this.create(u, 'CORRECTION', t, { id, changes, versions: [row.updatedAt.toISOString()] }, reason, evidenceRefs);
+  }
+
+  async openDispute(u: AuthUser, t: EntityType, id: string, reason: string, evidenceRefs: string[]) {
+    assertDomain(u, t);
+    await load(this.prisma, t, id);
+    try {
+      return await this.prisma.$transaction(async (tx) => {
+        const row = await tx.identityDispute.create({ data: { entityType: t, entityId: id, reason, evidenceRefs, openedBy: u.sub } });
+        await record(tx, u, 'dispute_opened', t, id, { disputeId: row.id, reason });
+        return row;
+      });
+    } catch (e) {
+      if ((e as { code?: string }).code === 'P2002') throw conflict('IDENTITY_DISPUTE_OPEN', 'This record already has an open dispute');
+      throw e;
+    }
+  }
+
+  /** The finding is recorded; changing the record is a separate correction, unmerge or status decision. */
+  async resolveDispute(u: AuthUser, disputeId: string, outcome: 'UPHELD' | 'DISMISSED', resolution: string) {
+    const d = await this.prisma.identityDispute.findUnique({ where: { id: disputeId } });
+    if (!d) throw notFound('DISPUTE_NOT_FOUND', 'Dispute not found');
+    assertDomain(u, d.entityType as EntityType);
+    if (d.openedBy === u.sub) throw forbidden('MAKER_CHECKER_SAME_PRINCIPAL', 'The person who opened a dispute cannot close it');
+    return this.prisma.$transaction(async (tx) => {
+      const changed = await tx.identityDispute.updateMany({ where: { id: disputeId, status: 'OPEN' }, data: { status: outcome, resolution, resolvedBy: u.sub, resolvedAt: new Date() } });
+      if (!changed.count) throw conflict('DISPUTE_NOT_OPEN', 'This dispute was already closed');
+      await record(tx, u, `dispute_${outcome.toLowerCase()}`, d.entityType, d.entityId, { disputeId, resolution });
+      return tx.identityDispute.findUniqueOrThrow({ where: { id: disputeId } });
+    });
   }
 
   /** Who legally operates a facility, including the first time: it is an ownership-type fact, so a second person approves it. */
@@ -192,6 +221,7 @@ export class IdentityGovernanceService {
     if (sourceId === targetId) throw badRequest('MERGE_SAME_RECORD', 'A record cannot be merged into itself');
     const [s, d] = [await load(db, t, sourceId), await load(db, t, targetId)];
     if ([s, d].some((r) => r.status === 'MERGED' || r.status === 'CLOSED')) throw conflict('REGISTRY_RECORD_MERGED', 'Merged or closed records cannot be merged');
+    if (await db.identityDispute.count({ where: { entityType: t, entityId: { in: [sourceId, targetId] }, status: 'OPEN' } })) throw conflict('IDENTITY_DISPUTE_OPEN', 'Resolve the open dispute before merging');
     if (s.market !== d.market) throw conflict('MERGE_MARKET_MISMATCH', 'Records of different markets are linked by an identifier, not merged');
     const [a, b] = [legalId(t, s), legalId(t, d)];
     if (a && b && a[0] === b[0] && a[1] !== b[1]) throw conflict('DISTINCT_LEGAL_IDENTIFIERS', 'The same authority issued two different numbers; correct the wrong record first');
@@ -236,10 +266,15 @@ export class IdentityGovernanceService {
   }
 
   /** Restores exactly what the merge moved. Anything added to the survivor afterwards stays with it and is reported for review. */
+  private async assertUndisputed(db: Db, t: string, ids: string[]) {
+    if (await db.identityDispute.count({ where: { entityType: t, entityId: { in: ids }, status: 'OPEN' } })) throw conflict('IDENTITY_DISPUTE_OPEN', 'Resolve the open dispute before unmerging');
+  }
+
   private async executeUnmerge(tx: Tx, p: IdentityProposal) {
     const t = p.entityType as EntityType;
     const { mergeRecordId, sourceId, targetId } = p.payload as { mergeRecordId: string; sourceId: string; targetId: string };
     await this.lock(tx, t, [sourceId, targetId]);
+    await this.assertUndisputed(tx, p.entityType, [sourceId, targetId]);
     const m = await tx.identityMergeRecord.findUniqueOrThrow({ where: { id: mergeRecordId } });
     if (m.undoneAt) throw conflict('MERGE_ALREADY_UNDONE', 'This merge was already undone');
     const target = await load(tx, t, targetId);

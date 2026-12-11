@@ -771,8 +771,8 @@
 | POST | `/api/v1/identity/claims/{id}/confirm` | A facility manager confirms the claimant |
 | GET | `/api/v1/identity/me` | Notices, open claims and claims waiting for the caller to confirm |
 | POST | `/api/v1/identity/notices/{id}/read` | Mark a notice as read |
-| POST | `/api/v1/identity/disputes` | Say that a professional record linked to another account is yours |
-| POST | `/api/v1/identity/disputes/{id}/decision` | Operations uphold or dismiss a dispute |
+| POST | `/api/v1/identity/account-disputes` | Say that a professional record linked to another account is yours |
+| POST | `/api/v1/identity/account-disputes/{id}/decision` | Operations uphold or dismiss a dispute |
 | GET | `/api/v1/identity/ops/queue` | Everything waiting for platform operations |
 | POST | `/api/v1/identity/ops/review-items/{id}/resolve` | Close a review item with what was done |
 | POST | `/api/v1/identity/ops/reminders` | Create expiry reminders now (also runs on a timer) |
@@ -787,6 +787,10 @@
 | POST | `/api/v1/identity/branches` |  |
 | POST | `/api/v1/identity/workforce` |  |
 | POST | `/api/v1/identity/facilities/{id}/operator` |  |
+| POST | `/api/v1/identity/organizations/{id}/units` |  |
+| POST | `/api/v1/identity/units/{id}/deactivate` |  |
+| POST | `/api/v1/identity/disputes` |  |
+| POST | `/api/v1/identity/disputes/{id}/resolve` |  |
 | GET | `/api/v1/identity/records/{type}/{id}` |  |
 | POST | `/api/v1/identity/records/{type}/{id}/status` |  |
 | POST | `/api/v1/identity/resolve` |  |
