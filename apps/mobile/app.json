@@ -21,9 +21,8 @@
       "package": "com.kiorly.app",
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundImage": "./assets/adaptive-background.png",
         "monochromeImage": "./assets/adaptive-monochrome.png",
-        "backgroundColor": "#3730A3"
+        "backgroundColor": "#5B21B6"
       },
       "permissions": [
         "CAMERA",
@@ -67,7 +66,7 @@
           "image": "./assets/splash-icon.png",
           "imageWidth": 240,
           "resizeMode": "contain",
-          "backgroundColor": "#3730A3",
+          "backgroundColor": "#5B21B6",
           "dark": {
             "backgroundColor": "#2A2A2A",
             "image": "./assets/splash-icon-dark.png"
@@ -78,7 +77,7 @@
         "expo-notifications",
         {
           "icon": "./assets/notification-icon.png",
-          "color": "#3730A3"
+          "color": "#6D28D9"
         }
       ],
       "expo-sharing",
