@@ -6,6 +6,10 @@ export const EARNING_KINDS = ['CONSULTATION', 'PROFESSIONAL_SERVICE', 'SURGEON_F
 
 export interface EarningInput { practitionerId: string; orgRef: string; source: string; sourceRef: string; kind: (typeof EARNING_KINDS)[number]; amountMinor: number; currency: string; status: 'EXPECTED' | 'SETTLED'; occurredAt: Date; settledAt?: Date }
 
+/** Earning sources each product may write under its own organisation ids. */
+export const PRODUCT_EARNING_SOURCES: Record<string, string[]> = { KIORLY_CLINIC: ['CLINIC', 'NURSE', 'TELEMEDICINE', 'HOSPITAL'], KIORLY_DENTAL: ['DENTAL'], KIORLY_NURSE: ['NURSE'] };
+export interface GroupMember { id: string; productRefs: Array<{ sources: string[]; orgRef: string }> }
+
 type Row = { kind: string; status: string; currency: string; amountMinor: number };
 const totals = (rows: Row[]) => {
   const by: Record<string, { currency: string; outstandingMinor: number; settledMinor: number }> = {};
@@ -53,11 +57,19 @@ export class ProfessionalFinanceService {
   }
 
   /**
-   * Group view of professional payments: a plain sum by currency over the organisation and the facilities it operates. No currency conversion and no
-   * intercompany elimination: those need an accounting treatment a finance owner has not approved.
+   * Group view of professional payments: a plain sum by currency over the organisation's members (itself, its facilities and branches), including what a
+   * product filed under its own organisation id when that id is mapped to a member. Each entry counts once, for one member, so the members add up to the
+   * total. No currency conversion and no intercompany elimination: those need an accounting treatment a finance owner has not approved.
    */
-  async consolidated(orgRefs: string[]) {
-    return totals(await this.prisma.professionalEarning.findMany({ where: { orgRef: { in: orgRefs } }, select: { kind: true, status: true, currency: true, amountMinor: true } }));
+  async consolidated<M extends GroupMember>(members: M[]) {
+    const where = members.flatMap((m) => [{ orgRef: m.id }, ...m.productRefs.map((r) => ({ source: { in: r.sources }, orgRef: r.orgRef }))]);
+    const rows = where.length ? await this.prisma.professionalEarning.findMany({ where: { OR: where }, select: { source: true, orgRef: true, kind: true, status: true, currency: true, amountMinor: true } }) : [];
+    const owner = (r: { source: string; orgRef: string }) => members.find((m) => m.id === r.orgRef) ?? members.find((m) => m.productRefs.some((p) => p.orgRef === r.orgRef && p.sources.includes(r.source)));
+    return {
+      totals: totals(rows),
+      members: members.map(({ productRefs: _p, ...m }) => ({ ...m, totals: totals(rows.filter((r) => owner(r)?.id === m.id)) })),
+      sources: [...new Set(rows.map((r) => r.source))].sort(),
+    };
   }
 
   grant(actor: string, sub: string, orgRef: string, active: boolean) {

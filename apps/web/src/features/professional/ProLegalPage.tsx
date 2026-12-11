@@ -55,7 +55,14 @@ function Body({ id }: { id: string }) {
           {list(t("pro.org.registrations"), "pro-legal-registrations", o.legalRegistrations.map((r) => ({ key: `${r.authority}${r.value}`, main: <bdi>{r.value}</bdi>, sub: [r.authority, r.scheme], status: r.status })))}
           {list(t("pro.org.integrations"), "pro-legal-integrations", o.integrations.map((x, i) => ({ key: `${x.product}${i}`, main: x.product, sub: [x.kind, date(x.lastSyncAt)], status: x.status })))}
           <Section title={t("pro.org.money")} testId="pro-legal-finance">
-            {o.consolidated === null ? <p className="text-sm text-muted-foreground">{t("pro.org.hidden")}</p> : <><p className="text-sm text-muted-foreground">{t("pro.org.consolidated")}</p><Totals totals={o.consolidated} /></>}
+            {o.consolidated === null ? <p className="text-sm text-muted-foreground">{t("pro.org.hidden")}</p> : <><p className="text-sm text-muted-foreground">{t("pro.org.consolidated")}</p><Totals totals={o.consolidated} />
+              {o.consolidatedMembers?.filter((m) => m.totals.length).map((m) => (
+                <div key={m.id} className="mt-3 border-t border-border pt-2" data-testid={`pro-legal-member-${m.id}`}>
+                  <p className="text-sm font-medium">{named(m.nameEn, m.nameAr)}</p>
+                  <Totals totals={m.totals} />
+                </div>
+              ))}
+              <p className="mt-2 text-sm text-muted-foreground">{o.consolidatedSources?.length ? t("pro.org.sources", { list: o.consolidatedSources.map((s) => t(`pro.org.source.${s}`, s)).join(i18n.language.startsWith("ar") ? "، " : ", ") }) : t("pro.org.noSources")}</p></>}
           </Section>
         </div>
       )}
