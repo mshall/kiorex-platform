@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="Docs/assets/kiorex-logo-lockup.svg" alt="Kiorex" height="72">
+<img src="Docs/assets/kiorly-logo.svg" alt="Kiorly" height="72">
 
 # kiorex-platform
 
