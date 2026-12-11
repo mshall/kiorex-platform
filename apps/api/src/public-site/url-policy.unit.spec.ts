@@ -80,7 +80,9 @@ describe('public site URL policy (canonical convention kiorex.com/{ar|en}/{cc}/{
     const app = readFileSync(resolve(__dirname, '../../../web/src/App.tsx'), 'utf8');
     const paths = [...app.matchAll(/<Route[^>]*\spath="([^"]+)"/g)].map((m) => `/${m[1]!.replace(/^\//, '')}`).filter((p) => p !== '/*' && !p.startsWith('/:locale/:cc/')); // namespace pass-throughs are checked by the web route snapshot
     expect(paths.length).toBeGreaterThan(20);
-    const allowed = new Set(['/doctors/:id', '/preferences', '/:cc/preferences']); // crawlable on purpose: 301 to the slug URL, otherwise the SPA shell (noindex); the country-prefixed preferences page is the same shell
+    // the patient information pages are public on purpose (the web's own list); the SPA shell still sends noindex
+    const info = /INFO_SPA_ROUTES = \[([^\]]*)\]/.exec(readFileSync(resolve(__dirname, '../../../web/src/public/routes.ts'), 'utf8'))![1]!;
+    const allowed = new Set(['/doctors/:id', '/preferences', '/:cc/preferences', ...[...info.matchAll(/"([^"]+)"/g)].map((m) => m[1]!)]); // crawlable on purpose: 301 to the slug URL, otherwise the SPA shell (noindex); the country-prefixed preferences page is the same shell
     const open = paths.filter((p) => !allowed.has(p) && !isPrivatePath(p.replace(/\/:.*$/, '')) && !isPrivatePath(p));
     expect(open).toEqual([]);
     for (const p of PRIVATE_PATH_PREFIXES) expect(isPrivatePath(p)).toBe(true);
