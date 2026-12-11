@@ -19,13 +19,15 @@
     "start:local-android": "node scripts/with-env.mjs local-android -- expo start",
     "export:web:test": "node scripts/with-env.mjs test -- expo export --platform web --output-dir dist-test",
     "build:android:test": "node scripts/build-native.mjs android test",
-    "build:ios-sim:test": "node scripts/build-native.mjs ios-sim test"
+    "build:ios-sim:test": "node scripts/build-native.mjs ios-sim test",
+    "gen:env-icons": "node -e \"require('@kiorly/mobile-foundation/env-icons')(require('sharp'), 'assets')\""
   },
   "dependencies": {
     "@expo-google-fonts/ibm-plex-sans-arabic": "^0.4.2",
     "@expo-google-fonts/jost": "^0.4.2",
     "@expo-google-fonts/plus-jakarta-sans": "^0.4.2",
     "@expo/metro-runtime": "~58.0.17",
+    "@kiorly/mobile-foundation": "file:vendor/kiorly-mobile-foundation-0.1.0.tgz",
     "@react-native-async-storage/async-storage": "^2.2.0",
     "@tanstack/react-query": "^5.108.1",
     "expo": "~58.0.26",

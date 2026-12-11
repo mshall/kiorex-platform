@@ -11,6 +11,11 @@ export interface Palette {
   onInk: string; onDanger: string; soft: string; danger: string; dangerSoft: string; success: string; successSoft: string; warning: string; warningSoft: string; overlay: string;
   raised: string; subtle: string; hairline: string; borderStrong: string; subtleText: string; pulseSoft: string; info: string; infoSoft: string; inkHover: string;
 }
+/** Kiorly patient brand (founder, 11 Dec 2026): violet primary. */
+const patientPrimary = {
+  light: { ink: "#6D28D9", onInk: "#FFFFFF", inkHover: "#5B21B6", soft: "#F3E8FF" },
+  dark: { ink: "#C084FC", onInk: "#141416", inkHover: "#D8B4FE" },
+};
 const build = (scheme: "light" | "dark"): Palette => {
   const c = colorsFor(scheme);
   const brandPalette: Palette = {
@@ -19,7 +24,7 @@ const build = (scheme: "light" | "dark"): Palette => {
     success: c.success, successSoft: c.successSoft, warning: c.warning, warningSoft: c.warningSoft, overlay: c.overlay,
     raised: c.surfaceRaised, subtle: c.bgSubtle, hairline: c.hairline, borderStrong: c.borderStrong, subtleText: c.textSubtle, pulseSoft: c.accentSoft, info: c.info, infoSoft: c.infoSoft, inkHover: c.primaryHover,
   };
-  return { ...brandPalette, ...paperNative[scheme] }; // paper surfaces (shared with the web apps)
+  return { ...brandPalette, ...paperNative[scheme], ...patientPrimary[scheme] }; // paper surfaces (shared with the web apps)
 };
 export const light: Palette = build("light");
 export const dark: Palette = build("dark");

@@ -6,8 +6,8 @@ type R<D> = Promise<{ data?: D; error?: unknown; response: Response }>;
 const raw = api as unknown as { GET<D>(p: string): R<D>; POST<D>(p: string, o?: { body?: unknown }): R<D> };
 const enc = encodeURIComponent;
 
-export type ProviderType = "CLINIC_DOCTOR" | "NURSE" | "PHYSIO" | "PHARMACY" | "LAB" | "RADIOLOGY" | "DENTAL";
-export type ServiceKind = "booking" | "pharmacy" | "lab" | "imaging";
+export type ProviderType = "CLINIC_DOCTOR" | "NURSE" | "PHYSIO" | "PHARMACY" | "LAB" | "RADIOLOGY" | "DENTAL" | "HOSPITAL" | "TRAVEL_AGENCY";
+export type ServiceKind = "booking" | "pharmacy" | "lab" | "imaging" | "surgery" | "travel";
 export interface Label { key: string; en: string; ar: string }
 export interface Dimension extends Label { required: boolean }
 export interface Tag extends Label { tone: "POSITIVE" | "NEGATIVE" }

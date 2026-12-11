@@ -15,6 +15,8 @@ import { ToastProvider } from "@/components/ui";
 import { AnimatedSplash } from "@/components/AnimatedSplash";
 import { AuthProvider } from "@/auth/AuthProvider";
 import { PatientProvider } from "@/hooks/usePatient";
+import { PrivacyCover } from "@/components/PrivacyCover";
+import { UpdateGate } from "@/components/UpdateGate";
 import { setAnalyticsSink } from "@/lib/analytics";
 import { ApiError } from "@/api/errors";
 import { api } from "@/api/client";
@@ -79,6 +81,8 @@ export default function RootLayout() {
             <PatientProvider>
               <ToastProvider>
                 <Shell />
+                <UpdateGate />
+                <PrivacyCover />
               </ToastProvider>
             </PatientProvider>
             {splash ? <AnimatedSplash onDone={() => setSplash(false)} /> : null}

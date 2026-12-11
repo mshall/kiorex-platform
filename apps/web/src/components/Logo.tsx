@@ -1,20 +1,28 @@
-import { KiorexLogo } from "@/brand/kiorex-logo";
+import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/utils";
 
-/** KIOREX logo (founder spec 25 Nov 2026: 8-channel waveform + coral pulse). Theme follows the app's `.dark` class automatically; heights below 32px switch to the 4-channel micro mark.
- *  The master viewBox carries clear space around the artwork (ink = x 24..314, y 26..104 of 440 x 130), so `trim` pulls the box in to the ink and the logo aligns with the page gutter. */
-const INK = { top: 26 / 130, left: 24 / 130, right: (440 - 314.5) / 130 };
+/** Kiorly patient logo (founder, 11 Dec 2026): the waveform with the violet patient accent. Artwork in `public/brand/`, copied from the brand kit.
+ *  Light and dark are separate files, switched by the app's `.dark` class. */
+const base = `${import.meta.env.BASE_URL}brand/kiorly-`;
 
-export function LogoMark({ className, title, height = 32, theme, animated = false }: { className?: string; title?: string; height?: number; theme?: "light" | "dark" | "auto"; animated?: boolean }) {
-  return <KiorexLogo variant="mark" height={height} theme={theme} followSystem={false} animated={animated} title={title ?? "KIOREX"} className={cn(animated && "kx-logo-live", className)} />;
+function Art({ file, height, title, className, theme }: { file: string; height: number; title: string; className?: string; theme?: "light" | "dark" | "auto" }) {
+  const img = (suffix: string, cls?: string) => <img src={`${base}${file}${suffix}.svg`} alt={title} height={height} style={{ height, width: "auto", maxWidth: "none" }} className={cn(cls, className)} />;
+  if (theme === "light") return img("");
+  if (theme === "dark") return img("-inverse");
+  return <>{img("", "dark:hidden")}{img("-inverse", "hidden dark:block")}</>;
 }
 
-/** Full lockup (mark | coral divider | KIOREX), trimmed to its ink box. `height` is the viewBox height (ink is 60% of it): 64 = header, 56 = footer / compact. */
-export function Logo({ className, height = 64, wordmark = true, title, animated = false }: { className?: string; height?: number; wordmark?: boolean; title?: string; animated?: boolean }) {
-  if (!wordmark) return <span className={cn("inline-flex items-center", className)} dir="ltr"><LogoMark height={Math.min(height, 40)} title={title} animated={animated} /></span>;
+export function LogoMark({ className, title = "Kiorly", height = 32, theme }: { className?: string; title?: string; height?: number; theme?: "light" | "dark" | "auto" }) {
+  return <Art file="mark" height={height} title={title} className={className} theme={theme} />;
+}
+
+/** Full lockup. `height` keeps its earlier meaning (a box whose ink is about 60%), so existing call sites stay the same size. */
+export function Logo({ className, height = 64, wordmark = true, title }: { className?: string; height?: number; wordmark?: boolean; title?: string }) {
+  const { i18n } = useTranslation();
+  const ar = i18n.language?.startsWith("ar");
   return (
     <span className={cn("inline-flex items-center", className)} dir="ltr">
-      <KiorexLogo variant="full" height={height} followSystem={false} animated={animated} title={title ?? "KIOREX"} className={animated ? "kx-logo-live" : undefined} style={{ margin: `${-INK.top * height}px ${-INK.right * height}px ${-INK.top * height}px ${-INK.left * height}px`, maxWidth: "none" }} />
+      {wordmark ? <Art file={ar ? "lockup-ar" : "lockup"} height={Math.round(height * 0.66)} title={title ?? (ar ? "كيورلي" : "Kiorly")} /> : <LogoMark height={Math.min(height, 40)} title={title} />}
     </span>
   );
 }

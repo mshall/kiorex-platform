@@ -1,4 +1,4 @@
-import { useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { ClipboardList, ShieldAlert } from "lucide-react";
 import { FeatureGate } from "@/hooks/useFeature";
@@ -49,6 +49,8 @@ function CaseBody() {
         <p>{String(ws.data.emergencyNote ?? t("surgical.emergency"))}</p>
       </StatusBanner>
 
+      {patient && ["COMPLETED", "CLOSED"].includes(c.journeyStatus) && <Link className="inline-block font-medium text-primary underline" to={`/rate/surgery/${encodeURIComponent(id ?? "")}`} data-testid="surgical-rate">{t("fb.rateHospital")}</Link>}
+
       <dl className="kx-card grid gap-3 p-4 sm:grid-cols-2">
         <div><dt className="text-xs text-muted-foreground">{t("surgical.status")}</dt><dd className="font-medium" data-testid="surgical-case-status">{show(c.journeyStatus)}</dd></div>
         <div><dt className="text-xs text-muted-foreground">{t("surgical.readiness")}</dt><dd className="font-medium">{show(c.medicalReadiness)}</dd></div>
@@ -68,9 +70,14 @@ function CaseBody() {
               <li key={q.quotationId} className="kx-card p-3 text-sm">
                 <span className="font-medium">{q.quotationId}</span> · {show(q.status)} · {(q.patientPayableMinor / 100).toFixed(2)} {q.currency}
                 {patient && q.status === "ISSUED" ? (
+                  <>
                   <Button size="sm" className="ms-3" disabled={act.accept.isPending} onClick={() => act.accept.mutate(q.quotationId)} data-testid={`surgical-accept-${q.quotationId}`}>
                     {t("surgical.acceptQuote")}
                   </Button>
+                  <Button size="sm" variant="outline" className="ms-2" disabled={act.decline.isPending} onClick={() => act.decline.mutate(q.quotationId)} data-testid={`surgical-decline-${q.quotationId}`}>
+                    {t("surgical.declineQuote")}
+                  </Button>
+                  </>
                 ) : null}
               </li>
             ))}

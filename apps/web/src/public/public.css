@@ -30,8 +30,7 @@ h3 { font-size: 1.05rem; margin: 0 0 .25rem; }
 .kxp-header-row { display: flex; align-items: center; justify-content: space-between; min-height: 64px; }
 /* KIOREX logo (founder spec v2): the 64px-high master lockup trimmed to its ink box (clear space is in the viewBox); compact tracking 0.18em below 480px (no JS on SSR pages) */
 .kxp-logo { display: inline-flex; align-items: center; height: 40px; min-width: 120px; }
-.kxp-logo svg { height: 64px; width: auto; max-width: none; margin: -12.8px -61.8px -12.8px -11.8px; }
-@media (max-width: 479.98px) { .kxp-logo svg text { letter-spacing: 4.86px; } }
+.kxp-logo img { height: 40px; width: auto; max-width: 100%; }
 .kxp-nav { display: flex; gap: 1rem; align-items: center; }
 .kxp-nav a { min-height: 44px; display: inline-flex; align-items: center; text-decoration: none; font-weight: 500; }
 .kxp-main { padding-top: 1rem; padding-bottom: 3rem; min-height: 60vh; }

@@ -1,11 +1,13 @@
-import { Body, Controller, Delete, Get, Param, Post, Put, Req, Res, UseGuards } from '@nestjs/common';
-import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { applyDecorators, Body, Controller, Delete, Get, Param, Post, Put, Req, Res, UseGuards } from '@nestjs/common';
+import { ApiHeader, ApiOkResponse, ApiOperation, ApiTags, ApiUnauthorizedResponse } from '@nestjs/swagger';
 import type { Response } from 'express';
 import { CurrentUser, Public, Roles, type AuthUser } from '../common/auth';
 import { RequiresFlag } from '../control-plane/control-plane-public';
 import { SURGICAL_CARE_FLAG, SURGICAL_TRAVEL_FLAG } from '../surgical-care/surgical-care-public';
 import { AgencyApiKeyGuard, AgencyApiKeys, ApiScope } from './api-keys';
 import * as D from './medical-travel.dto';
+import { PassportPartnerAuthService, type PassportPartnerReq } from '../passport/passport-public';
+import { CoordinationService } from './coordination.service';
 import { TravelDocumentsService } from './documents.service';
 import { TravelExtrasService } from './extras.service';
 import { InquiryService } from './inquiry.service';
@@ -13,6 +15,12 @@ import { AgencyGuard, AgencyRolesAllowed, DISPATCHERS, MANAGE, OFFICE, SALES, ty
 import { OperationsService } from './operations.service';
 import { PackageService } from './package.service';
 import { MedicalTravelReadService } from './read.service';
+
+const SIGNED = () => applyDecorators(
+  ApiHeader({ name: 'X-Kiorly-Client-Key', required: true }), ApiHeader({ name: 'X-Kiorly-Timestamp', required: true }), ApiHeader({ name: 'X-Kiorly-Nonce', required: true }),
+  ApiHeader({ name: 'X-Kiorly-Signature', required: true }), ApiHeader({ name: 'X-Kiorly-Org-Ref', required: false, description: 'Clinic: the organisation (required)' }),
+  ApiUnauthorizedResponse({ description: 'Unsigned, unknown key, wrong secret, stale or replayed signature' }),
+);
 
 const OBJ = { schema: { type: 'object', additionalProperties: true } } as const;
 /** Medical documents: the people who prepare the offer, not drivers, dispatch, finance or support. */
@@ -132,4 +140,48 @@ export class AgencyApiController {
   async list(@Req() req: { agencyId: string }) {
     return (await this.packages.list(req.agencyId)).map((p) => ({ id: p.id, titleEn: p.titleEn, titleAr: p.titleAr, status: p.status, version: p.version, priceMinor: p.priceMinor, currency: p.currency }));
   }
+}
+
+@ApiTags('medical-travel-coordination')
+@Controller('medical-travel')
+@RequiresFlag(SURGICAL_TRAVEL_FLAG)
+export class CoordinationPeopleController {
+  constructor(private readonly coordination: CoordinationService) {}
+
+  @Get('coordinations') @Roles('patient') @ApiOperation({ summary: 'Provider requests an agency wants my permission for' }) @ApiOkResponse(OBJ)
+  mine(@CurrentUser() u: AuthUser) { return this.coordination.mine(u); }
+
+  @Post('coordinations/:id/consent') @Roles('patient') @ApiOperation({ summary: 'Agree to or withdraw a provider request' }) @ApiOkResponse(OBJ)
+  decide(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body() b: D.CoordinationConsentDto) { return this.coordination.decide(u, id, b.agree); }
+
+  @Post('review/agencies/:id/entitlement') @Roles('ops_admin', 'super_admin') @ApiOperation({ summary: 'Withdraw or restore an agency\'s use of the software (identity and records stay)' }) @ApiOkResponse(OBJ)
+  entitlement(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body() b: D.AgencyEntitlementDto) { return this.coordination.setEntitlement(u, id, b.active, b.reason); }
+}
+
+@ApiTags('medical-travel-coordination')
+@Controller('medical-travel/agencies/:agencyId')
+@UseGuards(AgencyGuard)
+@RequiresFlag(SURGICAL_TRAVEL_FLAG)
+export class CoordinationAgencyController {
+  constructor(private readonly coordination: CoordinationService) {}
+
+  @Get('coordinations') @AgencyRolesAllowed(DOCUMENTS) @ApiOperation({ summary: 'Provider requests of this agency' }) @ApiOkResponse(OBJ)
+  list(@Param('agencyId') a: string) { return this.coordination.forAgency(a); }
+
+  @Post('trips/:id/coordinations') @AgencyRolesAllowed(DOCUMENTS) @ApiOperation({ summary: 'Ask a provider organisation for a service; the patient must agree first' }) @ApiOkResponse(OBJ)
+  create(@CurrentUser() u: AuthUser, @Param('agencyId') a: string, @Param('id') trip: string, @Body() b: D.CoordinationDto) { return this.coordination.create(u, a, trip, b); }
+}
+
+/** The provider's own product (Clinic with Nurse, Dental, Pharmacy, Lab, Radiology), through a signed call. It sees only its organisation, only after patient consent. */
+@ApiTags('partner')
+@Controller('vertical/medical-travel/coordinations')
+@RequiresFlag(SURGICAL_TRAVEL_FLAG)
+export class CoordinationProviderController {
+  constructor(private readonly coordination: CoordinationService, private readonly auth: PassportPartnerAuthService) {}
+
+  @Public() @SIGNED() @Get() @ApiOperation({ summary: 'Open requests for the calling organisation' }) @ApiOkResponse(OBJ)
+  async list(@Req() req: PassportPartnerReq) { return this.coordination.forProvider(await this.auth.authenticate(req)); }
+
+  @Public() @SIGNED() @Post(':id/response') @ApiOperation({ summary: 'Accept, decline or complete a request' }) @ApiOkResponse(OBJ)
+  async respond(@Req() req: PassportPartnerReq, @Param('id') id: string, @Body() b: D.CoordinationResponseDto) { return this.coordination.respond(await this.auth.authenticate(req), id, b); }
 }

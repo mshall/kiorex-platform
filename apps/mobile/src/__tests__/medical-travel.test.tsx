@@ -8,9 +8,18 @@ import type { TravelTrip } from "@/modules/medical-travel/api";
 import en from "@/i18n/locales/en.json";
 import ar from "@/i18n/locales/ar.json";
 import MedicalTravel from "../../app/(tabs)/(more)/medical-travel";
+import Driver from "../../app/(tabs)/(more)/medical-travel-driver";
 
 const mockTrips = { current: { data: [] as TravelTrip[], isLoading: false, error: null as unknown, refetch: jest.fn() } };
-jest.mock("@/modules/medical-travel/api", () => ({ useMyTrips: () => mockTrips.current }));
+const mockUpdate = { mutate: jest.fn(), isPending: false, isError: false };
+const mockTasks = { current: [] as Array<Record<string, unknown>> };
+jest.mock("@/modules/medical-travel/api", () => ({
+  useMyTrips: () => mockTrips.current,
+  useDriverAgencies: () => ({ data: ["a1"], isLoading: false, error: null, refetch: jest.fn() }),
+  useDriverTasks: () => ({ data: mockTasks.current, isLoading: false, error: null }),
+  useDriverUpdate: () => mockUpdate,
+}));
+jest.mock("expo-router", () => ({ useRouter: () => ({ push: jest.fn() }) }));
 jest.mock("@/components/feature", () => ({ RequireAuth: ({ children }: { children: ReactElement }) => children }));
 
 const wrap = () => render(<SafeAreaProvider initialMetrics={{ frame: { x: 0, y: 0, width: 390, height: 800 }, insets: { top: 0, left: 0, right: 0, bottom: 0 } }}><ThemeProvider><MedicalTravel /></ThemeProvider></SafeAreaProvider>);
@@ -32,4 +41,13 @@ it("says so when there is no trip, and has the same keys in both languages", asy
   expect(screen.getByTestId("medical-travel-empty")).toBeTruthy();
   const keys = (o: object): string[] => Object.entries(o).flatMap(([k, v]) => (typeof v === "object" ? keys(v as object).map((x) => `${k}.${x}`) : [k]));
   expect(keys((ar as any).medicalTravel).sort()).toEqual(keys((en as any).medicalTravel).sort());
+});
+
+it("lets a driver report progress on their own transfer", async () => {
+  await act(async () => { await i18n.changeLanguage("en"); });
+  mockTasks.current = [{ id: "d1", agencyId: "a1", pickup: "Airport", dropoff: "Hotel", startsAt: "2027-03-01T09:00:00Z", status: "ASSIGNED", traveller: "Synthetic Person", flightRef: null, passengers: 2 }];
+  await render(<SafeAreaProvider initialMetrics={{ frame: { x: 0, y: 0, width: 390, height: 800 }, insets: { top: 0, left: 0, right: 0, bottom: 0 } }}><ThemeProvider><Driver /></ThemeProvider></SafeAreaProvider>);
+  expect(screen.getByText("From Airport to Hotel")).toBeTruthy();
+  await fireEvent.press(screen.getByTestId("task-d1-EN_ROUTE"));
+  expect(mockUpdate.mutate).toHaveBeenCalledWith({ agencyId: "a1", id: "d1", status: "EN_ROUTE" });
 });

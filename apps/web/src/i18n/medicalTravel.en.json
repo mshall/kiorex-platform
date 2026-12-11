@@ -79,7 +79,10 @@
     "decision": "Decision",
     "agreementRef": "Kiorex agreement reference",
     "return": "Return to draft",
-    "myAgreements": "My agreements as a surgeon"
+    "myAgreements": "My agreements as a surgeon",
+    "entitlement": "Agency software access",
+    "agencyId": "Agency identifier",
+    "entitled": "Access allowed"
   },
   "agency": {
     "title": "Medical travel workspace",
@@ -330,7 +333,8 @@
     "WON": "Won",
     "LOST": "Lost",
     "WAITING_OTHERS": "Waiting for the other parties",
-    "REVOKED": "Revoked"
+    "REVOKED": "Revoked",
+    "AWAITING_PATIENT": "Waiting for the patient"
   },
   "error": {
     "COMBINATION_NOT_ELIGIBLE": "This surgeon and hospital cannot be offered for this procedure.",
@@ -397,5 +401,59 @@
       "packages_read": "Read packages"
     }
   },
-  "remove": "Remove"
+  "remove": "Remove",
+  "coord": {
+    "title": "Healthcare provider requests",
+    "note": "The patient must agree before the provider sees a request. No medical details are sent.",
+    "ask": "Ask the patient",
+    "provider": "Provider type",
+    "orgRef": "Provider organisation reference",
+    "what": "Service",
+    "preferred": "Preferred time",
+    "yours": "Requests waiting for your permission",
+    "agree": "Agree",
+    "withdraw": "Withdraw",
+    "product": {
+      "CLINIC": "Clinic",
+      "NURSE": "Nursing",
+      "LAB": "Laboratory",
+      "RADIOLOGY": "Radiology",
+      "PHARMACY": "Pharmacy",
+      "DENTAL": "Dental"
+    },
+    "service": {
+      "CONSULTATION": "Consultation",
+      "LAB_TEST": "Laboratory test",
+      "IMAGING": "Imaging",
+      "MEDICINE_FULFILMENT": "Medicine supply",
+      "NURSING_VISIT": "Nursing visit",
+      "DENTAL_VISIT": "Dental visit"
+    }
+  },
+  "report": {
+    "evidence": "Completion reports",
+    "statements": "Statements",
+    "noCases": "No case is covered by an agreement with this facility.",
+    "case": "Choose a case",
+    "send": "Send report",
+    "what": "What happened",
+    "when": "When",
+    "origin": "Your record number",
+    "reference": "Document reference",
+    "opening": "Opening balance",
+    "closing": "Closing balance",
+    "feeMinor": "Fee",
+    "paidMinor": "Paid",
+    "submit": "Submit statement",
+    "from": "Period from",
+    "to": "Period to",
+    "category": {
+      "HOSPITAL_ADMISSION": "Admitted",
+      "PROCEDURE_COMPLETED": "Procedure completed",
+      "DISCHARGE_RECORDED": "Discharged",
+      "INVOICE_ISSUED": "Invoice issued",
+      "PAYMENT_RECEIVED": "Payment received",
+      "REFUND_RECORDED": "Refund recorded"
+    }
+  }
 }

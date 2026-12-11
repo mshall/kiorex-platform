@@ -1,6 +1,6 @@
 import { BadgeCheck, CalendarClock, Search, Wallet } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { KiorexLogo } from "@/brand/kiorex-logo";
+import { LogoMark } from "@/components/Logo";
 import { cn } from "@/lib/utils";
 
 /** Hero visual: a phone drawn in CSS showing the real shape of the Kiorex booking screen (search, a doctor card with the verified mark, real-slot pills, the fee line).
@@ -14,7 +14,7 @@ export function PhoneMockup({ className }: { className?: string }) {
       <div className="kx-phone mx-auto aspect-[9/16.5] w-[16.5rem] rounded-[2.4rem] border-[7px] border-foreground/90 bg-background p-3 sm:w-[17.5rem]" aria-hidden="true">
         <div className="mx-auto mb-3 h-1.5 w-16 rounded-full bg-foreground/15" />
         <div className="flex items-center justify-between px-1">
-          <KiorexLogo variant="mark" height={40} followSystem={false} title="" animated className="kx-logo-live h-8 w-auto" />
+          <LogoMark height={32} title="" />
           <span className="h-7 w-7 rounded-full bg-accent" />
         </div>
         <div className="mt-3 flex items-center gap-2 rounded-xl border bg-card px-3 py-2.5"><Search className="h-4 w-4 text-muted-foreground" /><span className={cn(bar, "h-2 w-28")} /></div>

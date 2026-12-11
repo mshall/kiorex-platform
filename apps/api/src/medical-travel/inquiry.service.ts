@@ -86,7 +86,11 @@ export class InquiryService {
     const q = await this.prisma.travelQuotation.findUnique({ where: { id: quotationId } });
     const inquiry = q ? await this.prisma.travelInquiry.findUnique({ where: { id: q.inquiryId } }) : null;
     if (!q || !inquiry || inquiry.patientSub !== u.sub) throw notFound('QUOTATION_NOT_FOUND', 'Quotation not found');
-    if (q.status === 'ACCEPTED' && q.acceptedBy === u.sub) return { quotationId, surgicalCaseId: inquiry.surgicalCaseId, idempotent: true };
+    if (q.status === 'ACCEPTED' && q.acceptedBy === u.sub) {
+      // the first call claims before the case exists: a retry in that window must not be told it succeeded without a case
+      if (!inquiry.surgicalCaseId) throw conflict('QUOTATION_ACCEPT_IN_PROGRESS', 'Acceptance is still being processed; retry');
+      return { quotationId, surgicalCaseId: inquiry.surgicalCaseId, idempotent: true };
+    }
     if (q.status !== 'ISSUED') throw conflict('QUOTATION_NOT_ISSUED', `Quotation is ${q.status}`);
     if (q.validUntil <= new Date()) throw conflict('QUOTATION_EXPIRED', 'Quotation validity ended');
     if (this.hash(q) !== q.quoteHash) throw conflict('QUOTATION_INTEGRITY_FAILED', 'Quotation content does not match what was issued');
@@ -100,24 +104,26 @@ export class InquiryService {
       const claimed = await tx.travelInquiry.updateMany({ where: { id: inquiry.id, status: 'QUOTED' }, data: { status: 'ACCEPTED' } });
       if (!res.count || !claimed.count) throw conflict('QUOTATION_STATE_CHANGED', 'Quotation changed concurrently; retry');
     });
-    let caseId: string;
+    // if anything below fails, remove the half-made case and release the claim, so the patient can try again
+    let caseId = '';
     try {
       const created = await this.surgical.createInquiry(u, { market: inquiry.market, procedureId: inquiry.procedureId, operatingModel: inquiry.sourceCountry === inquiry.market ? 'DOMESTIC_ASSISTED' : 'INTERNATIONAL_TRAVEL', preferredLanguage: inquiry.language === 'ar' ? 'ar' : 'en' });
       caseId = created.id;
+      const person = await this.prisma.patientProfile.findUnique({ where: { sub: u.sub } });
+      await this.prisma.$transaction([
+        this.prisma.travelInquiry.update({ where: { id: inquiry.id }, data: { surgicalCaseId: caseId, practitionerId: q.practitionerId, facilityId: q.facilityId } }),
+        // the hospital still has to confirm: an accepted package is not a facility reservation or a surgical acceptance
+        this.prisma.surgicalBookingRequest.create({ data: { caseId, patientSub: u.sub, facilityId: q.facilityId, practitionerId: q.practitionerId, procedureId: inquiry.procedureId } }),
+        this.prisma.travelTrip.create({ data: { agencyId: inquiry.agencyId, reference: `TRP-${caseId.slice(-8).toUpperCase()}`, inquiryId: inquiry.id, surgicalCaseId: caseId, patientSub: u.sub, travellerName: person?.nameEn ?? u.name ?? 'Traveller', language: inquiry.language, coordinatorSub: inquiry.coordinatorSub, createdBy: u.sub } }),
+      ]);
     } catch (e) {
+      if (caseId) await this.surgical.discardUnusedCase(caseId, u.sub);
       await this.prisma.$transaction([
         this.prisma.travelQuotation.update({ where: { id: quotationId }, data: { status: 'ISSUED', acceptedBy: null, acceptedAt: null } }),
         this.prisma.travelInquiry.update({ where: { id: inquiry.id }, data: { status: 'QUOTED' } }),
       ]);
       throw e;
     }
-    const person = await this.prisma.patientProfile.findUnique({ where: { sub: u.sub } });
-    await this.prisma.$transaction([
-      this.prisma.travelInquiry.update({ where: { id: inquiry.id }, data: { surgicalCaseId: caseId, practitionerId: q.practitionerId, facilityId: q.facilityId } }),
-      // the hospital still has to confirm: an accepted package is not a facility reservation or a surgical acceptance
-      this.prisma.surgicalBookingRequest.create({ data: { caseId, patientSub: u.sub, facilityId: q.facilityId, practitionerId: q.practitionerId, procedureId: inquiry.procedureId } }),
-      this.prisma.travelTrip.create({ data: { agencyId: inquiry.agencyId, reference: `TRP-${caseId.slice(-8).toUpperCase()}`, inquiryId: inquiry.id, surgicalCaseId: caseId, patientSub: u.sub, travellerName: person?.nameEn ?? u.name ?? 'Traveller', language: inquiry.language, coordinatorSub: inquiry.coordinatorSub, createdBy: u.sub } }),
-    ]);
     await this.audit(u.sub, 'quotation_accepted', inquiry.id, { quotationId, hash: q.quoteHash, caseId, agencyId: agency.id });
     return { quotationId, surgicalCaseId: caseId, idempotent: false };
   }
