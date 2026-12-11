@@ -24,7 +24,7 @@ export class ProviderRegistryService {
     }
   }
 
-  async registerPractitioner(u: AuthUser, input: { profession?: string; displayName?: string; subSpecialties?: string[]; languages?: string[]; market: string; nameEn: string; nameAr: string; specialty: string; licenceAuthority: string; licenceNumber: string; licenceValidTo?: string; accountSub?: string }) {
+  async registerPractitioner(u: AuthUser, input: { profession?: string; displayName?: string; titles?: string[]; subSpecialties?: string[]; languages?: string[]; market: string; nameEn: string; nameAr: string; specialty: string; licenceAuthority: string; licenceNumber: string; licenceValidTo?: string; accountSub?: string }) {
     const licenceValidTo = input.licenceValidTo ? new Date(input.licenceValidTo) : null;
     const row = await this.unique('PRACTITIONER_ALREADY_REGISTERED', () => this.prisma.registryPractitioner.create({ data: { ...input, licenceValidTo, createdBy: u.sub } }));
     await this.audit(this.prisma, u, 'registry.practitioner_registered', 'RegistryPractitioner', row.id);
@@ -68,7 +68,7 @@ export class ProviderRegistryService {
   async publicProfile(id: string) {
     const p = await this.prisma.registryPractitioner.findUnique({ where: { id } });
     if (!p || p.status !== 'VERIFIED') throw notFound('REGISTRY_RECORD_NOT_FOUND', 'Registry record not found');
-    return { id: p.id, market: p.market, nameEn: p.nameEn, nameAr: p.nameAr, displayName: p.displayName, profession: p.profession, specialty: p.specialty, subSpecialties: p.subSpecialties, languages: p.languages };
+    return { id: p.id, market: p.market, nameEn: p.nameEn, nameAr: p.nameAr, displayName: p.displayName, titles: p.titles, profession: p.profession, specialty: p.specialty, subSpecialties: p.subSpecialties, languages: p.languages };
   }
 
   async requestAffiliation(u: AuthUser, practitionerId: string, facilityId: string, validTo?: string) {
@@ -78,6 +78,13 @@ export class ProviderRegistryService {
     const row = await this.unique('AFFILIATION_ALREADY_OPEN', () => this.prisma.registryAffiliation.create({ data: { practitionerId, facilityId, validTo: validTo ? new Date(validTo) : null, requestedBy: u.sub } }));
     await this.audit(this.prisma, u, 'registry.affiliation_requested', 'RegistryAffiliation', row.id);
     return row;
+  }
+
+  /** A facility's affiliation requests and links, with the publishable name of each practitioner. The caller authorizes the facility partner. */
+  async affiliationsFor(facilityId: string) {
+    const rows = await this.prisma.registryAffiliation.findMany({ where: { facilityId }, orderBy: { createdAt: 'desc' }, take: 200 });
+    const people = await this.prisma.registryPractitioner.findMany({ where: { id: { in: rows.map((r) => r.practitionerId) } }, select: { id: true, nameEn: true, nameAr: true, specialty: true } });
+    return rows.map((r) => ({ id: r.id, status: r.status, validTo: r.validTo, practitioner: people.find((p) => p.id === r.practitionerId) ?? null }));
   }
 
   private async affiliationAt(db: Db, facilityId: string, affiliationId: string) {

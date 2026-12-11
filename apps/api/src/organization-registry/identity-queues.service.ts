@@ -21,14 +21,15 @@ export class IdentityQueuesService {
   async queues(u: AuthUser) {
     const domains = ENTITY_TYPES.filter((t) => mayManage(u, t));
     const records = await Promise.all(domains.map(async (t) => {
-      const [duplicates, pendingProposals, unverified, suspended, suspendedMappings] = await Promise.all([
+      const [duplicates, pendingProposals, unverified, suspended, suspendedMappings, disputes] = await Promise.all([
         this.prisma.identityDuplicateCandidate.count({ where: { entityType: t, status: 'OPEN' } }),
         this.prisma.identityProposal.findMany({ where: { entityType: t, status: 'PENDING' }, orderBy: { createdAt: 'asc' }, take: TAKE, select: { id: true, kind: true, proposedBy: true, createdAt: true } }),
         table(this.prisma, t).findMany({ where: { status: 'DRAFT' }, select: { id: true }, orderBy: { id: 'asc' }, take: TAKE }),
         table(this.prisma, t).findMany({ where: { status: 'SUSPENDED' }, select: { id: true }, orderBy: { id: 'asc' }, take: TAKE }),
         this.prisma.identityMapping.findMany({ where: { entityType: t, status: 'SUSPENDED' }, select: { id: true, canonicalId: true, product: true }, orderBy: { id: 'asc' }, take: TAKE }),
+        this.prisma.identityDispute.findMany({ where: { entityType: t, status: 'OPEN' }, select: { id: true, entityId: true }, orderBy: { createdAt: 'asc' }, take: TAKE }),
       ]);
-      return { entityType: t, duplicates, pendingProposals, unverified: unverified.map((r) => r.id), suspended: suspended.map((r) => r.id), suspendedMappings };
+      return { entityType: t, duplicates, pendingProposals, unverified: unverified.map((r) => r.id), suspended: suspended.map((r) => r.id), suspendedMappings, disputes };
     }));
     const [credentials, accountClaims, relationships, migrationExceptions, patientConflicts] = await Promise.all([
       this.credentials(domains), this.claims(domains), this.relationships(domains), this.migrationExceptions(domains), this.patientConflicts(u),

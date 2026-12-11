@@ -110,6 +110,13 @@ describe('medical travel', () => {
     const [inquiry] = (await post(pat, `${MT}/inquiries`, { agencyIds: [id], procedureId: 'proc_knee', packageId: draft, sourceCountry: 'DE' }).expect(201)).body;
     const q = (await post(owner, `${base}/inquiries/${inquiry.id}/quotations`, { practitionerId: surgeonId, facilityId: 'fac_a', currency: 'EGP', lines: [{ description: 'All', kind: 'PROCEDURE', responsibleKind: 'AGENCY', quantity: 1, unitPriceMinor: 105_000 }], validUntil: later(10), cancellationTerms: 'x', refundTerms: 'y' }).expect(201)).body;
     await post(pat2, `${MT}/quotations/${q.id}/accept`).expect(404);
+
+    // a patient may turn an offer down: it can no longer be accepted, and the company may send another
+    const [other] = (await post(pat, `${MT}/inquiries`, { agencyIds: [id], procedureId: 'proc_knee', packageId: draft, sourceCountry: 'DE' }).expect(201)).body;
+    const no = (await post(owner, `${base}/inquiries/${other.id}/quotations`, { practitionerId: surgeonId, facilityId: 'fac_a', currency: 'EGP', lines: [{ description: 'All', kind: 'PROCEDURE', responsibleKind: 'AGENCY', quantity: 1, unitPriceMinor: 105_000 }], validUntil: later(10), cancellationTerms: 'x', refundTerms: 'y' }).expect(201)).body;
+    await post(pat2, `${MT}/quotations/${no.id}/reject`).expect(404);
+    await post(pat, `${MT}/quotations/${no.id}/reject`).expect(201);
+    await post(pat, `${MT}/quotations/${no.id}/accept`).expect(409);
     const accepted = (await post(pat, `${MT}/quotations/${q.id}/accept`).expect(201)).body;
     expect((await post(pat, `${MT}/quotations/${q.id}/accept`).expect(201)).body.surgicalCaseId).toBe(accepted.surgicalCaseId);
     const row = await c.prisma.surgicalCase.findUniqueOrThrow({ where: { id: accepted.surgicalCaseId } });

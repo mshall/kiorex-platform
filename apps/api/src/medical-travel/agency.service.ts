@@ -14,6 +14,7 @@ export interface AgencyProfileInput {
 }
 export interface AgreementInput {
   counterpartyKind: 'PRACTITIONER' | 'FACILITY' | 'FACILITY_GROUP'; counterpartyId: string; coversPractitionerServices?: boolean; exclusive?: boolean; procedureIds?: string[];
+  parties?: Array<{ partyKind: 'PRACTITIONER' | 'FACILITY'; partyId: string }>;
   priceTerms?: Record<string, unknown>; settlementSchedule?: string; cancellationPolicy?: string; validFrom: string; validTo?: string; agreementRef?: string;
 }
 
@@ -125,6 +126,11 @@ export class AgencyService {
       ? await this.prisma.registryPractitioner.findUnique({ where: { id: input.counterpartyId } })
       : await this.prisma.registryFacility.findUnique({ where: { id: input.counterpartyId } });
     if (!exists) throw badRequest('COUNTERPARTY_NOT_REGISTERED', 'Agreements reference a registered practitioner or facility');
+    const parties = input.parties ?? [];
+    for (const p of parties) {
+      const found = p.partyKind === 'PRACTITIONER' ? await this.prisma.registryPractitioner.findUnique({ where: { id: p.partyId } }) : await this.prisma.registryFacility.findUnique({ where: { id: p.partyId } });
+      if (!found || p.partyId === input.counterpartyId) throw badRequest('COUNTERPARTY_NOT_REGISTERED', 'Every further party is a registered practitioner or facility, listed once');
+    }
     const validFrom = new Date(input.validFrom);
     const validTo = input.validTo ? new Date(input.validTo) : null;
     if (validTo && validTo <= validFrom) throw badRequest('AGREEMENT_DATES_INVALID', 'validTo must be after validFrom');
@@ -139,12 +145,15 @@ export class AgencyService {
         priceTermsJson: (input.priceTerms ?? {}) as J, settlementSchedule: input.settlementSchedule ?? '', cancellationPolicy: input.cancellationPolicy ?? '', validFrom, validTo, proposedBy: u.sub,
       },
     });
+    if (parties.length) await this.prisma.travelAgreementParty.createMany({ data: parties.map((p) => ({ ...p, agreementId: row.id, agencyId })), skipDuplicates: true });
     await this.audit(u.sub, 'agreement_proposed', 'TravelAgreement', row.id, { agencyId });
     return row;
   }
 
-  agreements(agencyId: string) {
-    return this.prisma.travelAgreement.findMany({ where: { agencyId }, orderBy: [{ agreementRef: 'asc' }, { version: 'desc' }], take: 300 });
+  async agreements(agencyId: string) {
+    const rows = await this.prisma.travelAgreement.findMany({ where: { agencyId }, orderBy: [{ agreementRef: 'asc' }, { version: 'desc' }], take: 300 });
+    const parties = await this.prisma.travelAgreementParty.findMany({ where: { agencyId, agreementId: { in: rows.map((r) => r.id) } } });
+    return rows.map((r) => ({ ...r, parties: parties.filter((p) => p.agreementId === r.id) }));
   }
 
   async terminateAgreement(u: AuthUser, agencyId: string, id: string, reason: string) {
@@ -155,16 +164,43 @@ export class AgencyService {
     return { id, status: 'TERMINATED' };
   }
 
-  private async decideAs(u: AuthUser, row: { id: string; proposedBy: string; agencyId: string; agreementRef: string }, decision: 'ACTIVE' | 'REJECTED') {
+  /**
+   * One counterparty or further party decides its own part. The agreement becomes ACTIVE only when everyone accepted; one refusal rejects it.
+   */
+  private async decideAs(u: AuthUser, row: { id: string; proposedBy: string; agencyId: string; agreementRef: string; counterpartyId: string }, partyId: string, decision: 'ACTIVE' | 'REJECTED') {
     const member = await this.prisma.travelAgencyMember.findUnique({ where: { agencyId_sub: { agencyId: row.agencyId, sub: u.sub } } });
     if (row.proposedBy === u.sub || member) throw forbidden('MAKER_CHECKER_SAME_PRINCIPAL', 'The counterparty decides, not the agency');
-    await this.prisma.$transaction(async (tx) => {
-      const res = await tx.travelAgreement.updateMany({ where: { id: row.id, status: 'PROPOSED' }, data: { status: decision, decidedBy: u.sub, decidedAt: new Date() } });
-      if (!res.count) throw conflict('AGREEMENT_ALREADY_DECIDED', 'Agreement already decided');
-      if (decision === 'ACTIVE') await tx.travelAgreement.updateMany({ where: { agreementRef: row.agreementRef, status: 'ACTIVE', id: { not: row.id } }, data: { status: 'SUPERSEDED' } });
+    const status = await this.prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`travel-agreement:${row.id}`}))`;
+      const current = await tx.travelAgreement.findUniqueOrThrow({ where: { id: row.id } });
+      if (current.status !== 'PROPOSED') throw conflict('AGREEMENT_ALREADY_DECIDED', 'Agreement already decided');
+      const main = partyId === current.counterpartyId;
+      if (main) {
+        if (current.decidedBy) throw conflict('AGREEMENT_ALREADY_DECIDED', 'Agreement already decided');
+      } else {
+        const own = await tx.travelAgreementParty.updateMany({ where: { agreementId: row.id, partyId, status: 'PROPOSED' }, data: { status: decision === 'ACTIVE' ? 'ACCEPTED' : 'REJECTED', decidedBy: u.sub, decidedAt: new Date() } });
+        if (!own.count) throw conflict('AGREEMENT_ALREADY_DECIDED', 'Agreement already decided');
+      }
+      const waiting = await tx.travelAgreementParty.count({ where: { agreementId: row.id, status: 'PROPOSED' } });
+      const mainAccepted = main ? decision === 'ACTIVE' : !!current.decidedBy;
+      const next = decision === 'REJECTED' ? 'REJECTED' : mainAccepted && !waiting ? 'ACTIVE' : 'PROPOSED';
+      await tx.travelAgreement.update({ where: { id: row.id }, data: { status: next, ...(main ? { decidedBy: u.sub, decidedAt: new Date() } : {}) } });
+      if (next === 'ACTIVE') await tx.travelAgreement.updateMany({ where: { agreementRef: row.agreementRef, status: 'ACTIVE', id: { not: row.id } }, data: { status: 'SUPERSEDED' } });
+      return next;
     });
-    await this.audit(u.sub, `agreement_${decision.toLowerCase()}`, 'TravelAgreement', row.id);
-    return { id: row.id, status: decision };
+    await this.audit(u.sub, `agreement_${decision.toLowerCase()}`, 'TravelAgreement', row.id, { partyId });
+    return { id: row.id, status };
+  }
+
+  /** Agreements where this party is the counterparty or a further party. */
+  private async forParty(kinds: string[], partyKind: 'PRACTITIONER' | 'FACILITY', partyId: string) {
+    const extra = await this.prisma.travelAgreementParty.findMany({ where: { partyKind, partyId }, select: { agreementId: true, status: true } });
+    const rows = await this.prisma.travelAgreement.findMany({ where: { OR: [{ counterpartyId: partyId, counterpartyKind: { in: kinds } }, { id: { in: extra.map((e) => e.agreementId) } }] }, orderBy: { createdAt: 'desc' }, take: 200 });
+    // "PROPOSED" means "waiting for you": a party that already answered sees WAITING_OTHERS until everyone has
+    return this.withAgencyNames(rows.map((r) => {
+      const mineDone = r.counterpartyId === partyId ? !!r.decidedBy : extra.find((e) => e.agreementId === r.id)?.status === 'ACCEPTED';
+      return r.status === 'PROPOSED' && mineDone ? { ...r, status: 'WAITING_OTHERS' } : r;
+    }));
   }
 
   private async withAgencyNames<T extends { agencyId: string }>(rows: T[]) {
@@ -174,14 +210,19 @@ export class AgencyService {
 
   async facilityAgreements(u: AuthUser, facilityId: string) {
     await this.surgical.assertFacilityPartner(u.sub, facilityId);
-    return this.withAgencyNames(await this.prisma.travelAgreement.findMany({ where: { counterpartyId: facilityId, counterpartyKind: { in: ['FACILITY', 'FACILITY_GROUP'] } }, orderBy: { createdAt: 'desc' }, take: 200 }));
+    return this.forParty(['FACILITY', 'FACILITY_GROUP'], 'FACILITY', facilityId);
+  }
+
+  private async partyRow(id: string, kinds: string[], partyKind: string, partyId: string) {
+    const row = await this.prisma.travelAgreement.findUnique({ where: { id } });
+    const isMain = !!row && row.counterpartyId === partyId && kinds.includes(row.counterpartyKind);
+    if (!row || (!isMain && !(await this.prisma.travelAgreementParty.findFirst({ where: { agreementId: id, partyKind, partyId } })))) throw notFound('AGREEMENT_NOT_FOUND', 'Agreement not found');
+    return row;
   }
 
   async facilityDecide(u: AuthUser, facilityId: string, id: string, decision: 'ACTIVE' | 'REJECTED') {
     await this.surgical.assertFacilityPartner(u.sub, facilityId);
-    const row = await this.prisma.travelAgreement.findFirst({ where: { id, counterpartyId: facilityId, counterpartyKind: { in: ['FACILITY', 'FACILITY_GROUP'] } } });
-    if (!row) throw notFound('AGREEMENT_NOT_FOUND', 'Agreement not found');
-    return this.decideAs(u, row, decision);
+    return this.decideAs(u, await this.partyRow(id, ['FACILITY', 'FACILITY_GROUP'], 'FACILITY', facilityId), facilityId, decision);
   }
 
   private async myPractitioner(u: AuthUser) {
@@ -192,13 +233,11 @@ export class AgencyService {
 
   async practitionerAgreements(u: AuthUser) {
     const p = await this.myPractitioner(u);
-    return this.withAgencyNames(await this.prisma.travelAgreement.findMany({ where: { counterpartyId: p.id, counterpartyKind: 'PRACTITIONER' }, orderBy: { createdAt: 'desc' }, take: 200 }));
+    return this.forParty(['PRACTITIONER'], 'PRACTITIONER', p.id);
   }
 
   async practitionerDecide(u: AuthUser, id: string, decision: 'ACTIVE' | 'REJECTED') {
     const p = await this.myPractitioner(u);
-    const row = await this.prisma.travelAgreement.findFirst({ where: { id, counterpartyId: p.id, counterpartyKind: 'PRACTITIONER' } });
-    if (!row) throw notFound('AGREEMENT_NOT_FOUND', 'Agreement not found');
-    return this.decideAs(u, row, decision);
+    return this.decideAs(u, await this.partyRow(id, ['PRACTITIONER'], 'PRACTITIONER', p.id), p.id, decision);
   }
 }
