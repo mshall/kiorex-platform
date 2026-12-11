@@ -65,7 +65,7 @@ function HeroVisual() {
   const rich = typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(min-width: 1024px) and (prefers-reduced-motion: no-preference)").matches;
   const options = useMemo(() => ({ label: t("lp.hero.cellNote") }), [t]);
   // a fixed box: the molecule and the field that replaces it differ in height, and both exist for one frame as it mounts (layout shift 0.31 without it)
-  return rich ? <div className="flex h-[28rem] min-w-0 flex-col justify-center overflow-hidden" data-testid="hero-visual"><Premium family="cell-core" options={options}><HeroFigure /></Premium></div> : <HeroFigure />;
+  return rich ? <div className="relative flex h-[28rem] min-w-0 flex-col justify-center overflow-hidden" data-testid="hero-visual"><Premium family="cell-core" options={options} className="absolute inset-0"><HeroFigure /></Premium></div> : <HeroFigure />;
 }
 
 /** Kiorex signed-out landing — patient-first redesign (Dec 2026). Proof points only: no testimonials, prices, doctor names or invented numbers (pilot). */
