@@ -79,6 +79,7 @@ function AccountInner() {
   const { t, i18n } = useTranslation();
   const router = useRouter();
   const payOn = usePayEnabled();
+  const insuranceOn = useFeature("kiorex.patient_insurance").enabled;
   const insets = useSafeAreaInsets();
   const { status, user } = useAuth();
   const [signOutOpen, setSignOutOpen] = useState(false);
@@ -116,6 +117,8 @@ function AccountInner() {
         <NavRow testID="nav-services" icon="list" label={t("services.title")} onPress={() => router.push("/services" as never)} />
         {careHubOn ? <NavRow testID="nav-care-follow-up" icon="calendar" label={t("careHub.nav")} onPress={() => router.push("/care-follow-up" as never)} /> : null}
         {casesOn ? <NavRow testID="nav-help-cases" icon="shield" label={t("careHub.casesNav")} onPress={() => router.push("/help/cases" as never)} /> : null}
+        <NavRow testID="nav-notifications" icon="bell" label={t("inbox.title")} onPress={() => router.push("/notifications" as never)} />
+        {insuranceOn ? <NavRow testID="nav-insurance" icon="shield" label={t("insurance.title")} onPress={() => router.push("/insurance" as never)} /> : null}
         <NavRow testID="nav-family" icon="users" label={t("account.familyTitle")} onPress={() => router.push("/settings/family")} />
         {payOn.enabled ? <NavRow testID="nav-pay-methods" icon="card" label={t("pay.nav")} onPress={() => router.push("/pay/methods" as never)} /> : null}
         <NavRow testID="nav-addresses" icon="pin" label={t("address.title")} onPress={() => router.push("/settings/addresses")} />
