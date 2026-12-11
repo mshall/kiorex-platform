@@ -179,6 +179,10 @@ export class SurgicalCareController {
   @ApiOperation({ summary: 'Case patient (or verified representative) accepts a quotation; acting role is derived, not selected (not clinical consent)' }) @ApiOkResponse(OBJ)
   acceptQuote(@CurrentUser() u: AuthUser, @Param('quotationId') quotationId: string) { return this.svc.acceptQuotation(u, quotationId); }
 
+  @Post('quotations/:quotationId/decline') @SurgicalOp('quote.decline')
+  @ApiOperation({ summary: 'Case patient (or verified representative) declines an issued quotation; it can no longer be accepted' }) @ApiOkResponse(OBJ)
+  declineQuote(@CurrentUser() u: AuthUser, @Param('quotationId') quotationId: string) { return this.svc.declineQuotation(u, quotationId); }
+
   @Post('quotations/:quotationId/expire') @SurgicalOp('quote.expire')
   @ApiOperation({ summary: 'Expire a quotation past validUntil (server clock; idempotent)' }) @ApiOkResponse(OBJ)
   expireQuote(@CurrentUser() u: AuthUser, @Param('quotationId') quotationId: string) { return this.svc.expireQuotation(u, quotationId); }

@@ -346,3 +346,21 @@ export class ApiLeadDto {
   @IsOptional() @IsString() @MaxLength(30) phone?: string;
   @IsOptional() @IsEmail() email?: string;
 }
+
+export class CoordinationDto {
+  @IsIn(['CLINIC', 'NURSE', 'LAB', 'RADIOLOGY', 'PHARMACY', 'DENTAL']) product!: string;
+  @Matches(REF) providerOrgRef!: string;
+  @IsIn(['CONSULTATION', 'LAB_TEST', 'IMAGING', 'MEDICINE_FULFILMENT', 'NURSING_VISIT', 'DENTAL_VISIT']) service!: string;
+  @IsOptional() @IsISO8601() preferredAt?: string;
+}
+export class CoordinationConsentDto {
+  @IsBoolean() agree!: boolean;
+}
+export class CoordinationResponseDto {
+  @IsIn(['ACCEPTED', 'DECLINED', 'COMPLETED']) status!: string;
+  @IsOptional() @IsISO8601() scheduledAt?: string;
+}
+export class AgencyEntitlementDto {
+  @IsBoolean() active!: boolean;
+  @IsString() @MinLength(3) @MaxLength(500) reason!: string;
+}

@@ -70,9 +70,14 @@ function CaseBody() {
               <li key={q.quotationId} className="kx-card p-3 text-sm">
                 <span className="font-medium">{q.quotationId}</span> · {show(q.status)} · {(q.patientPayableMinor / 100).toFixed(2)} {q.currency}
                 {patient && q.status === "ISSUED" ? (
+                  <>
                   <Button size="sm" className="ms-3" disabled={act.accept.isPending} onClick={() => act.accept.mutate(q.quotationId)} data-testid={`surgical-accept-${q.quotationId}`}>
                     {t("surgical.acceptQuote")}
                   </Button>
+                  <Button size="sm" variant="outline" className="ms-2" disabled={act.decline.isPending} onClick={() => act.decline.mutate(q.quotationId)} data-testid={`surgical-decline-${q.quotationId}`}>
+                    {t("surgical.declineQuote")}
+                  </Button>
+                  </>
                 ) : null}
               </li>
             ))}

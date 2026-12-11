@@ -391,6 +391,11 @@ export class SurgicalCareService implements OnModuleInit {
   }
 
   /** A facility partner acts only for a facility ops has bound them to. */
+  /** Undo a case that another module opened a moment ago and could not finish. Only the owner's, still untouched. */
+  async discardUnusedCase(caseId: string, patientSub: string) {
+    await this.prisma.surgicalCase.deleteMany({ where: { id: caseId, patientSub, journeyStatus: journey.deriveJourneyStatus({ ...journey.emptyDomainStates(), clinicalAssessment: 'NOT_STARTED' }), facilityRef: null } });
+  }
+
   /** The facilities a hospital partner has been granted. */
   facilityScopes(sub: string) {
     return this.scopesOf(sub, 'FACILITY');
@@ -858,6 +863,23 @@ export class SurgicalCareService implements OnModuleInit {
       await this.persist(tx, c.id, {}, d);
       await this.audit(tx, u, 'surgical.quotation_accepted', quotationId, { caseId: c.id, acceptedAs: actor, hash: q.quoteHash });
       return { quotation: accepted, acceptedAs: actor, acceptedAt: now, idempotent: false, allocation: pkg.allocateByProvider(accepted) };
+    });
+  }
+
+  /** Same authority as acceptance. A declined quotation is final; the coordinator issues a new revision. */
+  async declineQuotation(u: AuthUser, quotationId: string) {
+    const q0 = await this.prisma.surgicalQuotation.findUnique({ where: { quotationId } });
+    const c0 = q0 ? await this.prisma.surgicalCase.findUnique({ where: { id: q0.caseId } }) : null;
+    const hide = () => notFound('QUOTATION_NOT_FOUND', 'Quotation not found');
+    if (!q0 || !c0) throw hide();
+    if (c0.patientSub !== u.sub && !(await this.repGrant(c0.id, u.sub, 'QUOTE_ACCEPT'))) throw hide();
+    return this.withCase(c0.id, async (tx, c) => {
+      const q = await tx.surgicalQuotation.findUniqueOrThrow({ where: { quotationId } });
+      if (q.status === 'DECLINED') return { quotationId, status: 'DECLINED' };
+      const res = await tx.surgicalQuotation.updateMany({ where: { quotationId, status: 'ISSUED' }, data: { status: 'DECLINED' } });
+      if (!res.count) throw conflict('QUOTATION_NOT_ISSUED', `Quotation is ${q.status}`);
+      await this.audit(tx, u, 'surgical.quotation_declined', quotationId, { caseId: c.id });
+      return { quotationId, status: 'DECLINED' };
     });
   }
 

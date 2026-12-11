@@ -5,6 +5,8 @@ import { FeatureGate } from "@/hooks/useFeature";
 import { PageHeader } from "@/components/kit";
 import { CardSkeleton } from "@/components/states";
 import { useHospitalPartnerCases } from "@/api/surgicalCare";
+import { HospitalReporting } from "./medical-travel/partner";
+import { currencyOf } from "./medical-travel/shared";
 import { FacilityPanel } from "./medical-travel/FacilityPanel";
 import { SC, useGet, type Named } from "@/api/medicalTravel";
 
@@ -51,6 +53,7 @@ function HospitalBody() {
         </ul>
       )}
       {facility && <FacilityPanel key={facility.id} facilityId={facility.id} market={facility.market} />}
+      {facility && <HospitalReporting key={`r-${facility.id}`} partyRef={facility.id} currency={currencyOf(facility.market)} />}
     </div>
   );
 }

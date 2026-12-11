@@ -1737,6 +1737,7 @@
     "openProfile": "Open my profile",
     "inquiryFailed": "We could not open the case. Try again.",
     "acceptQuote": "Accept quotation",
+    "declineQuote": "Decline",
     "acceptFailed": "We could not accept this quotation. It may have expired or been replaced.",
     "reportComplication": "Report a problem after my procedure",
     "complicationSent": "Reported. If this is urgent, call 123 now; do not wait for a reply.",

@@ -42,7 +42,7 @@ async function seed() {
   const done = await db.query(`SELECT 1 FROM "RegistryFacility" WHERE id = 'mt_fac'`);
   if (done.rowCount) { await db.end(); return; }
   for (const w of [PATIENT]) await call(w, "put", "/api/v1/me/profile", { nameEn: "Synthetic Person", dateOfBirth: "1980-01-01", gender: "FEMALE" });
-  for (const key of ["kiorex.surgical_care", "kiorex.surgical_travel"]) await call(OPS, "put", `/api/v1/admin/flags/${key}/gate`, { gateId: "UI-REVIEW-GATE", approver: "ui review", approvedOn: "2027-01-01", documentUrl: "https://example.test/fixture" });
+  for (const key of ["kiorex.surgical_care", "kiorex.surgical_travel", "kiorex.revenue_assurance"]) await call(OPS, "put", `/api/v1/admin/flags/${key}/gate`, { gateId: "UI-REVIEW-GATE", approver: "ui review", approvedOn: "2027-01-01", documentUrl: "https://example.test/fixture" });
   await db.query(`INSERT INTO "RegistryFacility" (id, market, kind, "nameEn", "nameAr", "licenceAuthority", "licenceNumber", "procedureCapabilities", status, "createdBy", "verifiedBy", "updatedAt")
     VALUES ('mt_fac','EG','HOSPITAL','Synthetic Nile Hospital','مستشفى النيل التجريبي','SYN','mt_fac','{proc_mt_knee}','VERIFIED','seed','seed2', now())`);
   await db.query(`INSERT INTO "RegistryPractitioner" (id, "accountSub", market, "nameEn", "nameAr", specialty, "licenceAuthority", "licenceNumber", status, "createdBy", "verifiedBy", "updatedAt")
@@ -87,6 +87,9 @@ async function seed() {
   await call(OWNER, "post", `${base}/api-keys`, { name: "CRM", scopes: ["leads:write"] });
   const mine = await call(PATIENT, "get", `${MT}/trips`);
   await call(OWNER, "patch", `${base}/trips/${mine[0].id}`, { status: "COMPLETED" });
+  const coordTrip = await call(PATIENT, "get", `${MT}/trips`);
+  await call(OWNER, "post", `${base}/trips/${trip}/coordinations`, { product: "LAB", providerOrgRef: "org_synthetic_lab", service: "LAB_TEST" }).catch(() => undefined);
+  if (coordTrip[0]) await call(OWNER, "post", `${base}/trips/${coordTrip[0].id}/coordinations`, { product: "LAB", providerOrgRef: "org_synthetic_lab", service: "LAB_TEST" }).catch(() => undefined);
   await call(OWNER, "post", `${base}/trips/${trip}/dispatch`, { kind: "AIRPORT_PICKUP", pickup: "CAI Terminal 2", dropoff: "Synthetic Inn", startsAt: later(5), endsAt: later(5.1), vehicleId: vehicle, driverId: drv });
 }
 
@@ -137,9 +140,14 @@ for (const lang of ["ar", "en"] as const) for (const [size, viewport] of [["desk
       await page.goto(`${stack().web}/${lang}${s.path}`);
       await page.locator("main").first().waitFor();
       await check(page, lang, `${lang}-${size}-${s.name}`, problems);
+      const tabs = page.getByRole("tab");
       if (s.tabs) {
-        const tabs = page.getByRole("tab");
         for (let i = 1; i < (await tabs.count()); i++) { await tabs.nth(i).click(); await check(page, lang, `${lang}-${size}-${s.name}-tab${i}`, problems); }
+      }
+      if (s.name === "agency") { // the trip panel holds the provider requests
+        await tabs.nth(5).click();
+        await page.getByTestId("mt-trip").first().click();
+        await check(page, lang, `${lang}-${size}-agency-trip`, problems);
       }
       await context.close();
     }

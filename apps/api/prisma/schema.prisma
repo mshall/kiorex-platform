@@ -6807,6 +6807,8 @@ model TravelAgency {
   submittedAt         DateTime?
   decidedBy           String?
   decidedAt           DateTime?
+  /// Set when the platform withdraws the agency's use of the software; its identity and records stay.
+  entitlementRevokedAt DateTime?
   createdAt           DateTime  @default(now())
   updatedAt           DateTime  @updatedAt
 
@@ -7749,4 +7751,27 @@ model RaDirectPayment {
   @@unique([partyRef, reference])
   @@index([caseId])
   @@index([state])
+}
+
+// ─── Medical travel, round 3: coordination with healthcare providers ───
+/// An agency asks a provider organisation for a service on a trip. Nothing reaches the provider before the patient agrees. No clinical content in either direction.
+model TravelCoordination {
+  id             String    @id @default(cuid())
+  agencyId       String
+  tripId         String
+  patientSub     String
+  product        String // CLINIC | NURSE | LAB | RADIOLOGY | PHARMACY | DENTAL
+  providerOrgRef String
+  service        String
+  preferredAt    DateTime?
+  status         String    @default("AWAITING_PATIENT")
+  scheduledAt    DateTime?
+  consentedAt    DateTime?
+  createdBy      String
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@index([tripId])
+  @@index([providerOrgRef, status])
+  @@index([patientSub])
 }

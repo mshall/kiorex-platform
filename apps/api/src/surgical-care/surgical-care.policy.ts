@@ -83,6 +83,7 @@ export const SURGICAL_POLICIES: Record<string, OperationPolicy> = {
   'insurance.set': p(['finance', ...OPS], 'OPS_ONLY', 'insurance domain state; AUTHORIZED needs an evidence reference', { audit: true }),
   'quote.issue': p(['coordinator', ...OPS], 'ASSIGNED_COORDINATOR', 'issue quotation from a published template', { audit: true }),
   'quote.accept': p(['patient'], 'OWN_CASE', 'accept quotation (role derived from ownership / representative grant)', { audit: true }),
+  'quote.decline': p(['patient'], 'OWN_CASE', 'decline an issued quotation', { audit: true }),
   'quote.expire': p(['coordinator', ...OPS], 'ASSIGNED_COORDINATOR', 'expire a quotation past validUntil (server clock)', { audit: true }),
   'payment.fixture': p(OPS, 'OPS_ONLY', 'SYNTHETIC-ONLY deposit fixture (fails closed outside an explicit synthetic environment)', { audit: true, stepUp: true }),
   'ops.controlCenter': p(OPS, 'OPS_ONLY', 'operations control centre'),

@@ -1,4 +1,5 @@
 import 'reflect-metadata';
+import { signKiorlyRequest } from '@kiorex/contracts';
 import { createCtx, TestCtx } from './harness';
 import { seedEligibility } from './surgical-registry-fixture';
 
@@ -105,5 +106,43 @@ describe('medical travel round 2', () => {
     const links = (await get(hpA, '/api/v1/surgical-care/discovery/facilities/fac_a/affiliations').expect(200)).body;
     expect(links[0].practitioner.id).toBe(surgeonId);
     await get(hpB, '/api/v1/surgical-care/discovery/facilities/fac_a/affiliations').expect(403);
+  });
+
+  /** A signed call exactly as a provider's own product sends it. */
+  const signed = (method: 'GET' | 'POST', path: string, org: string, body?: unknown) => {
+    const { headers } = signKiorlyRequest({ clientKey: 'kx_dev_client', clientSecret: 'kx_dev_webhook_secret', method, path, ...(body ? { body: JSON.stringify(body) } : {}) });
+    const req = method === 'GET' ? c.http().get(path) : c.http().post(path).set('content-type', 'application/json');
+    req.set({ ...headers, 'X-Kiorly-Org-Ref': org });
+    return body ? req.send(JSON.stringify(body)) : req;
+  };
+
+  it('a provider sees a coordination request only after the patient agrees, and only its own; entitlement can be withdrawn', async () => {
+    const trip = (await post(coord, `${base}/trips`, { travellerName: 'Synthetic Person' }).expect(201)).body.id as string;
+    await post(coord, `${base}/trips/${trip}/coordinations`, { product: 'CLINIC', providerOrgRef: 'org_alpha', service: 'CONSULTATION' }).expect(400);
+    await c.prisma.travelTrip.update({ where: { id: trip }, data: { patientSub: 'sub_p1' } });
+    await post(driver, `${base}/trips/${trip}/coordinations`, { product: 'CLINIC', providerOrgRef: 'org_alpha', service: 'CONSULTATION' }).expect(403);
+    const id = (await post(coord, `${base}/trips/${trip}/coordinations`, { product: 'NURSE', providerOrgRef: 'org_alpha', service: 'NURSING_VISIT', preferredAt: later(3) }).expect(201)).body.id as string;
+    const P = '/api/v1/vertical/medical-travel/coordinations';
+    expect((await signed('GET', P, 'org_alpha').expect(200)).body).toEqual([]);
+    await c.http().get(P).expect(401);
+    await post(pat2, `${MT}/coordinations/${id}/consent`, { agree: true }).expect(404);
+    await post(pat, `${MT}/coordinations/${id}/consent`, { agree: true }).expect(201);
+    const seen = (await signed('GET', P, 'org_alpha').expect(200)).body;
+    expect(seen).toHaveLength(1);
+    expect(seen[0]).toMatchObject({ service: 'NURSING_VISIT', patientName: 'Synthetic Person' });
+    expect(JSON.stringify(seen)).not.toMatch(/sub_p1|dateOfBirth/);
+    expect((await signed('GET', P, 'org_beta').expect(200)).body).toEqual([]);
+    await signed('POST', `${P}/${id}/response`, 'org_beta', { status: 'ACCEPTED' }).expect(404);
+    await signed('POST', `${P}/${id}/response`, 'org_alpha', { status: 'COMPLETED' }).expect(409);
+    await signed('POST', `${P}/${id}/response`, 'org_alpha', { status: 'ACCEPTED', scheduledAt: later(3) }).expect(201);
+    await post(pat, `${MT}/coordinations/${id}/consent`, { agree: false }).expect(201);
+    expect((await signed('GET', P, 'org_alpha').expect(200)).body).toEqual([]);
+
+    await post(owner, `${MT}/review/agencies/${agency}/entitlement`, { active: false, reason: 'test' }).expect(403);
+    await post(ops, `${MT}/review/agencies/${agency}/entitlement`, { active: false, reason: 'contract ended' }).expect(201);
+    await get(owner, `${base}/coordinations`).expect(403);
+    expect((await c.prisma.travelAgency.findUniqueOrThrow({ where: { id: agency } })).status).toBe('APPROVED');
+    await post(ops, `${MT}/review/agencies/${agency}/entitlement`, { active: true, reason: 'renewed' }).expect(201);
+    await get(owner, `${base}/coordinations`).expect(200);
   });
 });

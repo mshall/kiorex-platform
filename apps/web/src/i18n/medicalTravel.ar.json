@@ -79,7 +79,10 @@
     "decision": "القرار",
     "agreementRef": "مرجع الاتفاقية مع Kiorex",
     "return": "إعادة للمسودة",
-    "myAgreements": "اتفاقياتي كجراح"
+    "myAgreements": "اتفاقياتي كجراح",
+    "entitlement": "وصول الشركة إلى البرنامج",
+    "agencyId": "معرّف الشركة",
+    "entitled": "الوصول مسموح"
   },
   "agency": {
     "title": "مساحة عمل السفر العلاجي",
@@ -330,7 +333,8 @@
     "WON": "تم التعاقد",
     "LOST": "لم يتم",
     "WAITING_OTHERS": "بانتظار باقي الأطراف",
-    "REVOKED": "ملغى"
+    "REVOKED": "ملغى",
+    "AWAITING_PATIENT": "بانتظار المريض"
   },
   "error": {
     "COMBINATION_NOT_ELIGIBLE": "لا يمكن تقديم هذا الجراح مع هذا المستشفى لهذا الإجراء.",
@@ -397,5 +401,59 @@
       "packages_read": "قراءة الباقات"
     }
   },
-  "remove": "حذف"
+  "remove": "حذف",
+  "coord": {
+    "title": "طلبات لمقدمي الرعاية",
+    "note": "لا يرى مقدم الرعاية الطلب قبل موافقة المريض، ولا تُرسل أي تفاصيل طبية.",
+    "ask": "طلب موافقة المريض",
+    "provider": "نوع مقدم الرعاية",
+    "orgRef": "مرجع مؤسسة مقدم الرعاية",
+    "what": "الخدمة",
+    "preferred": "الوقت المفضل",
+    "yours": "طلبات تحتاج إلى إذنك",
+    "agree": "أوافق",
+    "withdraw": "سحب الموافقة",
+    "product": {
+      "CLINIC": "عيادة",
+      "NURSE": "تمريض",
+      "LAB": "معمل",
+      "RADIOLOGY": "أشعة",
+      "PHARMACY": "صيدلية",
+      "DENTAL": "أسنان"
+    },
+    "service": {
+      "CONSULTATION": "استشارة",
+      "LAB_TEST": "تحليل معمل",
+      "IMAGING": "تصوير بالأشعة",
+      "MEDICINE_FULFILMENT": "صرف دواء",
+      "NURSING_VISIT": "زيارة تمريض",
+      "DENTAL_VISIT": "زيارة أسنان"
+    }
+  },
+  "report": {
+    "evidence": "تقارير إتمام الخدمة",
+    "statements": "كشوف الحساب",
+    "noCases": "لا توجد حالة مشمولة باتفاقية مع هذه المنشأة.",
+    "case": "اختر الحالة",
+    "send": "إرسال التقرير",
+    "what": "ما الذي تم",
+    "when": "التاريخ",
+    "origin": "رقم السجل لديكم",
+    "reference": "مرجع المستند",
+    "opening": "رصيد أول المدة",
+    "closing": "رصيد آخر المدة",
+    "feeMinor": "الرسوم",
+    "paidMinor": "المدفوع",
+    "submit": "إرسال الكشف",
+    "from": "من",
+    "to": "إلى",
+    "category": {
+      "HOSPITAL_ADMISSION": "دخول المستشفى",
+      "PROCEDURE_COMPLETED": "إتمام العملية",
+      "DISCHARGE_RECORDED": "الخروج",
+      "INVOICE_ISSUED": "إصدار فاتورة",
+      "PAYMENT_RECEIVED": "استلام دفعة",
+      "REFUND_RECORDED": "تسجيل استرداد"
+    }
+  }
 }

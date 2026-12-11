@@ -993,6 +993,16 @@
 | GET | `/api/v1/medical-travel/partner-api/trips` | Trip references and statuses |
 | GET | `/api/v1/medical-travel/partner-api/packages` | The agency's packages and their status |
 
+## medical-travel-coordination
+
+| Method | Path | Summary |
+|---|---|---|
+| GET | `/api/v1/medical-travel/agencies/{agencyId}/coordinations` | Provider requests of this agency |
+| POST | `/api/v1/medical-travel/agencies/{agencyId}/trips/{id}/coordinations` | Ask a provider organisation for a service; the patient must agree first |
+| GET | `/api/v1/medical-travel/coordinations` | Provider requests an agency wants my permission for |
+| POST | `/api/v1/medical-travel/coordinations/{id}/consent` | Agree to or withdraw a provider request |
+| POST | `/api/v1/medical-travel/review/agencies/{id}/entitlement` | Withdraw or restore an agency's use of the software (identity and records stay) |
+
 ## medical-travel-marketplace
 
 | Method | Path | Summary |
@@ -1385,6 +1395,8 @@
 | GET | `/api/v1/partner/empi/mappings` | Reconciliation: your own mappings and their state |
 | POST | `/api/v1/partner/empi/mappings/suspend` | Suspend a disputed mapping of your own at once |
 | POST | `/api/v1/partner/empi/mappings/revoke` | Revoke a mapping of your own |
+| GET | `/api/v1/vertical/medical-travel/coordinations` | Open requests for the calling organisation |
+| POST | `/api/v1/vertical/medical-travel/coordinations/{id}/response` | Accept, decline or complete a request |
 | GET | `/api/v1/partner/commissions/settlement-statement` | Settlement statement of the signed partner's own organisation and period (same figures and shape as the ops route; Clinic: tenant in X-Kiorly-Org-Ref; Pharmacy and Lab: the partner registration) |
 | GET | `/api/v1/partner/commissions/settlement-statement/export` | CSV of the same statement (audited) |
 | GET | `/api/v1/vertical/reviews` | The calling organisation's reviews (newest first, 20 per page; unreplied=true filters) |
@@ -1801,6 +1813,7 @@
 | POST | `/api/v1/surgical-care/cases/{id}/insurance` | Set insurance domain state (UNKNOWN until verified; AUTHORIZED needs an evidence reference) |
 | POST | `/api/v1/surgical-care/cases/{id}/quotations` | Issue personalized quotation from a published template (medical approval bound to the assessing clinician) |
 | POST | `/api/v1/surgical-care/quotations/{quotationId}/accept` | Case patient (or verified representative) accepts a quotation; acting role is derived, not selected (not clinical consent) |
+| POST | `/api/v1/surgical-care/quotations/{quotationId}/decline` | Case patient (or verified representative) declines an issued quotation; it can no longer be accepted |
 | POST | `/api/v1/surgical-care/quotations/{quotationId}/expire` | Expire a quotation past validUntil (server clock; idempotent) |
 | POST | `/api/v1/surgical-care/cases/{id}/complication` | Escalate clinical complication (never blocked by payment disputes) |
 | POST | `/api/v1/surgical-care/cases/{id}/companions` | Register companion without clinical access |
