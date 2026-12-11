@@ -432,8 +432,13 @@ describe('SEO templates, slugs and structured data (GRW-P1-F)', () => {
       const { urls, pages } = await crawl();
       const session = { ...(await c.as('sub_secret_patient')), Cookie: 'kx-session=abc; sid=1' };
       for (const p of pages.slice(0, 12)) {
+        // Both sides are rendered fresh and back to back: a slow crawl outlives the 60s page cache, and comparing with the HTML from the start of the crawl
+        // then compared two points in time (failed on CI, 11 Dec 2026). The purge also stops the cache from answering the session request.
+        purge();
+        const anon = await get(p.url.replace(HOST, ''));
+        purge();
         const authed = await get(p.url.replace(HOST, ''), session);
-        expect(createHash('sha256').update(authed.text).digest('hex')).toBe(createHash('sha256').update(p.html).digest('hex'));
+        expect(createHash('sha256').update(authed.text).digest('hex')).toBe(createHash('sha256').update(anon.text).digest('hex'));
         expect(authed.headers['set-cookie']).toBeUndefined();
       }
       for (const p of pages) {

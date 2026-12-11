@@ -11,7 +11,10 @@ export interface RaOverview { partyRef: string; kind: "HOSPITAL" | "AGENCY"; cas
 export interface RaStatementRow { id: string; periodStart: string; periodEnd: string; state: string; currency: string; closingMinor: number; rejectedLines: number }
 export interface RaCommandCenter {
   leads: number; activeCases: number; conversionBps: number | null; operationalExceptions: number;
-  money: Array<{ currency: string; grossPackageValueMinor: number; agencyRevenueMinor: number | null; feeCollectionsMinor: number; outstandingReceivablesMinor: number; platformAndPartnerFeesPayableMinor: number; contributionMarginMinor: number | null; casesWithIncompleteCosts: number; refundsMinor: number }>;
+  acquisitionSources: Record<string, number>; coordinatorLoad: Record<string, number>; partnerPerformance: Record<string, number>;
+  packages: Array<{ templateId: string; currency: string; cases: number; completeCases: number; marginMinor: number | null }>;
+  caseEconomics: Array<{ caseId: string; currency: string; agencyRevenueMinor: number | null; knownCostMinor: number; unknownCostKinds: string[]; includesEstimates: boolean; contributionMarginMinor: number | null }>;
+  money: Array<{ receivableAgeing: Record<"0_30" | "31_60" | "61_90" | "90_PLUS", number>; currency: string; grossPackageValueMinor: number; agencyRevenueMinor: number | null; feeCollectionsMinor: number; outstandingReceivablesMinor: number; platformAndPartnerFeesPayableMinor: number; contributionMarginMinor: number | null; casesWithIncompleteCosts: number; refundsMinor: number }>;
 }
 export interface RaAction { id: string; ruleId: string; severity: string; status: string; recommendation: string; measuredOutcome: string | null }
 export interface RaJourney {
@@ -43,3 +46,6 @@ export const raPath = {
 };
 
 export const money = (minor: number | null | undefined, currency: string) => (minor === null || minor === undefined ? "—" : `${(minor / 100).toFixed(2)} ${currency}`);
+
+export interface RaTwinResult { currency: string; contributionDeltaMinor: number; baseline: RaTwinRun; scenario: RaTwinRun }
+export interface RaTwinRun { servedCases: number; unservedCases: number; revenueMinor: number; variableCostMinor: number; coordinatorCostMinor: number; contributionMinor: number }

@@ -17,6 +17,14 @@ export const aiProblems = _ap;
 export class FakeAiProvider implements AiProvider {
   name = 'fake';
   async classify(t: string) { return mapSymptomToSpecialties(t).slice(0, 3); }
+  /** Mock wording of operations facts: a fixed template over codes and counts, so the whole advisor path runs without a model. */
+  async summarize(facts: string, lang: 'en' | 'ar') {
+    const f = JSON.parse(facts) as { completion?: string; findings?: Array<{ rule: string }>; steps?: string[] };
+    const rules = [...new Set((f.findings ?? []).map((x) => x.rule))].join(', ') || '-';
+    return lang === 'ar'
+      ? `ملخص تجريبي. حالة إثبات الإتمام: ${f.completion ?? '-'}. القواعد: ${rules}. الخطوات المقترحة: ${(f.steps ?? []).join(', ') || '-'}.`
+      : `Mock summary. Completion evidence: ${f.completion ?? '-'}. Rules: ${rules}. Suggested steps: ${(f.steps ?? []).join(', ') || '-'}.`;
+  }
 }
 
 /** OpenAI EU endpoint (ADR-016). Needs OPENAI_EU_BASE_URL + key (NEEDS_HUMAN: DPA, key). Output constrained to the specialty enum. */
@@ -66,7 +74,7 @@ export class AiGatewayService {
    * Optional wording of already-computed operations facts for staff. Off unless `flagKey` is effective and the provider can summarise;
    * the caller's deterministic result stands on its own either way. Facts are redacted; an ungrounded answer is discarded.
    */
-  async narrateOps(sub: string, flagKey: string, facts: string, lang: 'en' | 'ar'): Promise<{ text: string; badge: 'AI' } | null> {
+  async narrateOps(sub: string, flagKey: string, facts: string, lang: 'en' | 'ar'): Promise<{ text: string; badge: 'AI' | 'MOCK' } | null> {
     if (!(await this.flags.evaluate(flagKey, { market: 'EG' })).effective) return null;
     const prov = this.prov();
     if (!prov.summarize) return null;
@@ -77,7 +85,7 @@ export class AiGatewayService {
       const text = await prov.summarize(red.text, lang);
       const ok = narrativeIsGrounded(text, red.text);
       await this.prisma.aiUsage.create({ data: { sub, purpose: ok ? 'ops_summary' : 'ops_summary_rejected', provider: prov.name, promptVersion: 'ops-v1', redactions: red.count, source: 'AI' } });
-      return ok ? { text, badge: 'AI' } : null;
+      return ok ? { text, badge: prov.name === 'fake' ? 'MOCK' : 'AI' } : null;
     } catch (e) {
       this.log.warn(`ops summary failed: ${(e as Error).message}`);
       return null;

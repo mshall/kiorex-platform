@@ -29,8 +29,11 @@ describe("revenue assurance, patient and partner screens", () => {
 
   it("lets an agency see its command centre and offers payment only on a fee it owes", async () => {
     let paid = 0;
+    let simulated: unknown;
+    const run = { servedCases: 1, unservedCases: 0, revenueMinor: 0, variableCostMinor: 0, coordinatorCostMinor: 0, contributionMinor: 0 };
     server.use(
       flags,
+      http.post(`${base}/agency/ag_1/twin`, async ({ request }) => { simulated = await request.json(); return HttpResponse.json({ currency: "EGP", contributionDeltaMinor: -400, baseline: run, scenario: run }, { status: 201 }); }),
       http.get(`${base}/partner/ag_1/overview`, () => HttpResponse.json({ partyRef: "ag_1", kind: "AGENCY", cases: [{ caseId: "c1", externalRef: "RA-1" }], disputes: [], fees: [
         { id: "f1", caseId: "c1", payerPartyRef: "ag_1", providerPartyRef: "KIOREX", currency: "EGP", amountMinor: 5000, collectedMinor: 0, state: "INVOICED" },
         { id: "f2", caseId: "c1", payerPartyRef: "fac_a", providerPartyRef: "ag_1", currency: "EGP", amountMinor: 900, collectedMinor: 0, state: "INVOICED" },
@@ -43,6 +46,12 @@ describe("revenue assurance, patient and partner screens", () => {
     renderApp(<RevenuePartnerPage />, { lang: "en", route: "/surgical-care/partners/revenue?org=ag_1" });
     expect(await screen.findByTestId("ra-command-center")).toBeInTheDocument();
     expect(screen.queryByTestId("ra-pay-f2")).not.toBeInTheDocument();
+    expect(screen.getByTestId("ra-intelligence")).toHaveTextContent("Package profitability");
+    const twin = screen.getByTestId("ra-twin");
+    for (const input of twin.querySelectorAll<HTMLInputElement>("input[required]:not([name=currency])")) await userEvent.type(input, "2");
+    await userEvent.click(screen.getByRole("button", { name: "Simulate" }));
+    expect(await screen.findByText(/Change in monthly margin/)).toHaveTextContent("-4.00 EGP");
+    expect(simulated).toMatchObject({ baseline: { casesPerMonth: 2, avgRevenueMinor: 200 }, change: { priceDeltaBps: 0 } });
     await userEvent.click(screen.getByTestId("ra-pay-f1"));
     await waitFor(() => expect(paid).toBe(1));
   });
