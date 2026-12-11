@@ -6,6 +6,7 @@
 @import 'tailwindcss';
 @import '../brand/cards/cards.css' layer(components);
 @import '../marketing/marketing.css' layer(components);
+@import '../brand/patient-violet.css';
 
 @config '../../tailwind.config.ts';
 
