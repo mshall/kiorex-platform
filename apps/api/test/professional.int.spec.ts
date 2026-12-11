@@ -113,6 +113,12 @@ describe('professional operating system', () => {
     // a booking made while disconnected is recorded and flagged, never silently accepted
     const late = (await product('records', { ...body, reference: 'p2', startsAt: day(10, 30), endsAt: day(11, 30) }).expect(201)).body;
     expect(late.conflict).toBe(true);
+    // the product moves a booking to another of its practitioners: one row, the first one is free again
+    const other = (await c.prisma.registryPractitioner.create({ data: { market: 'EG', nameEn: 'Second Synthetic', nameAr: 'طبيب تجريبي', specialty: 'ORTHOPAEDICS', licenceAuthority: 'SYN', licenceNumber: 'L2', status: 'VERIFIED', createdBy: 'seed', verifiedBy: 'seed2' } })).id;
+    await c.prisma.professionalLink.create({ data: { practitionerId: other, product: 'CLINIC', orgRef: 'org_c', externalRef: 'clin_2', createdBy: 'seed' } });
+    await product('records', { ...body, practitionerRef: 'clin_2', reference: 'p3', startsAt: day(12), endsAt: day(13) }).expect(201);
+    await product('records', { ...body, reference: 'p3', startsAt: day(12), endsAt: day(13) }).expect(201);
+    expect((await c.prisma.professionalCalendarEntry.findMany({ where: { sourceRef: 'org_c:p3' } })).map((e) => e.practitionerId)).toEqual([pid]);
     const mine = (await c.http().get(`${BASE}/me/calendar?from=${day(9)}&to=${day(18)}`).set(doctor).expect(200)).body;
     expect(mine.conflicts).toHaveLength(1);
     expect((await c.http().get(`${BASE}/me/tasks`).set(doctor).expect(200)).body.tasks.map((t: { kind: string }) => t.kind)).toContain('CALENDAR_CONFLICT');
@@ -187,8 +193,23 @@ describe('professional operating system', () => {
     const s = (await c.http().get(`${BASE}/me/surgeon`).set(doctor).expect(200)).body;
     expect(s.cases.map((x: { id: string }) => x.id)).toEqual([mine.id]);
     expect(JSON.stringify(s)).not.toContain('intake-secret');
+    expect(s.cases[0].next).toBe('ASSESS');
+    expect(s.expiring.map((x: { kind: string }) => x.kind)).toEqual(['PRIVILEGE_EXPIRY']);
+    expect(s.profile.specialty).toBe('ORTHOPAEDICS');
     const home = (await c.http().get(`${BASE}/me/home`).set(doctor).expect(200)).body;
     expect(home.tasks.map((t: { kind: string }) => t.kind).sort()).toEqual(['CASE_AWAITING_CLINICIAN', 'PRIVILEGE_EXPIRY']);
     expect(home.affiliations).toHaveLength(2);
+    // only quotations and disputes of the surgeon's own cases, and never the patient's price
+    const theirs = await c.prisma.surgicalCase.findFirstOrThrow({ where: { clinicianRef: 'sub_other' } });
+    for (const [caseId, id] of [[mine.id, 'q-mine'], [theirs.id, 'q-theirs']]) {
+      await c.prisma.surgicalQuotation.create({ data: { quotationId: id!, caseId: caseId!, templateId: 't', templateVersion: 1, status: 'ISSUED', patientPayableMinor: 999999, medicalApprovalBy: 'sub_doc' } });
+      await c.prisma.raDispute.create({ data: { kind: 'QUOTATION', caseId: caseId!, raisedByOrgRef: 'x', evidenceRef: 'syn', description: 'commercial-text', reviewDueAt: new Date(), raisedBy: 'seed' } });
+    }
+    await c.prisma.surgicalCase.update({ where: { id: mine.id }, data: { journeyStatus: 'COMPLETED', domainStates: { recovery: 'FOLLOW_UP_IN_PROGRESS' } } });
+    const after = (await c.http().get(`${BASE}/me/surgeon`).set(doctor).expect(200)).body;
+    expect(after.cases.map((x: { next: string }) => x.next)).toEqual(['FOLLOW_UP']);
+    expect(after.quotations).toEqual([{ quotationId: 'q-mine', caseId: mine.id, status: 'ISSUED', validUntil: null, approvedByMe: true }]);
+    expect(after.disputes.map((x: { caseId: string }) => x.caseId)).toEqual([mine.id]);
+    expect(JSON.stringify(after)).not.toMatch(/999999|commercial-text/);
   });
 });

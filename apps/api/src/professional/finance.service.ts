@@ -52,6 +52,14 @@ export class ProfessionalFinanceService {
     return { view: 'ORGANIZATION', orgRef, totals: totals(rows), entries: rows.map((r) => ({ id: r.id, practitionerId: r.practitionerId, kind: r.kind, amountMinor: r.amountMinor, currency: r.currency, status: r.status, occurredAt: r.occurredAt, settledAt: r.settledAt })) };
   }
 
+  /**
+   * Group view of professional payments: a plain sum by currency over the organisation and the facilities it operates. No currency conversion and no
+   * intercompany elimination: those need an accounting treatment a finance owner has not approved.
+   */
+  async consolidated(orgRefs: string[]) {
+    return totals(await this.prisma.professionalEarning.findMany({ where: { orgRef: { in: orgRefs } }, select: { kind: true, status: true, currency: true, amountMinor: true } }));
+  }
+
   grant(actor: string, sub: string, orgRef: string, active: boolean) {
     if (active) return this.prisma.professionalFinanceGrant.upsert({ where: { sub_orgRef: { sub, orgRef } }, create: { sub, orgRef, grantedBy: actor }, update: { grantedBy: actor } });
     return this.prisma.professionalFinanceGrant.deleteMany({ where: { sub, orgRef } });

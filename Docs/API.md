@@ -304,7 +304,7 @@
 
 | Method | Path | Summary |
 |---|---|---|
-| GET | `/api/v1/feedback/services/{kind}/{id}` | The review form of one completed Kiorex booking or order (kind booking | pharmacy | lab | imaging): provider type and name, dimensions and tags, the existing review |
+| GET | `/api/v1/feedback/services/{kind}/{id}` | The review form of one completed Kiorex booking or order (kind booking | pharmacy | lab | imaging | surgery | travel): provider type and name, dimensions and tags, the existing review |
 | POST | `/api/v1/feedback/services/{kind}/{id}` | Review the service (one per service; a second call inside the edit window changes it). 403 NOT_A_COMPLETED_SERVICE, REVIEW_EDIT_WINDOW_CLOSED |
 | GET | `/api/v1/feedback/me` | My reviews |
 | GET | `/api/v1/feedback/invite/{token}` | The review form behind a product review invitation (signed sv1 link). 404 SURVEY_INVALID, 410 SURVEY_EXPIRED |
@@ -1526,6 +1526,14 @@
 
 | Method | Path | Summary |
 |---|---|---|
+| GET | `/api/v1/professional/me/roles` | Modes this account can switch between; choosing one grants nothing |
+| GET | `/api/v1/professional/me/memberships` | Own memberships, employments and contracts |
+| GET | `/api/v1/professional/me/notifications` | Tasks and product notices with read state |
+| POST | `/api/v1/professional/me/notifications/read` | Mark notifications as seen |
+| GET | `/api/v1/professional/me/external-calendars` | External calendar connections (mock provider only) |
+| POST | `/api/v1/professional/me/external-calendars` | Connect a mock external calendar and import its busy time |
+| POST | `/api/v1/professional/me/external-calendars/{id}/sync` | Import again |
+| DELETE | `/api/v1/professional/me/external-calendars/{id}` | Disconnect and remove the imported busy time |
 | GET | `/api/v1/professional/me/home` | Professional home: relationships, upcoming commitments, tasks, money totals |
 | GET | `/api/v1/professional/me/tasks` | Task inbox, derived from the source records |
 | GET | `/api/v1/professional/me/surgeon` | Surgeon workspace: sites, privileges, assigned cases, surgical reservations |
@@ -1537,6 +1545,11 @@
 | GET | `/api/v1/professional/me/profile` | Own public profile settings |
 | PUT | `/api/v1/professional/me/profile` | Choose what the public profile shows and publish it |
 | GET | `/api/v1/professional/organizations` | Facilities this account may open |
+| GET | `/api/v1/professional/organizations/legal/{organizationId}` | Home of a legal organisation: facilities, products, members, partners, contracts, credentials, integrations, exceptions |
+| GET | `/api/v1/professional/organizations/reviews/{type}/{ref}` | Reviews received by a hospital or travel agency, for its own members |
+| PUT | `/api/v1/professional/organizations/reviews/{type}/{ref}/{id}/reply` | Public reply to a review (editable; 422 REPLY_NEEDS_REPHRASE) |
+| GET | `/api/v1/professional/organizations/{facilityRef}/scheduling` | Opening hours, resource capacities and on-call limits |
+| PUT | `/api/v1/professional/organizations/{facilityRef}/scheduling` | Set opening hours, resource capacities and on-call limits (only the parts sent are replaced) |
 | GET | `/api/v1/professional/organizations/{facilityRef}` | Organization home |
 | GET | `/api/v1/professional/organizations/{facilityRef}/finance` | This organisation's professional payments (separate financial grant) |
 | GET | `/api/v1/professional/organizations/{facilityRef}/practitioners/{practitionerId}/availability` | Free/busy of an affiliated practitioner: windows and status only |
@@ -1547,6 +1560,8 @@
 | POST | `/api/v1/professional/product/records` | Report a booking already made (offline reconcile); a collision is flagged, never dropped |
 | POST | `/api/v1/professional/product/holds/confirm` | Confirm a hold |
 | POST | `/api/v1/professional/product/holds/cancel` | Cancel (safe to repeat) |
+| POST | `/api/v1/professional/product/notices` | Push or resolve a notification for a linked practitioner (idempotent per reference). No patient data in the text. |
+| POST | `/api/v1/professional/product/earnings` | Report a practitioner's compensation from a product (immutable per reference; corrections are new adjustment rows) |
 | POST | `/api/v1/professional/product/availability` | Free/busy of a linked practitioner: windows and status only |
 | GET | `/api/v1/professional/public/practitioners` | Public directory: one result per verified practitioner |
 | GET | `/api/v1/professional/public/practitioners/{id}` | Public practitioner profile with source-attributed reviews |

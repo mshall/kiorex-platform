@@ -4,11 +4,15 @@ import { CurrentUser, OpsOnly, Public, StepUp, type AuthUser } from '../common/a
 import { badRequest, forbidden, notFound } from '../common/errors';
 import { newId } from '../common/ids';
 import { ProductKeyGuard, RequiresFlag } from '../control-plane/control-plane-public';
+import { FeedbackService } from '../feedback/feedback-public';
 import { PrismaService } from '../prisma/prisma.service';
 import { ProfessionalAccessService } from './access.service';
 import { ProfessionalCalendarService } from './calendar.service';
 import { ProfessionalFinanceService } from './finance.service';
 import * as D from './professional.dto';
+import { ExternalCalendarService } from './external-calendar.service';
+import { ProfessionalInboxService } from './inbox.service';
+import { ProfessionalOrganizationService } from './organization.service';
 import { ProfessionalProfileService } from './profile.service';
 import { ProfessionalWorkspaceService } from './workspace.service';
 
@@ -31,7 +35,31 @@ const range = (from?: string, to?: string) => {
 @RequiresFlag(PROFESSIONAL_WORKSPACE_FLAG)
 export class ProfessionalSelfController {
   constructor(private readonly access: ProfessionalAccessService, private readonly workspace: ProfessionalWorkspaceService, private readonly calendar: ProfessionalCalendarService,
-    private readonly finance: ProfessionalFinanceService, private readonly profiles: ProfessionalProfileService) {}
+    private readonly finance: ProfessionalFinanceService, private readonly profiles: ProfessionalProfileService, private readonly inbox: ProfessionalInboxService, private readonly external: ExternalCalendarService) {}
+
+  @Get('roles') @ApiOperation({ summary: 'Modes this account can switch between; choosing one grants nothing' }) @ApiOkResponse(OBJ)
+  async roles(@CurrentUser() u: AuthUser) { return { roles: await this.inbox.roles(u.sub) }; }
+
+  @Get('memberships') @ApiOperation({ summary: 'Own memberships, employments and contracts' }) @ApiOkResponse(OBJ)
+  async memberships(@CurrentUser() u: AuthUser) { return { memberships: await this.inbox.memberships(u.sub) }; }
+
+  @Get('notifications') @ApiOperation({ summary: 'Tasks and product notices with read state' }) @ApiOkResponse(OBJ)
+  async notifications(@CurrentUser() u: AuthUser) { return this.inbox.notifications(await this.access.practitionerOf(u.sub)); }
+
+  @Post('notifications/read') @ApiOperation({ summary: 'Mark notifications as seen' }) @ApiOkResponse(OBJ)
+  async markRead(@CurrentUser() u: AuthUser, @Body() body: D.NoticeReadDto) { return this.inbox.markRead(u.sub, body.ids); }
+
+  @Get('external-calendars') @ApiOperation({ summary: 'External calendar connections (mock provider only)' }) @ApiOkResponse(OBJ)
+  async externalCalendars(@CurrentUser() u: AuthUser) { return { calendars: await this.external.list((await this.access.practitionerOf(u.sub)).id) }; }
+
+  @Post('external-calendars') @ApiOperation({ summary: 'Connect a mock external calendar and import its busy time' }) @ApiOkResponse(OBJ)
+  async connect(@CurrentUser() u: AuthUser, @Body() body: D.ExternalCalendarDto) { return this.external.connect((await this.access.practitionerOf(u.sub)).id, body, u.sub); }
+
+  @Post('external-calendars/:id/sync') @ApiOperation({ summary: 'Import again' }) @ApiOkResponse(OBJ)
+  async syncExternal(@CurrentUser() u: AuthUser, @Param('id') id: string) { return this.external.sync((await this.access.practitionerOf(u.sub)).id, id); }
+
+  @Delete('external-calendars/:id') @ApiOperation({ summary: 'Disconnect and remove the imported busy time' }) @ApiOkResponse(OBJ)
+  async disconnect(@CurrentUser() u: AuthUser, @Param('id') id: string) { return this.external.disconnect((await this.access.practitionerOf(u.sub)).id, id); }
 
   @Get('home') @ApiOperation({ summary: 'Professional home: relationships, upcoming commitments, tasks, money totals' }) @ApiOkResponse(OBJ)
   async home(@CurrentUser() u: AuthUser) { return this.workspace.home(await this.access.practitionerOf(u.sub)); }
@@ -90,10 +118,25 @@ export class ProfessionalSelfController {
 @Controller('professional/organizations')
 @RequiresFlag(PROFESSIONAL_WORKSPACE_FLAG)
 export class ProfessionalOrganizationController {
-  constructor(private readonly access: ProfessionalAccessService, private readonly workspace: ProfessionalWorkspaceService, private readonly calendar: ProfessionalCalendarService, private readonly finance: ProfessionalFinanceService) {}
+  constructor(private readonly access: ProfessionalAccessService, private readonly workspace: ProfessionalWorkspaceService, private readonly calendar: ProfessionalCalendarService, private readonly finance: ProfessionalFinanceService, private readonly organizations: ProfessionalOrganizationService, private readonly feedback: FeedbackService) {}
 
   @Get() @ApiOperation({ summary: 'Facilities this account may open' }) @ApiOkResponse(OBJ)
-  async mine(@CurrentUser() u: AuthUser) { return { orgRefs: await this.access.facilitiesOf(u.sub) }; }
+  async mine(@CurrentUser() u: AuthUser) { return { orgRefs: await this.access.facilitiesOf(u.sub), organizations: await this.organizations.mine(u.sub) }; }
+
+  @Get('legal/:organizationId') @ApiOperation({ summary: 'Home of a legal organisation: facilities, products, members, partners, contracts, credentials, integrations, exceptions' }) @ApiOkResponse(OBJ)
+  legal(@CurrentUser() u: AuthUser, @Param('organizationId') id: string) { return this.organizations.home(u.sub, id); }
+
+  @Get('reviews/:type/:ref') @ApiOperation({ summary: 'Reviews received by a hospital or travel agency, for its own members' }) @ApiOkResponse(OBJ)
+  async reviews(@CurrentUser() u: AuthUser, @Param('type') type: string, @Param('ref') ref: string) { await this.organizations.mayAnswer(u.sub, type, ref); return this.feedback.receivedFor(type, ref); }
+
+  @Put('reviews/:type/:ref/:id/reply') @ApiOperation({ summary: 'Public reply to a review (editable; 422 REPLY_NEEDS_REPHRASE)' }) @ApiOkResponse(OBJ)
+  async reply(@CurrentUser() u: AuthUser, @Param('type') type: string, @Param('ref') ref: string, @Param('id') id: string, @Body() body: D.ReviewReplyDto) { await this.organizations.mayAnswer(u.sub, type, ref); return this.feedback.replyFor(type, ref, id, body.text, u.sub); }
+
+  @Get(':facilityRef/scheduling') @ApiOperation({ summary: 'Opening hours, resource capacities and on-call limits' }) @ApiOkResponse(OBJ)
+  async rules(@CurrentUser() u: AuthUser, @Param('facilityRef') f: string) { await this.organizations.facility(u.sub, f); return this.calendar.facilityRules(f); }
+
+  @Put(':facilityRef/scheduling') @ApiOperation({ summary: 'Set opening hours, resource capacities and on-call limits (only the parts sent are replaced)' }) @ApiOkResponse(OBJ)
+  async setRules(@CurrentUser() u: AuthUser, @Param('facilityRef') f: string, @Body() body: D.FacilityRulesDto) { await this.organizations.facility(u.sub, f); return this.calendar.setFacilityRules(f, body); }
 
   @Get(':facilityRef') @ApiOperation({ summary: 'Organization home' }) @ApiOkResponse(OBJ)
   async organization(@CurrentUser() u: AuthUser, @Param('facilityRef') f: string) { await this.access.assertFacility(u.sub, f); return this.workspace.organization(f); }
@@ -113,7 +156,7 @@ export class ProfessionalOrganizationController {
   async hold(@CurrentUser() u: AuthUser, @Param('facilityRef') f: string, @Body() b: D.PractitionerHoldDto) {
     await this.access.assertFacility(u.sub, f);
     await this.access.assertAffiliated(f, b.practitionerId);
-    const { entry, warnings } = await this.calendar.hold({ practitionerId: b.practitionerId, source: 'HOSPITAL', sourceRef: `${f}:${b.reference}`, category: b.category, orgRef: f, facilityId: f, startsAt: new Date(b.startsAt), endsAt: new Date(b.endsAt), prepMin: b.prepMin, recoveryMin: b.recoveryMin, holdTtlSeconds: b.holdTtlSeconds, respectHours: true, actor: u.sub });
+    const { entry, warnings } = await this.calendar.hold({ practitionerId: b.practitionerId, source: 'HOSPITAL', sourceRef: `${f}:${b.reference}`, category: b.category, orgRef: f, facilityId: f, resourceKey: b.resourceKey, startsAt: new Date(b.startsAt), endsAt: new Date(b.endsAt), prepMin: b.prepMin, recoveryMin: b.recoveryMin, holdTtlSeconds: b.holdTtlSeconds, respectHours: true, actor: u.sub });
     return { reference: b.reference, state: entry.state, holdExpiresAt: entry.holdExpiresAt, warnings };
   }
 
@@ -136,7 +179,7 @@ export class ProfessionalOrganizationController {
 @Controller('professional/product')
 @RequiresFlag(PROFESSIONAL_WORKSPACE_FLAG)
 export class ProfessionalProductController {
-  constructor(private readonly access: ProfessionalAccessService, private readonly calendar: ProfessionalCalendarService, private readonly prisma: PrismaService) {}
+  constructor(private readonly access: ProfessionalAccessService, private readonly calendar: ProfessionalCalendarService, private readonly prisma: PrismaService, private readonly finance: ProfessionalFinanceService) {}
 
   /** The signing key decides which sources a caller may write as. */
   private source(product: string, source: string) {
@@ -178,9 +221,27 @@ export class ProfessionalProductController {
   @Public() @UseGuards(ProductKeyGuard) @Post('holds/cancel') @ApiOperation({ summary: 'Cancel (safe to repeat)' }) @ApiOkResponse(OBJ)
   cancel(@Req() req: { product: string }, @Body() b: D.ProductRefDto) { return this.calendar.cancel(this.source(req.product, b.source), `${b.orgRef}:${b.reference}`); }
 
+  private sourceOf(product: string) { return product === 'kiorly-dental' ? 'DENTAL' : product === 'kiorly-nurse' ? 'NURSE' : 'CLINIC'; }
+
+  @Public() @UseGuards(ProductKeyGuard) @Post('notices') @ApiOperation({ summary: 'Push or resolve a notification for a linked practitioner (idempotent per reference). No patient data in the text.' }) @ApiOkResponse(OBJ)
+  async notice(@Req() req: { product: string }, @Body() b: D.ProductNoticeDto) {
+    const l = await this.access.linked(this.source(req.product, b.source), b.orgRef, b.practitionerRef);
+    const sourceRef = `${b.orgRef}:${b.reference}`;
+    const data = { practitionerId: l.practitionerId, orgRef: b.orgRef, kind: b.kind, titleEn: b.titleEn, titleAr: b.titleAr, dueAt: b.dueAt ? new Date(b.dueAt) : null, resolvedAt: b.resolved ? new Date() : null };
+    await this.prisma.professionalNotice.upsert({ where: { source_sourceRef: { source: b.source, sourceRef } }, create: { ...data, source: b.source, sourceRef }, update: data });
+    return { reference: b.reference };
+  }
+
+  @Public() @UseGuards(ProductKeyGuard) @Post('earnings') @ApiOperation({ summary: "Report a practitioner's compensation from a product (immutable per reference; corrections are new adjustment rows)" }) @ApiOkResponse(OBJ)
+  async earning(@Req() req: { product: string }, @Body() b: D.ProductEarningDto) {
+    const l = await this.access.linked(this.source(req.product, b.source), b.orgRef, b.practitionerRef);
+    await this.finance.recordEarning({ practitionerId: l.practitionerId, orgRef: b.orgRef, source: b.source, sourceRef: `${b.orgRef}:${b.reference}`, kind: b.kind as never, amountMinor: b.amountMinor, currency: b.currency, status: b.status as 'EXPECTED' | 'SETTLED', occurredAt: new Date(b.occurredAt) });
+    return { reference: b.reference };
+  }
+
   @Public() @UseGuards(ProductKeyGuard) @Post('availability') @ApiOperation({ summary: 'Free/busy of a linked practitioner: windows and status only' }) @ApiOkResponse(OBJ)
   async availability(@Req() req: { product: string }, @Body() b: D.ProductAvailabilityDto) {
-    const source = req.product === 'kiorly-dental' ? 'DENTAL' : req.product === 'kiorly-nurse' ? 'NURSE' : 'CLINIC';
+    const source = this.sourceOf(req.product);
     const l = await this.access.linked(this.source(req.product, source), b.orgRef, b.practitionerRef);
     return { segments: await this.calendar.availability(l.practitionerId, new Date(b.from), new Date(b.to)) };
   }

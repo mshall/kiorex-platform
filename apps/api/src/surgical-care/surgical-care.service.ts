@@ -78,6 +78,9 @@ const parseTime = (s: string, field: string): Date => {
  * Flag OFF → FlagGuard returns FEATURE_DISABLED before this service runs; the Kiorly Pay consumer re-checks the flag itself.
  * Phase D: every case read/write is object-scoped (`caseFor`), actors are derived from the authenticated principal, time is the server's, and settlement only arrives as a signed Kiorly Pay event.
  */
+export interface SurgicalHoldFact { caseId: string; holdId: string; market: string; clinicianRef: string | null; facilityRef: string; resourceKey: string; startsAt: Date; endsAt: Date; expiresAt: Date; confirmed: boolean }
+export interface SurgicalSchedulePort { reserve(h: SurgicalHoldFact): Promise<void>; extend(caseId: string, holdId: string, until: Date): Promise<void>; release(caseId: string): Promise<void> }
+
 @Injectable()
 export class SurgicalCareService implements OnModuleInit {
   constructor(private readonly prisma: PrismaService, private readonly registry: ProviderRegistryService, private readonly credentials: CredentialsService, @Optional() private readonly flags?: FlagsService, @Optional() private readonly pay?: PayOrchestratorService, @Optional() private readonly empi?: EmpiService) {}
@@ -876,6 +879,10 @@ export class SurgicalCareService implements OnModuleInit {
 
   // ── Facility holds (real intervals, server clock, advisory-locked) ────────
 
+  /** Set by the module that owns practitioner time. Without it facility holds behave exactly as before. */
+  private schedule?: SurgicalSchedulePort;
+  registerSchedule(port: SurgicalSchedulePort) { this.schedule = port; }
+
   private async lockKey(tx: Tx, key: string) { await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${key}, 0))`; }
 
   async placeFacilityHold(u: AuthUser, caseId: string, input: { resourceKey: string; startsAt: string; endsAt: string; ttlMinutes: number }) {
@@ -903,6 +910,7 @@ export class SurgicalCareService implements OnModuleInit {
       const clash = await tx.surgicalFacilityHold.count({ where: { facilityRef, resourceKey: input.resourceKey, caseId: { not: caseId }, startsAt: { lt: endsAt }, endsAt: { gt: startsAt }, OR: [{ status: 'CONFIRMED' }, { status: 'HOLD', expiresAt: { gt: now } }] } });
       if (clash) throw conflict('HOLD_CONFLICT', 'the facility resource is not available for that interval');
       const h = await tx.surgicalFacilityHold.create({ data: { caseId, facilityRef, resourceKey: input.resourceKey, startsAt, endsAt, expiresAt, createdBy: u.sub } });
+      await this.schedule?.reserve({ caseId, holdId: h.id, market: row.market, clinicianRef: row.clinicianRef, facilityRef, resourceKey: input.resourceKey, startsAt, endsAt, expiresAt, confirmed: false });
       const d = this.domain(row);
       d.facilityReservation = 'HOLD';
       await this.persist(tx, caseId, {}, d);
@@ -932,6 +940,8 @@ export class SurgicalCareService implements OnModuleInit {
         // the expiry above must survive the 409 → commit it by returning a marker instead of throwing inside the transaction
         return { __conflict: 'HOLD_EXPIRED' } as const;
       }
+      // Fails closed: a surgeon who is no longer free refuses the confirmation and the transaction rolls back.
+      await this.schedule?.reserve({ caseId, holdId: h.id, market: row.market, clinicianRef: row.clinicianRef, facilityRef: h.facilityRef, resourceKey: h.resourceKey, startsAt: h.startsAt, endsAt: h.endsAt, expiresAt: h.expiresAt, confirmed: true });
       const d = this.domain(row); d.facilityReservation = 'CONFIRMED'; await this.persist(tx, caseId, {}, d);
       await this.audit(tx, u, 'surgical.facility_hold_confirmed', caseId, { holdId: h.id });
       return tx.surgicalFacilityHold.findUniqueOrThrow({ where: { id: h.id } });
@@ -956,7 +966,7 @@ export class SurgicalCareService implements OnModuleInit {
       const res = await tx.surgicalFacilityHold.updateMany({ where: { caseId, status: { in: ['HOLD', 'CONFIRMED'] } }, data: { status: 'CANCELLED', version: { increment: 1 } } });
       if (res.count) { const d = this.domain(row); d.facilityReservation = 'CANCELLED'; await this.persist(tx, caseId, {}, d); await this.audit(tx, u, 'surgical.facility_hold_cancelled', caseId); }
       return { cancelled: res.count > 0 };
-    });
+    }).then(async (r) => { if (r.cancelled) await this.schedule?.release(caseId); return r; });
   }
 
   async extendFacilityHold(u: AuthUser, caseId: string, ttlMinutes: number) {
@@ -969,6 +979,7 @@ export class SurgicalCareService implements OnModuleInit {
       const res = await tx.surgicalFacilityHold.updateMany({ where: { id: h.id, version: h.version, status: 'HOLD' }, data: { expiresAt: next, version: { increment: 1 } } });
       if (!res.count) throw conflict('HOLD_STATE_CHANGED', 'hold changed concurrently; retry');
       await this.audit(tx, u, 'surgical.facility_hold_extended', caseId, { holdId: h.id });
+      await this.schedule?.extend(caseId, h.id, next);
       return tx.surgicalFacilityHold.findUniqueOrThrow({ where: { id: h.id } });
     });
   }

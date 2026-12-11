@@ -14,12 +14,17 @@ export interface Task {
   orgNameAr: string | null;
   dueAt: Date | null;
   link: string | null;
+  /** Only product notifications carry their own words; derived tasks are named from `kind`. */
+  titleEn?: string;
+  titleAr?: string;
 }
 export type TaskSource = (who: { sub: string; practitionerId: string }) => Promise<Task[]>;
 
 const DAY = 86_400_000;
 export const EXPIRY_WARNING_DAYS = 60;
 const DONE_JOURNEYS = ['CLOSED', 'CANCELLED', 'COMPLETED'];
+const ASSESSMENT_DONE = ['COMPLETED', 'PROPOSED', 'UNSUITABLE', 'REFERRED'];
+const IN_RECOVERY = ['IN_PROGRESS', 'ESCALATED', 'FOLLOW_UP_IN_PROGRESS'];
 
 type Practitioner = { id: string; accountSub: string | null; nameEn: string; nameAr: string; specialty: string; market: string; status: string; licenceAuthority: string; licenceNumber: string; licenceValidTo: Date | null };
 
@@ -103,21 +108,56 @@ export class ProfessionalWorkspaceService {
     };
   }
 
-  /** The surgeon's view: where they may operate, what for, whether that combination is eligible today, their cases and surgical reservations. */
+  /** The surgeon's view: where they may operate, what for, their cases and what each one needs next, and only money that is their own. */
   async surgeon(p: Practitioner) {
     const now = new Date();
-    const [relationships, cases, entries] = await Promise.all([this.relationships(p.id), this.assignedCases(p.accountSub), this.calendar.entries(p.id, now, new Date(now.getTime() + 90 * DAY))]);
-    const procedures = await this.prisma.surgicalProcedure.findMany({ where: { procedureId: { in: relationships.flatMap((a) => a.privileges.map((v) => v.procedureId)) } } });
+    const [relationships, mine, entries, money] = await Promise.all([
+      this.relationships(p.id),
+      p.accountSub
+        ? this.prisma.surgicalCase.findMany({ where: { clinicianRef: p.accountSub, journeyStatus: { not: 'CANCELLED' } }, orderBy: { updatedAt: 'desc' }, take: 200, select: { id: true, patientDisplayRef: true, procedureId: true, facilityRef: true, journeyStatus: true, medicalReadiness: true, clinicalConsentRecorded: true, domainStates: true } })
+        : [],
+      this.calendar.entries(p.id, now, new Date(now.getTime() + 90 * DAY)),
+      this.finance.personal(p.id),
+    ]);
+    const siteIds = relationships.map((a) => a.facilityId);
+    const [procedures, facilities, hours, quotations, disputes] = await Promise.all([
+      this.prisma.surgicalProcedure.findMany({ where: { procedureId: { in: [...relationships.flatMap((a) => a.privileges.map((v) => v.procedureId)), ...mine.map((c) => c.procedureId ?? '')] } } }),
+      this.prisma.registryFacility.findMany({ where: { id: { in: mine.map((c) => c.facilityRef ?? '') } } }),
+      this.prisma.professionalFacilityHours.findMany({ where: { facilityId: { in: siteIds } }, orderBy: [{ weekday: 'asc' }, { startMinute: 'asc' }] }),
+      this.prisma.surgicalQuotation.findMany({ where: { caseId: { in: mine.map((c) => c.id) } }, orderBy: { createdAt: 'desc' }, take: 100, select: { quotationId: true, caseId: true, status: true, validUntil: true, medicalApprovalBy: true } }),
+      this.prisma.raDispute.findMany({ where: { caseId: { in: mine.map((c) => c.id) } }, orderBy: { createdAt: 'desc' }, take: 100, select: { id: true, caseId: true, kind: true, state: true, reviewDueAt: true } }),
+    ]);
+    const name = (procedureId: string | null) => procedures.find((x) => x.procedureId === procedureId);
+    const cases = mine.map((c) => {
+      const d = (c.domainStates ?? {}) as { clinicalAssessment?: string; recovery?: string };
+      const f = facilities.find((x) => x.id === c.facilityRef);
+      const open = !DONE_JOURNEYS.includes(c.journeyStatus);
+      const recovering = IN_RECOVERY.includes(d.recovery ?? '');
+      const next = recovering ? 'FOLLOW_UP' : !open ? null : !ASSESSMENT_DONE.includes(d.clinicalAssessment ?? '') ? 'ASSESS' : !c.clinicalConsentRecorded ? 'CONSENT' : c.medicalReadiness !== 'APPROVED' ? 'READINESS' : null;
+      return { id: c.id, patientDisplayRef: c.patientDisplayRef, procedureId: c.procedureId, facilityRef: c.facilityRef, journeyStatus: c.journeyStatus, medicalReadiness: c.medicalReadiness, procedureNameEn: name(c.procedureId)?.nameEn ?? null, procedureNameAr: name(c.procedureId)?.nameAr ?? null, facilityNameEn: f?.nameEn ?? null, facilityNameAr: f?.nameAr ?? null, next, open };
+    });
+    const sites = relationships.map((a) => ({
+      ...a,
+      hours: hours.filter((h) => h.facilityId === a.facilityId).map((h) => ({ weekday: h.weekday, startMinute: h.startMinute, endMinute: h.endMinute, timezone: h.timezone })),
+      privileges: a.privileges.map((v) => ({ ...v, nameEn: name(v.procedureId)?.nameEn ?? null, nameAr: name(v.procedureId)?.nameAr ?? null, usable: a.status === 'ACTIVE' && v.status === 'ACTIVE' && (!v.validTo || v.validTo > now) && (!a.validTo || a.validTo > now) && p.status === 'VERIFIED' && (!p.licenceValidTo || p.licenceValidTo > now) })),
+    }));
+    const expiring = [
+      ...this.expiry({ id: `licence:${p.id}`, kind: 'LICENCE_EXPIRY', product: 'KIOREX', orgRef: null, orgNameEn: null, orgNameAr: null, link: null }, p.licenceValidTo),
+      ...sites.filter((a) => a.status === 'ACTIVE').flatMap((a) => {
+        const org = { orgRef: a.facilityId, orgNameEn: a.facilityNameEn, orgNameAr: a.facilityNameAr, link: null, product: 'KIOREX' };
+        return [...this.expiry({ id: `affiliation:${a.id}`, kind: 'AFFILIATION_EXPIRY', ...org }, a.validTo), ...a.privileges.filter((v) => v.status === 'ACTIVE').flatMap((v) => this.expiry({ id: `privilege:${v.id}`, kind: 'PRIVILEGE_EXPIRY', ...org }, v.validTo))];
+      }),
+    ];
     return {
-      sites: relationships.map((a) => ({
-        ...a,
-        privileges: a.privileges.map((v) => {
-          const s = procedures.find((x) => x.procedureId === v.procedureId);
-          return { ...v, nameEn: s?.nameEn ?? null, nameAr: s?.nameAr ?? null, usable: a.status === 'ACTIVE' && v.status === 'ACTIVE' && (!v.validTo || v.validTo > now) && (!a.validTo || a.validTo > now) && p.status === 'VERIFIED' && (!p.licenceValidTo || p.licenceValidTo > now) };
-        }),
-      })),
-      cases,
+      profile: { nameEn: p.nameEn, nameAr: p.nameAr, specialty: p.specialty, status: p.status, licenceAuthority: p.licenceAuthority, licenceNumber: p.licenceNumber, licenceValidTo: p.licenceValidTo },
+      sites,
+      cases: cases.filter((c) => c.open || c.next),
       surgeries: entries.filter((e) => e.category === 'SURGERY'),
+      expiring,
+      // the patient's price is not the surgeon's money, so a quotation shows its state only
+      quotations: quotations.map((q) => ({ quotationId: q.quotationId, caseId: q.caseId, status: q.status, validUntil: q.validUntil, approvedByMe: q.medicalApprovalBy === p.accountSub })),
+      disputes,
+      earnings: money.totals,
     };
   }
 

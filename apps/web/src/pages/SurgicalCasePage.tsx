@@ -1,4 +1,4 @@
-import { useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { ClipboardList, ShieldAlert } from "lucide-react";
 import { FeatureGate } from "@/hooks/useFeature";
@@ -48,6 +48,8 @@ function CaseBody() {
       <StatusBanner tone="warning" icon={<ShieldAlert />}>
         <p>{String(ws.data.emergencyNote ?? t("surgical.emergency"))}</p>
       </StatusBanner>
+
+      {patient && ["COMPLETED", "CLOSED"].includes(c.journeyStatus) && <Link className="inline-block font-medium text-primary underline" to={`/rate/surgery/${encodeURIComponent(id ?? "")}`} data-testid="surgical-rate">{t("fb.rateHospital")}</Link>}
 
       <dl className="kx-card grid gap-3 p-4 sm:grid-cols-2">
         <div><dt className="text-xs text-muted-foreground">{t("surgical.status")}</dt><dd className="font-medium" data-testid="surgical-case-status">{show(c.journeyStatus)}</dd></div>

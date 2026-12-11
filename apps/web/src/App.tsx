@@ -45,6 +45,8 @@ const ProSurgeonPage = lazy(() => import("@/features/professional/ProSurgeonPage
 const ProFinancePage = lazy(() => import("@/features/professional/ProFinancePage"));
 const ProProfilePage = lazy(() => import("@/features/professional/ProProfilePage"));
 const ProOrganizationPage = lazy(() => import("@/features/professional/ProOrganizationPage"));
+const ProLegalPage = lazy(() => import("@/features/professional/ProLegalPage"));
+const ProAgencyReviewsPage = lazy(() => import("@/features/professional/ProAgencyReviewsPage"));
 const ProfessionalsPage = lazy(() => import("@/features/professional/ProfessionalsPage"));
 const ServicesPage = lazy(() => import("@/pages/ServicesPage"));
 const PharmacyPage = lazy(() => import("@/pages/PharmacyPage"));
@@ -210,6 +212,8 @@ export function AppRoutes() {
           <Route path="pro/finance" element={guard(<ProFinancePage />)} />
           <Route path="pro/profile" element={guard(<ProProfilePage />)} />
           <Route path="pro/organizations/:ref" element={guard(<ProOrganizationPage />)} />
+          <Route path="pro/legal/:id" element={guard(<ProLegalPage />)} />
+          <Route path="pro/agencies/:id" element={guard(<ProAgencyReviewsPage />)} />
           <Route path="professionals" element={<ProfessionalsPage />} />
           <Route path="professionals/:id" element={<ProfessionalsPage />} />
           <Route path="*" element={<NotFoundPage />} />

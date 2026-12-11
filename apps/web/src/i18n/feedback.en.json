@@ -6,7 +6,9 @@
     "PHARMACY": "Pharmacy order",
     "LAB": "Lab test",
     "RADIOLOGY": "Imaging exam",
-    "DENTAL": "Dental visit"
+    "DENTAL": "Dental visit",
+    "HOSPITAL": "Hospital stay",
+    "TRAVEL_AGENCY": "Medical travel company"
   },
   "form": {
     "title": "How was your experience?",
@@ -115,5 +117,6 @@
   "profile": {
     "title": "Reviews",
     "verifiedOnly": "Only verified patients can review."
-  }
+  },
+  "rateHospital": "Rate the hospital"
 }
