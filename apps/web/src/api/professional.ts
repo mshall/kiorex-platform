@@ -80,6 +80,8 @@ export interface LegalHome {
   credentials: Array<{ type: string; issuer: string; status: string; expiresAt: string | null }>;
   finance: Array<{ facilityId: string; totals: Total[] }> | null;
   consolidated: Total[] | null;
+  consolidatedMembers?: Array<{ kind: string; id: string; nameEn: string | null; nameAr: string | null; totals: Total[] }> | null;
+  consolidatedSources?: string[] | null;
   exceptions: Array<{ kind: string; ref: string; status: string; at: string | null }>;
 }
 

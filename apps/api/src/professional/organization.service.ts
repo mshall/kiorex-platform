@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { forbidden, notFound } from '../common/errors';
 import { PrismaService } from '../prisma/prisma.service';
 import { IdentitySupport, type Permission } from '../relationships/relationships-public';
-import { ProfessionalFinanceService } from './finance.service';
+import { ProfessionalFinanceService, PRODUCT_EARNING_SOURCES } from './finance.service';
 
 const SOON = 60 * 86_400_000;
 const OPEN = ['PENDING_COUNTERPARTY', 'UNDER_VERIFICATION', 'ACTIVE', 'SUSPENDED'];
@@ -70,6 +70,11 @@ export class ProfessionalOrganizationService {
       ...[...own, ...incoming].filter((r) => r.status === 'SUSPENDED' || soon(r.validTo)).map((r) => ({ kind: 'RELATIONSHIP', ref: r.type, status: r.status, at: r.validTo })),
       ...facilities.filter((f) => soon(f.licenceValidTo)).map((f) => ({ kind: 'FACILITY_LICENCE', ref: f.nameEn, status: f.status, at: f.licenceValidTo })),
     ];
+    const group = money ? await this.finance.consolidated([
+      { kind: 'ORGANIZATION', id: organizationId, nameEn: org.legalName, nameAr: org.legalNameAr },
+      ...facilities.map((f) => ({ kind: 'FACILITY', id: f.id, nameEn: f.nameEn, nameAr: f.nameAr })),
+      ...branches.map((b) => ({ kind: 'BRANCH', id: b.id, nameEn: b.nameEn, nameAr: b.nameAr })),
+    ].map((m) => ({ ...m, productRefs: mappings.filter((x) => x.canonicalId === m.id && x.status === 'ACTIVE' && ['ORGANIZATION', 'FACILITY', 'BRANCH'].includes(x.entityType)).map((x) => ({ sources: PRODUCT_EARNING_SOURCES[x.product] ?? [], orgRef: x.localId })) }))) : null;
     return {
       organization: { id: org.id, legalName: org.legalName, legalNameAr: org.legalNameAr, tradingNames: org.tradingNames, classifications: org.classifications, market: org.market, status: org.status, registrationAuthority: org.registrationAuthority, registrationNumber: org.registrationNumber },
       access: { manageStaff: manage, viewFinance: money },
@@ -94,7 +99,9 @@ export class ProfessionalOrganizationService {
         ...travel.map((t) => ({ kind: 'MEDICAL_TRAVEL_AGREEMENT', reference: `${t.agreementRef} v${t.version}`, status: t.status, validFrom: t.validFrom, validTo: t.validTo })),
       ] : null,
       credentials: credentials.map((c) => ({ type: c.type, issuer: c.issuer, status: c.status, expiresAt: c.expiresAt, subjectKind: c.subjectKind })),
-      consolidated: money ? await this.finance.consolidated([organizationId, ...facilityIds]) : null,
+      consolidated: group?.totals ?? null,
+      consolidatedMembers: group?.members ?? null,
+      consolidatedSources: group?.sources ?? null,
       finance: money ? await Promise.all(facilityIds.map(async (id) => ({ facilityId: id, totals: (await this.finance.organization(id)).totals }))) : null,
       exceptions,
     };

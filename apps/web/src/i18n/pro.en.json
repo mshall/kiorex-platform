@@ -194,7 +194,16 @@
     "credentials": "Credentials",
     "money": "Professional payments",
     "hidden": "Your role does not include this.",
-    "consolidated": "All facilities together. No currency conversion or intercompany elimination."
+    "consolidated": "The organisation with its facilities and branches. No currency conversion or intercompany elimination.",
+    "sources": "Only what these sources have reported: {{list}}. Other money is not in these figures.",
+    "noSources": "No source has reported a payment yet.",
+    "source": {
+      "CLINIC": "Clinic",
+      "DENTAL": "Dental",
+      "NURSE": "Nursing",
+      "TELEMEDICINE": "Telemedicine",
+      "HOSPITAL": "Hospital"
+    }
   },
   "public": {
     "title": "Healthcare professionals",
