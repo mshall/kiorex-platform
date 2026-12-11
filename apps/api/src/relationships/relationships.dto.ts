@@ -77,12 +77,12 @@ export class ClaimDecisionDto {
   @IsIn(['APPROVE', 'REJECT', 'REVOKE']) decision!: 'APPROVE' | 'REJECT' | 'REVOKE';
   @IsString() @Length(1, 300) reason!: string;
 }
-export class IdentityDisputeDto {
+export class AccountDisputeDto {
   @IsString() @Length(1, 128) licenceNumber!: string;
   @IsOptional() @IsIn(['EG', 'SA', 'AE']) market?: string;
   @IsString() @Length(1, 256) evidenceRef!: string;
 }
-export class IdentityDisputeDecisionDto {
+export class AccountDisputeDecisionDto {
   @IsIn(['UPHOLD', 'DISMISS']) decision!: 'UPHOLD' | 'DISMISS';
   @IsInt() @Min(1) version!: number;
   @IsString() @Length(1, 300) reason!: string;

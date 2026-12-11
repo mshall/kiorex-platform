@@ -38,6 +38,11 @@ export class IdentityController {
   @Post('workforce') @ApiCreatedResponse(OBJ) workforce(@CurrentUser() u: AuthUser, @Body() b: D.IdentityCreateWorkforceDto) { return this.registry.createWorkforce(u, b); }
   @Post('facilities/:id/operator') @ApiCreatedResponse(OBJ) operator(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body() b: D.IdentityOperatorDto) { return this.governance.proposeOperator(u, id, b.organizationId, b.reason, b.evidenceRefs); }
 
+  @Post('organizations/:id/units') @ApiCreatedResponse(OBJ) unit(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body() b: D.IdentityUnitDto) { return this.registry.createUnit(u, id, b); }
+  @Post('units/:id/deactivate') @ApiCreatedResponse(OBJ) unitOff(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body() b: D.IdentityUnitDeactivateDto) { return this.registry.deactivateUnit(u, id, b.reason); }
+  @Post('disputes') @ApiCreatedResponse(OBJ) dispute(@CurrentUser() u: AuthUser, @Body() b: D.IdentityDisputeDto) { return this.governance.openDispute(u, b.entityType, b.entityId, b.reason, b.evidenceRefs); }
+  @Post('disputes/:id/resolve') @ApiCreatedResponse(OBJ) @StepUp() resolveDispute(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body() b: D.IdentityDisputeResolveDto) { return this.governance.resolveDispute(u, id, b.outcome, b.resolution); }
+
   @Get('records/:type/:id') @ApiOkResponse(OBJ) detail(@CurrentUser() u: AuthUser, @Param('type') t: string, @Param('id') id: string) { return this.registry.detail(u, entityType(t), id); }
   @Post('records/:type/:id/status') @ApiCreatedResponse(OBJ) @StepUp() status(@CurrentUser() u: AuthUser, @Param('type') t: string, @Param('id') id: string, @Body() b: D.IdentityStatusDto) { return this.registry.setStatus(u, entityType(t), id, b.status, b.reason); }
 

@@ -70,7 +70,7 @@ function Body() {
         <Rows query={rows(q.data.disputes)} empty={t("idn.none")} render={(d) => (
           <>
             <p className="font-medium">{who("PRACTITIONER", d.practitionerId, d.practitioner)} · {t("idn.evidence")}: {d.evidenceRef}</p>
-            <ActionForm path={`${ID}/disputes/${d.id}/decision`} extra={{ version: d.version }} submit={t("idn.apply")} fields={[{ name: "decision", label: t("idn.decision"), type: "select", required: true, options: [["UPHOLD", t("idn.uphold")], ["DISMISS", t("idn.dismiss")]] }, reason]} />
+            <ActionForm path={`${ID}/account-disputes/${d.id}/decision`} extra={{ version: d.version }} submit={t("idn.apply")} fields={[{ name: "decision", label: t("idn.decision"), type: "select", required: true, options: [["UPHOLD", t("idn.uphold")], ["DISMISS", t("idn.dismiss")]] }, reason]} />
           </>
         )} />
       </Section>

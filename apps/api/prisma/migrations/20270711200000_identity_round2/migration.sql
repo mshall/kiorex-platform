@@ -16,10 +16,10 @@ CREATE TABLE "IdentityReviewItem" (
 CREATE UNIQUE INDEX "IdentityReviewItem_dedupeKey_key" ON "IdentityReviewItem"("dedupeKey");
 CREATE INDEX "IdentityReviewItem_status_createdAt_idx" ON "IdentityReviewItem"("status", "createdAt");
 
-CREATE TABLE "IdentityDispute" (
+CREATE TABLE "IdentityAccountDispute" (
   "id" TEXT NOT NULL, "practitionerId" TEXT NOT NULL, "raisedBy" TEXT NOT NULL, "evidenceRef" TEXT NOT NULL, "status" TEXT NOT NULL DEFAULT 'OPEN',
   "decidedBy" TEXT, "reason" TEXT, "version" INTEGER NOT NULL DEFAULT 1, "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP, "decidedAt" TIMESTAMP(3),
-  CONSTRAINT "IdentityDispute_pkey" PRIMARY KEY ("id"));
-CREATE INDEX "IdentityDispute_status_createdAt_idx" ON "IdentityDispute"("status", "createdAt");
-CREATE INDEX "IdentityDispute_practitionerId_idx" ON "IdentityDispute"("practitionerId");
-CREATE UNIQUE INDEX "IdentityDispute_one_open" ON "IdentityDispute"("practitionerId", "raisedBy") WHERE "status" = 'OPEN';
+  CONSTRAINT "IdentityAccountDispute_pkey" PRIMARY KEY ("id"));
+CREATE INDEX "IdentityAccountDispute_status_createdAt_idx" ON "IdentityAccountDispute"("status", "createdAt");
+CREATE INDEX "IdentityAccountDispute_practitionerId_idx" ON "IdentityAccountDispute"("practitionerId");
+CREATE UNIQUE INDEX "IdentityAccountDispute_one_open" ON "IdentityAccountDispute"("practitionerId", "raisedBy") WHERE "status" = 'OPEN';

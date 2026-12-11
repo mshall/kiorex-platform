@@ -6278,6 +6278,7 @@ model RegistryPractitioner {
   subSpecialties   String[]  @default([])
   languages        String[]  @default([])
   mergedIntoId     String?
+  titles           String[]  @default([])
 
   @@unique([market, licenceAuthority, licenceNumber])
 }
@@ -6640,6 +6641,7 @@ model IdentityRegistration {
   updatedAt  DateTime  @updatedAt
 
   @@index([entityType, entityId])
+  @@index([entityType, market, authority, valueNorm], map: "IdentityRegistration_lookup_idx")
 }
 
 /// A product-local identifier mapped to a canonical record. Never rewritten destructively: originalCanonicalId keeps the lineage.
@@ -6739,6 +6741,42 @@ model IdentityMigrationItem {
   candidateIds String[] @default([])
 
   @@index([runId, decision])
+}
+
+/// A contested identity. While one is open the record cannot be merged either way; the person who opened it cannot close it.
+model IdentityDispute {
+  id           String    @id @default(cuid())
+  entityType   String
+  entityId     String
+  reason       String
+  evidenceRefs String[]
+  status       String    @default("OPEN") // OPEN | UPHELD | DISMISSED
+  openedBy     String
+  resolvedBy   String?
+  resolution   String?
+  createdAt    DateTime  @default(now())
+  resolvedAt   DateTime?
+
+  @@index([status, entityType])
+  @@index([entityType, entityId])
+}
+
+/// Departments and cost centres of one legal organization. Structure only: a unit grants no role and holds no money.
+model IdentityOrgUnit {
+  id             String   @id @default(cuid())
+  organizationId String
+  parentId       String?
+  branchId       String?
+  kind           String // DEPARTMENT | COST_CENTER
+  code           String
+  nameEn         String
+  nameAr         String
+  active         Boolean  @default(true)
+  createdBy      String
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@unique([organizationId, kind, code])
 }
 
 // ─── Medical travel (Surgical & Medical Tourism V2, waves 2, 3 and 5) ─────────
@@ -7565,7 +7603,7 @@ model IdentityReviewItem {
   @@index([status, createdAt])
 }
 
-model IdentityDispute {
+model IdentityAccountDispute {
   id             String    @id @default(cuid())
   practitionerId String
   raisedBy       String

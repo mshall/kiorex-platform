@@ -90,11 +90,11 @@ export class RelationshipsController {
   @Post('notices/:id/read') @ApiOperation({ summary: 'Mark a notice as read' }) @ApiOkResponse(OBJ)
   read(@CurrentUser() u: AuthUser, @Param('id') id: string) { return this.lifecycle.markRead(u, id); }
 
-  @Post('disputes') @ApiOperation({ summary: 'Say that a professional record linked to another account is yours' }) @ApiOkResponse(OBJ)
-  dispute(@CurrentUser() u: AuthUser, @Body() body: D.IdentityDisputeDto) { return this.lifecycle.raiseDispute(u, body); }
+  @Post('account-disputes') @ApiOperation({ summary: 'Say that a professional record linked to another account is yours' }) @ApiOkResponse(OBJ)
+  dispute(@CurrentUser() u: AuthUser, @Body() body: D.AccountDisputeDto) { return this.lifecycle.raiseDispute(u, body); }
 
-  @Post('disputes/:id/decision') @OpsOnly() @StepUp() @ApiOperation({ summary: 'Operations uphold or dismiss a dispute' }) @ApiOkResponse(OBJ)
-  decideDispute(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body() body: D.IdentityDisputeDecisionDto) { return this.lifecycle.decideDispute(u, id, body); }
+  @Post('account-disputes/:id/decision') @OpsOnly() @StepUp() @ApiOperation({ summary: 'Operations uphold or dismiss a dispute' }) @ApiOkResponse(OBJ)
+  decideDispute(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body() body: D.AccountDisputeDecisionDto) { return this.lifecycle.decideDispute(u, id, body); }
 
   @Get('ops/queue') @OpsOnly() @ApiOperation({ summary: 'Everything waiting for platform operations' }) @ApiOkResponse(OBJ)
   queue() { return this.lifecycle.queue(); }
