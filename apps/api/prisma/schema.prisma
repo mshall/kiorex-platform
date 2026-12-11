@@ -7658,6 +7658,29 @@ model TravelAgreementParty {
   @@index([partyKind, partyId])
 }
 
+/// A payment the patient made straight to the hospital or agency. Kiorex never held this money: it is a verified statement, not a ledger entry.
+model RaDirectPayment {
+  id            String    @id @default(cuid())
+  caseId        String
+  partyRef      String
+  partyKind     String // HOSPITAL | AGENCY
+  amountMinor   Int
+  currency      String
+  method        String // CASH | BANK_TRANSFER | CARD_TERMINAL | OTHER
+  reference     String
+  paidOn        DateTime
+  state         String    @default("REPORTED") // REPORTED | VERIFIED | REJECTED
+  patientAnswer String? // CONFIRMED | DENIED
+  reportedBy    String
+  decidedBy     String?
+  decidedAt     DateTime?
+  createdAt     DateTime  @default(now())
+
+  @@unique([partyRef, reference])
+  @@index([caseId])
+  @@index([state])
+}
+
 // ─── Medical travel, round 3: coordination with healthcare providers ───
 /// An agency asks a provider organisation for a service on a trip. Nothing reaches the provider before the patient agrees. No clinical content in either direction.
 model TravelCoordination {

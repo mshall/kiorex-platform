@@ -388,6 +388,11 @@ export class SurgicalCareService implements OnModuleInit {
   }
 
   /** A facility partner acts only for a facility ops has bound them to. */
+  /** Undo a case that another module opened a moment ago and could not finish. Only the owner's, still untouched. */
+  async discardUnusedCase(caseId: string, patientSub: string) {
+    await this.prisma.surgicalCase.deleteMany({ where: { id: caseId, patientSub, journeyStatus: journey.deriveJourneyStatus({ ...journey.emptyDomainStates(), clinicalAssessment: 'NOT_STARTED' }), facilityRef: null } });
+  }
+
   /** The facilities a hospital partner has been granted. */
   facilityScopes(sub: string) {
     return this.scopesOf(sub, 'FACILITY');

@@ -36,6 +36,12 @@ export class RevenueAssuranceController {
   @Get('cases/:caseId/summary') @RaOp('ra.read') @ApiOperation({ summary: 'Rule-based evidence summary' }) @ApiOkResponse(OBJ)
   summary(@Param('caseId') caseId: string) { return this.ops.caseSummary(caseId); }
 
+  @Get('cases/:caseId/advisor') @RaOp('ra.read') @ApiOperation({ summary: 'Advisor: explanation and suggested authorised steps' }) @ApiOkResponse(OBJ)
+  advisor(@CurrentUser() u: AuthUser, @Param('caseId') caseId: string, @Query('lang') lang?: string) { return this.ops.advise(u, caseId, lang === 'ar' ? 'ar' : 'en'); }
+
+  @Get('advisor/queue') @RaOp('ra.read') @ApiOperation({ summary: 'Advisor: prioritised review queue and recurring weaknesses' }) @ApiOkResponse(OBJ)
+  advisorQueue() { return this.ops.advisorQueue(); }
+
   @Post('cases/:caseId/attribution') @RaOp('ra.record') @ApiOperation({ summary: 'Record acquisition attribution' }) @ApiOkResponse(OBJ)
   attribution(@CurrentUser() u: AuthUser, @Param('caseId') caseId: string, @Body() b: D.AttributionDto) { return this.core.recordAttribution(u, caseId, b); }
 
@@ -114,6 +120,12 @@ export class RevenueAssuranceController {
   @Post('statements/:id/decision') @RaOp('ra.approve') @ApiOperation({ summary: 'Checker: approve and reconcile a statement' }) @ApiOkResponse(OBJ)
   decideStatement(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body() b: D.DecideDto) { return this.fin.decideStatement(u, id, b.approve); }
 
+  @Get('direct-payments') @RaOp('ra.read') @ApiOperation({ summary: 'Payments patients made straight to partners' }) @ApiOkResponse(OBJ)
+  directPayments(@Query('state') state?: string) { return this.core.directPayments(state); }
+
+  @Post('direct-payments/:id/decision') @RaOp('ra.approve') @ApiOperation({ summary: 'Verify or reject a reported direct payment' }) @ApiOkResponse(OBJ)
+  decideDirectPayment(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body() b: D.DecideDto) { return this.core.decideDirectPayment(u, id, b.approve); }
+
   @Post('scan') @RaOp('ra.record') @ApiOperation({ summary: 'Run the deterministic detection rules' }) @ApiOkResponse(OBJ)
   scan(@CurrentUser() u: AuthUser) { return this.ops.scan(u); }
 
@@ -181,11 +193,17 @@ export class RevenueAssurancePartnerController {
   @Post('partner/cases/:caseId/existing-patient') @RaOp('partner.write') @ApiOperation({ summary: 'Existing-patient claim with minimum evidence' }) @ApiOkResponse(OBJ)
   existingPatient(@CurrentUser() u: AuthUser, @Param('caseId') caseId: string, @Body() b: D.ExistingPatientDto) { return this.core.claimExistingPatient(u, caseId, b); }
 
+  @Post('partner/cases/:caseId/direct-payments') @RaOp('partner.write') @ApiOperation({ summary: 'Report a payment the patient made to you' }) @ApiOkResponse(OBJ)
+  reportDirectPayment(@CurrentUser() u: AuthUser, @Param('caseId') caseId: string, @Body() b: D.DirectPaymentDto) { return this.core.reportDirectPayment(u, caseId, b); }
+
   @Post('partner/statements') @RaOp('partner.approve') @ApiOperation({ summary: 'Submit a statement' }) @ApiOkResponse(OBJ)
   submitStatement(@CurrentUser() u: AuthUser, @Body() b: D.StatementDto) { return this.fin.submitStatement(u, b); }
 
   @Get('partner/:partyRef/statements') @RaOp('partner.read') @ApiOperation({ summary: 'Own statements' }) @ApiOkResponse(OBJ)
   partnerStatements(@CurrentUser() u: AuthUser, @Param('partyRef') partyRef: string) { return this.fin.partnerStatements(u, partyRef); }
+
+  @Post('partner/:partyRef/fees/:feeId/checkout') @RaOp('partner.approve') @ApiOperation({ summary: 'Pay an invoiced fee through Kiorly Pay' }) @ApiOkResponse(OBJ)
+  checkout(@CurrentUser() u: AuthUser, @Param('partyRef') partyRef: string, @Param('feeId') feeId: string) { return this.fin.checkout(u, partyRef, feeId); }
 
   @Post('partner/disputes') @RaOp('partner.write') @ApiOperation({ summary: 'Raise a dispute with evidence' }) @ApiOkResponse(OBJ)
   raiseDispute(@CurrentUser() u: AuthUser, @Body() b: D.DisputeDto) { return this.ops.raiseDispute(u, b); }
@@ -213,6 +231,12 @@ export class RevenueAssurancePartnerController {
 
   @Post('my/cases/:caseId/confirmation') @RaOp('patient.own') @ApiOperation({ summary: 'Optional patient confirmation' }) @ApiOkResponse(OBJ)
   confirm(@CurrentUser() u: AuthUser, @Param('caseId') caseId: string, @Body() b: D.PatientConfirmationDto) { return this.core.patientConfirmation(u, caseId, b); }
+
+  @Get('my/cases/:caseId/journey') @RaOp('patient.own') @ApiOperation({ summary: 'The patient own journey: package contents, travel and connected services' }) @ApiOkResponse(OBJ)
+  journey(@CurrentUser() u: AuthUser, @Param('caseId') caseId: string) { return this.core.patientJourney(u, caseId); }
+
+  @Post('my/cases/:caseId/direct-payments/:id/answer') @RaOp('patient.own') @ApiOperation({ summary: 'Confirm or deny a payment a partner says you made' }) @ApiOkResponse(OBJ)
+  answerDirectPayment(@CurrentUser() u: AuthUser, @Param('caseId') caseId: string, @Param('id') id: string, @Body() b: D.DirectPaymentAnswerDto) { return this.core.answerDirectPayment(u, caseId, id, b.confirmed); }
 
   @Get('my/cases/:caseId/payments') @RaOp('patient.own') @ApiOperation({ summary: 'The patient own payment record' }) @ApiOkResponse(OBJ)
   myPayments(@CurrentUser() u: AuthUser, @Param('caseId') caseId: string) { return this.core.patientPaymentRecord(u, caseId); }

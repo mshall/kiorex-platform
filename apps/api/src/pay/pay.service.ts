@@ -225,12 +225,12 @@ export class PayService implements OnModuleInit, OnModuleDestroy {
   }
 
   /** Vertical modules subscribe to captured payments of their purpose (delivered through the outbox: retried with backoff). */
-  onOrderCaptured(purpose: 'PHARMACY' | 'LAB' | 'LINK' | 'ORCHESTRATED', fn: (p: { paymentId: string; orderRef: string; amountMinor: number }) => Promise<void>) { this.orderHandlers.set(purpose, fn); }
+  onOrderCaptured(purpose: 'PHARMACY' | 'LAB' | 'LINK' | 'ORCHESTRATED' | 'SURGICAL_FEE', fn: (p: { paymentId: string; orderRef: string; amountMinor: number }) => Promise<void>) { this.orderHandlers.set(purpose, fn); }
 
   /** Vertical order payment (pharmacy / lab). `partnerId` is the ledger sub-account owner (e.g. ph:<pharmacyId>). Idempotent per order. */
-  async createOrderIntent(i: { orderRef: string; purpose: 'PHARMACY' | 'LAB'; sub: string; partnerId: string; amountMinor: number; currency: string; psp?: string }): Promise<PaymentIntent> {
+  async createOrderIntent(i: { orderRef: string; purpose: 'PHARMACY' | 'LAB' | 'SURGICAL_FEE'; sub: string; partnerId: string; amountMinor: number; currency: string; psp?: string }): Promise<PaymentIntent> {
     assertPayableAmount(i.amountMinor); assertPayableCurrency(i.currency);
-    if (process.env.KX_PAY_MARKETPLACE_ORCHESTRATED === 'true' && this.boundIntent && !i.psp) { // close-platform (WS5): orchestrated provider step, legacy purpose and accounting
+    if (process.env.KX_PAY_MARKETPLACE_ORCHESTRATED === 'true' && this.boundIntent && !i.psp && i.purpose !== 'SURGICAL_FEE') { // close-platform (WS5): orchestrated provider step, legacy purpose and accounting
       const open = await this.prisma.paymentIntent.findFirst({ where: { orderRef: i.orderRef, purpose: i.purpose, status: { in: ['CREATED', 'CAPTURED', 'PROCESSING', 'UNKNOWN', 'AUTHORIZED'] } } });
       if (open) return open;
       const bound = await this.boundIntent({ purpose: i.purpose, orderRef: i.orderRef, sub: i.sub, clinicId: i.partnerId, amountMinor: i.amountMinor, currency: i.currency, subjectType: i.purpose === 'PHARMACY' ? 'PHARMACY_ORDER' : 'LAB_BOOKING', subjectId: i.orderRef });
