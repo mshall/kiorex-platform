@@ -216,6 +216,22 @@ describe('revenue assurance', () => {
       await c.prisma.$executeRawUnsafe('DROP FUNCTION ra_test_no_audit()');
     }
   });
+  it('S-077/078: a direct payment is reported by the partner, answered by the patient and verified by a second person, with no ledger posting', async () => {
+    await policy();
+    const id = await acceptedCase();
+    const pay = { amountMinor: 20_000, currency: 'EGP', method: 'CASH', reference: 'rcpt-1', paidOn: '2026-12-02' };
+    const row = (await post(hp_a, `/partner/cases/${id}/direct-payments`, pay).expect(201)).body;
+    expect((await post(hp_a, `/partner/cases/${id}/direct-payments`, pay).expect(201)).body.id).toBe(row.id);
+    await post(hp_a, `/partner/cases/${id}/direct-payments`, { ...pay, amountMinor: 1 }).expect(409);
+    await post(hp_b, `/partner/cases/${id}/direct-payments`, { ...pay, reference: 'rcpt-2' }).expect(403);
+    await post(p2, `/my/cases/${id}/direct-payments/${row.id}/answer`, { confirmed: true }).expect(403);
+    await post(p1, `/my/cases/${id}/direct-payments/${row.id}/answer`, { confirmed: true }).expect(201);
+    await post(p1, `/my/cases/${id}/direct-payments/${row.id}/answer`, { confirmed: false }).expect(409);
+    await post(fin, `/direct-payments/${row.id}/decision`, { approve: true }).expect(201);
+    expect((await get(p1, `/my/cases/${id}/payments`).expect(200)).body.directPayments).toEqual([expect.objectContaining({ state: 'VERIFIED', patientAnswer: 'CONFIRMED' })]);
+    expect(await c.prisma.ledgerTx.count()).toBe(0);
+    expect((await get(fin, `/cases/${id}/trace`).expect(200)).body.parties).toEqual([{ ref: 'fac_a', kind: 'FACILITY', canonicalId: null }]);
+  });
   it('62: a cancelled case keeps its attribution and money history', async () => {
     const { id } = await invoiced();
     await c.prisma.surgicalCase.update({ where: { id }, data: { journeyStatus: 'CANCELLED' } });

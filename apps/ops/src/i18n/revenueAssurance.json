@@ -124,7 +124,8 @@
     "approveAdjust": "Approve adjustment",
     "draftAgreement": "Draft agreement",
     "approveAgreement": "Approve agreement",
-    "advance": "Advance investigation"
+    "advance": "Advance investigation",
+    "direct": "Verify direct payment"
    },
    "field": {
     "source": "Source",
@@ -155,7 +156,9 @@
     "agreementId": "Agreement ID",
     "investigationId": "Investigation ID",
     "to": "Next state",
-    "note": "Note"
+    "note": "Note",
+    "directPaymentId": "Payment",
+    "decision": "Decision"
    },
    "step": {
     "REVIEW_AGREEMENT_AND_POST_FEE": "Review the agreement and post the fee",
@@ -172,7 +175,8 @@
     "REVIEW_ATTRIBUTION_EVIDENCE": "Review the attribution evidence",
     "COLLECT_AUTHORITATIVE_COMPLETION_EVIDENCE": "Collect authoritative completion evidence",
     "OPEN_INVESTIGATION": "Open an investigation"
-   }
+   },
+   "unmapped": "not mapped in the registry"
   }
  },
  "ar": {
@@ -300,7 +304,8 @@
     "approveAdjust": "اعتماد التسوية",
     "draftAgreement": "إعداد اتفاقية",
     "approveAgreement": "اعتماد الاتفاقية",
-    "advance": "تقديم التحقيق"
+    "advance": "تقديم التحقيق",
+    "direct": "التحقق من دفعة مباشرة"
    },
    "field": {
     "source": "المصدر",
@@ -331,7 +336,9 @@
     "agreementId": "معرف الاتفاقية",
     "investigationId": "معرف التحقيق",
     "to": "الحالة التالية",
-    "note": "ملاحظة"
+    "note": "ملاحظة",
+    "directPaymentId": "الدفعة",
+    "decision": "القرار"
    },
    "step": {
     "REVIEW_AGREEMENT_AND_POST_FEE": "راجع الاتفاقية وقيّد الرسوم",
@@ -348,7 +355,8 @@
     "REVIEW_ATTRIBUTION_EVIDENCE": "راجع إثبات الإسناد",
     "COLLECT_AUTHORITATIVE_COMPLETION_EVIDENCE": "اجمع إثبات إتمام معتمد",
     "OPEN_INVESTIGATION": "افتح تحقيقًا"
-   }
+   },
+   "unmapped": "غير مربوط بالسجل الموحد"
   }
  }
 }

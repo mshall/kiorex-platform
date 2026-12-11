@@ -23,6 +23,8 @@ export interface Workspace {
   caseList: Array<{ caseId: string; externalRef: string | null; source: string | null; journeyStatus: string; facilityRef: string | null; feeCount: number }>;
 }
 export interface Trace {
+  directPayments?: Array<{ id: string; partyRef: string; amountMinor: number; currency: string; state: string; patientAnswer: string | null }>;
+  parties?: Array<{ ref: string; kind: string; canonicalId: string | null }>;
   case: { id: string; externalRef: string | null; journeyStatus: string; facilityRef: string | null; agencyRef: string | null };
   attribution: Array<{ version: number; source: string; status: string }>;
   quotations: Array<{ quotationId: string; revision: number; status: string; currency: string; patientPayableMinor: number }>;

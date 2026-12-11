@@ -8,6 +8,8 @@ function Body({ caseId }: { caseId: string }) {
   const { t } = useTranslation();
   const journey = useRaGet<RaJourney>(raPath.my(caseId, "journey"));
   const confirm = useRaPost<{ category: string; provided: boolean; needsAssistance?: boolean }>(() => raPath.my(caseId, "confirmation"));
+  const record = useRaGet<{ directPayments?: Array<{ id: string; amountMinor: number; currency: string; paidOn: string; state: string; patientAnswer: string | null }> }>(raPath.my(caseId, "payments"));
+  const reply = useRaPost<{ id: string; confirmed: boolean }>((b) => raPath.my(caseId, `direct-payments/${encodeURIComponent(b.id)}/answer`));
   if (!journey.data) return null;
   const j = journey.data;
   const answer = (provided: boolean) => confirm.mutate({ category: "PROCEDURE_COMPLETED", provided, needsAssistance: !provided });
@@ -33,6 +35,24 @@ function Body({ caseId }: { caseId: string }) {
           ))}
         </ul>
       </div>
+      {record.data?.directPayments?.length ? (
+        <div>
+          <h3 className="font-medium">{t("ra.direct.mine")}</h3>
+          <ul className="space-y-1">
+            {record.data.directPayments.map((p) => (
+              <li key={p.id}>
+                <bdi>{money(p.amountMinor, p.currency)}</bdi> · <bdi>{p.paidOn.slice(0, 10)}</bdi> · {t(`ra.state.${p.state}`, { defaultValue: p.state })}
+                {p.patientAnswer === null && p.state === "REPORTED" ? (
+                  <>
+                    <Button size="sm" className="ms-2" disabled={reply.isPending} onClick={() => reply.mutate({ id: p.id, confirmed: true })}>{t("ra.direct.paid")}</Button>
+                    <Button size="sm" variant="outline" className="ms-2" disabled={reply.isPending} onClick={() => reply.mutate({ id: p.id, confirmed: false })}>{t("ra.direct.notPaid")}</Button>
+                  </>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
       <div className="space-y-2">
         <p>{t("ra.journey.confirmQuestion")}</p>
         {j.confirmationRecorded || confirm.isSuccess ? (

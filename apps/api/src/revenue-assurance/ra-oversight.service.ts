@@ -1,3 +1,4 @@
+import { OrganizationRegistryService } from '../organization-registry/organization-registry-public';
 import { AiGatewayService } from '../ai-gateway/ai-gateway-public';
 import { Injectable } from '@nestjs/common';
 import type { Prisma } from '../prisma/generated/client';
@@ -22,7 +23,7 @@ const OPEN_DISPUTE = ['OPEN', 'UNDER_REVIEW', 'ESCALATED'];
 /** Layers 9, 10, 11 and the operations workspace: detection, investigations, disputes, remedies and measurement. */
 @Injectable()
 export class RaOversightService {
-  constructor(private readonly ai: AiGatewayService, private readonly prisma: PrismaService) {}
+  constructor(private readonly registry: OrganizationRegistryService, private readonly ai: AiGatewayService, private readonly prisma: PrismaService) {}
 
   // ── Layer 9: detection ──────────────────────────────────────────────────
   async findingsFor(caseId: string, now = new Date()): Promise<Finding[]> {
@@ -165,8 +166,19 @@ export class RaOversightService {
       case: { id: d.c.id, externalRef: d.raCase?.externalRef ?? null, journeyStatus: d.c.journeyStatus, market: d.c.market, facilityRef: d.c.facilityRef, clinicianRef: d.c.clinicianRef, agencyRef: d.raCase?.agencyRef ?? null, procedureId: d.c.procedureId },
       attribution: d.attributions,
       quotations: d.quotations.map((q) => ({ quotationId: q.quotationId, revision: q.revision, status: q.status, currency: q.currency, patientPayableMinor: q.patientPayableMinor, issuedAt: q.issuedAt, acceptedAt: q.acceptedAt, lines: q.linesJson })),
+      directPayments: await this.prisma.raDirectPayment.findMany({ where: { caseId } }),
+      parties: await this.lineage(d.c.facilityRef, d.raCase?.agencyRef ?? null),
       snapshots, evidence: d.evidence, fees: d.fees, feeEvents, statementLines: d.statementLines, payments: d.payments, alerts, investigations, disputes: d.disputes,
     };
+  }
+
+  /** I-109: the canonical registry id behind each opaque partner ref, following merges. Null means nobody has mapped it yet. */
+  private async lineage(facilityRef: string | null, agencyRef: string | null) {
+    const refs = [
+      ...(facilityRef ? [{ ref: facilityRef, kind: 'FACILITY' as const, product: 'SURGICAL_CARE' }] : []),
+      ...(agencyRef ? [{ ref: agencyRef, kind: 'ORGANIZATION' as const, product: 'MEDICAL_TRAVEL' }] : []),
+    ];
+    return Promise.all(refs.map(async (r) => ({ ref: r.ref, kind: r.kind, canonicalId: await this.registry.resolveMapping(r.kind, r.product, r.ref) })));
   }
 
   // ── Layer 10: investigations ────────────────────────────────────────────

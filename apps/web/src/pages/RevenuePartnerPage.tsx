@@ -107,6 +107,28 @@ function Disputes({ party, data }: { party: string; data: RaOverview }) {
   );
 }
 
+function DirectPayments({ cases }: { cases: RaOverview["cases"] }) {
+  const { t } = useTranslation();
+  const send = useRaPost<Record<string, unknown> & { caseId: string }>((b) => `/partner/cases/${encodeURIComponent(b.caseId)}/direct-payments`);
+  if (!cases.length) return null;
+  return (
+    <section className="kx-card space-y-2 p-4 text-sm">
+      <h2 className="text-lg font-semibold">{t("ra.direct.title")}</h2>
+      <p className="text-muted-foreground">{t("ra.direct.hint")}</p>
+      <form className="grid gap-2 sm:grid-cols-2" onSubmit={submit((d) => send.mutate({ caseId: text(d.get("caseId")), amountMinor: minor(d.get("amount")), currency: text(d.get("currency")).toUpperCase(), method: text(d.get("method")), reference: text(d.get("reference")), paidOn: text(d.get("paidOn")) }))}>
+        <label>{t("ra.caseRef")}<select className={`${field} block w-full`} name="caseId">{cases.map((c) => <option key={c.caseId} value={c.caseId}>{c.externalRef}</option>)}</select></label>
+        <label>{t("ra.amount")}<input className={`${field} block w-full`} type="number" step="0.01" min="0.01" name="amount" required /></label>
+        <label>{t("ra.currency")}<input className={`${field} block w-full`} name="currency" defaultValue="EGP" maxLength={3} required /></label>
+        <label>{t("ra.direct.method")}<select className={`${field} block w-full`} name="method">{["CASH", "BANK_TRANSFER", "CARD_TERMINAL", "OTHER"].map((m) => <option key={m} value={m}>{t(`ra.direct.m.${m}`)}</option>)}</select></label>
+        <label>{t("ra.direct.reference")}<input className={`${field} block w-full`} name="reference" pattern="[A-Za-z0-9_.:\-]{1,80}" required /></label>
+        <label>{t("ra.direct.paidOn")}<input className={`${field} block w-full`} type="date" name="paidOn" required /></label>
+        <Button type="submit" size="sm" disabled={send.isPending}>{t("ra.direct.report")}</Button>
+      </form>
+      <Result m={send} />
+    </section>
+  );
+}
+
 function Agency({ party, cases }: { party: string; cases: RaOverview["cases"] }) {
   const { t } = useTranslation();
   const centre = useRaGet<RaCommandCenter>(raPath.agency(party, "command-center"));
@@ -177,6 +199,7 @@ function Workspace({ party }: { party: string }) {
       <p className="text-sm">{t("ra.cases")}: {o.cases.length}</p>
       {o.kind === "AGENCY" ? <Agency party={party} cases={o.cases} /> : null}
       <Fees party={party} fees={o.fees} />
+      <DirectPayments cases={o.cases} />
       <Statements party={party} />
       <Disputes party={party} data={o} />
     </>

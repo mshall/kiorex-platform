@@ -236,11 +236,12 @@ export class RaCoreService {
   async patientPaymentRecord(u: AuthUser, caseId: string) {
     const c = await surgicalCase(this.prisma, caseId);
     if (c.patientSub !== u.sub) throw forbidden('RA_CASE_SCOPE', 'No scope for this case');
-    const [entries, q] = await Promise.all([
+    const [entries, direct, q] = await Promise.all([
       this.prisma.surgicalPaymentEntry.findMany({ where: { caseId }, orderBy: { at: 'asc' }, select: { kind: true, amountMinor: true, currency: true, at: true } }),
+      this.prisma.raDirectPayment.findMany({ where: { caseId }, orderBy: { paidOn: 'asc' }, select: { id: true, partyKind: true, amountMinor: true, currency: true, paidOn: true, method: true, state: true, patientAnswer: true } }),
       this.prisma.surgicalQuotation.findFirst({ where: { caseId, status: 'ACCEPTED' }, orderBy: { revision: 'desc' }, select: { patientPayableMinor: true, currency: true, quotationId: true } }),
     ]);
-    return { caseId, acceptedQuotation: q, payments: entries };
+    return { caseId, acceptedQuotation: q, payments: entries, directPayments: direct };
   }
 
   /**
@@ -264,6 +265,52 @@ export class RaCoreService {
       confirmationRecorded: answers > 0,
       services: PATIENT_SERVICES,
     };
+  }
+
+  // ── Direct payments to a partner (S-077/078): reported, answered by the patient, verified by staff. No ledger posting ──
+  async reportDirectPayment(u: AuthUser, caseId: string, input: D.DirectPaymentDto) {
+    const { partyRef, kind } = await this.assertPartnerCase(u, caseId);
+    const paidOn = parseDate(input.paidOn, 'paidOn');
+    if (paidOn.getTime() > Date.now() + 60_000) throw badRequest('RA_FUTURE_PAYMENT', 'paidOn is in the future');
+    return this.prisma.$transaction(async (tx) => {
+      await lock(tx, `ra:direct:${partyRef}:${input.reference}`);
+      const prior = await tx.raDirectPayment.findUnique({ where: { partyRef_reference: { partyRef, reference: input.reference } } });
+      if (prior) {
+        if (prior.caseId !== caseId || prior.amountMinor !== input.amountMinor || prior.currency !== input.currency) throw conflict('RA_CONFLICTING_REPLAY', 'This reference was already recorded differently');
+        return prior;
+      }
+      await ensureRaCase(tx, caseId, u.sub);
+      const row = await tx.raDirectPayment.create({ data: { caseId, partyRef, partyKind: kind, amountMinor: input.amountMinor, currency: input.currency, method: input.method, reference: input.reference, paidOn, reportedBy: u.sub } });
+      await audit(tx, u.sub, 'surgical.direct_payment.reported', 'RaDirectPayment', row.id, { caseId, amountMinor: row.amountMinor, currency: row.currency });
+      return row;
+    });
+  }
+
+  async answerDirectPayment(u: AuthUser, caseId: string, id: string, confirmed: boolean) {
+    const c = await surgicalCase(this.prisma, caseId);
+    if (c.patientSub !== u.sub) throw forbidden('RA_CASE_SCOPE', 'No scope for this case');
+    return this.prisma.$transaction(async (tx) => {
+      const done = await tx.raDirectPayment.updateMany({ where: { id, caseId, patientAnswer: null, state: 'REPORTED' }, data: { patientAnswer: confirmed ? 'CONFIRMED' : 'DENIED' } });
+      if (!done.count) throw conflict('RA_NOT_PENDING', 'Nothing to answer');
+      await audit(tx, u.sub, 'surgical.direct_payment.answered', 'RaDirectPayment', id, { confirmed });
+      return { id, patientAnswer: confirmed ? 'CONFIRMED' : 'DENIED' };
+    });
+  }
+
+  async decideDirectPayment(u: AuthUser, id: string, approve: boolean) {
+    const r = await this.prisma.raDirectPayment.findUnique({ where: { id } });
+    if (!r) throw notFound('RA_PAYMENT_NOT_FOUND', 'Not found');
+    assertSecondPerson(r.reportedBy, u.sub);
+    return this.prisma.$transaction(async (tx) => {
+      const done = await tx.raDirectPayment.updateMany({ where: { id, state: 'REPORTED' }, data: { state: approve ? 'VERIFIED' : 'REJECTED', decidedBy: u.sub, decidedAt: new Date() } });
+      if (!done.count) throw conflict('RA_NOT_PENDING', 'Already decided');
+      await audit(tx, u.sub, 'surgical.direct_payment.decided', 'RaDirectPayment', id, { approve, patientAnswer: r.patientAnswer });
+      return { id, state: approve ? 'VERIFIED' : 'REJECTED' };
+    });
+  }
+
+  directPayments(state?: string) {
+    return this.prisma.raDirectPayment.findMany({ where: state ? { state } : {}, orderBy: { createdAt: 'desc' } });
   }
 
   async caseEvidence(caseId: string) {

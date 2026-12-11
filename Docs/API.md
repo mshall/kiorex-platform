@@ -1674,6 +1674,8 @@
 | POST | `/api/v1/revenue-assurance/fees/{id}/adjustments/approve` | Checker: approve the adjustment |
 | GET | `/api/v1/revenue-assurance/statements` | Partner statements |
 | POST | `/api/v1/revenue-assurance/statements/{id}/decision` | Checker: approve and reconcile a statement |
+| GET | `/api/v1/revenue-assurance/direct-payments` | Payments patients made straight to partners |
+| POST | `/api/v1/revenue-assurance/direct-payments/{id}/decision` | Verify or reject a reported direct payment |
 | POST | `/api/v1/revenue-assurance/scan` | Run the deterministic detection rules |
 | GET | `/api/v1/revenue-assurance/alerts` | Exceptions with evidence |
 | POST | `/api/v1/revenue-assurance/alerts/{id}/investigation` | Open an investigation |
@@ -1693,6 +1695,7 @@
 | POST | `/api/v1/revenue-assurance/partner/cases/{caseId}/evidence` | Hospital or agency completion report |
 | POST | `/api/v1/revenue-assurance/partner/cases/{caseId}/attribution/corrections` | Partner requests an attribution correction |
 | POST | `/api/v1/revenue-assurance/partner/cases/{caseId}/existing-patient` | Existing-patient claim with minimum evidence |
+| POST | `/api/v1/revenue-assurance/partner/cases/{caseId}/direct-payments` | Report a payment the patient made to you |
 | POST | `/api/v1/revenue-assurance/partner/statements` | Submit a statement |
 | GET | `/api/v1/revenue-assurance/partner/{partyRef}/statements` | Own statements |
 | POST | `/api/v1/revenue-assurance/partner/{partyRef}/fees/{feeId}/checkout` | Pay an invoiced fee through Kiorly Pay |
@@ -1706,6 +1709,7 @@
 | POST | `/api/v1/revenue-assurance/clinician/cases/{caseId}/evidence` | Assigned surgeon completion report |
 | POST | `/api/v1/revenue-assurance/my/cases/{caseId}/confirmation` | Optional patient confirmation |
 | GET | `/api/v1/revenue-assurance/my/cases/{caseId}/journey` | The patient own journey: package contents, travel and connected services |
+| POST | `/api/v1/revenue-assurance/my/cases/{caseId}/direct-payments/{id}/answer` | Confirm or deny a payment a partner says you made |
 | GET | `/api/v1/revenue-assurance/my/cases/{caseId}/payments` | The patient own payment record |
 
 ## surgical-care

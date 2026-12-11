@@ -98,7 +98,8 @@
     "COMPLETED": "Completed",
     "VERIFIED": "Verified",
     "DISMISSED": "Dismissed",
-    "REOPENED": "Reopened"
+    "REOPENED": "Reopened",
+    "REPORTED": "Reported"
   },
   "dispute": {
     "ATTRIBUTION": "Attribution",
@@ -139,5 +140,22 @@
     "SUPPLIER_PRICE_INCREASE": "Supplier price rise",
     "MISSING_PARTNER_STATEMENT": "Statement missing",
     "UNRESOLVED_REVENUE_EXCEPTION": "Open revenue exception"
+  },
+  "direct": {
+    "title": "Payments made to you directly",
+    "hint": "Record money the patient paid you outside Kiorly. The patient is asked to confirm it and finance verifies it. It creates no ledger entry.",
+    "method": "How it was paid",
+    "reference": "Receipt reference",
+    "paidOn": "Paid on",
+    "report": "Record payment",
+    "mine": "Payments a partner says you made",
+    "paid": "I paid this",
+    "notPaid": "I did not pay this",
+    "m": {
+      "CASH": "Cash",
+      "BANK_TRANSFER": "Bank transfer",
+      "CARD_TERMINAL": "Card terminal",
+      "OTHER": "Other"
+    }
   }
 }

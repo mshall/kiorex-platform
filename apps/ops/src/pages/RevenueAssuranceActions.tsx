@@ -64,6 +64,15 @@ export function CaseCommands({ trace }: { trace: Trace }) {
           <ul className="list-disc ps-5">{advice.data.steps.map((s) => <li key={s}>{t(`ra.step.${s}`, { defaultValue: s })}</li>)}</ul>
         </div>
       ) : null}
+      {trace.parties?.length ? (
+        <p className="text-xs text-muted-foreground">{trace.parties.map((p) => <span key={p.ref} className="me-3"><bdi>{p.ref}</bdi> → <bdi>{p.canonicalId ?? t("ra.unmapped")}</bdi></span>)}</p>
+      ) : null}
+      {trace.directPayments?.length ? (
+        <Command id="direct" title={t("ra.cmd.direct")} path={(v) => `direct-payments/${e(v.directPaymentId!)}/decision`}
+          fields={[{ name: "directPaymentId", options: trace.directPayments.map((p) => p.id) }, { name: "decision", options: ["APPROVE", "REJECT"] }]} build={(v) => ({ approve: v.decision === "APPROVE" })}>
+          <ul className="text-xs">{trace.directPayments.map((p) => <li key={p.id}><bdi>{p.id}</bdi> · <bdi>{p.partyRef}</bdi> · <bdi dir="ltr">{(p.amountMinor / 100).toFixed(2)} {p.currency}</bdi> · {p.state} · {p.patientAnswer ?? t("ra.unknown")}</li>)}</ul>
+        </Command>
+      ) : null}
       <Command id="attribution" title={t("ra.cmd.attribution")} path={() => `cases/${e(caseId)}/attribution`}
         fields={[{ name: "source", options: SOURCES }, { name: "originatingOrgRef", optional: true }, { name: "evidenceSource" }, { name: "evidenceRef" }]}
         build={(v) => ({ source: v.source, ...(v.originatingOrgRef ? { originatingOrgRef: v.originatingOrgRef } : {}), evidenceSource: v.evidenceSource, evidenceRef: v.evidenceRef })} />
