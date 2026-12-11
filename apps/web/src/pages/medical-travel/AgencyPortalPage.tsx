@@ -4,16 +4,17 @@ import { Briefcase } from "lucide-react";
 import { FeatureGate } from "@/hooks/useFeature";
 import { PageHeader } from "@/components/kit";
 import { MT, useGet, type Named } from "@/api/medicalTravel";
-import { ActionForm, Section, Tabs, nameOf, useArabic, useStatus } from "./shared";
+import { ActionForm, Section, Tabs, currencyOf, nameOf, useArabic, useStatus } from "./shared";
 import { CrmTab, OverviewTab, PackagesTab, PartnersTab, RequestsTab, profileFields } from "./AgencySalesTabs";
+import { SettingsTab } from "./extras";
 import { DriverTab, FleetTab, SuppliersTab, TripsTab } from "./AgencyOpsTabs";
 
-export interface Agency extends Named { status: string; myRole: string; statusReason?: string | null; operatingMode: string }
+export interface Agency extends Named { country: string; status: string; myRole: string; statusReason?: string | null; operatingMode: string }
 
 /** What each agency role is offered. The server enforces the same rules; this only keeps screens a person cannot use out of their way. */
 export const TABS_BY_ROLE: Record<string, string[]> = {
-  OWNER: ["overview", "partners", "packages", "requests", "crm", "trips", "suppliers", "fleet"],
-  ADMIN: ["overview", "partners", "packages", "requests", "crm", "trips", "suppliers", "fleet"],
+  OWNER: ["overview", "partners", "packages", "requests", "crm", "trips", "suppliers", "fleet", "settings"],
+  ADMIN: ["overview", "partners", "packages", "requests", "crm", "trips", "suppliers", "fleet", "settings"],
   SALES: ["overview", "packages", "requests", "crm", "trips"],
   COORDINATOR: ["overview", "requests", "crm", "trips", "suppliers", "fleet"],
   OPERATIONS: ["overview", "partners", "packages", "trips", "suppliers", "fleet"],
@@ -31,8 +32,9 @@ function Workspace({ agency }: { agency: Agency }) {
   const current = tabs.includes(tab) ? tab : tabs[0];
   const base = `${MT}/agencies/${agency.id}`;
   const views: Record<string, ReactNode> = {
-    overview: <OverviewTab base={base} agency={agency} />, partners: <PartnersTab base={base} />, packages: <PackagesTab base={base} agencyId={agency.id} />,
-    requests: <RequestsTab base={base} />, crm: <CrmTab base={base} />, trips: <TripsTab base={base} />, suppliers: <SuppliersTab base={base} />, fleet: <FleetTab base={base} />, driver: <DriverTab base={base} />,
+    overview: <OverviewTab base={base} agency={agency} />, partners: <PartnersTab base={base} market={agency.country} />, packages: <PackagesTab base={base} agencyId={agency.id} market={agency.country} />,
+    requests: <RequestsTab base={base} market={agency.country} />, crm: <CrmTab base={base} />, trips: <TripsTab base={base} currency={currencyOf(agency.country)} />, suppliers: <SuppliersTab base={base} />, fleet: <FleetTab base={base} />, driver: <DriverTab base={base} />,
+    settings: <SettingsTab base={base} />,
   };
   return (
     <div className="space-y-4">

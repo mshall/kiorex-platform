@@ -80,6 +80,13 @@ export class ProviderRegistryService {
     return row;
   }
 
+  /** A facility's affiliation requests and links, with the publishable name of each practitioner. The caller authorizes the facility partner. */
+  async affiliationsFor(facilityId: string) {
+    const rows = await this.prisma.registryAffiliation.findMany({ where: { facilityId }, orderBy: { createdAt: 'desc' }, take: 200 });
+    const people = await this.prisma.registryPractitioner.findMany({ where: { id: { in: rows.map((r) => r.practitionerId) } }, select: { id: true, nameEn: true, nameAr: true, specialty: true } });
+    return rows.map((r) => ({ id: r.id, status: r.status, validTo: r.validTo, practitioner: people.find((p) => p.id === r.practitionerId) ?? null }));
+  }
+
   private async affiliationAt(db: Db, facilityId: string, affiliationId: string) {
     const a = await db.registryAffiliation.findUnique({ where: { id: affiliationId } });
     // Another facility's affiliation reads as absent: a partner learns nothing about it.

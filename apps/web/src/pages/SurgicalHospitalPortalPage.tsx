@@ -6,12 +6,17 @@ import { PageHeader } from "@/components/kit";
 import { CardSkeleton } from "@/components/states";
 import { useHospitalPartnerCases } from "@/api/surgicalCare";
 import { FacilityPanel } from "./medical-travel/FacilityPanel";
+import { SC, useGet, type Named } from "@/api/medicalTravel";
 
 const FLAG = "kiorex.surgical_care";
 
 function HospitalBody() {
-  const { t } = useTranslation();
-  const [facilityRef, setFacilityRef] = useState("facility_demo_eg");
+  const { t, i18n } = useTranslation();
+  const mine = useGet<Array<Named & { market: string }>>(`${SC}/my-facilities`);
+  const [picked, setFacilityRef] = useState("");
+  const facility = mine.data?.find((f) => f.id === picked) ?? mine.data?.[0];
+  const facilityRef = facility?.id ?? "";
+  const ar = i18n.language?.startsWith("ar");
   const q = useHospitalPartnerCases(facilityRef);
   const cases = useMemo(() => (q.data?.cases as Array<Record<string, unknown>>) ?? [], [q.data]);
 
@@ -20,14 +25,11 @@ function HospitalBody() {
       <PageHeader title={t("surgical.hospitalPortalTitle")} hint={t("surgical.hospitalPortalHint")} icon={<Building2 />} />
       <label className="block space-y-1 text-sm">
         <span className="text-muted-foreground">{t("surgical.facilityRef")}</span>
-        <input
-          className="h-11 w-full rounded-xl border border-input bg-card px-3 text-sm"
-          value={facilityRef}
-          onChange={(e) => setFacilityRef(e.target.value)}
-          data-testid="surgical-hospital-facility"
-        />
+        <select className="h-11 w-full rounded-xl border border-input bg-card px-3 text-sm" value={facilityRef} onChange={(e) => setFacilityRef(e.target.value)} data-testid="surgical-hospital-facility">
+          {(mine.data ?? []).map((f) => <option key={f.id} value={f.id}>{ar ? f.nameAr : f.nameEn}</option>)}
+        </select>
       </label>
-      <p className="text-sm text-muted-foreground">{String(q.data?.note ?? "")}</p>
+      {mine.data?.length === 0 && <p className="text-sm text-muted-foreground">{t("mt.facility.noneLinked")}</p>}
       {q.isLoading ? (
         <CardSkeleton rows={3} />
       ) : cases.length === 0 ? (
@@ -48,7 +50,7 @@ function HospitalBody() {
           ))}
         </ul>
       )}
-      <FacilityPanel facilityId={facilityRef} />
+      {facility && <FacilityPanel key={facility.id} facilityId={facility.id} market={facility.market} />}
     </div>
   );
 }

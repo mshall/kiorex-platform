@@ -7087,6 +7087,8 @@ model TravelAccommodation {
   currency      String    @default("EGP")
   invoiceRef    String?
   invoiceMinor  Int?
+  invoiceDueAt  DateTime?
+  invoicePaidAt DateTime?
   createdBy     String
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
@@ -7524,4 +7526,94 @@ model RaAction {
   updatedAt     DateTime  @updatedAt
 
   @@index([orgRef, status])
+}
+
+// ─── Medical travel, round 2 ─────────
+
+model TravelShift {
+  id        String   @id @default(cuid())
+  agencyId  String
+  sub       String
+  startsAt  DateTime
+  endsAt    DateTime
+  note      String   @default("")
+  createdBy String
+  createdAt DateTime @default(now())
+
+  @@index([agencyId, startsAt])
+}
+
+model TravelSupplierBlock {
+  id         String   @id @default(cuid())
+  agencyId   String
+  supplierId String
+  startsAt   DateTime
+  endsAt     DateTime
+  reason     String   @default("")
+  createdBy  String
+  createdAt  DateTime @default(now())
+
+  @@index([agencyId, supplierId, startsAt])
+}
+
+/// A patient's own record shared with one agency for one request, by explicit consent, revocable and time-limited.
+model TravelDocumentShare {
+  id         String    @id @default(cuid())
+  agencyId   String
+  inquiryId  String
+  patientSub String
+  recordId   String
+  title      String    @default("")
+  expiresAt  DateTime
+  revokedAt  DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([agencyId, inquiryId])
+  @@index([patientSub])
+}
+
+/// The agency's own branded page (white label). Public only when published and the agency is approved.
+model TravelPortal {
+  agencyId   String   @id
+  slug       String   @unique
+  published  Boolean  @default(false)
+  headlineEn String   @default("")
+  headlineAr String   @default("")
+  aboutEn    String   @default("")
+  aboutAr    String   @default("")
+  accent     String   @default("#3730a3")
+  updatedBy  String
+  updatedAt  DateTime @updatedAt
+}
+
+/// Enterprise integration key. Only the hash is stored.
+model TravelApiKey {
+  id         String    @id @default(cuid())
+  agencyId   String
+  name       String
+  prefix     String
+  keyHash    String    @unique
+  scopes     String[]  @default([])
+  expiresAt  DateTime
+  revokedAt  DateTime?
+  lastUsedAt DateTime?
+  createdBy  String
+  createdAt  DateTime  @default(now())
+
+  @@index([agencyId])
+}
+
+/// A further party to an agreement. The agreement takes effect only when the counterparty and every party accepted.
+model TravelAgreementParty {
+  id          String    @id @default(cuid())
+  agreementId String
+  agencyId    String
+  partyKind   String
+  partyId     String
+  status      String    @default("PROPOSED")
+  decidedBy   String?
+  decidedAt   DateTime?
+
+  @@unique([agreementId, partyKind, partyId])
+  @@index([partyKind, partyId])
 }
