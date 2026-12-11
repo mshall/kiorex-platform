@@ -6559,6 +6559,10 @@ model MasterOrganization {
   legalName             String
   legalNameAr           String
   tradingNames          String[] @default([])
+  /// Business addresses and business contacts: [{type, ...}]. Never a person's private details.
+  addresses             Json     @default("[]")
+  contacts              Json     @default("[]")
+  effectiveFrom         DateTime?
   registrationAuthority String
   registrationNumber    String
   status                String   @default("DRAFT") // DRAFT | VERIFIED | SUSPENDED | CLOSED | MERGED
