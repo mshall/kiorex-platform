@@ -1,4 +1,5 @@
 import type { INestApplication } from '@nestjs/common';
+import { PARTNER_DEV_DEFAULTS } from '@kiorex/contracts';
 
 /**
  * Process-wide HTTP hardening (pentest 2026-11, _docs/security/PENTEST_2026-11_REPORT.md). Pure functions over env so they are unit-testable.
@@ -93,8 +94,22 @@ export const KIORLY_DEV_SECRET_DEFAULTS: Record<string, string> = {
   RX_VERIFY_HMAC_SECRET: 'rx_dev_verify_secret_change_me',
 };
 
+/** Partner credentials have no fallback outside local development (config.ts), so unset is allowed; setting one to a development value is not. */
+export const PARTNER_SECRET_VARS = [
+  'KIORLY_PHARMACY_CLIENT_SECRET', 'KIORLY_PHARMACY_WEBHOOK_SECRET', 'KIORLY_LAB_CLIENT_SECRET', 'KIORLY_LAB_WEBHOOK_SECRET', 'KIORLY_LAB_NURSE_CLIENT_SECRET',
+] as const;
+const PUBLISHED_PARTNER_VALUES = new Set<string>([
+  PARTNER_DEV_DEFAULTS.pharmacy.clientSecret, PARTNER_DEV_DEFAULTS.pharmacy.webhookSecret,
+  PARTNER_DEV_DEFAULTS.lab.clientSecret, PARTNER_DEV_DEFAULTS.lab.webhookSecret, PARTNER_DEV_DEFAULTS.labNurse.clientSecret,
+]);
+
+export function publishedPartnerSecrets(env: Env = process.env): string[] {
+  if (env.NODE_ENV !== 'production' || env.ALLOW_INSECURE_DEFAULT_SECRETS === 'true') return [];
+  return PARTNER_SECRET_VARS.filter((k) => { const v = env[k]?.trim(); return !!v && (PUBLISHED_PARTNER_VALUES.has(v) || /change_me|dev[-_]only|_dev_/i.test(v)); });
+}
+
 export function assertProductionSecrets(env: Env = process.env): void {
-  const bad = insecureProductionSecrets(env, KIORLY_DEV_SECRET_DEFAULTS);
+  const bad = [...insecureProductionSecrets(env, KIORLY_DEV_SECRET_DEFAULTS), ...publishedPartnerSecrets(env)];
   if (bad.length) throw new Error(`Refusing to start in production with missing or published dev secrets: ${bad.join(', ')} (set real values from Secrets Manager; ALLOW_INSECURE_DEFAULT_SECRETS=true is for staging bring-up only)`);
 }
 

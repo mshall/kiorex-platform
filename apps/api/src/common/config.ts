@@ -1,6 +1,7 @@
 import { appLinkBaseUrl, rxVerifyBaseUrl } from './hosts';
 import { PARTNER_DEV_DEFAULTS } from '@kiorex/contracts';
 import { providerEnv } from './providers/env';
+import { isLocalDevEnv } from './security';
 
 /** Lazy env config (read at call time so tests can override process.env). */
 const env = (k: string, d = ''): string => process.env[k] ?? d;
@@ -8,6 +9,8 @@ const num = (k: string, d: number): number => {
   const v = Number(process.env[k]);
   return Number.isFinite(v) && process.env[k] !== undefined && process.env[k] !== '' ? v : d;
 };
+/** A development default that exists in local development only; anywhere else an unset variable stays empty. */
+const devOnly = (k: string, d: string): string => env(k, isLocalDevEnv() ? d : '');
 const bool = (k: string, d: boolean): boolean => (process.env[k] === undefined ? d : process.env[k] === 'true');
 
 export const cfg = () => ({
@@ -103,19 +106,19 @@ export const cfg = () => ({
   /**
    * Vertical partners (Kiorly Pharmacy / Lab): HMAC REST, same scheme as the marketplace client. The REAL source of truth is the
    * PartnerRegistration table (ops-configurable per partner); these env values are the fallback and the dev seed source. `*BaseUrl` is the
-   * partner HOST only (kiorex-contracts PARTNER_API_PATH is appended). Defaults = PARTNER_DEV_DEFAULTS (local only, never production).
+   * partner HOST only (kiorex-contracts PARTNER_API_PATH is appended). Defaults = PARTNER_DEV_DEFAULTS; the secrets default to them in local development only (devOnly).
    */
   pharmacyBaseUrl: env('KIORLY_PHARMACY_BASE_URL', PARTNER_DEV_DEFAULTS.pharmacy.baseUrl),
   pharmacyClientKey: env('KIORLY_PHARMACY_CLIENT_KEY', PARTNER_DEV_DEFAULTS.pharmacy.clientKey),
-  pharmacyClientSecret: env('KIORLY_PHARMACY_CLIENT_SECRET', PARTNER_DEV_DEFAULTS.pharmacy.clientSecret),
-  pharmacyWebhookSecret: env('KIORLY_PHARMACY_WEBHOOK_SECRET', PARTNER_DEV_DEFAULTS.pharmacy.webhookSecret),
+  pharmacyClientSecret: devOnly('KIORLY_PHARMACY_CLIENT_SECRET', PARTNER_DEV_DEFAULTS.pharmacy.clientSecret),
+  pharmacyWebhookSecret: devOnly('KIORLY_PHARMACY_WEBHOOK_SECRET', PARTNER_DEV_DEFAULTS.pharmacy.webhookSecret),
   labBaseUrl: env('KIORLY_LAB_BASE_URL', PARTNER_DEV_DEFAULTS.lab.baseUrl),
   labClientKey: env('KIORLY_LAB_CLIENT_KEY', PARTNER_DEV_DEFAULTS.lab.clientKey),
-  labClientSecret: env('KIORLY_LAB_CLIENT_SECRET', PARTNER_DEV_DEFAULTS.lab.clientSecret),
-  labWebhookSecret: env('KIORLY_LAB_WEBHOOK_SECRET', PARTNER_DEV_DEFAULTS.lab.webhookSecret),
+  labClientSecret: devOnly('KIORLY_LAB_CLIENT_SECRET', PARTNER_DEV_DEFAULTS.lab.clientSecret),
+  labWebhookSecret: devOnly('KIORLY_LAB_WEBHOOK_SECRET', PARTNER_DEV_DEFAULTS.lab.webhookSecret),
   /** KNLAB01: Kiorex's registration at the Lab with the KIORLY_NURSE client source (same host as the lab by default). */
   labNurseClientKey: env('KIORLY_LAB_NURSE_CLIENT_KEY', PARTNER_DEV_DEFAULTS.labNurse.clientKey),
-  labNurseClientSecret: env('KIORLY_LAB_NURSE_CLIENT_SECRET', PARTNER_DEV_DEFAULTS.labNurse.clientSecret),
+  labNurseClientSecret: devOnly('KIORLY_LAB_NURSE_CLIENT_SECRET', PARTNER_DEV_DEFAULTS.labNurse.clientSecret),
   /** Kiorly plan prices (Pharmacy and Lab): one platform-level signed credential, NOT tenant bound (the products' KIOREX_PLANS_ADMIN_CLIENT_KEY/SECRET). Unset = the product price screens say unavailable and the landing page shows no Pharmacy or Lab price. */
   plansAdminClientKey: env('KIORLY_PLANS_ADMIN_CLIENT_KEY', ''),
   plansAdminClientSecret: env('KIORLY_PLANS_ADMIN_CLIENT_SECRET', ''),
