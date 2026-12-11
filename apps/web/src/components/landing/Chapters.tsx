@@ -1,5 +1,5 @@
 // The bounded story chapters of the patient landing page. Every word is DOM text from lp.*.json; scenes are decoration around it.
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { ArrowRight } from "lucide-react";
@@ -8,6 +8,7 @@ import type { SceneController } from "@/marketing";
 import { cn } from "@/lib/utils";
 import { kiorlyJoinUrl } from "@/lib/hosts";
 import { Scene } from "./Scene";
+import { Premium } from "./Premium";
 import { ECOSYSTEM, SURGICAL_STEPS } from "./careConfig";
 import { useLiveFlags } from "./CareDirectory";
 
@@ -107,6 +108,7 @@ export function Assistant() {
   const { t } = useTranslation();
   const root = useRef<HTMLDivElement>(null);
   const orb = useRef<SceneController | null>(null);
+  const options = useMemo(() => ({ note: t("lp.assistant.disclaimer"), label: t("lp.assistant.title"), story: "open", prompts: [{ label: t("lp.assistant.you"), reply: t("lp.assistant.reply") }] }), [t]);
   useEffect(() => {
     let stop: (() => void) | undefined, gone = false;
     void import("@/marketing").then(({ assistantDemo }) => { if (!gone && root.current) stop = assistantDemo(root.current, (s) => orb.current?.set("state", s)); });
@@ -117,21 +119,23 @@ export function Assistant() {
       <ChapterHead id="assistant-title" k="lp.assistant">
         <p className="kxm-demo-tag">{t("lp.assistant.demo")}</p>
       </ChapterHead>
-      <div ref={root} className="grid items-center gap-8 lg:grid-cols-2" data-testid="assistant-demo">
-        <Scene name="orb" controller={orb} />
-        <div className="space-y-4">
-          <ul className="kxm-chat">
-            <li data-kxm-line="listen">{t("lp.assistant.you")}</li>
-            <li data-kxm-line="think">{t("lp.assistant.working")}</li>
-            <li data-kxm-line="respond">{t("lp.assistant.reply")}</li>
-          </ul>
-          <p className="text-sm text-muted-foreground">{t("lp.assistant.disclaimer")}</p>
-          <div className="flex flex-wrap gap-2">
-            <button type="button" className="kxm-ctl" data-kxm-replay>{t("lp.scene.replay")}</button>
-            <button type="button" className="kxm-ctl" data-kxm-skip>{t("lp.scene.skip")}</button>
+      <Premium family="nacre" options={options}>
+        <div ref={root} className="grid items-center gap-8 lg:grid-cols-2" data-testid="assistant-demo">
+          <Scene name="orb" controller={orb} />
+          <div className="space-y-4">
+            <ul className="kxm-chat">
+              <li data-kxm-line="listen">{t("lp.assistant.you")}</li>
+              <li data-kxm-line="think">{t("lp.assistant.working")}</li>
+              <li data-kxm-line="respond">{t("lp.assistant.reply")}</li>
+            </ul>
+            <p className="text-sm text-muted-foreground">{t("lp.assistant.disclaimer")}</p>
+            <div className="flex flex-wrap gap-2">
+              <button type="button" className="kxm-ctl" data-kxm-replay>{t("lp.scene.replay")}</button>
+              <button type="button" className="kxm-ctl" data-kxm-skip>{t("lp.scene.skip")}</button>
+            </div>
           </div>
         </div>
-      </div>
+      </Premium>
     </section>
   );
 }
