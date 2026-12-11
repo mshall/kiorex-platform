@@ -158,6 +158,11 @@ describe('revenue assurance', () => {
     await post(fin, '/scan').expect(201);
     expect(await c.prisma.raAlert.count({ where: { status: 'CONFIRMED' } })).toBe(0);
     expect((await get(p1, `/my/cases/${id}/payments`).expect(200)).body.payments).toEqual([]);
+    const journey = (await get(p1, `/my/cases/${id}/journey`).expect(200)).body;
+    expect(journey).toMatchObject({ confirmationRecorded: true });
+    expect(journey.package.lines.map((l: { inclusion: string }) => l.inclusion)).toContain('INCLUDED');
+    expect(JSON.stringify(journey)).not.toMatch(/agreement|payer|rateBps|settlementRecipient/i);
+    await get(p2, `/my/cases/${id}/journey`).expect(403);
   });
 
   it('layers 3/8/15: one fee per case and agreement, snapshot immutable, two-person invoice, no overcollection, idempotent replay, reversal', async () => {
@@ -221,6 +226,18 @@ describe('revenue assurance', () => {
     await post(fin, '/scan').expect(201);
     expect((await get(fin, `/alerts?caseId=${id}`)).body.map((a: { ruleId: string }) => a.ruleId)).toContain('CONFLICTING_REPORTS');
     expect((await get(fin, `/cases/${id}/summary`).expect(200)).body).toMatchObject({ basis: 'RULE_BASED_SUMMARY_NOT_AI', completion: { confidence: 'CONTRADICTED' } });
+    // advisor: rules only while its model flag is off; it writes no business row
+    const before = await c.prisma.raAlert.count();
+    const advice = (await get(fin, `/cases/${id}/advisor?lang=ar`).expect(200)).body;
+    expect(advice).toMatchObject({ basis: 'RULE_BASED_SUMMARY_NOT_AI', narrative: null, decides: false });
+    expect(advice.steps).toContain('REQUEST_FACILITY_CONFIRMATION');
+    const q = (await get(fin, '/advisor/queue').expect(200)).body;
+    expect(q.queue[0]).toMatchObject({ suggestedStep: expect.any(String) });
+    expect(q.openCount).toBeGreaterThan(0);
+    expect(await c.prisma.raAlert.count()).toBe(before);
+    await get(hp_a, `/cases/${id}/advisor`).expect(403);
+    expect((await get(fin, '/partners/fac_a/indicators').expect(200)).body.patterns.every((x: { status: string }) => x.status !== 'REVIEW')).toBe(true);
+    expect((await get(fin, '/workspace').expect(200)).body.detectionQuality.map((x: { ruleId: string }) => x.ruleId)).toContain('CONFLICTING_REPORTS');
   });
 
   it('layer 7: statements keep only the partner own covered cases, balance, refuse duplicates and reconcile under a second person', async () => {
@@ -311,9 +328,12 @@ describe('revenue assurance', () => {
     cc = (await get(ag_x, '/agency/org_agency_x/command-center')).body;
     expect(cc.money[0].contributionMarginMinor).toBe(-8_000);
     expect((await get(ag_y, '/agency/org_agency_y/command-center')).body.leads).toBe(0);
+    const sup = await c.prisma.travelSupplier.create({ data: { agencyId: 'org_agency_x', kind: 'HOTEL', name: 'Synthetic Stay' } });
+    for (const [version, unitPriceMinor] of [[1, 1000], [2, 1200]] as const) await c.prisma.travelSupplierContract.create({ data: { agencyId: 'org_agency_x', supplierId: sup.id, version, serviceScope: 'rooms', ratesJson: [{ key: 'double', unitPriceMinor, currency: 'EGP' }], validFrom: new Date('2026-01-01'), createdBy: 'sub_x' } });
     await post(ag_x, '/agency/org_agency_x/actions/refresh').expect(201);
     expect((await post(ag_x, '/agency/org_agency_x/actions/refresh').expect(201)).body.created).toBe(0);
     const action = (await get(ag_x, '/agency/org_agency_x/actions').expect(200)).body.find((a: { ruleId: string }) => a.ruleId === 'UNPROFITABLE_PACKAGE');
+    expect((await get(ag_x, '/agency/org_agency_x/actions')).body.map((a: { ruleId: string }) => a.ruleId)).toContain('SUPPLIER_PRICE_INCREASE');
     const move = (to: string, extra: object = {}) => post(ag_x, `/agency/org_agency_x/actions/${action.id}/transition`, { to, ...extra });
     await move('VERIFIED').expect(409);
     await move('UNDER_REVIEW').expect(201); await move('ASSIGNED').expect(201); await move('IN_PROGRESS').expect(201); await move('COMPLETED').expect(201);

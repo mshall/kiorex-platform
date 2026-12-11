@@ -1,7 +1,8 @@
 import {
-  assertTerms, assessCompletion, caseEconomics, computeFee, eligibleBasis, entitlement, leakageMetrics, partnerRisk, selectPolicy, twinSimulate, detectionQuality, partnerPatterns, supplierPriceIncreases,
+  assertTerms, assessCompletion, caseEconomics, computeFee, eligibleBasis, entitlement, leakageMetrics, partnerRisk, selectPolicy, twinSimulate, detectionQuality, partnerPatterns, reviewQueue, recurringWeaknesses, supplierPriceIncreases,
   type EntitlementInput, type EvidenceRow, type PolicyRow, type QuoteLine,
 } from './ra-rules';
+import { narrativeIsGrounded } from '../ai-gateway/ai-gateway-public';
 
 const ev = (id: string, sourceKind: string, originRef: string, over: Partial<EvidenceRow> = {}): EvidenceRow => ({ id, category: 'PROCEDURE_COMPLETED', sourceKind, originRef, claim: 'OCCURRED', revoked: false, supersedesId: null, ...over });
 const line = (componentId: string, kind: string, unitPriceMinor: number, over: Partial<QuoteLine> = {}): QuoteLine => ({ componentId, kind, quantity: 1, unitPriceMinor, currency: 'EGP', inclusion: 'INCLUDED', ...over });
@@ -114,5 +115,20 @@ describe('layer 9 patterns and quality', () => {
     const rates = (n: number) => [{ key: 'room', unitPriceMinor: n, currency: 'EGP' }];
     expect(supplierPriceIncreases([{ supplierId: 's', version: 1, ratesJson: rates(100) }, { supplierId: 's', version: 2, ratesJson: rates(120) }])).toEqual([{ supplierId: 's', key: 'room', fromMinor: 100, toMinor: 120, currency: 'EGP', version: 2 }]);
     expect(supplierPriceIncreases([{ supplierId: 's', version: 1, ratesJson: rates(100) }])).toEqual([]);
+  });
+});
+
+describe('advisor', () => {
+  it('orders by severity then money, and lists only what recurs', () => {
+    const a = (severity: string, exposureMinor: number | null, id: string) => ({ id, severity, exposureMinor, detectedAt: new Date(0) });
+    expect(reviewQueue([a('HIGH', 900, 'h'), a('CRITICAL', null, 'c0'), a('CRITICAL', 5, 'c5')]).map((x) => x.id)).toEqual(['c5', 'c0', 'h']);
+    expect(recurringWeaknesses([1, 2, 3].map(() => ({ ruleId: 'R', category: 'C' })).concat({ ruleId: 'S', category: 'C' }))).toEqual([{ ruleId: 'R', category: 'C', count: 3 }]);
+  });
+  it('discards model wording that adds a number or accuses', () => {
+    const facts = JSON.stringify({ rule: 'X', exposureMinor: 5000 });
+    expect(narrativeIsGrounded('One finding with exposure 5000 needs review.', facts)).toBe(true);
+    expect(narrativeIsGrounded('Exposure is 7500.', facts)).toBe(false);
+    expect(narrativeIsGrounded('This looks like fraud.', facts)).toBe(false);
+    expect(narrativeIsGrounded('', facts)).toBe(false);
   });
 });

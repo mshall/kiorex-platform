@@ -112,7 +112,7 @@ function Agency({ party, cases }: { party: string; cases: RaOverview["cases"] })
   const centre = useRaGet<RaCommandCenter>(raPath.agency(party, "command-center"));
   const actions = useRaGet<RaAction[]>(raPath.agency(party, "actions"));
   const refresh = useRaPost<Record<string, never>>(() => raPath.agency(party, "actions/refresh"));
-  const move = useRaPost<{ id: string; to: string; measuredOutcome?: string }>((b) => raPath.agency(party, `actions/${encodeURIComponent(b.id)}`));
+  const move = useRaPost<{ id: string; to: string; measuredOutcome?: string }>((b) => raPath.agency(party, `actions/${encodeURIComponent(b.id)}/transition`));
   const cost = useRaPost<Record<string, unknown>>(() => raPath.agency(party, "costs"));
   const c = centre.data;
   return (

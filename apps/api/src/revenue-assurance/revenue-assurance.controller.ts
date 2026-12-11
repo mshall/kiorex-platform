@@ -36,6 +36,12 @@ export class RevenueAssuranceController {
   @Get('cases/:caseId/summary') @RaOp('ra.read') @ApiOperation({ summary: 'Rule-based evidence summary' }) @ApiOkResponse(OBJ)
   summary(@Param('caseId') caseId: string) { return this.ops.caseSummary(caseId); }
 
+  @Get('cases/:caseId/advisor') @RaOp('ra.read') @ApiOperation({ summary: 'Advisor: explanation and suggested authorised steps' }) @ApiOkResponse(OBJ)
+  advisor(@CurrentUser() u: AuthUser, @Param('caseId') caseId: string, @Query('lang') lang?: string) { return this.ops.advise(u, caseId, lang === 'ar' ? 'ar' : 'en'); }
+
+  @Get('advisor/queue') @RaOp('ra.read') @ApiOperation({ summary: 'Advisor: prioritised review queue and recurring weaknesses' }) @ApiOkResponse(OBJ)
+  advisorQueue() { return this.ops.advisorQueue(); }
+
   @Post('cases/:caseId/attribution') @RaOp('ra.record') @ApiOperation({ summary: 'Record acquisition attribution' }) @ApiOkResponse(OBJ)
   attribution(@CurrentUser() u: AuthUser, @Param('caseId') caseId: string, @Body() b: D.AttributionDto) { return this.core.recordAttribution(u, caseId, b); }
 

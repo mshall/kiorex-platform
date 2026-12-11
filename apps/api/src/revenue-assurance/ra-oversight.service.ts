@@ -1,10 +1,11 @@
+import { AiGatewayService } from '../ai-gateway/ai-gateway-public';
 import { Injectable } from '@nestjs/common';
 import type { Prisma } from '../prisma/generated/client';
 import { PrismaService } from '../prisma/prisma.service';
 import type { AuthUser } from '../common/auth';
 import { badRequest, conflict, forbidden, notFound } from '../common/errors';
 import { marketZone, zoneOffsetMinutes } from '../common/market-time';
-import { FeeTerms, Finding, assessCompletion, confirmsCompletion, detectCase, leakageMetrics, liveEvidence, detectionQuality, partnerPatterns, partnerRisk } from './ra-rules';
+import { FeeTerms, Finding, assessCompletion, confirmsCompletion, detectCase, leakageMetrics, liveEvidence, detectionQuality, partnerPatterns, ADVISOR_STEPS, reviewQueue, recurringWeaknesses, partnerRisk } from './ra-rules';
 import { agreementTerms, applicableAgreements, entitlementFor, isCancelled, loadCase, missingReports } from './ra-dossier';
 import { assertSecondPerson, audit, coveredCaseIds, lock, parseDate, partyRefs, record, requireParty } from './ra.shared';
 import type * as D from './revenue-assurance.dto';
@@ -21,7 +22,7 @@ const OPEN_DISPUTE = ['OPEN', 'UNDER_REVIEW', 'ESCALATED'];
 /** Layers 9, 10, 11 and the operations workspace: detection, investigations, disputes, remedies and measurement. */
 @Injectable()
 export class RaOversightService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly ai: AiGatewayService, private readonly prisma: PrismaService) {}
 
   // ── Layer 9: detection ──────────────────────────────────────────────────
   async findingsFor(caseId: string, now = new Date()): Promise<Finding[]> {
@@ -122,6 +123,25 @@ export class RaOversightService {
         ...(findings.length ? ['OPEN_INVESTIGATION'] : []),
       ],
     };
+  }
+
+  /**
+   * §74 advisor: explains, orders and suggests from deterministic results; the optional model only rewords them. It writes nothing but
+   * its own usage record: no accusation, attribution change, posting, deduction or restriction can happen here.
+   */
+  async advise(u: AuthUser, caseId: string, lang: 'en' | 'ar') {
+    const summary = await this.caseSummary(caseId);
+    const steps = [...new Set([...summary.findings.map((f) => ADVISOR_STEPS[f.ruleId] ?? 'OPEN_INVESTIGATION'), ...summary.suggestedSteps])];
+    // only codes, counts and minor-unit amounts leave this service: no names, references or free text
+    const facts = JSON.stringify({ completion: summary.completion.confidence, liveEvidence: summary.liveEvidence, findings: summary.findings.map((f) => ({ rule: f.ruleId, severity: f.severity, exposureMinor: f.exposureMinor, currency: f.currency })), steps });
+    const narrative = await this.ai.narrateOps(u.sub, 'kiorex.revenue_advisor_ai', facts, lang);
+    return { ...summary, steps, narrative, basis: narrative ? 'RULES_WITH_AI_WORDING' : 'RULE_BASED_SUMMARY_NOT_AI', decides: false };
+  }
+
+  async advisorQueue() {
+    const open = await this.prisma.raAlert.findMany({ where: { status: { in: ['SUSPECTED', 'UNDER_REVIEW'] } } });
+    const all = await this.prisma.raAlert.findMany({ where: { status: { not: 'DISMISSED' } }, select: { ruleId: true, category: true } });
+    return { queue: reviewQueue(open).slice(0, 50).map((a) => ({ ...a, suggestedStep: ADVISOR_STEPS[a.ruleId] ?? 'OPEN_INVESTIGATION' })), openCount: open.length, recurring: recurringWeaknesses(all) };
   }
 
   /** §85: every number on the workspace can be traced to these rows. */
