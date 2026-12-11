@@ -157,5 +157,58 @@
       "CARD_TERMINAL": "جهاز البطاقات",
       "OTHER": "أخرى"
     }
+  },
+  "source": {
+    "KIOREX_MARKETPLACE": "سوق كيورلي",
+    "AGENCY_DIRECT": "عميل مباشر للوكالة",
+    "PROVIDER_DIRECT": "عميل مباشر لمقدم الخدمة",
+    "REFERRAL": "إحالة",
+    "OTHER": "أخرى",
+    "NOT_RECORDED": "غير مسجل",
+    "UNASSIGNED": "غير مسند"
+  },
+  "intel": {
+    "title": "التحليلات المالية",
+    "sources": "مصادر الحالات",
+    "load": "الحالات النشطة لكل منسق",
+    "partners": "الحالات لكل منشأة",
+    "ageing": "المستحق لك حسب العمر",
+    "age": {
+      "0_30": "من 0 إلى 30 يومًا",
+      "31_60": "من 31 إلى 60 يومًا",
+      "61_90": "من 61 إلى 90 يومًا",
+      "90_PLUS": "أكثر من 90 يومًا"
+    },
+    "packages": "ربحية الباقات",
+    "complete": "{{done}} من {{all}} حالات تكلفتها مكتملة",
+    "cases": "كل حالة على حدة",
+    "known": "التكاليف المعروفة",
+    "missing": "تكاليف غير مسجلة",
+    "estimated": "تشمل تقديرات"
+  },
+  "twin": {
+    "title": "محاكاة ماذا لو",
+    "hint": "أدخل أرقامك الشهرية والتغيير المطلوب. هذه محاكاة: لا يتم حفظ أو تنفيذ أي شيء، ولا تعد بنتيجة.",
+    "run": "محاكاة",
+    "delta": "التغير في الهامش الشهري",
+    "baseline": "الوضع الحالي",
+    "scenario": "بعد التغيير",
+    "served": "حالات مخدومة",
+    "unserved": "حالات غير مخدومة",
+    "f": {
+      "casesPerMonth": "الحالات شهريًا",
+      "coordinators": "المنسقون",
+      "casesPerCoordinator": "حالات المنسق الواحد",
+      "avgRevenueMinor": "متوسط الإيراد للحالة",
+      "avgHotelCostMinor": "متوسط تكلفة الفندق",
+      "avgTransportCostMinor": "متوسط تكلفة النقل",
+      "avgOtherVariableCostMinor": "تكاليف أخرى للحالة",
+      "coordinatorMonthlyCostMinor": "التكلفة الشهرية للمنسق",
+      "casesDeltaBps": "تغير الطلب %",
+      "priceDeltaBps": "تغير السعر %",
+      "hotelCostDeltaBps": "تغير تكلفة الفندق %",
+      "transportCostDeltaBps": "تغير تكلفة النقل %",
+      "coordinatorsDelta": "منسقون مضافون أو محذوفون"
+    }
   }
 }
