@@ -1515,6 +1515,8 @@
 | PUT | `/api/v1/professional/me/profile` | Choose what the public profile shows and publish it |
 | GET | `/api/v1/professional/organizations` | Facilities this account may open |
 | GET | `/api/v1/professional/organizations/legal/{organizationId}` | Home of a legal organisation: facilities, products, members, partners, contracts, credentials, integrations, exceptions |
+| GET | `/api/v1/professional/organizations/reviews/{type}/{ref}` | Reviews received by a hospital or travel agency, for its own members |
+| PUT | `/api/v1/professional/organizations/reviews/{type}/{ref}/{id}/reply` | Public reply to a review (editable; 422 REPLY_NEEDS_REPHRASE) |
 | GET | `/api/v1/professional/organizations/{facilityRef}/scheduling` | Opening hours, resource capacities and on-call limits |
 | PUT | `/api/v1/professional/organizations/{facilityRef}/scheduling` | Set opening hours, resource capacities and on-call limits (only the parts sent are replaced) |
 | GET | `/api/v1/professional/organizations/{facilityRef}` | Organization home |

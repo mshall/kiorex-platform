@@ -49172,6 +49172,104 @@
         ]
       }
     },
+    "/api/v1/professional/organizations/reviews/{type}/{ref}": {
+      "get": {
+        "operationId": "ProfessionalOrganizationController_reviews",
+        "parameters": [
+          {
+            "name": "type",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "ref",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Reviews received by a hospital or travel agency, for its own members",
+        "tags": [
+          "professional"
+        ]
+      }
+    },
+    "/api/v1/professional/organizations/reviews/{type}/{ref}/{id}/reply": {
+      "put": {
+        "operationId": "ProfessionalOrganizationController_reply",
+        "parameters": [
+          {
+            "name": "type",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "ref",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewReplyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Public reply to a review (editable; 422 REPLY_NEEDS_REPHRASE)",
+        "tags": [
+          "professional"
+        ]
+      }
+    },
     "/api/v1/professional/organizations/{facilityRef}/scheduling": {
       "get": {
         "operationId": "ProfessionalOrganizationController_rules",
@@ -72062,6 +72160,18 @@
             "type": "boolean"
           }
         }
+      },
+      "ReviewReplyDto": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "maxLength": 1000
+          }
+        },
+        "required": [
+          "text"
+        ]
       },
       "FacilityHoursDto": {
         "type": "object",
