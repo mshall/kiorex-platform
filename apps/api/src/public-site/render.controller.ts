@@ -130,7 +130,7 @@ export class RenderController {
     const assets = this.renderer.assets();
     const { html, styleHash } = composeDocument({
       locale: route.locale, cc: route.cc, canonical, alternates, indexable, title: em.title ?? edit?.title ?? out.meta.title, description: em.description ?? edit?.description ?? out.meta.description,
-      ogImage: ogAbs ?? out.meta.ogImage ?? `${cfg.canonicalHost}/og-image.png`, siteName: 'Kiorex', jsonLd: st ? filterJsonLd(out.jsonLd, st) : out.jsonLd, bodyHtml: out.html, analytics,
+      ogImage: ogAbs ?? out.meta.ogImage ?? `${cfg.canonicalHost}/og-image.png`, siteName: 'Kiorly', jsonLd: st ? filterJsonLd(out.jsonLd, st) : out.jsonLd, bodyHtml: out.html, analytics,
       state: { locale: route.locale, cc: route.cc, type: route.type, path, query: q, data: pageData, ...(experiments ? { experiments } : {}) }, assets,
       ...(route.type === 'home' && cfg.indexable ? { verification: { google: st?.verification.google ?? verificationCfg().googleMeta, bing: st?.verification.bing ?? verificationCfg().bingMeta, yandex: st?.verification.yandex ?? null } } : {}),
     });
@@ -167,10 +167,10 @@ export class RenderController {
     const assets = this.renderer.available() ? this.renderer.assets() : { css: '', script: null, modulePreloads: [], fontPreloads: [] };
     try {
       const out = await this.renderer.render({ locale, cc, type: 'not-found', path, query: { page: 1, sort: null }, data: { kind: 'not-found', reason }, site: { canonicalHost: cfg.canonicalHost, reviewMarkup: false } });
-      const doc = composeDocument({ locale, cc, canonical: '', alternates: [], indexable: false, title: out.meta.title, description: out.meta.description, ogImage: `${cfg.canonicalHost}/og-image.png`, siteName: 'Kiorex', jsonLd: [], bodyHtml: out.html, state: { locale, cc, type: 'not-found', path, query: { page: 1, sort: null }, data: { kind: 'not-found', reason } }, assets });
+      const doc = composeDocument({ locale, cc, canonical: '', alternates: [], indexable: false, title: out.meta.title, description: out.meta.description, ogImage: `${cfg.canonicalHost}/og-image.png`, siteName: 'Kiorly', jsonLd: [], bodyHtml: out.html, state: { locale, cc, type: 'not-found', path, query: { page: 1, sort: null }, data: { kind: 'not-found', reason } }, assets });
       html = doc.html.replace(/<link rel="canonical" href="">/, ''); styleHash = doc.styleHash;
     } catch {
-      html = `<!doctype html><html lang="${locale}"><head><meta charset="utf-8"><meta name="robots" content="noindex,follow"><title>${status === 410 ? '410' : '404'}</title></head><body><h1>${status === 410 ? 'Gone' : 'Not found'}</h1><p><a href="/${locale}/${escapeHtml(cc)}">Kiorex</a></p></body></html>`;
+      html = `<!doctype html><html lang="${locale}"><head><meta charset="utf-8"><meta name="robots" content="noindex,follow"><title>${status === 410 ? '410' : '404'}</title></head><body><h1>${status === 410 ? 'Gone' : 'Not found'}</h1><p><a href="/${locale}/${escapeHtml(cc)}">Kiorly</a></p></body></html>`;
     }
     const headers = { ...securityHeaders({ styleHashes: styleHash ? [styleHash] : [] }), 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': errorCacheControl(60), 'X-Robots-Tag': 'noindex', Vary: 'Accept-Encoding' };
     return { status, headers, body: html, etag: etagOf(html), tags: ['list'] };
@@ -205,7 +205,7 @@ export class RenderController {
     this.cache.metrics.inc(`spa_shell_${reason.toLowerCase()}`);
     const shell = this.renderer.spaShell();
     const base = { 'X-Robots-Tag': 'noindex', 'Cache-Control': noStore, 'X-Frame-Options': 'DENY', 'Content-Security-Policy': "frame-ancestors 'none'", 'X-Site-Fallback': reason, 'Content-Type': 'text/html; charset=utf-8' };
-    if (!shell) { res.status(503).set({ ...base, 'Retry-After': '30' }).send('<!doctype html><meta name="robots" content="noindex"><title>Kiorex</title><p>Temporarily unavailable.</p>'); return; }
+    if (!shell) { res.status(503).set({ ...base, 'Retry-After': '30' }).send('<!doctype html><meta name="robots" content="noindex"><title>Kiorly</title><p>Temporarily unavailable.</p>'); return; }
     const html = /<meta[^>]+name=["']robots["']/i.test(shell) ? shell : shell.replace('</head>', '<meta name="robots" content="noindex,nofollow"></head>');
     res.status(200).set(base).send(req.method === 'HEAD' ? undefined : html);
   }

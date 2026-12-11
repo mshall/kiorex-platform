@@ -262,7 +262,7 @@ export class WalletService {
     const ar = lang === 'ar';
     const t = (en: string, a: string) => (ar ? a : en);
     const rows: PdfSection['rows'] = [
-      { kind: 'text', text: t('Lab results (Kiorex Diagnostic Wallet)', 'نتائج التحاليل (محفظة التشخيص في كيوريكس)'), size: 16, bold: true },
+      { kind: 'text', text: t('Lab results (Kiorex Diagnostic Wallet)', 'نتائج التحاليل (محفظة التشخيص في كيورلي)'), size: 16, bold: true },
       { kind: 'pair', label: t('Performing lab', 'المعمل المنفذ'), value: String((r.performingLab as any)?.name ?? '') },
       { kind: 'pair', label: t('Report version', 'نسخة التقرير'), value: String(r.reportVersion ?? '') },
       { kind: 'pair', label: t('Verification', 'التحقق'), value: t('Released by the lab, platform integrity check (not a legal signature)', 'صادر من المعمل مع فحص سلامة المنصة (وليس توقيعًا قانونيًا)') },

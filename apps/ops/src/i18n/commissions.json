@@ -5,7 +5,7 @@
     },
     "commissions": {
       "title": "Commissions: collection and transparency",
-      "hint": "What Kiorex is owed, how it was collected through each organisation's chosen payment provider, and every figure traced to its source rows. Kiorly never holds funds.",
+      "hint": "What Kiorly is owed, how it was collected through each organisation's chosen payment provider, and every figure traced to its source rows. Kiorly never holds funds.",
       "noAccess": "Commission figures are money. Your role does not include the finance view.",
       "tabs": {
         "overview": "Overview",
@@ -57,7 +57,7 @@
       "tender": {
         "CASH": "Cash at the visit",
         "CASH_TRANSFER": "Cash transfer",
-        "ONLINE": "Online (Kiorex Pay)",
+        "ONLINE": "Online (Kiorly Pay)",
         "NONE": "Not reported",
         "detail": { "BANK_TRANSFER": "Bank transfer", "INSTAPAY": "InstaPay", "CARD_TERMINAL": "Card terminal" }
       },
@@ -170,7 +170,7 @@
           "title": "Treatment by payment kind",
           "hint": "Optional. Set a different rate, minimum, cap, collection mode or grace for one kind of payment. Anything left empty follows the base rate above, so nothing changes until you set it. Cash transfer means a direct bank, InstaPay or card-terminal payment at the clinic.",
           "sameRate": "Same as base",
-          "ONLINE": "Online (Kiorex Pay)",
+          "ONLINE": "Online (Kiorly Pay)",
           "CASH": "Cash at the visit",
           "CASH_TRANSFER": "Cash transfer"
         },
@@ -335,14 +335,14 @@
         "na": "Not applicable",
         "founder": {
           "title": "Founder direction",
-          "p1": "Kiorex may collect commissions; every commission, its rate in force, status, timeline and disputes are visible equally to Kiorex ops and admin and to the provider ops and admin.",
-          "p2": "In Egypt Kiorex pays providers by bank transfer to the provider bank account only. Commission on cash visits is accrued, shown to both sides and netted in the next settlement (or invoiced when no payout is due). Kiorex never holds or pays out cash.",
+          "p1": "Kiorly may collect commissions; every commission, its rate in force, status, timeline and disputes are visible equally to Kiorly ops and admin and to the provider ops and admin.",
+          "p2": "In Egypt Kiorly pays providers by bank transfer to the provider bank account only. Commission on cash visits is accrued, shown to both sides and netted in the next settlement (or invoiced when no payout is due). Kiorly never holds or pays out cash.",
           "p3": "Everything runs through Reconciliation and settlement: online collections, cash-visit commission accrued, deductions, net payable, bank reference and reconciliation status.",
           "note": "This is a business policy direction, not legal clearance. Real-money modes stay blocked until a human records the counsel sign-off above."
         },
         "settlement": {
           "title": "Settlement statement",
-          "hint": "Same figures for Kiorex finance and for the provider. Payouts are bank transfers only.",
+          "hint": "Same figures for Kiorly finance and for the provider. Payouts are bank transfers only.",
           "org": "Organisation reference",
           "show": "Show statement",
           "online": "Online collections",
@@ -380,7 +380,7 @@
     },
     "commissions": {
       "title": "العمولات: التحصيل والشفافية",
-      "hint": "ما تستحقه كيوريكس، وكيف حُصّل عبر مزود الدفع الذي اختارته كل جهة، وكل رقم مرتبط بالصفوف المصدرية. كيورلي لا تحتفظ بأي أموال.",
+      "hint": "ما تستحقه كيورلي، وكيف حُصّل عبر مزود الدفع الذي اختارته كل جهة، وكل رقم مرتبط بالصفوف المصدرية. كيورلي لا تحتفظ بأي أموال.",
       "noAccess": "أرقام العمولات أموال. صلاحيتك لا تتضمن العرض المالي.",
       "tabs": {
         "overview": "نظرة عامة",
@@ -432,7 +432,7 @@
       "tender": {
         "CASH": "نقداً عند الزيارة",
         "CASH_TRANSFER": "تحويل نقدي",
-        "ONLINE": "إلكتروني (كيوريكس باي)",
+        "ONLINE": "إلكتروني (كيورلي باي)",
         "NONE": "غير مُبلَّغ",
         "detail": { "BANK_TRANSFER": "تحويل بنكي", "INSTAPAY": "إنستاباي", "CARD_TERMINAL": "ماكينة بطاقات" }
       },
@@ -545,7 +545,7 @@
           "title": "المعاملة حسب نوع الدفع",
           "hint": "اختياري. حدّد نسبة أو حداً أدنى أو أقصى أو طريقة تحصيل أو مهلة مختلفة لنوع دفع بعينه. أي حقل يُترك فارغاً يتبع النسبة الأساسية أعلاه، فلا يتغير شيء حتى تضبطه. التحويل النقدي هو دفع مباشر للعيادة بتحويل بنكي أو إنستاباي أو ماكينة بطاقات.",
           "sameRate": "مثل الأساسي",
-          "ONLINE": "إلكتروني (كيوريكس باي)",
+          "ONLINE": "إلكتروني (كيورلي باي)",
           "CASH": "نقداً عند الزيارة",
           "CASH_TRANSFER": "تحويل نقدي"
         },
@@ -710,14 +710,14 @@
         "na": "غير منطبق",
         "founder": {
           "title": "توجيه المؤسس",
-          "p1": "يجوز لكيوريكس تحصيل العمولات؛ وكل عمولة وسعرها الساري وحالتها وجدولها الزمني ونزاعاتها ظاهرة بالتساوي لعمليات وإدارة كيوريكس ولعمليات وإدارة مقدم الخدمة.",
-          "p2": "في مصر تدفع كيوريكس لمقدمي الخدمة بتحويل بنكي إلى الحساب البنكي لمقدم الخدمة فقط. عمولة الزيارات النقدية تُستحق وتظهر للطرفين وتُخصم في التسوية التالية (أو تُفوتر إذا لم تكن هناك مدفوعة). لا تحتفظ كيوريكس بنقد ولا تدفعه.",
+          "p1": "يجوز لكيورلي تحصيل العمولات؛ وكل عمولة وسعرها الساري وحالتها وجدولها الزمني ونزاعاتها ظاهرة بالتساوي لعمليات وإدارة كيورلي ولعمليات وإدارة مقدم الخدمة.",
+          "p2": "في مصر تدفع كيورلي لمقدمي الخدمة بتحويل بنكي إلى الحساب البنكي لمقدم الخدمة فقط. عمولة الزيارات النقدية تُستحق وتظهر للطرفين وتُخصم في التسوية التالية (أو تُفوتر إذا لم تكن هناك مدفوعة). لا تحتفظ كيورلي بنقد ولا تدفعه.",
           "p3": "كل ذلك يمر عبر المطابقة والتسوية: التحصيلات الإلكترونية وعمولة الزيارات النقدية المستحقة والخصومات وصافي المستحق والمرجع البنكي وحالة المطابقة.",
           "note": "هذا توجيه لسياسة العمل وليس موافقة قانونية. تبقى أوضاع الأموال الحقيقية محجوبة حتى يسجل شخص اعتماد المستشار أعلاه."
         },
         "settlement": {
           "title": "كشف التسوية",
-          "hint": "الأرقام نفسها لمالية كيوريكس ولمقدم الخدمة. المدفوعات تحويلات بنكية فقط.",
+          "hint": "الأرقام نفسها لمالية كيورلي ولمقدم الخدمة. المدفوعات تحويلات بنكية فقط.",
           "org": "مرجع المنشأة",
           "show": "عرض الكشف",
           "online": "التحصيلات الإلكترونية",

@@ -24,7 +24,7 @@ describe("Growth analytics page", () => {
     expect(within(tiles).getByText("Confirmed bookings").closest(".kc-card")).toHaveTextContent("120");
     expect(within(tiles).getAllByTestId("masked").length).toBeGreaterThanOrEqual(2); // attended new patients and revenue are under k
     expect(screen.getByText("Gross booking value (not revenue)")).toBeInTheDocument();
-    expect(screen.getByTestId("ga-gbv-note")).toHaveTextContent(/never Kiorex revenue/i);
+    expect(screen.getByTestId("ga-gbv-note")).toHaveTextContent(/never Kiorly revenue/i);
     expect(screen.getByText("Page viewed")).toBeInTheDocument();
     expect(screen.getAllByText("Campaign").length).toBeGreaterThan(0);
     expect(screen.getByText("2026-10")).toBeInTheDocument();

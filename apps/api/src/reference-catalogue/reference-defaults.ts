@@ -15,5 +15,5 @@ export const CATALOGUE_DEFAULTS: Record<ReferenceCatalogueKind, { id: string; ki
   },
   LAB_LOINC: { id: 'rc_lab_loinc', kind: 'LAB_LOINC', name: 'Laboratory tests (LOINC)', nameAr: 'الفحوص المعملية (LOINC)', exportAllowed: true, attributionText: LOINC_REQUIRED_NOTICE },
   RAD_LOINC_PLAYBOOK: { id: 'rc_rad_loinc_playbook', kind: 'RAD_LOINC_PLAYBOOK', name: 'Imaging procedures (LOINC/RSNA Radiology Playbook)', nameAr: 'إجراءات التصوير الطبي (دليل الأشعة LOINC/RSNA)', exportAllowed: false, attributionText: RAD_PLAYBOOK_ATTRIBUTION },
-  DENTAL_PROCEDURE_CURATED: { id: 'rc_dental_procedure_curated', kind: 'DENTAL_PROCEDURE_CURATED', name: 'Dental procedures (Kiorex curated list)', nameAr: 'إجراءات طب الأسنان (قائمة كيوريكس)', exportAllowed: false, attributionText: DENTAL_CURATED_ATTRIBUTION },
+  DENTAL_PROCEDURE_CURATED: { id: 'rc_dental_procedure_curated', kind: 'DENTAL_PROCEDURE_CURATED', name: 'Dental procedures (Kiorex curated list)', nameAr: 'إجراءات طب الأسنان (قائمة كيورلي)', exportAllowed: false, attributionText: DENTAL_CURATED_ATTRIBUTION },
 };

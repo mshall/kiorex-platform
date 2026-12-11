@@ -10,7 +10,7 @@ export type GuidedLocale = 'en' | 'ar';
 const GUIDE: Record<string, { en: string; ar: string }> = {
   SUBMITTED: {
     en: 'We received your Kiorex connection request. Next: upload licence documents, confirm payout label, and wait for ops review. Fixtures never auto-approve credentials.',
-    ar: 'استلمنا طلب الربط بكيوريكس. التالي: ارفع مستندات الترخيص، أكّد تسمية الدفع، وانتظر مراجعة الفريق. الاختبارات لا تعتمد التراخيص تلقائيا.',
+    ar: 'استلمنا طلب الربط بكيورلي. التالي: ارفع مستندات الترخيص، أكّد تسمية الدفع، وانتظر مراجعة الفريق. الاختبارات لا تعتمد التراخيص تلقائيا.',
   },
   DOC_HINT: {
     en: 'Required documents for your vertical: {{docs}}. Required registries: {{creds}}.',
@@ -18,11 +18,11 @@ const GUIDE: Record<string, { en: string; ar: string }> = {
   },
   CHANGES_REQUESTED: {
     en: 'Kiorex needs a change before go-live. Open Connect in your product settings for the reason, then re-submit.',
-    ar: 'يحتاج كيوريكس إلى تعديل قبل الإطلاق. افتح الربط في إعدادات منتجك لمعرفة السبب ثم أعد الإرسال.',
+    ar: 'يحتاج كيورلي إلى تعديل قبل الإطلاق. افتح الربط في إعدادات منتجك لمعرفة السبب ثم أعد الإرسال.',
   },
   LIVE: {
     en: 'You are live on Kiorex. Patients can find and book with you.',
-    ar: 'أنت الآن على كيوريكس. يمكن للمرضى العثور عليك والحجز عندك.',
+    ar: 'أنت الآن على كيورلي. يمكن للمرضى العثور عليك والحجز عندك.',
   },
 };
 

@@ -18,7 +18,7 @@ describe('finance documents (G22) on a real database', () => {
   /** The control plane with an EG platform legal entity: Arabic name, registration reference and a VAT line (synthetic values). */
   const docWith = (tax: { rateBps: number; labelEn: string; labelAr: string } | null): PayControlPlaneDoc => {
     const d = baseDoc();
-    d.legalEntities = [{ id: 'le_eg', name: 'Kiorex Synthetic LLC', nameAr: 'كيوريكس التجريبية', country: 'EG', taxRegistrationRef: 'REG-SYN-001', commissionInvoiceTax: tax }];
+    d.legalEntities = [{ id: 'le_eg', name: 'Kiorex Synthetic LLC', nameAr: 'كيورلي التجريبية', country: 'EG', taxRegistrationRef: 'REG-SYN-001', commissionInvoiceTax: tax }];
     d.countryProfiles[0].platformLegalEntityId = 'le_eg';
     return d;
   };
@@ -106,7 +106,7 @@ describe('finance documents (G22) on a real database', () => {
     expect(lines[0].startsWith('invoice_no,issue_date,due_date,organisation_ref')).toBe(true);
     expect(lines).toHaveLength(3); // crn_fd7 is outside the period
     const a = lines.find((l) => l.includes('KXC-20261130-CRN_FD5'))!;
-    expect(a).toContain(`"${ORG}","EG","2026-11-30","EGP",60.00,"VAT",14,8.40,68.40,10.00,58.40,"le_eg","Kiorex Synthetic LLC","كيوريكس التجريبية","REG-SYN-001","crn_fd5"`);
+    expect(a).toContain(`"${ORG}","EG","2026-11-30","EGP",60.00,"VAT",14,8.40,68.40,10.00,58.40,"le_eg","Kiorex Synthetic LLC","كيورلي التجريبية","REG-SYN-001","crn_fd5"`);
     expect(lines.find((l) => l.includes('CRN_FD6'))).toContain(',33.33,"VAT",14,4.67,38.00,'); // 466.62 minor rounds half-up to 467
     await c.http().get('/api/v1/admin/commissions/invoices.csv').query({ from: '2026/11/01' }).set(fin).expect(400);
     const audit = await c.prisma.auditLog.findFirstOrThrow({ where: { action: 'finance.document.invoice_export' } });

@@ -30,7 +30,7 @@ export const SHOWN_SPECIALTY_CODES: readonly SpecialtyCode[] = ['dermatology', '
 
 export const R = {
   disclosure: (d: Dialect): string => pick(d, DISCLOSURE),
-  greet: (d: Dialect): Rendered => ({ key: 'greet', body: pick(d, { en: 'Welcome to Kiorex. Tell me the specialty you need (for example dermatology) and, if you like, the area, the day or your budget.', eg: 'أهلاً بيك في كيوريكس. قولي التخصص اللي محتاجه (مثلاً جلدية) والمنطقة أو اليوم أو الميزانية لو حابب.', msa: 'أهلاً بك في كيوريكس. أخبرني بالتخصص الذي تحتاجه (مثلاً الجلدية) ويمكنك ذكر المنطقة أو اليوم أو الميزانية.' }) }),
+  greet: (d: Dialect): Rendered => ({ key: 'greet', body: pick(d, { en: 'Welcome to Kiorex. Tell me the specialty you need (for example dermatology) and, if you like, the area, the day or your budget.', eg: 'أهلاً بيك في كيورلي. قولي التخصص اللي محتاجه (مثلاً جلدية) والمنطقة أو اليوم أو الميزانية لو حابب.', msa: 'أهلاً بك في كيورلي. أخبرني بالتخصص الذي تحتاجه (مثلاً الجلدية) ويمكنك ذكر المنطقة أو اليوم أو الميزانية.' }) }),
   askSpecialty: (d: Dialect, codes: readonly string[], intent: 'ask' | 'symptom' = 'ask'): Rendered => ({
     key: intent === 'symptom' ? 'symptom_choose_specialty' : 'ask_specialty',
     body: `${intent === 'symptom' ? pick(d, { en: 'I cannot assess symptoms. Please choose the specialty you want to book (or say "agent" to talk to a person):', eg: 'مقدرش أقيّم الأعراض. اختار التخصص اللي عايز تحجز فيه (أو قول "موظف" وهنكلمك):', msa: 'لا يمكنني تقييم الأعراض. اختر التخصص الذي تريد الحجز فيه (أو اكتب "موظف" للتحدث مع شخص):' }) : pick(d, { en: 'Which specialty do you need? Reply with a number:', eg: 'محتاج أنهي تخصص؟ ابعت رقم:', msa: 'أي تخصص تريد؟ أرسل رقماً:' })}\n${list(codes.map((c) => specialtyLabel(c, d)))}`,

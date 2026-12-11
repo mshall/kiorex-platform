@@ -23,7 +23,7 @@ const overview = (o: Record<string, unknown> = {}) => ({
   ], ...o,
 });
 const tpl = [
-  { kind: "WELCOME", messageClass: "TRANSACTIONAL", purpose: "TRANSACTIONAL", promotional: false, copyReview: "PENDING", templateId: "TODO_NEEDS_HUMAN_welcome", en: "Welcome to Kiorex. Your account is ready.", ar: "أهلاً بيك في كيوريكس. حسابك جاهز." },
+  { kind: "WELCOME", messageClass: "TRANSACTIONAL", purpose: "TRANSACTIONAL", promotional: false, copyReview: "PENDING", templateId: "TODO_NEEDS_HUMAN_welcome", en: "Welcome to Kiorex. Your account is ready.", ar: "أهلاً بيك في كيورلي. حسابك جاهز." },
   { kind: "REENGAGE_DORMANT", messageClass: "MARKETING", purpose: "MARKETING", promotional: true, copyReview: "PENDING", templateId: "TODO_NEEDS_HUMAN_reengage_dormant", en: "It has been a while.", ar: "بقالك فترة غايب." },
 ];
 const use = (extra: Parameters<typeof server.use> = [] as never) => server.use(

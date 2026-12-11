@@ -17,7 +17,7 @@
           "colChannels": "Channels",
           "open": "Open",
           "readOnly": "You can read campaigns; creating and changing them needs a super admin.",
-          "plansOnly": "Plans only: Kiorex never creates, edits or spends on an ad platform from here. Spend arrives as entries that a second person approves.",
+          "plansOnly": "Plans only: Kiorly never creates, edits or spends on an ad platform from here. Spend arrives as entries that a second person approves.",
           "utilisation": "{{pct}} used"
         },
         "promo": {
@@ -114,7 +114,7 @@
           "content": "Content (utm_content)",
           "term": "Term (utm_term)",
           "targetPath": "Landing path",
-          "targetHint": "A path on the Kiorex site, for example /doctors.",
+          "targetHint": "A path on the Kiorly site, for example /doctors.",
           "preview": "Tracked links",
           "campaignTag": "Campaign tag",
           "webUrl": "Web link",
@@ -271,7 +271,7 @@
           "cac": "Cost per new patient",
           "roas": "Return on spend",
           "conversion": "Conversion",
-          "revenue": "Net Kiorex revenue",
+          "revenue": "Net Kiorly revenue",
           "daily": "By day",
           "bySource": "By source",
           "day": "Day",
@@ -324,7 +324,7 @@
           "colChannels": "القنوات",
           "open": "فتح",
           "readOnly": "يمكنك قراءة الحملات؛ إنشاؤها وتعديلها يحتاج مشرفاً عاماً.",
-          "plansOnly": "خطط فقط: كيوريكس لا ينشئ ولا يعدّل ولا ينفق على منصة إعلانات من هنا. يصل الإنفاق كسجلات يعتمدها شخص ثانٍ.",
+          "plansOnly": "خطط فقط: كيورلي لا ينشئ ولا يعدّل ولا ينفق على منصة إعلانات من هنا. يصل الإنفاق كسجلات يعتمدها شخص ثانٍ.",
           "utilisation": "استُخدم {{pct}}"
         },
         "promo": {
@@ -421,7 +421,7 @@
           "content": "المحتوى (utm_content)",
           "term": "الكلمة (utm_term)",
           "targetPath": "مسار الهبوط",
-          "targetHint": "مسار على موقع كيوريكس مثل /doctors.",
+          "targetHint": "مسار على موقع كيورلي مثل /doctors.",
           "preview": "الروابط المتتبَّعة",
           "campaignTag": "وسم الحملة",
           "webUrl": "رابط الويب",
@@ -578,7 +578,7 @@
           "cac": "تكلفة المريض الجديد",
           "roas": "العائد على الإنفاق",
           "conversion": "التحويل",
-          "revenue": "صافي إيراد كيوريكس",
+          "revenue": "صافي إيراد كيورلي",
           "daily": "حسب اليوم",
           "bySource": "حسب المصدر",
           "day": "اليوم",

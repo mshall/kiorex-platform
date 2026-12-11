@@ -6,7 +6,7 @@
   },
   "auth": {
    "kiorlyOnlyTitle": "Use the Kiorly admin",
-   "kiorlyOnlyBody": "Your account has a Kiorly-only role. Sign in at the Kiorly admin; the Kiorex console is closed to it."
+   "kiorlyOnlyBody": "Your account has a Kiorly-only role. Sign in at the Kiorly admin; the platform console is closed to it."
   },
   "roleHome": {
    "open": "Open",
@@ -37,7 +37,7 @@
    },
    "hints": {
     "super_admin": "What is waiting for a second person, what changed recently and where to check the system.",
-    "ops_admin": "The Kiorex queues that need a person today.",
+    "ops_admin": "The Kiorly queues that need a person today.",
     "finance": "Commission statements, collections, aging, disputes and reconciliation.",
     "growth_admin": "Growth engine figures for the last 30 days.",
     "kiorly_admin": "Join requests, provider onboarding, plans and markets, with the shortcuts to change them.",
@@ -104,7 +104,7 @@
    "shortcuts": {
     "title": "Shortcuts",
     "hintAdmin": "Where you change things.",
-    "hintOps": "Other Kiorex screens.",
+    "hintOps": "Other Kiorly screens.",
     "hintFinance": "Where the details are.",
     "hintGrowth": "Growth sections.",
     "assign": "Assign or export join requests",
@@ -198,7 +198,7 @@
   },
   "auth": {
    "kiorlyOnlyTitle": "استخدم لوحة كيورلي",
-   "kiorlyOnlyBody": "حسابك يحمل دورًا خاصًا بكيورلي فقط. سجّل الدخول من لوحة كيورلي؛ لوحة كيوريكس مغلقة أمامه."
+   "kiorlyOnlyBody": "حسابك يحمل دورًا خاصًا بكيورلي فقط. سجّل الدخول من لوحة كيورلي؛ لوحة كيورلي مغلقة أمامه."
   },
   "roleHome": {
    "open": "فتح",
@@ -229,7 +229,7 @@
    },
    "hints": {
     "super_admin": "ما ينتظر شخصًا ثانيًا، وما تغيّر مؤخرًا، وأين تتفقد النظام.",
-    "ops_admin": "طوابير كيوريكس التي تحتاج شخصًا اليوم.",
+    "ops_admin": "طوابير كيورلي التي تحتاج شخصًا اليوم.",
     "finance": "كشوف العمولات والتحصيل والتقادم والنزاعات والمطابقة.",
     "growth_admin": "أرقام محرك النمو لآخر 30 يومًا.",
     "kiorly_admin": "طلبات الانضمام وتسجيل مقدمي الخدمة والباقات والأسواق، مع اختصارات التغيير.",
@@ -296,7 +296,7 @@
    "shortcuts": {
     "title": "اختصارات",
     "hintAdmin": "حيث تغيّر الأشياء.",
-    "hintOps": "شاشات كيوريكس الأخرى.",
+    "hintOps": "شاشات كيورلي الأخرى.",
     "hintFinance": "حيث التفاصيل.",
     "hintGrowth": "أقسام النمو.",
     "assign": "إسناد أو تصدير طلبات الانضمام",

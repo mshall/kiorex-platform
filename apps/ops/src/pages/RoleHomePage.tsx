@@ -51,7 +51,7 @@ function DepartmentTabs({ role }: { role: ConsoleRole }) {
           {tabs.map((x) => (
             <Link key={x.id} to={x.id === "overview" ? `/home?role=${role}` : `/home?role=${role}&dash=${x.key}&brand=${x.brand}`} aria-current={x.id === cur.id ? "page" : undefined} data-testid={`dash-tab-${x.id}`}
               className={cn("inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg border px-3 text-sm", x.id === cur.id ? "border-primary bg-primary/10 font-semibold text-primary" : "hover:bg-accent")}>
-              {x.id === "overview" ? t("internal.overview") : t(`internal.dashboards.${x.key}`)}{role === "super_admin" && x.id !== "overview" && <span className="rounded bg-muted px-1.5 text-[10px] uppercase tracking-wide text-muted-foreground">{x.brand === "kiorly" ? "Kiorly" : "Kiorex"}</span>}
+              {x.id === "overview" ? t("internal.overview") : t(`internal.dashboards.${x.key}`)}{role === "super_admin" && x.id !== "overview" && <span className="rounded bg-muted px-1.5 text-[10px] uppercase tracking-wide text-muted-foreground">{x.brand === "kiorly" ? "Business" : "Platform"}</span>}
             </Link>
           ))}
         </nav>

@@ -52,11 +52,11 @@ const UNAUTHORIZED = () => new ApiError(401, 'INTAKE_UNAUTHORIZED', 'Request cou
 const DUMMY_KEY = deriveIntakeSigningKey('kiorex-intake-dummy');
 
 const MSG: Record<string, { en: string; ar: string }> = {
-  SUBMITTED: { en: 'We received your request to connect to Kiorex. Our team reviews it in the Kiorex console; you can follow every step in your product settings.', ar: 'استلمنا طلب الربط بكيوريكس. يراجعه فريقنا، ويمكنك متابعة كل خطوة من إعدادات منتجك.' },
-  CHANGES_REQUESTED: { en: 'Kiorex needs a change before connecting your organisation. Open Connect to Kiorex in your settings for details.', ar: 'يحتاج كيوريكس إلى تعديل قبل ربط منشأتك. افتح الربط بكيوريكس في الإعدادات للتفاصيل.' },
-  REJECTED: { en: 'Your Kiorex connection request was not approved. Open Connect to Kiorex in your settings for the reason.', ar: 'لم تتم الموافقة على طلب الربط بكيوريكس. افتح الربط بكيوريكس في الإعدادات لمعرفة السبب.' },
-  LIVE: { en: 'You are live on Kiorex. Patients can now find and book with you.', ar: 'أنت الآن على كيوريكس. يمكن للمرضى العثور عليك والحجز عندك.' },
-  PAUSED: { en: 'Your Kiorex listing is paused. Open Connect to Kiorex in your settings for details.', ar: 'تم إيقاف ظهورك على كيوريكس مؤقتا. افتح الربط بكيوريكس في الإعدادات للتفاصيل.' },
+  SUBMITTED: { en: 'We received your request to connect to Kiorex. Our team reviews it in the Kiorex console; you can follow every step in your product settings.', ar: 'استلمنا طلب الربط بكيورلي. يراجعه فريقنا، ويمكنك متابعة كل خطوة من إعدادات منتجك.' },
+  CHANGES_REQUESTED: { en: 'Kiorex needs a change before connecting your organisation. Open Connect to Kiorex in your settings for details.', ar: 'يحتاج كيورلي إلى تعديل قبل ربط منشأتك. افتح الربط بكيورلي في الإعدادات للتفاصيل.' },
+  REJECTED: { en: 'Your Kiorex connection request was not approved. Open Connect to Kiorex in your settings for the reason.', ar: 'لم تتم الموافقة على طلب الربط بكيورلي. افتح الربط بكيورلي في الإعدادات لمعرفة السبب.' },
+  LIVE: { en: 'You are live on Kiorex. Patients can now find and book with you.', ar: 'أنت الآن على كيورلي. يمكن للمرضى العثور عليك والحجز عندك.' },
+  PAUSED: { en: 'Your Kiorex listing is paused. Open Connect to Kiorex in your settings for details.', ar: 'تم إيقاف ظهورك على كيورلي مؤقتا. افتح الربط بكيورلي في الإعدادات للتفاصيل.' },
 };
 
 /** Keys of `readiness` that only Kiorex may set (N-2 / OB-13). A partner snapshot that carries them has them dropped at intake. */
@@ -565,7 +565,7 @@ export class PartnerOnboardingService implements OnModuleInit, OnModuleDestroy {
     const guideEvent = event === 'LIVE' || event === 'CHANGES_REQUESTED' || event === 'SUBMITTED' ? event : 'SUBMITTED';
     const guide = guidedBodies(guideEvent, locale, policy);
     try {
-      await this.hub.send({ channel: 'EMAIL', to: r.contactEmail, templateId: `partner.onboarding.${event.toLowerCase()}`, locale, subject: locale === 'ar' ? 'الربط بكيوريكس' : 'Connect to Kiorex', body: MSG[event][locale], data: { connectionId: r.id } });
+      await this.hub.send({ channel: 'EMAIL', to: r.contactEmail, templateId: `partner.onboarding.${event.toLowerCase()}`, locale, subject: locale === 'ar' ? 'الربط بكيورلي' : 'Connect to Kiorex', body: MSG[event][locale], data: { connectionId: r.id } });
       // Guided follow-up (OB-12 / N-3): WhatsApp ONLY with the flag ON, an opt-in recorded by Kiorex (never a number the partner merely supplies) and an
       // APPROVED template for this update in this language; otherwise e-mail on SUBMITTED. Through the MessagingHub only.
       const waTo = await this.guidedWhatsappTarget(r, guide.templateId, locale);

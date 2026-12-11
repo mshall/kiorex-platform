@@ -26,7 +26,7 @@ const day = (d: Date | null | undefined) => (d ? d.toISOString().slice(0, 10) : 
 export type ConfiguredTax = { rateBps: number; labelEn: string; labelAr: string } | null;
 /** Who issues a Kiorex document: the platform legal entity of the market (WS2 control plane), or the bare brand when none is configured. */
 export type DocIssuer = { nameEn: string; nameAr: string; legalEntityId?: string; registrationNo?: string | null };
-export const DEFAULT_ISSUER: DocIssuer = { nameEn: 'Kiorex', nameAr: 'كيوريكس' };
+export const DEFAULT_ISSUER: DocIssuer = { nameEn: 'Kiorex', nameAr: 'كيورلي' };
 
 /**
  * Issuer and tax line of a commission invoice for a market, from the control-plane document in force:
@@ -89,10 +89,10 @@ const R = {
   },
   ar: {
     title: 'إيصال دفع', no: 'رقم الإيصال', date: 'تاريخ الدفع', issued: 'تاريخ الإصدار', status: 'الحالة', purpose: 'مقابل', provider: 'مقدّم الخدمة', booking: 'مرجع الحجز', order: 'مرجع الطلب',
-    gross: 'الإجمالي قبل المزايا', sponsored: 'خصم مقدّم الخدمة', corporate: 'ميزة جهة العمل', credit: 'مدفوع من رصيد كيوريكس', card: 'مدفوع بالبطاقة', method: 'البطاقة', refunded: 'مسترد', net: 'صافي المدفوع',
+    gross: 'الإجمالي قبل المزايا', sponsored: 'خصم مقدّم الخدمة', corporate: 'ميزة جهة العمل', credit: 'مدفوع من رصيد كيورلي', card: 'مدفوع بالبطاقة', method: 'البطاقة', refunded: 'مسترد', net: 'صافي المدفوع',
     purposes: { DEPOSIT: 'عربون حجز', PHARMACY: 'طلب صيدلية', LAB: 'طلب معمل' } as Record<string, string>,
     statuses: { CAPTURED: 'مدفوع', PARTIALLY_REFUNDED: 'مسترد جزئياً', REFUNDED: 'مسترد' } as Record<string, string>,
-    note: 'سجل دفع صادر من كيوريكس. يصدر مقدّم الخدمة فاتورته الخاصة عن الخدمة.',
+    note: 'سجل دفع صادر من كيورلي. يصدر مقدّم الخدمة فاتورته الخاصة عن الخدمة.',
   },
 } as const;
 
@@ -109,7 +109,7 @@ export function paymentReceiptSection(d: PaymentReceiptData, lang: DocLang): Pdf
   const t = receiptTotals(d);
   const c = d.currency;
   const rows: PdfRow[] = [
-    { kind: 'text', text: lang === 'ar' ? 'كيوريكس' : 'Kiorex', size: 10, bold: true },
+    { kind: 'text', text: lang === 'ar' ? 'كيورلي' : 'Kiorex', size: 10, bold: true },
     { kind: 'text', text: L.title, size: 16, bold: true },
     { kind: 'pair', label: L.no, value: d.paymentId },
     { kind: 'pair', label: L.date, value: day(d.paidAt) },
@@ -165,7 +165,7 @@ const C = {
     title: 'فاتورة عمولة', no: 'رقم الفاتورة', issued: 'تاريخ الإصدار', due: 'تاريخ الاستحقاق', to: 'إلى', org: 'مرجع الجهة', period: 'الفترة المغلقة في', from: 'صادرة من',
     lines: 'بنود العمولة', date: 'التاريخ', ref: 'المرجع', amount: 'المبلغ', more: 'بنود أخرى في ملف التصدير',
     claims: 'عمولات الفترة', collected: 'محصّل سابقاً', deducted: 'مخصوم من التحويلات', invoiced: 'المبلغ المفوتر', tax: 'الضريبة', taxNone: 'غير مُعدّة', taxReg: 'رقم التسجيل الضريبي', total: 'الإجمالي المستحق', paid: 'مدفوع', open: 'الرصيد المفتوح',
-    note: 'فاتورة رسوم كيوريكس عن العمولات المذكورة. يمكن الاستفسار عن أي بند خلال فترة الاعتراض الموضحة في كشف العمولات.',
+    note: 'فاتورة رسوم كيورلي عن العمولات المذكورة. يمكن الاستفسار عن أي بند خلال فترة الاعتراض الموضحة في كشف العمولات.',
   },
 } as const;
 

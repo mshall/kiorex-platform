@@ -68,9 +68,9 @@
       "runbook": "Runbook",
       "needsHuman": "Waiting for a person",
       "owner": {
-        "kiorex": "Kiorex API",
+        "kiorex": "Kiorly API",
         "clinic": "Kiorly Clinic deployment",
-        "passport": "Kiorex Passport",
+        "passport": "Kiorly Passport",
         "aws": "AWS"
       },
       "notObservable": "Runs in another deployment: verify it there.",
@@ -176,9 +176,9 @@
       "runbook": "دليل التشغيل",
       "needsHuman": "بانتظار شخص",
       "owner": {
-        "kiorex": "واجهة كيوريكس",
+        "kiorex": "واجهة كيورلي",
         "clinic": "نشر كيورلي كلينيك",
-        "passport": "كيوريكس باسبورت",
+        "passport": "كيورلي باسبورت",
         "aws": "أمازون ويب سيرفيسز"
       },
       "notObservable": "يعمل في نشر آخر: تحقق منه هناك.",

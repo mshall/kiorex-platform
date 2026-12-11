@@ -5,7 +5,7 @@
   },
   "imgLink": {
    "title": "Imaging facilities and their Radiology centre",
-   "hint": "Link each imaging facility once to the Kiorly Radiology registration that runs it. Kiorex offers a facility to patients only after it is linked, and books, relays referrals and reads released reports through that centre.",
+   "hint": "Link each imaging facility once to the Kiorly Radiology registration that runs it. The Kiorly marketplace offers a facility to patients only after it is linked, and books, relays referrals and reads released reports through that centre.",
    "flagNote": "Bookings reach a real centre only when KX_IMAGING_HTTP_ENABLED is on (default off: the mock centre answers). Patients are identified to the centre only by a per-centre pseudonym.",
    "registration": "Radiology registration",
    "pick": "Choose a registration",
@@ -75,7 +75,7 @@
   },
   "imgLink": {
    "title": "منشآت الأشعة والمركز التابعة له",
-   "hint": "اربط كل منشأة أشعة مرة واحدة بتسجيل Kiorly Radiology الذي يديرها. لا يعرض Kiorex المنشأة على المرضى إلا بعد ربطها، ويتم الحجز وإرسال تحديثات الإحالة وقراءة التقارير المعتمدة عبر هذا المركز.",
+   "hint": "اربط كل منشأة أشعة مرة واحدة بتسجيل Kiorly Radiology الذي يديرها. لا يعرض سوق كيورلي المنشأة على المرضى إلا بعد ربطها، ويتم الحجز وإرسال تحديثات الإحالة وقراءة التقارير المعتمدة عبر هذا المركز.",
    "flagNote": "لا تصل الحجوزات إلى مركز حقيقي إلا عند تشغيل KX_IMAGING_HTTP_ENABLED (الوضع الافتراضي متوقف: يرد المركز التجريبي). لا يُعرَّف المريض للمركز إلا باسم مستعار خاص بكل مركز.",
    "registration": "تسجيل مركز الأشعة",
    "pick": "اختر تسجيلًا",

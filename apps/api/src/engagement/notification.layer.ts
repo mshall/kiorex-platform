@@ -20,7 +20,7 @@ export function platformTemplate(kind: NotifyKind, t: TemplateRow): TemplateDefi
     // a template is bound to exactly ONE purpose at definition time (ARCH section 9)
     type: kind, purpose: t.marketing ? 'MARKETING' : t.reminder ? 'REMINDER' : 'TRANSACTIONAL', en: t.en, ar: t.ar, allowedParams, quietBypass: t.bypassQuiet,
     channels: ['SMS', 'EMAIL', 'WHATSAPP', 'PUSH', 'INAPP'], smsMaxSegments: 20, // legacy sends never capped SMS length
-    subject: { en: 'Kiorex', ar: 'كيوريكس' },
+    subject: { en: 'Kiorex', ar: 'كيورلي' },
   });
   // WhatsApp keeps the Meta template id (placeholder until approved, Docs/NEEDS_HUMAN.md); the full text rides in vars.body for the legacy transport.
   base.channels.WHATSAPP = (c) => { const text = render(c.locale === 'en' ? t.en : t.ar, c.params); return { text, template: { name: t.templateId, language: c.locale, vars: { ...Object.fromEntries(Object.entries(c.params ?? {}).map(([k, v]) => [k, String(v)])), body: text } } }; }; // named values ride along so a Meta template can be sent with its numbered parameters (messaging/whatsapp/wa-templates.ts)

@@ -18,7 +18,7 @@ const mount = (lang: "en" | "ar" = "en") => renderOps(<Routes><Route path="/kior
 const list = (items: unknown[], canChange = true) => http.get(B, () => HttpResponse.json({ items, canChange }));
 
 describe("Kiorly admin: Market launch screen", () => {
-  it("lists the markets with state, operability, prerequisites and the read-only Kiorex state of the same country", async () => {
+  it("lists the markets with state, operability, prerequisites and the read-only Kiorly state of the same country", async () => {
     server.use(list([market(), draft]));
     mount();
     expect(await screen.findByTestId("market-EG")).toBeInTheDocument();
@@ -27,11 +27,11 @@ describe("Kiorly admin: Market launch screen", () => {
     expect(screen.getByTestId("state-SA")).toHaveTextContent("Draft");
     expect(screen.getByTestId("kiorex-EG")).toHaveTextContent(/awaiting gate/i);
     expect(screen.getByTestId("kiorex-EG")).toHaveTextContent(/read-only/i);
-    expect(screen.getByTestId("kiorex-SA")).toHaveTextContent(/no kiorex market/i);
+    expect(screen.getByTestId("kiorex-SA")).toHaveTextContent(/no kiorly market/i);
     expect(screen.getByTestId("prereq-SA")).toHaveTextContent(/tax pack missing/i);
     expect(screen.getByTestId("prereq-SA")).toHaveTextContent(/not ready/i);
     expect(screen.getByTestId("prereq-EG")).toHaveTextContent("PDPC-1");
-    // no control on the Kiorex state: it is only displayed
+    // no control on the Kiorly state: it is only displayed
     expect(within(screen.getByTestId("kiorex-EG")).queryByRole("button")).toBeNull();
   });
 

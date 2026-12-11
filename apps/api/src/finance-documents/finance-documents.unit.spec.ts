@@ -13,7 +13,7 @@ const invoice = (o: Partial<CommissionInvoiceData> = {}): CommissionInvoiceData 
   invoiceNo: 'KXC-20261201-ABC123', runId: 'crn_1', orgRef: 'org_abc123', periodKey: '2026-12-01', currency: 'EGP', issuedAt: new Date('2026-12-02T00:00:00Z'), dueAt: new Date('2026-12-16T00:00:00Z'),
   claimsCount: 2, claimsMinor: 10_000, collectedMinor: 0, deductedMinor: 4_000, invoicedMinor: 6_000, paidMinor: 1_000,
   lines: [{ date: new Date('2026-11-20T00:00:00Z'), reference: 'apt_1', amountMinor: 5_000 }, { date: null, reference: 'apt_2', amountMinor: 5_000 }],
-  tax: null, issuer: { nameEn: 'Kiorex', nameAr: 'كيوريكس' }, ...o,
+  tax: null, issuer: { nameEn: 'Kiorex', nameAr: 'كيورلي' }, ...o,
 });
 const texts = (rows: { kind: string }[]) => rows.flatMap((r: any) => [r.text, r.label, r.value, ...(r.cells ?? [])].filter(Boolean)).join('\n');
 describe('money formatting (ISO 4217 exponent, integers only)', () => {
@@ -84,11 +84,11 @@ describe('commission invoice', () => {
     expect(texts(commissionInvoiceSection(invoice(), 'ar').rows)).toContain('غير مُعدّة');
   });
   it('with a configured tax: tax on the invoiced amount, label and registration in each language', () => {
-    const d = invoice({ tax: { rateBps: 1_400, labelEn: 'VAT', labelAr: 'ضريبة القيمة المضافة' }, issuer: { nameEn: 'Kiorex Test LLC', nameAr: 'كيوريكس تجربة', registrationNo: 'REG-TEST-1' } });
+    const d = invoice({ tax: { rateBps: 1_400, labelEn: 'VAT', labelAr: 'ضريبة القيمة المضافة' }, issuer: { nameEn: 'Kiorex Test LLC', nameAr: 'كيورلي تجربة', registrationNo: 'REG-TEST-1' } });
     expect(commissionInvoiceTotals(d)).toEqual({ taxMinor: 840, totalMinor: 6_840, openMinor: 5_840 });
     const en = texts(commissionInvoiceSection(d, 'en').rows); const ar = texts(commissionInvoiceSection(d, 'ar').rows);
     expect(en).toContain('VAT (14%)'); expect(en).toContain('8.40 EGP'); expect(en).toContain('REG-TEST-1');
-    expect(ar).toContain('ضريبة القيمة المضافة (14%)'); expect(ar).toContain('كيوريكس تجربة'); expect(ar).toContain('REG-TEST-1'); expect(en).toContain('Kiorex Test LLC'); expect(commissionInvoiceSection(d, 'ar').direction).toBe('rtl');
+    expect(ar).toContain('ضريبة القيمة المضافة (14%)'); expect(ar).toContain('كيورلي تجربة'); expect(ar).toContain('REG-TEST-1'); expect(en).toContain('Kiorex Test LLC'); expect(commissionInvoiceSection(d, 'ar').direction).toBe('rtl');
   });
   it('open balance never goes below zero (overpaid)', () => { expect(commissionInvoiceTotals(invoice({ paidMinor: 9_000 })).openMinor).toBe(0); });
   it('caps the printed lines and points to the CSV export for the rest', () => {
@@ -106,10 +106,10 @@ describe('commission invoice', () => {
 });
 
 describe('invoice issuer from the control plane (WS2 legal entities)', () => {
-  const le = { id: 'le_eg', name: 'Kiorex Test LLC', nameAr: 'كيوريكس تجربة', country: 'EG', taxRegistrationRef: 'REG-TEST-1', commissionInvoiceTax: { rateBps: 1_400, labelEn: 'VAT', labelAr: 'ضريبة القيمة المضافة' } };
+  const le = { id: 'le_eg', name: 'Kiorex Test LLC', nameAr: 'كيورلي تجربة', country: 'EG', taxRegistrationRef: 'REG-TEST-1', commissionInvoiceTax: { rateBps: 1_400, labelEn: 'VAT', labelAr: 'ضريبة القيمة المضافة' } };
   const doc = (o: { le?: object; cp?: object } = {}) => ({ legalEntities: [{ ...le, ...o.le }], countryProfiles: [{ country: 'EG', platformLegalEntityId: 'le_eg', ...o.cp }] }) as any;
   it('market profile -> platform legal entity -> issuer, registration and tax', () => {
-    expect(invoiceIssuerFor(doc(), 'eg')).toEqual({ issuer: { nameEn: 'Kiorex Test LLC', nameAr: 'كيوريكس تجربة', legalEntityId: 'le_eg', registrationNo: 'REG-TEST-1' }, tax: { rateBps: 1_400, labelEn: 'VAT', labelAr: 'ضريبة القيمة المضافة' } });
+    expect(invoiceIssuerFor(doc(), 'eg')).toEqual({ issuer: { nameEn: 'Kiorex Test LLC', nameAr: 'كيورلي تجربة', legalEntityId: 'le_eg', registrationNo: 'REG-TEST-1' }, tax: { rateBps: 1_400, labelEn: 'VAT', labelAr: 'ضريبة القيمة المضافة' } });
   });
   it('no document, no profile for the market, or no named entity: plain Kiorex, no tax line', () => {
     expect(invoiceIssuerFor(null, 'EG')).toEqual({ issuer: DEFAULT_ISSUER, tax: null });
@@ -140,11 +140,11 @@ describe('accountant CSV of commission invoices', () => {
     const lines = parse(csv);
     expect(lines[0]).toBe(INVOICE_EXPORT_HEADER.join(','));
     expect(lines).toHaveLength(3);
-    expect(lines[1]).toBe('"KXC-1","2026-12-02","2026-12-16","org_a","EG","2026-12-01","EGP",60.00,"",,0.00,60.00,10.00,50.00,"","Kiorex","كيوريكس","","crn_1"');
+    expect(lines[1]).toBe('"KXC-1","2026-12-02","2026-12-16","org_a","EG","2026-12-01","EGP",60.00,"",,0.00,60.00,10.00,50.00,"","Kiorex","كيورلي","","crn_1"');
   });
   it('VAT as configured, with issuer and registration', () => {
-    const l = parse(commissionInvoicesCsv([row({ tax: { rateBps: 1_400, labelEn: 'VAT', labelAr: 'ض' }, issuer: { nameEn: 'Kiorex Test LLC', nameAr: 'كيوريكس تجربة', legalEntityId: 'le_eg', registrationNo: 'REG-TEST-1' } })]))[1];
-    expect(l).toContain('60.00,"VAT",14,8.40,68.40,10.00,58.40,"le_eg","Kiorex Test LLC","كيوريكس تجربة","REG-TEST-1"');
+    const l = parse(commissionInvoicesCsv([row({ tax: { rateBps: 1_400, labelEn: 'VAT', labelAr: 'ض' }, issuer: { nameEn: 'Kiorex Test LLC', nameAr: 'كيورلي تجربة', legalEntityId: 'le_eg', registrationNo: 'REG-TEST-1' } })]))[1];
+    expect(l).toContain('60.00,"VAT",14,8.40,68.40,10.00,58.40,"le_eg","Kiorex Test LLC","كيورلي تجربة","REG-TEST-1"');
   });
   it('3-decimal currency keeps its precision', () => {
     expect(parse(commissionInvoicesCsv([row({ currency: 'KWD', invoicedMinor: 1_234, paidMinor: 0 })]))[1]).toContain(',1.234,');

@@ -12,7 +12,7 @@ const SERVICE_TEXT: Record<string, { en: string; ar: string }> = { IN_CLINIC: { 
 export function scopeText(scope: Record<string, unknown>, locale: 'ar' | 'en'): string {
   const kinds = (scope.serviceKinds as string[] | undefined) ?? [];
   const spec = (scope.specialtyAllowlist as string[] | undefined) ?? [];
-  if (!kinds.length && !spec.length) return locale === 'ar' ? 'على أي حجز في كيوريكس' : 'On any Kiorex booking';
+  if (!kinds.length && !spec.length) return locale === 'ar' ? 'على أي حجز في كيورلي' : 'On any Kiorex booking';
   const k = kinds.map((x) => SERVICE_TEXT[x]?.[locale]).filter(Boolean).join(locale === 'ar' ? ' و' : ', ');
   return (locale === 'ar' ? `على ${k || 'حجوزات محددة'}` : `On ${k || 'selected bookings'}`) + (spec.length ? (locale === 'ar' ? ' (تخصصات محددة)' : ' (selected specialties)') : '');
 }

@@ -47,5 +47,5 @@ export function shareText(code: string, o: { locale?: string; market?: string } 
   const url = inviteUrl(code, o);
   return o.locale === 'en'
     ? `A friend invited you to Kiorex, where you can book a visit with a doctor. Join here: ${url}`
-    : `صديق دعاك لتجربة كيوريكس لحجز موعد مع طبيب. سجّل من هنا: ${url}`;
+    : `صديق دعاك لتجربة كيورلي لحجز موعد مع طبيب. سجّل من هنا: ${url}`;
 }

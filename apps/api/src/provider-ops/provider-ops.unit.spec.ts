@@ -48,7 +48,7 @@ describe('OB-15 queue catalogue', () => {
   });
   it('provider messages carry the application reference only, in Arabic and English', () => {
     expect(renderMessage('DOCUMENTS_NEEDED', 'en', 'ref123').body).toContain('ref123');
-    expect(renderMessage('DOCUMENTS_NEEDED', 'ar', 'ref123').body).toMatch(/ref123.*كيوريكس/);
+    expect(renderMessage('DOCUMENTS_NEEDED', 'ar', 'ref123').body).toMatch(/ref123.*كيورلي/);
   });
 });
 
