@@ -9,4 +9,6 @@ export const hostLabel = (url: string): string => url.replace(/^https?:\/\//, ""
 export const KIORLY_SITE_URL: string = ((import.meta.env.VITE_KIORLY_SITE_URL as string | undefined)?.trim() || "https://kiorly.com").replace(/\/+$/, "");
 export const KIORLY_JOIN_URL = `${KIORLY_SITE_URL}/#join`;
 /** The same join form in the visitor's language: the Kiorly site has real /ar/ and /en/ pages (its root would pick the language of ITS own storage, Arabic by default). */
+/** Kiorly for Business, in the same language. */
+export const kiorlyBusinessUrl = (language: string): string => `${KIORLY_SITE_URL}/${language.toLowerCase().startsWith("ar") ? "ar" : "en"}/`;
 export const kiorlyJoinUrl = (language: string): string => `${KIORLY_SITE_URL}/${language.toLowerCase().startsWith("ar") ? "ar" : "en"}/#join`;
