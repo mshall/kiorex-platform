@@ -5,6 +5,7 @@ import { http, HttpResponse } from "msw";
 import axe from "axe-core";
 import { server } from "@/test/mocks/server";
 import { renderOps } from "@/test/utils";
+import { canOpen } from "@/lib/roleAccess";
 import RevenueAssurancePage from "@/pages/RevenueAssurancePage";
 
 const B = "/api/v1/revenue-assurance";
@@ -17,6 +18,10 @@ const workspace = {
 const violations = async () => (await axe.run(document.body, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa"] }, rules: { "color-contrast": { enabled: false } } })).violations.map((v) => v.id);
 
 describe("surgical revenue assurance workspace", () => {
+  it("is reachable by the staff roles the API allows and by nobody else", () => {
+    for (const r of ["finance", "ops_admin", "super_admin"]) expect(canOpen([r], "/revenue-assurance")).toBe(true);
+    expect(canOpen(["support", "marketing", "kiorly_finance"], "/revenue-assurance")).toBe(false);
+  });
   it("shows money per currency, writes unknown (never zero) for what cannot be computed, and opens an investigation from the queue", async () => {
     let body: unknown;
     server.use(http.get(`${B}/workspace`, () => HttpResponse.json(workspace)), http.post(`${B}/alerts/al_1/investigation`, async ({ request }) => { body = await request.json(); return HttpResponse.json({ id: "inv_1" }); }));
