@@ -6,6 +6,8 @@ import { Button } from "@/components/ui/button";
 import { FormField } from "@/components/kit";
 import { CardSkeleton } from "@/components/states";
 
+/** The currency a market's amounts are entered in. */
+export const currencyOf = (market: string | null | undefined) => ({ EG: "EGP", SA: "SAR", AE: "AED", JO: "JOD", KW: "KWD", QA: "QAR" } as Record<string, string>)[market ?? ""] ?? "EGP";
 export const useArabic = () => useTranslation().i18n.language?.startsWith("ar") ?? false;
 export const nameOf = (x: { nameEn?: string; nameAr?: string } | null | undefined, ar: boolean) => (ar ? x?.nameAr : x?.nameEn) ?? "";
 export const money = (minor: number | null | undefined, currency: string, ar: boolean) => (minor == null ? "—" : new Intl.NumberFormat(ar ? "ar-EG" : "en-GB", { style: "currency", currency }).format(minor / 100));
@@ -80,7 +82,7 @@ export function ActionForm({ fields, submit, path, method, extra, onDone, testId
   );
 }
 
-export function ActionButton({ path, body, method, children, variant = "outline", testId }: { path: string; body?: unknown; method?: "POST" | "PUT" | "PATCH"; children: ReactNode; variant?: "default" | "outline"; testId?: string }) {
+export function ActionButton({ path, body, method, children, variant = "outline", testId }: { path: string; body?: unknown; method?: "POST" | "PUT" | "PATCH" | "DELETE"; children: ReactNode; variant?: "default" | "outline"; testId?: string }) {
   const send = useSend();
   return (
     <span className="inline-flex flex-col items-start gap-1">
@@ -108,7 +110,7 @@ export function Rows<T extends { id: string }>({ query, empty, render }: { query
 
 export function Tabs({ tabs, current, onChange }: { tabs: Array<[string, string]>; current: string; onChange: (k: string) => void }) {
   return (
-    <div role="tablist" className="flex gap-2 overflow-x-auto pb-1">
+    <div role="tablist" className="flex min-w-0 max-w-full flex-wrap gap-2 pb-1">
       {tabs.map(([k, label]) => (
         <button key={k} role="tab" type="button" aria-selected={current === k} onClick={() => onChange(k)} data-testid={`mt-tab-${k}`}
           className={`whitespace-nowrap rounded-full border px-4 py-2 text-sm ${current === k ? "border-primary bg-primary text-primary-foreground" : "bg-card"}`}>{label}</button>

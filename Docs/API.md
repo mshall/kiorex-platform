@@ -979,6 +979,28 @@
 | PATCH | `/api/v1/medical-travel/agencies/{agencyId}/dispatch/{id}` | Change a transfer |
 | GET | `/api/v1/medical-travel/agencies/{agencyId}/my-tasks` | Driver: my transfers only |
 | POST | `/api/v1/medical-travel/agencies/{agencyId}/my-tasks/{id}` | Driver: progress or incident |
+| GET | `/api/v1/medical-travel/agencies/{agencyId}/coverage` | Shifts and uncovered arrivals and transfers, next 7 days |
+| POST | `/api/v1/medical-travel/agencies/{agencyId}/shifts` | Add a coordinator shift |
+| DELETE | `/api/v1/medical-travel/agencies/{agencyId}/shifts/{id}` | Remove a shift |
+| GET | `/api/v1/medical-travel/agencies/{agencyId}/suppliers/{id}/unavailable` | When a supplier is not available |
+| POST | `/api/v1/medical-travel/agencies/{agencyId}/suppliers/{id}/unavailable` | Mark a supplier unavailable for a period |
+| DELETE | `/api/v1/medical-travel/agencies/{agencyId}/unavailable/{id}` | Remove an unavailable period |
+| GET | `/api/v1/medical-travel/agencies/{agencyId}/inquiries/{id}/documents` | Documents the patient shared for this request |
+| GET | `/api/v1/medical-travel/agencies/{agencyId}/documents/{id}/content` | Open a shared document (logged) |
+| GET | `/api/v1/medical-travel/agencies/{agencyId}/portal` | My branded page settings |
+| PUT | `/api/v1/medical-travel/agencies/{agencyId}/portal` | Save my branded page |
+| GET | `/api/v1/medical-travel/agencies/{agencyId}/api-keys` | Integration keys |
+| POST | `/api/v1/medical-travel/agencies/{agencyId}/api-keys` | Create an integration key (shown once) |
+| DELETE | `/api/v1/medical-travel/agencies/{agencyId}/api-keys/{id}` | Revoke an integration key |
+| GET | `/api/v1/medical-travel/agencies/{agencyId}/supplier-signals` | Supplier price rises and overdue recorded invoices |
+
+## medical-travel-agency-api
+
+| Method | Path | Summary |
+|---|---|---|
+| POST | `/api/v1/medical-travel/partner-api/leads` | Add a lead to the agency's private CRM |
+| GET | `/api/v1/medical-travel/partner-api/trips` | Trip references and statuses |
+| GET | `/api/v1/medical-travel/partner-api/packages` | The agency's packages and their status |
 
 ## medical-travel-marketplace
 
@@ -990,7 +1012,12 @@
 | GET | `/api/v1/medical-travel/inquiries` | My requests and their quotations |
 | POST | `/api/v1/medical-travel/inquiries/{id}/cancel` | Withdraw a request |
 | POST | `/api/v1/medical-travel/quotations/{id}/accept` | Accept a quotation (opens the surgical case; the hospital still confirms) |
+| POST | `/api/v1/medical-travel/quotations/{id}/reject` | Decline a quotation; the request reopens |
 | GET | `/api/v1/medical-travel/trips` | My travel itinerary |
+| GET | `/api/v1/medical-travel/inquiries/{id}/documents` | Documents I shared for this request |
+| POST | `/api/v1/medical-travel/inquiries/{id}/documents` | Share one of my documents with the company, with consent |
+| DELETE | `/api/v1/medical-travel/document-shares/{id}` | Stop sharing a document |
+| GET | `/api/v1/medical-travel/portals/{slug}` | A company's own branded page |
 
 ## medical-travel-partners
 
@@ -1811,6 +1838,8 @@
 | POST | `/api/v1/surgical-care/discovery/facilities/{facilityId}/bookings/{id}/decision` | Facility confirms or declines a booking request |
 | GET | `/api/v1/surgical-care/discovery/facilities/{facilityId}/offers` | Facility: its indicative offers |
 | PUT | `/api/v1/surgical-care/discovery/facilities/{facilityId}/offers` | Facility publishes or withdraws an indicative offer |
+| GET | `/api/v1/surgical-care/discovery/my-facilities` | The facilities I act for |
+| GET | `/api/v1/surgical-care/discovery/facilities/{facilityId}/affiliations` | Facility: surgeon affiliation requests and links |
 
 ## survey
 

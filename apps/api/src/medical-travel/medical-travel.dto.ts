@@ -51,6 +51,10 @@ export class MemberDto {
   @IsOptional() @IsArray() @ArrayMaxSize(10) @IsString({ each: true }) @MaxLength(120, { each: true }) languages?: string[];
   @IsOptional() @IsBoolean() active?: boolean;
 }
+export class AgreementPartyDto {
+  @IsIn(['PRACTITIONER','FACILITY']) partyKind!: 'PRACTITIONER' | 'FACILITY';
+  @Matches(REF) partyId!: string;
+}
 export class AgreementDto {
   @IsIn(['PRACTITIONER','FACILITY','FACILITY_GROUP']) counterpartyKind!: 'PRACTITIONER' | 'FACILITY' | 'FACILITY_GROUP';
   @Matches(REF) counterpartyId!: string;
@@ -63,6 +67,7 @@ export class AgreementDto {
   @IsISO8601() validFrom!: string;
   @IsOptional() @IsISO8601() validTo?: string;
   @IsOptional() @Matches(REF) agreementRef?: string;
+  @IsOptional() @IsArray() @ArrayMaxSize(10) @ValidateNested({ each: true }) @Type(() => AgreementPartyDto) parties?: AgreementPartyDto[];
 }
 export class ReasonDto {
   @IsString() @MinLength(3) @MaxLength(500) reason!: string;
@@ -231,6 +236,8 @@ export class AccommodationDto {
   @IsOptional() @Matches(/^[A-Z]{3}$/) currency?: string;
 }
 export class AccommodationChangeDto {
+  @IsOptional() @IsISO8601() invoiceDueAt?: string;
+  @IsOptional() @IsISO8601() invoicePaidAt?: string;
   @IsOptional() @IsIn(['CONFIRMED','CHECKED_IN','CHECKED_OUT','CANCELLED']) status?: 'CONFIRMED' | 'CHECKED_IN' | 'CHECKED_OUT' | 'CANCELLED';
   @IsOptional() @IsString() @MaxLength(120) bookingRef?: string;
   @IsOptional() @IsISO8601() checkOut?: string;
@@ -303,4 +310,39 @@ export class OfferDto {
   @IsOptional() @IsArray() @ArrayMaxSize(30) @IsString({ each: true }) @MaxLength(120, { each: true }) excludes?: string[];
   @IsOptional() @IsISO8601() priceValidTo?: string;
   @IsOptional() @IsBoolean() withdraw?: boolean;
+}
+export class ShiftDto {
+  @Matches(REF) sub!: string;
+  @IsISO8601() startsAt!: string;
+  @IsISO8601() endsAt!: string;
+  @IsOptional() @IsString() @MaxLength(300) note?: string;
+}
+export class SupplierBlockDto {
+  @IsISO8601() startsAt!: string;
+  @IsISO8601() endsAt!: string;
+  @IsOptional() @IsString() @MaxLength(300) reason?: string;
+}
+export class DocumentShareDto {
+  @Matches(REF) recordId!: string;
+  @IsBoolean() consent!: boolean;
+  @IsOptional() @IsInt() @Min(1) @Max(180) days?: number;
+}
+export class PortalDto {
+  @Matches(/^[a-z0-9]+(-[a-z0-9]+)*$/) @MinLength(3) @MaxLength(60) slug!: string;
+  @IsBoolean() published!: boolean;
+  @IsOptional() @IsString() @MaxLength(160) headlineEn?: string;
+  @IsOptional() @IsString() @MaxLength(160) headlineAr?: string;
+  @IsOptional() @IsString() @MaxLength(2000) aboutEn?: string;
+  @IsOptional() @IsString() @MaxLength(2000) aboutAr?: string;
+  @IsOptional() @Matches(/^#[0-9a-fA-F]{6}$/) accent?: string;
+}
+export class ApiKeyDto {
+  @IsString() @MinLength(2) @MaxLength(80) name!: string;
+  @IsArray() @ArrayMinSize(1) @IsIn(['leads:write','trips:read','packages:read'], { each: true }) scopes!: string[];
+  @IsOptional() @IsInt() @Min(1) @Max(365) days?: number;
+}
+export class ApiLeadDto {
+  @IsString() @MinLength(2) @MaxLength(120) name!: string;
+  @IsOptional() @IsString() @MaxLength(30) phone?: string;
+  @IsOptional() @IsEmail() email?: string;
 }
