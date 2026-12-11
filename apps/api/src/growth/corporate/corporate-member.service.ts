@@ -22,7 +22,7 @@ const REASON: Record<EligibilityReason, { status: number; code: string; message:
   OPEN_CODES_OFF: { status: 422, code: 'CORPORATE_NOT_ELIGIBLE', message: 'Open codes are switched off' },
   HR_LIST_OFF: { status: 422, code: 'CORPORATE_NOT_ELIGIBLE', message: 'List verification is switched off' },
   NOT_ON_HR_LIST: { status: 422, code: 'CORPORATE_NOT_ELIGIBLE', message: 'You are not eligible for this programme' },
-  EMAIL_NOT_VERIFIED: { status: 422, code: 'CORPORATE_EMAIL_NOT_VERIFIED', message: 'Verify your work e-mail address in Kiorex Passport first' },
+  EMAIL_NOT_VERIFIED: { status: 422, code: 'CORPORATE_EMAIL_NOT_VERIFIED', message: 'Verify your work e-mail address in Kiorly Passport first' },
   EMAIL_DOMAIN_MISMATCH: { status: 422, code: 'CORPORATE_NOT_ELIGIBLE', message: 'You are not eligible for this programme' },
   NO_VERIFICATION_PATH: { status: 422, code: 'CORPORATE_NOT_ELIGIBLE', message: 'Enter your company code' },
 };

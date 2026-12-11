@@ -85,7 +85,7 @@ describe('SEO settings: consumer helpers only narrow', () => {
   it('analytics: CSP opens the Google tag origins only when configured; the head carries inert JSON, never a script src', () => {
     expect(contentSecurityPolicy({ styleHashes: [] })).not.toContain('googletagmanager');
     expect(contentSecurityPolicy({ styleHashes: [], analytics: true })).toContain("script-src 'self' https://www.googletagmanager.com");
-    const doc = composeDocument({ locale: 'en', cc: 'eg', canonical: 'https://kiorex.com/en/eg', alternates: [], indexable: true, title: 't', description: 'd', ogImage: 'https://kiorex.com/og.png', siteName: 'Kiorex', jsonLd: [], bodyHtml: '', state: { locale: 'en', cc: 'eg', type: 'home', path: '/en/eg', query: { page: 1, sort: null }, data: { kind: 'not-found', reason: 'x' } as never }, assets: { css: '', script: null, modulePreloads: [], fontPreloads: [] }, analytics: { ga4: 'G-TEST0000' }, verification: { yandex: 'abcdef0123456789' } }).html;
+    const doc = composeDocument({ locale: 'en', cc: 'eg', canonical: 'https://kiorex.com/en/eg', alternates: [], indexable: true, title: 't', description: 'd', ogImage: 'https://kiorex.com/og.png', siteName: 'Kiorly', jsonLd: [], bodyHtml: '', state: { locale: 'en', cc: 'eg', type: 'home', path: '/en/eg', query: { page: 1, sort: null }, data: { kind: 'not-found', reason: 'x' } as never }, assets: { css: '', script: null, modulePreloads: [], fontPreloads: [] }, analytics: { ga4: 'G-TEST0000' }, verification: { yandex: 'abcdef0123456789' } }).html;
     expect(doc).toContain('<script type="application/json" id="kx-analytics">');
     expect(doc).toContain('<meta name="yandex-verification" content="abcdef0123456789">');
     expect(doc).not.toContain('googletagmanager.com/gtag');
@@ -93,7 +93,7 @@ describe('SEO settings: consumer helpers only narrow', () => {
 });
 
 describe('SEO settings: access and signature', () => {
-  it('Kiorex marketing edits the marketplace, Kiorly marketing edits the Kiorly site, ops reads both', () => {
+  it('Kiorly marketplace marketing edits the marketplace, Kiorly marketing edits the Kiorly site, ops reads both', () => {
     expect(canWrite(['ops_admin', 'marketing'], 'kiorex-marketplace')).toBe(true);
     expect(canWrite(['ops_admin', 'marketing'], 'kiorly-site')).toBe(false);
     expect(canWrite(['kiorly_marketing'], 'kiorly-site')).toBe(true);
@@ -151,7 +151,7 @@ describe('SEO settings: version lifecycle', () => {
     const rb = await svc.rollback(checker as never, 'kiorex-marketplace', 'REDIRECTS', { version: 1, reason: 'again' });
     expect(rb.status).toBe('PENDING_APPROVAL');
   });
-  it('the Kiorex marketing role cannot touch the Kiorly site; invalid payloads and missing reasons are refused', async () => {
+  it('the Kiorly marketplace marketing role cannot touch the Kiorly site; invalid payloads and missing reasons are refused', async () => {
     const f = fakePrisma(); const svc = new SeoSettingsService(f.prisma as never);
     await expect(svc.propose(maker as never, 'kiorly-site', 'META', { payload: { routes: {} }, reason: 'x y z' })).rejects.toMatchObject({ response: expect.objectContaining({ code: 'SEO_FORBIDDEN' }) });
     await expect(svc.propose(maker as never, 'kiorex-marketplace', 'META', { payload: { routes: { doctor: { en: { title: '{x}' } } } }, reason: 'x y z' })).rejects.toMatchObject({ response: expect.objectContaining({ code: 'SEO_SETTINGS_INVALID' }) });

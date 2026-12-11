@@ -35,11 +35,11 @@ test.describe('embedded on an allow-listed site (another origin)', () => {
     await expect(w.locator('[role=timer]')).toHaveText(/0[0-4]:\d\d/);
     await w.getByRole('button', { name: T.en.confirm }).click(); // consent missing: stays on the step
     await expect(w.getByRole('alert')).toBeVisible();
-    await w.getByLabel(/I agree that Kiorex shares/).check();
+    await w.getByLabel(/I agree that Kiorly shares/).check();
     await w.getByRole('button', { name: T.en.confirm }).click();
     await expect(w.getByRole('heading', { name: T.en.done })).toBeVisible({ timeout: 20_000 });
     await expect(w.getByText('Confirmed', { exact: true })).toBeVisible();
-    await expect(w.getByRole('link', { name: 'Open in the Kiorex app' })).toHaveAttribute('href', /\/appointment\/kx_bk_/);
+    await expect(w.getByRole('link', { name: 'Open in the Kiorly app' })).toHaveAttribute('href', /\/appointment\/kx_bk_/);
     const events = await page.locator('#events').textContent();
     expect(events).toMatch(/"status":"CONFIRMED","bookingRef":"kx_bk_/);
     expect(events).not.toMatch(/Mona|\+20100|phone|name/i);
@@ -80,7 +80,7 @@ test.describe('embedded on an allow-listed site (another origin)', () => {
     for (const btn of await w.getByRole('button').all()) { const b = await btn.boundingBox(); if (b) expect(b.height).toBeGreaterThanOrEqual(43); }
   });
 
-  test('branding: colour and radius are applied within bounds; an unsafe colour falls back to the Kiorex indigo', async ({ page }) => {
+  test('branding: colour and radius are applied within bounds; an unsafe colour falls back to the Kiorly indigo', async ({ page }) => {
     await page.goto(`${SITES}/host.html?org=nile-clinic&locale=en&color=%230f766e&radius=4`);
     await expect(widget(page).getByRole('button', { name: T.en.next })).toBeVisible({ timeout: 20_000 });
     const frame = page.frames().find((f) => f.url().includes('/v1/embed/'))!;
@@ -240,7 +240,7 @@ test.describe('accessibility (axe, WCAG 2.2 A and AA rules) on the sandbox page 
     await (await popupP).locator('#verify').click();
     await expect(w.locator('[role=timer]')).toBeVisible({ timeout: 20_000 });
     await scan('review-held');
-    await w.getByLabel(/I agree that Kiorex shares/).focus(); await page.keyboard.press('Space');
+    await w.getByLabel(/I agree that Kiorly shares/).focus(); await page.keyboard.press('Space');
     await w.getByRole('button', { name: T.en.confirm }).focus(); await page.keyboard.press('Enter');
     await expect(w.getByRole('heading', { name: T.en.done })).toBeVisible({ timeout: 20_000 });
     await scan('done');

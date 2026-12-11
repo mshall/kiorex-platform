@@ -69,7 +69,7 @@ export const REQUIRED_QUERY_PARAMS: Record<string, string[]> = {
 
 export function buildOpenApi(app: INestApplication) {
   const cfgDoc = new DocumentBuilder()
-    .setTitle('Kiorex API').setDescription('Kiorex marketplace API. Identity: Kiorex Passport (OIDC). Errors: { code, message, ...extra }. Flag OFF => 403 FEATURE_DISABLED {key, scope}.')
+    .setTitle('Kiorly API').setDescription('Kiorly marketplace API. Identity: Kiorly Passport (OIDC). Errors: { code, message, ...extra }. Flag OFF => 403 FEATURE_DISABLED {key, scope}.')
     .setVersion('1.0.0').addBearerAuth().build();
   const doc = SwaggerModule.createDocument(app, cfgDoc);
   for (const [path, item] of Object.entries(doc.paths)) {

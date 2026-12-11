@@ -30,7 +30,7 @@ describe('commission settlement statement, cash visits, two-way parity', () => {
   });
   const range = { from: '2026-11-01T00:00:00Z', to: '2027-01-01T00:00:00Z' };
 
-  it('a cash-visit commission is accrued, shown with its tender, and netted in the next bank-transfer payout; Kiorex never pays cash', async () => {
+  it('a cash-visit commission is accrued, shown with its tender, and netted in the next bank-transfer payout; Kiorly never pays cash', async () => {
     await charge('40.00', 'CASH'); await charge('60.00', 'ONLINE');
     const before = (await c.http().get(`${A}/settlement-statement/${ORG}`).query(range).set(fin).expect(200)).body;
     expect(before).toMatchObject({ payoutMethod: 'BANK_TRANSFER', cashVisitCommissionAccruedMinor: 4000, cashVisitCommissionNettedMinor: 0, cashVisitCommissionOpenMinor: 4000, cashVisitCharges: 1, commission: { totalMinor: 10000, openMinor: 10000 }, reconciliation: 'NO_PAYOUT' });
@@ -132,7 +132,7 @@ describe('commission settlement statement, cash visits, two-way parity', () => {
     await c.http().get(`${A}/settlement-statement/${ORG}/export`).set(ops).expect(403);
   });
 
-  it('two-way parity: what Kiorex pushes to the provider for a run, a claim and the rate in force equals what the Kiorex console shows', async () => {
+  it('two-way parity: what Kiorly pushes to the provider for a run, a claim and the rate in force equals what the Kiorly console shows', async () => {
     const rs = await c.http().post('/api/v1/admin/commissions/rates/defaults').set(sa1).send({ product: 'CLINIC', spec: { feeType: 'PERCENT', percentBps: 1000 } }).expect(200);
     await c.http().post(`/api/v1/admin/commissions/rates/${rs.body.id}/decide`).set(sa2).send({ approve: true }).expect(200);
     await charge('40.00', 'CASH', 'APPROVED'); await charge('60.00');

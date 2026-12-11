@@ -113,7 +113,7 @@ describe('ledger invariants (property-based)', () => {
     expect(b.post({ key: 'p2', kind: 'PAYOUT', postings: payout('c1', 1000) })).toBe(true);
   });
 
-  it('vertical order release (pharmacy/lab): held -> partner payable minus Kiorex take; identity holds; fee 0 is valid; take never exceeds the order', () => {
+  it('vertical order release (pharmacy/lab): held -> partner payable minus Kiorly take; identity holds; fee 0 is valid; take never exceeds the order', () => {
     fc.assert(fc.property(fc.integer({ min: 100, max: 1e8 }), fc.integer({ min: 0, max: 10_000 }), (total, bps) => {
       const fee = Math.round((total * bps) / 10000) > total ? total : Math.round((total * bps) / 10000);
       const b = new LedgerBook();

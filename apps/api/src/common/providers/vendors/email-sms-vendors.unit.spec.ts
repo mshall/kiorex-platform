@@ -113,8 +113,8 @@ describe('Egyptian SMS aggregator (data-described wire format)', () => {
   // Shape B: bearer token, JSON, our own message id is the vendor id, HMAC-signed JSON reports
   const B: AggregatorConfig = { path: '/v1/send', encoding: 'json', auth: 'bearer', toFormat: 'e164', response: { idFromReference: true, okPath: 'status', okValues: ['queued'] }, dlr: { idField: 'smsId', statusField: 'state', errorField: 'err', statusMap: { delivrd: 'DELIVERED', undeliv: 'FAILED' }, verify: 'hmac', hmacHeader: 'x-agg-signature' } };
   it('A: builds a form request with credentials, sender, intl number, Unicode flag for Arabic only', () => {
-    const w = aggregatorBuildSend(A, { to: '+201001234567', from: 'Kiorex', text: 'كودك 123456', reference: 'msg_1', apiKey: 'user1:pass1', callback: 'https://api.kiorex.test/api/v1/messaging/webhooks/sms?token=t' });
-    expect(w).toEqual({ path: '/api/SMS/', headers: {}, form: { environment: '1', mobile: '201001234567', sender: 'Kiorex', message: 'كودك 123456', ref: 'msg_1', dlr: 'https://api.kiorex.test/api/v1/messaging/webhooks/sms?token=t', language: '2', username: 'user1', password: 'pass1' } });
+    const w = aggregatorBuildSend(A, { to: '+201001234567', from: 'Kiorly', text: 'كودك 123456', reference: 'msg_1', apiKey: 'user1:pass1', callback: 'https://api.kiorex.test/api/v1/messaging/webhooks/sms?token=t' });
+    expect(w).toEqual({ path: '/api/SMS/', headers: {}, form: { environment: '1', mobile: '201001234567', sender: 'Kiorly', message: 'كودك 123456', ref: 'msg_1', dlr: 'https://api.kiorex.test/api/v1/messaging/webhooks/sms?token=t', language: '2', username: 'user1', password: 'pass1' } });
     expect(aggregatorBuildSend(A, { to: '+201001234567', from: 'K', text: 'Your code 1', reference: 'r', apiKey: 'u:p' }).form!.language).toBe('1');
     expect(aggregatorParseSend(A, { code: '1901', SMSID: 88123 }, 'msg_1')).toEqual({ providerRef: '88123' });
     expect(() => aggregatorParseSend(A, { code: '1902', SMSID: 1 }, 'm')).toThrow(); expect(() => aggregatorParseSend(A, { code: '1901' }, 'm')).toThrow();
@@ -126,8 +126,8 @@ describe('Egyptian SMS aggregator (data-described wire format)', () => {
     expect(aggregatorVerifyDlr(A, 'dlr_secret_0123456789', '', {}, { token: 'nope' })).toBe(false); expect(aggregatorVerifyDlr(A, 'dlr_secret_0123456789', '', {}, {})).toBe(false); expect(aggregatorVerifyDlr(A, '', '', {}, { token: '' })).toBe(false);
   });
   it('B: bearer JSON, e164, own id as reference; JSON DLR with HMAC (openssl vector) and failure reasons', () => {
-    const w = aggregatorBuildSend(B, { to: '+201001234567', from: 'Kiorex', text: 'x', reference: 'msg_9', apiKey: 'tok_abc' });
-    expect(w).toEqual({ path: '/v1/send', headers: { authorization: 'Bearer tok_abc' }, body: { to: '+201001234567', from: 'Kiorex', text: 'x', reference: 'msg_9' } });
+    const w = aggregatorBuildSend(B, { to: '+201001234567', from: 'Kiorly', text: 'x', reference: 'msg_9', apiKey: 'tok_abc' });
+    expect(w).toEqual({ path: '/v1/send', headers: { authorization: 'Bearer tok_abc' }, body: { to: '+201001234567', from: 'Kiorly', text: 'x', reference: 'msg_9' } });
     expect(aggregatorParseSend(B, { status: 'queued' }, 'msg_9')).toEqual({ providerRef: 'msg_9' });
     expect(aggregatorParseDlr(B, JSON.stringify(fx('aggregator-b-dlr')))).toEqual([{ providerRef: 'msg_ref_1', status: 'FAILED', error: 'SMS_ABSENT_SUBSCRIBER' }, { providerRef: 'msg_ref_2', status: 'DELIVERED' }]);
     const body = '1700000000.{"events":[]}'; // printf '%s' '1700000000.{"events":[]}' | openssl dgst -sha256 -hmac agg_dlr_secret_0123456789

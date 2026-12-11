@@ -21,7 +21,7 @@ describe('lab order relay core', () => {
     expect((d.prescriber as any).licenceVerified).toBe(false);
     expect((issuedDataFor({ ...o, prescriber: {} }, 't').prescriber as any).licenceVerified).toBe(false);
   });
-  it('events for the Clinic carry its order id and never the Kiorex subject', () => {
+  it('events for the Clinic carry its order id and never the Kiorly subject', () => {
     const s = forClinic('LabOrderStatusChanged', { orderId: 'lord_9', orderNumber: 'N1', source: 'KIOREX_BOOKING', sourceRef: 'kx_lb_1', patientRef: 'sub_1', previousStatus: 'DRAFT', nextStatus: 'COLLECTED' }, { labOrderId: 'lo_clinic_1', clinicId: 'clinic_1' }, null);
     expect(s.sourceRef).toBe('lo_clinic_1'); expect(s.labOrderId).toBe('lo_clinic_1'); expect(s.source).toBe('KIORLY_CLINIC');
     expect('patientRef' in s).toBe(false); expect(JSON.stringify(s)).not.toContain('sub_1');

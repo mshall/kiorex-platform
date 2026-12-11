@@ -4,7 +4,7 @@ import { siteCfg } from './site.config';
 
 const ctx = (url: string) => ({ switchToHttp: () => ({ getRequest: () => ({ originalUrl: url }) }) }) as never;
 
-describe('site role selection (ADR-043: a role of the Kiorex API image)', () => {
+describe('site role selection (ADR-043: a role of the Kiorly API image)', () => {
   const keep = { ...process.env };
   afterEach(() => { process.env = { ...keep }; });
   it('defaults to role all, development, not indexable', () => {

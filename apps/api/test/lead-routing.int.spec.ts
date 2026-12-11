@@ -40,7 +40,7 @@ describe('join requests: round-robin owner and the reminder clock', () => {
   beforeEach(async () => { await resetLeadSubmissionLimits(); await c.prisma.lead.deleteMany({}); await c.prisma.leadRoutingState.deleteMany({}); await c.prisma.opsStaffContact.updateMany({ data: { lastSeenAt: new Date() } }); await setCfg(); });
 
   describe('round-robin', () => {
-    it('hands new requests to the eligible console users in turn (Kiorex ops and Kiorly roles), writes the trail and the audit, shows who and how', async () => {
+    it('hands new requests to the eligible console users in turn (Kiorly marketplace ops and Kiorly roles), writes the trail and the audit, shows who and how', async () => {
       const ids: string[] = [];
       for (let i = 0; i < 6; i++) ids.push((await create()).id);
       const got = (await Promise.all(ids.map((id) => lead(id)))).map((l) => l.ownerSub);

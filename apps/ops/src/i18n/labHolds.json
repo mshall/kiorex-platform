@@ -3,7 +3,7 @@
   "nav": { "labHolds": "Held lab results" },
   "labHold": {
    "title": "Held lab results",
-   "hint": "A lab result is held when it names a Kiorex account other than the one that placed the order (for example after the laboratory merged two patient records). It is in no account until you decide. The laboratory has been told.",
+   "hint": "A lab result is held when it names a Kiorly account other than the one that placed the order (for example after the laboratory merged two patient records). It is in no account until you decide. The laboratory has been told.",
    "privacy": "Ids only: no patient, value or test name is shown here.",
    "none": "Nothing held.",
    "filter": { "HELD": "Held", "DELIVERED": "Delivered", "REJECTED": "Rejected" },
@@ -26,7 +26,7 @@
   "nav": { "labHolds": "نتائج معامل محتجزة" },
   "labHold": {
    "title": "نتائج معامل محتجزة",
-   "hint": "تُحتجز نتيجة المعمل عندما تشير إلى حساب كيوريكس غير الحساب الذي طلب التحليل (مثلًا بعد أن دمج المعمل سجلّي مريضين). لا تظهر في أي حساب حتى تقرر. تم إبلاغ المعمل.",
+   "hint": "تُحتجز نتيجة المعمل عندما تشير إلى حساب كيورلي غير الحساب الذي طلب التحليل (مثلًا بعد أن دمج المعمل سجلّي مريضين). لا تظهر في أي حساب حتى تقرر. تم إبلاغ المعمل.",
    "privacy": "معرّفات فقط: لا يظهر هنا اسم مريض أو قيمة أو اسم تحليل.",
    "none": "لا يوجد شيء محتجز.",
    "filter": { "HELD": "محتجزة", "DELIVERED": "تم التسليم", "REJECTED": "مرفوضة" },

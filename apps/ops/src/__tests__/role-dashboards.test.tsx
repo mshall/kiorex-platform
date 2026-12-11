@@ -54,7 +54,7 @@ describe("access table", () => {
       for (const p of ["/orders", "/finance", "/reconciliation", "/payments-connection", "/messaging", "/integrations", "/flags", "/operations", "/outbox", "/commissions", "/pay-ops", "/growth", "/growth/channels", "/bookings", "/moderation", "/unknown"]) expect(canOpen(r, p), p).toBe(false);
     }
   });
-  it("the Kiorex roles keep their places; finance and growth_admin get their own", () => {
+  it("the Kiorly roles keep their places; finance and growth_admin get their own", () => {
     expect(canOpen(["ops_admin"], "/orders")).toBe(true); expect(canOpen(["ops_admin"], "/commissions")).toBe(true);
     expect(canOpen(["finance"], "/commissions")).toBe(true); expect(canOpen(["finance"], "/orders")).toBe(false); expect(canOpen(["finance"], "/growth/finance")).toBe(true);
     expect(canOpen(["growth_admin"], "/growth/seo")).toBe(true); expect(canOpen(["growth_admin"], "/growth/finance")).toBe(false); expect(canOpen(["growth_admin"], "/commissions")).toBe(true);
@@ -69,14 +69,14 @@ describe("access table", () => {
 });
 
 describe("kiorly_ops dashboard (Kiorly edition shell)", () => {
-  it("is refused by the Kiorex console (default edition) with the Kiorly-only message", () => {
+  it("is refused by the Kiorly marketplace console (default edition) with the Kiorly-only message", () => {
     mount(["kiorly_ops"]);
     expect(screen.getByTestId("no-access-reason")).toHaveTextContent(/Kiorly admin/);
   });
 });
 
 describe("role dashboards", () => {
-  it("ops_admin lands on its Kiorex queues and sees no Kiorly-only or finance cards; the menu offers only what ops may open", async () => {
+  it("ops_admin lands on its Kiorly marketplace queues and sees no Kiorly-only or finance cards; the menu offers only what ops may open", async () => {
     server.use(J("/admin/moderation", [{ id: "m1" }, { id: "m2" }]), J("/admin/complaints", [{ id: "c1" }]), J("/admin/outbox", { stats: { dead: 4, pending: 9 }, items: [] }), J("/admin/payments/held-for-review", []),
       J("/admin/safety/summary", { open: 1, unacknowledged: 1, sloBreaches: 0, unsafeAborts: 0 }), ...KIORLY_MOCKS());
     mount(["ops_admin"]);
@@ -142,7 +142,7 @@ describe("role dashboards", () => {
 
   it("kiorly_ops (Kiorly host) shows join requests with ages oldest first, onboarding queues, plans, markets and policy, with no change shortcuts", async () => {
     server.use(...KIORLY_MOCKS());
-    const m = await import("@/lib/edition"); void m; // the edition of the test run is Kiorex: this test renders the dashboard component directly
+    const m = await import("@/lib/edition"); void m; // the edition of the test run is Kiorly: this test renders the dashboard component directly
     const KiorlyDashboard = (await import("@/pages/dashboards/KiorlyDashboard")).default;
     const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } }); configureApi({ getToken: async () => "t" }); void i18n.changeLanguage("en");
     render(<QueryClientProvider client={qc}><MemoryRouter><KiorlyDashboard admin={false} /></MemoryRouter></QueryClientProvider>);

@@ -32,7 +32,7 @@ const SCHEME: Record<PspName, { scheme: string; register: string }> = {
   bank_ipn: { scheme: 'X-Webhook-Timestamp + X-Webhook-Signature = HMAC-SHA256(secret, "<ts>.<rawBody>") of the bank / aggregator IPN, or a daily IPN file uploaded in ops', register: 'The bank or its aggregator: IPN endpoint, or agree a daily IPN file (NEEDS_HUMAN LG-INT-PAY-12: the bank\'s real layout and signature)' },
   card: { scheme: 'X-Webhook-Timestamp + X-Webhook-Signature = sha256=HMAC-SHA256(secret, "<ts>.<rawBody>")', register: 'The card gateway console: webhook endpoint (event types payment.* refund.* dispute.*)' },
   stripe: { scheme: 'Stripe-Signature: t=<unix>,v1=<HMAC-SHA256(whsec, "<t>.<rawBody>")>, 300 s tolerance', register: 'Stripe Dashboard (test mode) > Developers > Webhooks > Add endpoint; events checkout.session.*, payment_intent.*, charge.refunded, charge.dispute.*' },
-  kiorex_pay: { scheme: 'X-Webhook-Timestamp + X-Webhook-Signature = sha256=HMAC-SHA256(secret, "<ts>.<rawBody>")', register: 'Kiorex Pay console: webhook endpoint (event types payment.* refund.* dispute.*)' },
+  kiorex_pay: { scheme: 'X-Webhook-Timestamp + X-Webhook-Signature = sha256=HMAC-SHA256(secret, "<ts>.<rawBody>")', register: 'Kiorly Pay console: webhook endpoint (event types payment.* refund.* dispute.*)' },
 };
 const FIXTURE_OBJ = { amount_cents: 15000, created_at: '2026-11-25T10:00:00.000000', currency: 'EGP', error_occured: false, has_parent_transaction: false, id: 900001, integration_id: 1, is_3d_secure: true, is_auth: false, is_capture: false, is_refunded: false, is_standalone_payment: true, is_voided: false, order: { id: 700001 }, owner: 1, pending: false, source_data: { pan: '2346', sub_type: 'MasterCard', type: 'card' }, success: true };
 

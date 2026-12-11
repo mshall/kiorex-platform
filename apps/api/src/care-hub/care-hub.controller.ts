@@ -45,7 +45,7 @@ export class CareHubPatientController {
   @Get('care/loops') @ApiOkResponse(LIST) @ApiOperation({ summary: 'Care steps still open on my records (kiorex.patient_care_hub); never sends a message' })
   myLoops(@CurrentUser() u: AuthUser) { return this.loops.mine(u.sub); }
   @Get('care/calendar') @ApiOkResponse(OBJ) calendar(@CurrentUser() u: AuthUser, @Query('from') from?: string, @Query('to') to?: string) { return this.hub.calendar(u.sub, { from, to }); }
-  @Get('care/expenses') @ApiOkResponse(OBJ) @ApiOperation({ summary: 'Payments and refunds made through Kiorex only' })
+  @Get('care/expenses') @ApiOkResponse(OBJ) @ApiOperation({ summary: 'Payments and refunds made through Kiorly only' })
   expenses(@CurrentUser() u: AuthUser) { return this.hub.expenses(u.sub); }
   @Get('care/medicine-reminders') @ApiOkResponse(LIST) reminders(@CurrentUser() u: AuthUser) { return this.hub.reminders(u.sub); }
   @Post('care/medicine-reminders') @ApiOkResponse(OBJ) addReminder(@CurrentUser() u: AuthUser, @Body() b: ReminderBody) { return this.hub.addReminder(u.sub, b); }

@@ -9,7 +9,7 @@ export const enabledPsps = (env: Env = process.env): PspName[] => ((env.PAYMENT_
 export const videoProblems = (env: Env = process.env): string[] => {
   const m = (env.VIDEO_MODE ?? 'mock').trim().toLowerCase();
   if (m === 'mock' || m === 'clinic-p2p') return [];
-  return [`VIDEO_MODE must be mock or clinic-p2p (got "${env.VIDEO_MODE}"): Kiorex uses no video vendor, the Clinic owns the call`];
+  return [`VIDEO_MODE must be mock or clinic-p2p (got "${env.VIDEO_MODE}"): Kiorly uses no video vendor, the Clinic owns the call`];
 };
 
 export const mapsProblems = (env: Env = process.env): string[] => {

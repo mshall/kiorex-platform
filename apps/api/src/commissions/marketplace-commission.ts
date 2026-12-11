@@ -269,7 +269,7 @@ export const EG_MARKETPLACE_DRAFTS: Array<MxRuleSpec & { ruleKey: string }> = [
   {
     market: 'EG', service: 'CLINIC_IN_PERSON', bookingSource: 'KIOREX_MARKETPLACE', visitKind: 'FIRST_AT_FACILITY',
     percentBps: 1500, capMinor: EGP(150), requiresPackageCap: false,
-    eligibilityNote: 'First completed, paid Kiorex booking for a patient new to the facility. Consultation fee only. Repeat visits 0%.',
+    eligibilityNote: 'First completed, paid Kiorly booking for a patient new to the facility. Consultation fee only. Repeat visits 0%.',
     ruleKey: 'EG:CLINIC_IN_PERSON:KIOREX_MARKETPLACE:FIRST_AT_FACILITY',
   },
   {
@@ -281,7 +281,7 @@ export const EG_MARKETPLACE_DRAFTS: Array<MxRuleSpec & { ruleKey: string }> = [
   {
     market: 'EG', service: 'DENTAL_IN_PERSON', bookingSource: 'KIOREX_MARKETPLACE', visitKind: 'FIRST_AT_FACILITY',
     percentBps: 1500, capMinor: EGP(150), requiresPackageCap: false,
-    eligibilityNote: 'First completed, paid Kiorex booking for a patient new to the dental facility. Consultation fee only.',
+    eligibilityNote: 'First completed, paid Kiorly booking for a patient new to the dental facility. Consultation fee only.',
     ruleKey: 'EG:DENTAL_IN_PERSON:KIOREX_MARKETPLACE:FIRST_AT_FACILITY',
   },
   {
@@ -293,7 +293,7 @@ export const EG_MARKETPLACE_DRAFTS: Array<MxRuleSpec & { ruleKey: string }> = [
   {
     market: 'EG', service: 'ONLINE_CONSULTATION', bookingSource: 'KIOREX_MARKETPLACE', visitKind: 'ANY',
     percentBps: 1500, capMinor: null, requiresPackageCap: false,
-    eligibilityNote: 'Each completed, paid consultation when Kiorex operates booking, payment, and the session.',
+    eligibilityNote: 'Each completed, paid consultation when Kiorly operates booking, payment, and the session.',
     ruleKey: 'EG:ONLINE_CONSULTATION:KIOREX_MARKETPLACE:ANY',
   },
   {
@@ -305,7 +305,7 @@ export const EG_MARKETPLACE_DRAFTS: Array<MxRuleSpec & { ruleKey: string }> = [
   {
     market: 'EG', service: 'HOME_NURSING', bookingSource: 'KIOREX_MARKETPLACE', visitKind: 'ANY',
     percentBps: 1200, capMinor: null, requiresPackageCap: false,
-    eligibilityNote: 'Completed, paid visit coordinated through Kiorex.',
+    eligibilityNote: 'Completed, paid visit coordinated through Kiorly.',
     ruleKey: 'EG:HOME_NURSING:KIOREX_MARKETPLACE:ANY',
   },
   {
@@ -318,7 +318,7 @@ export const EG_MARKETPLACE_DRAFTS: Array<MxRuleSpec & { ruleKey: string }> = [
   {
     market: 'EG', service: 'CLINIC_IN_PERSON', bookingSource: 'KIORLY_DIRECT', visitKind: 'ANY',
     percentBps: 0, capMinor: null, requiresPackageCap: false,
-    eligibilityNote: 'Direct Kiorly bookings are 0% even when the facility also uses Kiorex.',
+    eligibilityNote: 'Direct Kiorly bookings are 0% even when the facility also uses Kiorly marketplace.',
     ruleKey: 'EG:CLINIC_IN_PERSON:KIORLY_DIRECT:ANY',
   },
 ];

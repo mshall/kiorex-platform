@@ -10,7 +10,7 @@ describe('OB-36 provider success (pure)', () => {
     const s = detectSignals({ ...base, apps: [
       { applicationId: 'pap_1', orgRef: 'o1', verticals: ['DENTAL'], status: 'AWAITING_DOCUMENTS', lastActivityAt: ago(10).toISOString(), restrictedCapabilities: [], facts: {} },
       { applicationId: 'pap_2', orgRef: 'o2', verticals: ['LAB'], status: 'AWAITING_DOCUMENTS', lastActivityAt: ago(2).toISOString(), restrictedCapabilities: [], facts: {} },
-      { applicationId: 'pap_3', orgRef: 'o3', verticals: ['LAB'], status: 'AWAITING_MANUAL_REVIEW', lastActivityAt: ago(30).toISOString(), restrictedCapabilities: [], facts: {} }, // Kiorex's turn, not the provider's
+      { applicationId: 'pap_3', orgRef: 'o3', verticals: ['LAB'], status: 'AWAITING_MANUAL_REVIEW', lastActivityAt: ago(30).toISOString(), restrictedCapabilities: [], facts: {} }, // Kiorly's turn, not the provider's
     ] });
     expect(s).toEqual([expect.objectContaining({ orgRef: 'o1', product: 'DENTAL', signal: 'ABANDONED_ONBOARDING', detail: { status: 'AWAITING_DOCUMENTS', daysSilent: 10 } })]);
   });

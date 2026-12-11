@@ -33,7 +33,7 @@ describe('G-P1-07 Clinic patient identity events: merge and consent awareness', 
   const consent = (patientId: string, purposeCode: string, tenantId = 'tn_1', extra: Record<string, unknown> = {}) => ({ patientId, consentId: `cs_${purposeCode}`, purposeCode, eventVersion: 1, tenantId, correlationId: 'corr_2', ...extra });
   const shareSummary = (pid: string, enc: string) => { const s = sum(enc); return c.webhook('VISIT_SUMMARY_SHARED', { patientId: pid, scope: 'VISIT_SUMMARY', summary: s, signature: createHmac('sha256', SHARE_SECRET).update(JSON.stringify(s), 'utf8').digest('hex') }, { aggregateType: 'Encounter', aggregateId: enc }); };
 
-  it('PatientIdentityMerged re-points the link to the survivor: later shares for the survivor reach the same Kiorex account', async () => {
+  it('PatientIdentityMerged re-points the link to the survivor: later shares for the survivor reach the same Kiorly account', async () => {
     await link('sub_a', 'pat_old');
     expect((await send('PatientIdentityMerged', merged('pat_new', 'pat_old')).expect(200)).body.status).toBe('APPLIED');
     const links = await c.prisma.kiorlyPatientLink.findMany({ where: { sub: 'sub_a' } });
@@ -51,7 +51,7 @@ describe('G-P1-07 Clinic patient identity events: merge and consent awareness', 
     expect(links.map((l) => l.kiorlyPatientId)).toEqual(['pat_new']);
   });
 
-  it('merge where the survivor belongs to ANOTHER Kiorex account: never auto-merged across accounts; the merged link is parked for review and stops receiving data', async () => {
+  it('merge where the survivor belongs to ANOTHER Kiorly account: never auto-merged across accounts; the merged link is parked for review and stops receiving data', async () => {
     await link('sub_a', 'pat_old'); await link('sub_b', 'pat_new');
     await send('PatientIdentityMerged', merged('pat_new', 'pat_old')).expect(200);
     expect((await c.prisma.kiorlyPatientLink.findFirstOrThrow({ where: { sub: 'sub_a' } })).status).toBe('MERGE_REVIEW');

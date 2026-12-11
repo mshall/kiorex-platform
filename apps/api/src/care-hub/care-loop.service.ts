@@ -15,9 +15,9 @@ export interface Candidate { sub: string; dependantId?: string | null; kind: str
 
 /** What escalates, and into which lane. A step the patient owns is never turned into a case: it is theirs to do or ignore. */
 export const ESCALATION: Record<string, { lane: Lane; severity: Severity; summary: string }> = {
-  RESULT_DELAYED: { lane: 'CLINICAL_SAFETY', severity: 'HIGH', summary: 'Automatic: a laboratory result is overdue for a booking made through Kiorex.' },
+  RESULT_DELAYED: { lane: 'CLINICAL_SAFETY', severity: 'HIGH', summary: 'Automatic: a laboratory result is overdue for a booking made through Kiorly.' },
   RESULT_HELD: { lane: 'CLINICAL_SAFETY', severity: 'HIGH', summary: 'Automatic: a laboratory result is held for an account check and has not been delivered.' },
-  IMAGING_REPORT_DELAYED: { lane: 'CLINICAL_SAFETY', severity: 'HIGH', summary: 'Automatic: an imaging report is overdue for a booking made through Kiorex.' },
+  IMAGING_REPORT_DELAYED: { lane: 'CLINICAL_SAFETY', severity: 'HIGH', summary: 'Automatic: an imaging report is overdue for a booking made through Kiorly.' },
   HANDOFF_FAILED: { lane: 'ORDINARY', severity: 'MEDIUM', summary: 'Automatic: a paid order has not reached the provider.' },
 };
 

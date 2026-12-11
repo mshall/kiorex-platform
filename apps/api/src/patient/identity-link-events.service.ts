@@ -36,14 +36,14 @@ export class IdentityLinkEventsService {
     const survivor = String(d.survivorPatientId ?? ''); const mergedId = String(d.mergedPatientId ?? '');
     if (!survivor || !mergedId || survivor === mergedId) return 'IGNORED';
     const clinics = await this.clinicsOf(tenantId);
-    if (!clinics.length) return 'IGNORED'; // not an organisation Kiorex lists: nothing of ours can be affected
+    if (!clinics.length) return 'IGNORED'; // not an organisation Kiorly lists: nothing of ours can be affected
     const links = await this.prisma.kiorlyPatientLink.findMany({ where: { kiorlyPatientId: mergedId, clinicId: { in: clinics } } });
     if (!links.length) return 'IGNORED';
     for (const l of links) {
       const survivors = await this.prisma.kiorlyPatientLink.findMany({ where: { kiorlyPatientId: survivor, clinicId: l.clinicId } });
       const same = survivors.find((s) => s.sub === l.sub && s.dependantId === l.dependantId);
       const other = survivors.find((s) => s.sub !== l.sub || s.dependantId !== l.dependantId);
-      if (other) { // two Kiorex accounts now point at one Clinic person: never decided by a machine
+      if (other) { // two Kiorly accounts now point at one Clinic person: never decided by a machine
         await this.prisma.kiorlyPatientLink.update({ where: { id: l.id }, data: { status: 'MERGE_REVIEW', statusChangedAt: this.at(env) } });
         await this.audit('identity.link_merge_review', l.id, { mergeId: d.mergeId, clinicId: l.clinicId });
         this.log.warn(`merge ${d.mergeId}: survivor already linked to another account; link ${l.id} parked for review`);

@@ -159,8 +159,8 @@ export class WalletService {
   private writable(a: WalletAccess) { if (a.via === 'CAREGIVER') throw forbidden('CAREGIVER_READ_ONLY', 'Caregiver access is read-only'); }
 
   async grantCaregiver(owner: string, i: { caregiverSub: string; days?: number }) {
-    if (!i.caregiverSub || i.caregiverSub === owner) throw badRequest('INVALID_CAREGIVER', 'Choose another Kiorex account');
-    if (!(await this.prisma.patientProfile.findUnique({ where: { sub: i.caregiverSub }, select: { sub: true } }))) throw notFound('CAREGIVER_NOT_FOUND', 'That Kiorex account was not found');
+    if (!i.caregiverSub || i.caregiverSub === owner) throw badRequest('INVALID_CAREGIVER', 'Choose another Kiorly account');
+    if (!(await this.prisma.patientProfile.findUnique({ where: { sub: i.caregiverSub }, select: { sub: true } }))) throw notFound('CAREGIVER_NOT_FOUND', 'That Kiorly account was not found');
     const days = Math.min(Math.max(Math.floor(i.days ?? 30), 1), 365);
     const g = await this.prisma.walletCaregiver.create({ data: { id: newId('kx_wc'), ownerSub: owner, caregiverSub: i.caregiverSub, expiresAt: new Date(Date.now() + days * 86_400_000) } });
     await this.prisma.auditLog.create({ data: { actor: owner, action: 'wallet.caregiver_granted', resource: 'WalletCaregiver', resourceId: g.id, metadata: { days } } });
@@ -262,7 +262,7 @@ export class WalletService {
     const ar = lang === 'ar';
     const t = (en: string, a: string) => (ar ? a : en);
     const rows: PdfSection['rows'] = [
-      { kind: 'text', text: t('Lab results (Kiorex Diagnostic Wallet)', 'نتائج التحاليل (محفظة التشخيص في كيوريكس)'), size: 16, bold: true },
+      { kind: 'text', text: t('Lab results (Kiorly Diagnostic Wallet)', 'نتائج التحاليل (محفظة التشخيص في كيورلي)'), size: 16, bold: true },
       { kind: 'pair', label: t('Performing lab', 'المعمل المنفذ'), value: String((r.performingLab as any)?.name ?? '') },
       { kind: 'pair', label: t('Report version', 'نسخة التقرير'), value: String(r.reportVersion ?? '') },
       { kind: 'pair', label: t('Verification', 'التحقق'), value: t('Released by the lab, platform integrity check (not a legal signature)', 'صادر من المعمل مع فحص سلامة المنصة (وليس توقيعًا قانونيًا)') },

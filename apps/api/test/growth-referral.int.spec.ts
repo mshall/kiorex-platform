@@ -69,7 +69,7 @@ describe('growth referral engine (GRW-P2-B1)', () => {
     it('invites record a share (no recipient) and return the link and an Arabic or English share text; a bad channel is a 400; the share is rate limited', async () => {
       const a = await as('sub_a'); const code = (await c.http().get(`${BASE}/me`).set(a)).body.code;
       const en = (await c.http().post(`${BASE}/invites`).set(a).send({ channel: 'WHATSAPP_SHARE', locale: 'en' }).expect(201)).body;
-      expect(en).toMatchObject({ code, inviteUrl: `https://kiorex.com/en/eg/invite/${code}` }); expect(en.shareText).toContain('Kiorex');
+      expect(en).toMatchObject({ code, inviteUrl: `https://kiorex.com/en/eg/invite/${code}` }); expect(en.shareText).toContain('Kiorly');
       const ar = (await c.http().post(`${BASE}/invites`).set(a).send({}).expect(201)).body; expect(ar.shareText).toMatch(/[\u0600-\u06FF]/);
       await c.http().post(`${BASE}/invites`).set(a).send({ channel: 'TELEGRAM' }).expect(400);
       expect((await c.http().get(`${BASE}/me`).set(a)).body.counts.invited).toBe(2);

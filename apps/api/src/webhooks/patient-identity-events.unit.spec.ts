@@ -26,11 +26,11 @@ const env = (type: string, data: Record<string, unknown> = { ...DATA[type], ...B
 describe('Clinic patient identity events (contracts 1.21.0)', () => {
   it('covers exactly the 14 Clinic types and nothing else', () => {
     expect([...PATIENT_IDENTITY_EVENT_TYPES].sort()).toEqual(Object.keys(DATA).sort());
-    expect(isPatientIdentityEvent('PatientAcquisitionRecorded')).toBe(false); // internal Kiorex event, not a Clinic one
+    expect(isPatientIdentityEvent('PatientAcquisitionRecorded')).toBe(false); // internal Kiorly event, not a Clinic one
     expect(isPatientIdentityEvent('PatientConsentUpdated')).toBe(false);
     expect(isPatientIdentityEvent(42)).toBe(false);
   });
-  it('G-P1-07: every identity event has a decided Kiorex disposition with a reason, and webhooks.service routes exactly the ACTS ones', () => {
+  it('G-P1-07: every identity event has a decided Kiorly disposition with a reason, and webhooks.service routes exactly the ACTS ones', () => {
     expect(Object.keys(KIORLY_IDENTITY_DISPOSITION).sort()).toEqual([...PATIENT_IDENTITY_EVENT_TYPES].sort());
     for (const d of Object.values(KIORLY_IDENTITY_DISPOSITION)) expect(d.why.length).toBeGreaterThan(20);
     const src = readFileSync(join(__dirname, 'webhooks.service.ts'), 'utf8');

@@ -15,7 +15,7 @@ const OBJ = { schema: { type: 'object', additionalProperties: true } } as const;
 export class KiorlyMarketsController {
   constructor(private readonly svc: KiorlyMarketsService) {}
 
-  @ApiOkResponse(OBJ) @ApiOperation({ summary: 'Kiorly markets (Clinic Market table) with readiness and the read-only Kiorex state of the same country; canChange tells the console whether the caller may change anything' })
+  @ApiOkResponse(OBJ) @ApiOperation({ summary: 'Kiorly markets (Clinic Market table) with readiness and the read-only Kiorly marketplace state of the same country; canChange tells the console whether the caller may change anything' })
   @Roles('ops_admin', 'super_admin') @Get()
   list(@CurrentUser() u: AuthUser) { return this.svc.list(u); }
 

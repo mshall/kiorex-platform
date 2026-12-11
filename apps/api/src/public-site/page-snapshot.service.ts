@@ -44,7 +44,7 @@ export class PageSnapshotService {
     const out = await this.renderer.render({ locale, cc, type: route.type, path, query: q, data: loaded.data, site: { canonicalHost: cfg.canonicalHost, reviewMarkup: seo.reviewMarkupEnabled, templates: seo.templates } });
     const doc = composeDocument({
       locale, cc, canonical: canonicalUrl(cfg.canonicalHost, path, q), alternates: hreflangAlternates(cfg.canonicalHost, route.cc, route.rest), indexable: loaded.indexable, title: out.meta.title, description: out.meta.description,
-      ogImage: out.meta.ogImage ?? `${cfg.canonicalHost}/og-image.png`, siteName: 'Kiorex', jsonLd: out.jsonLd, bodyHtml: out.html,
+      ogImage: out.meta.ogImage ?? `${cfg.canonicalHost}/og-image.png`, siteName: 'Kiorly', jsonLd: out.jsonLd, bodyHtml: out.html,
       state: { locale, cc, type: route.type, path, query: q, data: loaded.data }, assets: { css: '', script: null, modulePreloads: [], fontPreloads: [] },
     });
     return { status: 200, document: doc.html, bodyHtml: out.html, data: loaded.data, type: route.type, params: route.params, rest: route.rest, guardIndexable: loaded.indexable, noindexReasons: loaded.noindexReasons, meta: { title: out.meta.title, description: out.meta.description } };

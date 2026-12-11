@@ -13,7 +13,7 @@ describe('Kiorly admin: market launch through the Clinic signed route (ADR-060)'
   const fin = async () => ({ Authorization: `Bearer ${await c.token({ sub: 'fin_1', roles: ['finance'] })}` });
   const patient = async () => ({ Authorization: `Bearer ${await c.token({ sub: 'sub_x', roles: ['patient'] })}` });
 
-  it('lists the Clinic markets with the read-only Kiorex state of the same country; super admin may change, ops may not', async () => {
+  it('lists the Clinic markets with the read-only Kiorly state of the same country; super admin may change, ops may not', async () => {
     c.kiorly.markets = [mk({ id: 'mk_EG', code: 'EG', status: 'LIVE', operability: 'active' }), mk()];
     const a = (await c.http().get(B).set(await sup()).expect(200)).body;
     expect(a.canChange).toBe(true);

@@ -14,7 +14,7 @@ import { createCtx, KIORLY_WEBHOOK_SECRET, seedProvider, TestCtx } from './harne
 const SHARE_SECRET = 'dev-record-share-secret';
 const sum = (enc: string) => ({ encounterId: enc, clinicId: 'cl_1', signedAt: '2026-11-18T10:00:00.000Z', soap: { chiefComplaint: 'x', subjective: null, objective: null, assessment: 'y', plan: 'z' } });
 
-describe('G-P0-02 Kiorex acts on the Clinic PatientConsentRevoked', () => {
+describe('G-P0-02 Kiorly acts on the Clinic PatientConsentRevoked', () => {
   let c: TestCtx;
   beforeAll(async () => { c = await createCtx(); });
   afterAll(async () => { await c.close(); });
@@ -70,7 +70,7 @@ describe('G-P0-02 Kiorex acts on the Clinic PatientConsentRevoked', () => {
     expect(await c.prisma.imagingBooking.findUniqueOrThrow({ where: { id: 'kx_ib_1' } })).toMatchObject({ status: 'CANCELLED', cancelReason: 'CONSENT_WITHDRAWN' });
   });
 
-  it('the Clinic\'s own purposes change nothing on Kiorex; another organisation\'s revocation changes nothing', async () => {
+  it('the Clinic\'s own purposes change nothing on Kiorly; another organisation\'s revocation changes nothing', async () => {
     await record('rec_cl1', 'cl_1'); await walletShare('ws_cl1', ['rec_cl1']);
     for (const p of ['DATA_PROCESSING', 'AI_PROCESSING', 'MESSAGING_MARKETING']) expect((await revoke(p)).body.status).toBe('IGNORED');
     expect((await revoke('MARKETPLACE_SHARING', 'tn_other')).body.status).toBe('IGNORED');

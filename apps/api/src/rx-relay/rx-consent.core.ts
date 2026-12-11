@@ -21,8 +21,8 @@ export interface IntrospectFacts {
 }
 
 export function decideIntrospect(f: IntrospectFacts): IntrospectAnswer {
-  if (!f.relayed) return { active: false, reason: 'malformed' }; // not a token Kiorex relayed to this pharmacy
+  if (!f.relayed) return { active: false, reason: 'malformed' }; // not a token Kiorly relayed to this pharmacy
   if (f.relayed.patientRefSha256 && f.relayed.patientRefSha256 !== f.presentedPatientRefSha256) return { active: false, reason: 'malformed' }; // right token, wrong patient
-  if (f.consentGranted === null) return { active: false, reason: 'missing' }; // no vault link: Kiorex cannot see revocation, so it does not vouch (fail closed)
+  if (f.consentGranted === null) return { active: false, reason: 'missing' }; // no vault link: Kiorly cannot see revocation, so it does not vouch (fail closed)
   return f.consentGranted ? { active: true } : { active: false, reason: 'revoked' };
 }

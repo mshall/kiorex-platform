@@ -7,7 +7,7 @@ const run = (...args: string[]) => spawnSync('bash', [script, ...args], { encodi
 const steps = (out: string) => [...out.matchAll(/^\s+\d\. \[([a-z-]+)\]/gm)].map((m) => m[1]);
 
 describe('seed-staging.sh --dry-run', () => {
-  it('prints Passport -> Clinic -> Pharmacy -> Lab -> Kiorex sync -> Kiorex and executes nothing', () => {
+  it('prints Passport -> Clinic -> Pharmacy -> Lab -> Kiorly sync -> Kiorly and executes nothing', () => {
     const r = run('--dry-run');
     expect(r.status).toBe(0);
     expect(steps(r.stdout)).toEqual(['passport', 'clinic', 'pharmacy', 'lab', 'kiorex-sync', 'kiorex']);

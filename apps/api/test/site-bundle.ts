@@ -21,6 +21,6 @@ export function ensurePublicBundle(): { server: string; client: string } {
 export function writeSpaShell(): string {
   const dir = mkdtempSync(join(tmpdir(), 'kx-shell-'));
   const f = join(dir, 'index.html');
-  writeFileSync(f, '<!doctype html><html lang="ar"><head><meta charset="utf-8"><title>Kiorex SPA shell</title></head><body><div id="root"></div></body></html>');
+  writeFileSync(f, '<!doctype html><html lang="ar"><head><meta charset="utf-8"><title>Kiorly SPA shell</title></head><body><div id="root"></div></body></html>');
   return f;
 }

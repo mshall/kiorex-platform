@@ -25,7 +25,7 @@ describe('trust: verified reviews & moderation (KXM-RV-01..03)', () => {
   };
   const review = (id: string, body: object) => c.http().post(`/api/v1/bookings/${id}/review`).set(auth).send(body);
 
-  it('RV-01 only completed Kiorex visits; one review per appointment; rating 1..5; owner only', async () => {
+  it('RV-01 only completed Kiorly visits; one review per appointment; rating 1..5; owner only', async () => {
     const open = await visit(false);
     expect((await review(open, { rating: 5 })).status).toBe(403);
     expect((await review(open, { rating: 5 })).body.code).toBe('NOT_A_COMPLETED_VISIT');

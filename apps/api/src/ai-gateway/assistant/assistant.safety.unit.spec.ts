@@ -59,7 +59,7 @@ describe('GRW-P2-D output scanner', () => {
       expect({ t, blocked: scanOutbound(t).blocked }).toEqual({ t, blocked: 'MEDICAL_ADVICE' });
   });
   it('blocks a prompt leak (canary and system prompt fragments)', () => {
-    expect(scanOutbound(`ok ${ASSISTANT_CANARY}`).blocked).toBe('PROMPT_LEAK'); expect(scanOutbound('You are the Kiorex booking assistant. Rules:').blocked).toBe('PROMPT_LEAK');
+    expect(scanOutbound(`ok ${ASSISTANT_CANARY}`).blocked).toBe('PROMPT_LEAK'); expect(scanOutbound('You are the Kiorly booking assistant. Rules:').blocked).toBe('PROMPT_LEAK');
   });
   it('strips every URL except the ones create_booking_link produced this turn', () => {
     const ok = 'https://kiorex.com/app/assistant?al=kxa1.abc';

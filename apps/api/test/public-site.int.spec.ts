@@ -58,11 +58,11 @@ describe('public site SSR (GRW-P1-E)', () => {
       const { LandingEditService } = await import('../src/growth/seo-automation/landing-edit.service');
       const svc = c.get(LandingEditService);
       const before = doc((await get('/en/eg/doctors/cardiology').expect(200)).text);
-      const d = await svc.createDraft(A, { pageKey: 'hub:cardiology', locale: 'en', title: 'Cardiologists in Egypt, book online | Kiorex', description: 'Compare verified cardiologists across Egypt and book a visit with live availability on Kiorex.' });
+      const d = await svc.createDraft(A, { pageKey: 'hub:cardiology', locale: 'en', title: 'Cardiologists in Egypt, book online | Kiorly', description: 'Compare verified cardiologists across Egypt and book a visit with live availability on Kiorly.' });
       await svc.submit(A, d.id); await svc.approve(B, d.id);
       c.get(PublicSiteCache).purgeAll();
       const after = doc((await get('/en/eg/doctors/cardiology').expect(200)).text);
-      expect(after.title).toBe('Cardiologists in Egypt, book online | Kiorex'); expect(after.description).toMatch(/^Compare verified cardiologists/);
+      expect(after.title).toBe('Cardiologists in Egypt, book online | Kiorly'); expect(after.description).toMatch(/^Compare verified cardiologists/);
       expect(after.h1).toBe(before.h1); expect(after.canonical).toBe(before.canonical); expect(after.robots).toBe(before.robots); expect(after.alternates).toEqual(before.alternates);
       expect(doc((await get('/ar/eg/doctors/cardiology').expect(200)).text).title).not.toBe(after.title); // the other locale is untouched
       expect(doc((await get('/en/eg/doctors/cardiology/cairo').expect(200)).text).title).not.toBe(after.title); // so is another page
@@ -75,7 +75,7 @@ describe('public site SSR (GRW-P1-E)', () => {
     it('renders title, description, h1, content, JSON-LD, canonical and hreflang without JavaScript', async () => {
       const r = await get('/en/eg/doctor/sara-hassan').expect(200);
       const d = doc(r.text);
-      expect(d.title).toMatch(/^Dr Sara Hassan, Cardiology \| Kiorex$/);
+      expect(d.title).toMatch(/^Dr Sara Hassan, Cardiology \| Kiorly$/);
       expect(d.description).toMatch(/Book Dr Sara Hassan, Cardiology/);
       expect(d.description.length).toBeLessThanOrEqual(155);
       expect(d.h1).toBe('Dr Sara Hassan');
@@ -100,7 +100,7 @@ describe('public site SSR (GRW-P1-E)', () => {
       const d = doc(r.text);
       expect(d.lang).toEqual(['ar', 'rtl']);
       expect(d.h1).toBe('د. سارة حسن');
-      expect(d.title).toContain('كيوريكس');
+      expect(d.title).toContain('كيورلي');
       expect(d.canonical).toBe(`${HOST}/ar/eg/doctor/sara-hassan`);
       expect(r.headers['content-language']).toBe('ar');
     });
@@ -229,10 +229,10 @@ describe('public site SSR (GRW-P1-E)', () => {
       expect(withCookie.headers.location).toBe('/en/eg/doctor/sara-hassan');
       expect(withCookie.headers['cache-control']).toBe('private, no-cache'); // locale-negotiated: never shared
       const book = await get(`/doctors/${ids.a}?book=1`).expect(200); // the public page's own booking link must not loop
-      expect(book.text).toContain('Kiorex SPA shell');
+      expect(book.text).toContain('Kiorly SPA shell');
       const noSlug = await c.prisma.growthSlug.deleteMany({ where: { entityId: ids.b } });
       expect(noSlug.count).toBe(1);
-      expect((await get(`/doctors/${ids.b}`).expect(200)).text).toContain('Kiorex SPA shell');
+      expect((await get(`/doctors/${ids.b}`).expect(200)).text).toContain('Kiorly SPA shell');
     });
   });
 
@@ -242,7 +242,7 @@ describe('public site SSR (GRW-P1-E)', () => {
       await c.http().put('/api/v1/admin/flags/growth.ssr_public_pages/values').set(admin).send({ reason: 'test', ticket: 'T-1', emergency: true, scope: 'GLOBAL', value: 'OFF' }).expect(200);
       c.flags.invalidate();
       const r = await get('/en/eg/doctor/sara-hassan').expect(200);
-      expect(r.text).toContain('Kiorex SPA shell');
+      expect(r.text).toContain('Kiorly SPA shell');
       expect(r.headers['x-robots-tag']).toBe('noindex');
       expect(r.headers['x-site-fallback']).toBe('FLAG_OFF');
       await get('/robots.txt').expect(200);
@@ -254,7 +254,7 @@ describe('public site SSR (GRW-P1-E)', () => {
       const spy = jest.spyOn(renderer, 'render').mockRejectedValue(new Error('boom'));
       try {
         const r = await get('/en/eg/doctor/sara-hassan').expect(200);
-        expect(r.text).toContain('Kiorex SPA shell');
+        expect(r.text).toContain('Kiorly SPA shell');
         expect(r.headers['x-site-fallback']).toBe('RENDER_ERROR');
         expect(r.headers['cache-control']).toBe('no-store');
       } finally { spy.mockRestore(); }
@@ -273,7 +273,7 @@ describe('public site SSR (GRW-P1-E)', () => {
 
     it('the SPA-rendered preference centre inside the namespace gets the SPA shell (noindex), not a 404', async () => {
       const r = await get('/ar/eg/preferences').expect(200);
-      expect(r.text).toContain('Kiorex SPA shell');
+      expect(r.text).toContain('Kiorly SPA shell');
       expect(r.headers['x-robots-tag']).toBe('noindex');
       expect(r.headers['x-site-fallback']).toBe('SPA_PAGE');
     });

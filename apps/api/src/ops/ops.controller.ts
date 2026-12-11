@@ -97,7 +97,7 @@ export class OpsController {
     return { ...m, gates, safetyConsoleLive: !!this.safety };
   }
   @ApiOkResponse({ type: FeeStatementDto })
-  @Get('fee-statements') @ApiOperation({ summary: 'Kiorex\'s own marketplace fee statement per partner (pharmacy/lab take); VAT is a config line.' })
+  @Get('fee-statements') @ApiOperation({ summary: 'Kiorly\'s own marketplace fee statement per partner (pharmacy/lab take); VAT is a config line.' })
   async feeStatements(@Query('from') from?: string, @Query('to') to?: string) {
     const f = from ? new Date(from) : new Date(Date.now() - 30 * 86400_000);
     const t = to ? new Date(to) : new Date(Date.now() + 86400_000);

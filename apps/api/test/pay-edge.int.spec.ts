@@ -3,7 +3,7 @@ import { PayService } from '../src/pay/pay-public';
 import { FakePspAdapter } from '../src/pay/psp';
 
 /** EDGE 40 regression on the in-process API (Postgres test DB): webhook idempotency, retryable failures, concurrent checkout, refund after release. */
-describe('Kiorex Pay edge cases', () => {
+describe('Kiorly Pay edge cases', () => {
   let c: TestCtx; let auth: { Authorization: string }; let pid: string;
   const slot = futureSlot(72);
   beforeAll(async () => { c = await createCtx(); });

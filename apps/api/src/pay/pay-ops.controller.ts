@@ -103,7 +103,7 @@ export class PayOpsController {
   retry(@CurrentUser() u: AuthUser, @Param('refundId') id: string) { return this.pay.retryRefund(id, u.sub); }
 
   @ApiOkResponse(ARR)
-  @Get('test-scenarios') @ApiOperation({ summary: 'The sandbox test scenario matrix (what to run and what Kiorex must show)' })
+  @Get('test-scenarios') @ApiOperation({ summary: 'The sandbox test scenario matrix (what to run and what Kiorly must show)' })
   scenarios() { return TEST_SCENARIOS; }
   @ApiOkResponse(ARR)
   @Get('webhook-inbox') @ApiOperation({ summary: 'WS2 durable PSP webhook inbox (KX_PAY_WEBHOOK_INBOX): metadata of received, failed and dead-lettered events; never the event body' })

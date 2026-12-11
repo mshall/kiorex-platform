@@ -29,7 +29,7 @@
         "rulesTitle": "Rules in force (ADR-056, proposed)",
         "rules": [
           "A downstream order or booking is decided on its own evidence first.",
-          "Through a Kiorex continuity card of the patient's own clinic booking, the origin is CROSS_PRODUCT with the clinic decision as parent, so the first acquisition is never counted twice.",
+          "Through a Kiorly continuity card of the patient's own clinic booking, the origin is CROSS_PRODUCT with the clinic decision as parent, so the first acquisition is never counted twice.",
           "If the first booking was provider-led, that is remembered as the parent origin; no rate or charge is computed.",
           "No reward and no referral qualification is ever created by a downstream fact.",
           "The tables hold only the product pair, keyed hashes, decision ids, origins and time to continue: no item, test name, diagnosis, specialty or clinic."
@@ -95,7 +95,7 @@
         "rulesTitle": "القواعد السارية (ADR-056، مقترح)",
         "rules": [
           "يُحدَّد مصدر الطلب أو الحجز اللاحق بأدلته الخاصة أولًا.",
-          "عبر بطاقة المتابعة في كيوريكس لحجز العيادة الخاص بالمريض، يكون المصدر CROSS_PRODUCT مع قرار العيادة أصلًا له، فلا يُحسب الاكتساب الأول مرتين.",
+          "عبر بطاقة المتابعة في كيورلي لحجز العيادة الخاص بالمريض، يكون المصدر CROSS_PRODUCT مع قرار العيادة أصلًا له، فلا يُحسب الاكتساب الأول مرتين.",
           "إذا كان الحجز الأول من مقدّم الخدمة يُحفظ ذلك كمصدر الأصل؛ ولا يُحتسب أي سعر أو رسوم.",
           "لا ينشئ أي واقعة لاحقة مكافأة ولا تأهيل إحالة.",
           "تحوي الجداول زوج المنتج ومراجع مُجزّأة بمفتاح ومعرّفات القرارات والمصادر وزمن المتابعة فقط: لا أصناف ولا أسماء تحاليل ولا تشخيص ولا تخصص ولا عيادة."

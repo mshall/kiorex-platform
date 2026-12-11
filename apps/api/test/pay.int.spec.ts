@@ -4,7 +4,7 @@ import { PayService } from '../src/pay/pay-public';
 import { BookingService } from '../src/booking/booking-public';
 import { FakePspAdapter } from '../src/pay/psp';
 
-describe('Kiorex Pay (KXM-PAY-01..05)', () => {
+describe('Kiorly Pay (KXM-PAY-01..05)', () => {
   let c: TestCtx;
   let auth: { Authorization: string };
   let pid: string;
@@ -35,7 +35,7 @@ describe('Kiorex Pay (KXM-PAY-01..05)', () => {
     expect((await checkout(id)).paymentId).toBe(co.paymentId); // checkout is idempotent per booking
     expect(co.checkoutUrl).toContain('/api/v1/pay/fake-checkout/');
     const page = await c.http().get(`/api/v1/pay/fake-checkout/${co.paymentId}`).expect(200);
-    expect(page.text).toContain('Kiorex Pay');
+    expect(page.text).toContain('Kiorly Pay');
     await c.http().post(`/api/v1/pay/fake-checkout/${co.paymentId}/complete`).send({ outcome: 'pay' }).expect(200);
     // double delivery of the capture is harmless
     await c.http().post(`/api/v1/pay/fake-checkout/${co.paymentId}/complete`).send({ outcome: 'pay' }).expect(200);

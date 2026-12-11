@@ -68,7 +68,7 @@ for (const lang of ['en', 'ar'] as const) {
     await expect(w.locator('[role=timer]')).toBeVisible({ timeout: 40_000 });
     expect(popup.isClosed()).toBe(true); // Passport returned to the widget host callback, which handed the code to the iframe and closed itself
 
-    await w.getByLabel(/I agree that Kiorex shares|أوافق/).check();
+    await w.getByLabel(/I agree that Kiorly shares|أوافق/).check();
     await w.getByRole('button', { name: T[lang].confirm }).click();
     await expect(w.getByRole('heading', { name: T[lang].done })).toBeVisible({ timeout: 30_000 });
     const events = await page.locator('#events').textContent();

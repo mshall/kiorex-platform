@@ -58,8 +58,8 @@ test.describe("Kiorly admin (admin.<env>.kiorly.com): same console, Kiorly editi
   });
 });
 
-test.describe("Kiorex super admin on its own host is unchanged", () => {
-  test("full navigation, Growth group and the Kiorex logo", async ({ page }) => {
+test.describe("Kiorly super admin on its own host is unchanged", () => {
+  test("full navigation, Growth group and the Kiorly logo", async ({ page }) => {
     await signedIn(page);
     await page.goto(`${KIOREX}/providers`);
     await expect(page).toHaveTitle(/Kiorex Ops$/);

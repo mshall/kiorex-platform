@@ -11,7 +11,7 @@
     "DRUG_EG": "EDA",
     "LAB_LOINC": "LOINC",
     "RAD_LOINC_PLAYBOOK": "Radiology Playbook",
-    "DENTAL_PROCEDURE_CURATED": "Kiorex dental list"
+    "DENTAL_PROCEDURE_CURATED": "Kiorly dental list"
    },
    "licence": {
     "PENDING": "Permission pending",
@@ -152,7 +152,7 @@
      "DRUG_EG": "Only a file you hold written permission for. Nothing is copied from the EDA website, and no data is ever scraped.",
      "LAB_LOINC": "The LOINC table you downloaded from loinc.org, prepared with the import helper.",
      "RAD_LOINC_PLAYBOOK": "The LOINC/RSNA Radiology Playbook file from the LOINC download, only once the LOINC and RadLex licences are on record.",
-     "DENTAL_PROCEDURE_CURATED": "The dental procedure list Kiorex curates (codes KXD- and four digits). CDT and SNOMED CT codes are refused without a licence."
+     "DENTAL_PROCEDURE_CURATED": "The dental procedure list Kiorly curates (codes KXD- and four digits). CDT and SNOMED CT codes are refused without a licence."
     },
     "sourceName": "Source of the file",
     "sourceNameHint": "Organisation and file name, for example the sender and the file title.",
@@ -284,7 +284,7 @@
     "DRUG_EG": "هيئة الدواء",
     "LAB_LOINC": "LOINC",
     "RAD_LOINC_PLAYBOOK": "دليل الأشعة",
-    "DENTAL_PROCEDURE_CURATED": "قائمة كيوريكس للأسنان"
+    "DENTAL_PROCEDURE_CURATED": "قائمة كيورلي للأسنان"
    },
    "licence": {
     "PENDING": "الإذن قيد الانتظار",
@@ -361,7 +361,7 @@
     },
     "DENTAL_PROCEDURE_CURATED": {
      "title": "لم تُعتمد أي قائمة لإجراءات الأسنان بعد",
-     "hint": "استورد قائمة كيوريكس لإجراءات الأسنان (رموز KXD-). ليست CDT ولا SNOMED CT، فلكل منهما ترخيصه. ترى عيادات الأسنان قائمة فارغة إلى أن يعتمدها مدير عام ثانٍ."
+     "hint": "استورد قائمة كيورلي لإجراءات الأسنان (رموز KXD-). ليست CDT ولا SNOMED CT، فلكل منهما ترخيصه. ترى عيادات الأسنان قائمة فارغة إلى أن يعتمدها مدير عام ثانٍ."
     }
    },
    "noMatch": "لا يوجد ما يطابق هذه الفلاتر.",
@@ -425,7 +425,7 @@
      "DRUG_EG": "فقط ملف لديك إذن كتابي به. لا يُنسخ شيء من موقع هيئة الدواء ولا تُجمع أي بيانات آليًا.",
      "LAB_LOINC": "جدول LOINC الذي نزّلته من loinc.org بعد تجهيزه بأداة الاستيراد.",
      "RAD_LOINC_PLAYBOOK": "ملف دليل الأشعة LOINC/RSNA من تنزيل LOINC، فقط بعد تسجيل ترخيصي LOINC وRadLex.",
-     "DENTAL_PROCEDURE_CURATED": "قائمة إجراءات الأسنان التي تعدّها كيوريكس (رموز KXD- وأربعة أرقام). تُرفض رموز CDT وSNOMED CT دون ترخيص."
+     "DENTAL_PROCEDURE_CURATED": "قائمة إجراءات الأسنان التي تعدّها كيورلي (رموز KXD- وأربعة أرقام). تُرفض رموز CDT وSNOMED CT دون ترخيص."
     },
     "sourceName": "مصدر الملف",
     "sourceNameHint": "الجهة واسم الملف، مثل المُرسِل وعنوان الملف.",

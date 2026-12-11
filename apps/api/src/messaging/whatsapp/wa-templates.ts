@@ -49,7 +49,7 @@ export function buildDef(key: string, t: NotifySource, language: 'ar' | 'en'): W
 }
 
 /** The ops "Test send" template (a harmless utility notice to an allow-listed internal number). */
-export const MSG_TEST: NotifySource = { templateId: 'MSG_TEST', en: 'Kiorex test message {time} UTC. No action needed.', ar: 'رسالة اختبار من كيوريكس {time} UTC. لا يلزم أي إجراء.' };
+export const MSG_TEST: NotifySource = { templateId: 'MSG_TEST', en: 'Kiorly test message {time} UTC. No action needed.', ar: 'رسالة اختبار من كيورلي {time} UTC. لا يلزم أي إجراء.' };
 
 export class WaTemplateRegistry {
   private defs: WaTemplateDef[] = [];

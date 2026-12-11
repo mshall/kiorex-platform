@@ -50,7 +50,7 @@ export class DiagnosticsController {
 
   // ── caregivers ──
   @Get('me/wallet/caregivers') @ApiOkResponse(OBJ) caregivers(@CurrentUser() u: AuthUser) { return this.wallet.caregivers(u.sub); }
-  @Post('me/wallet/caregivers') @HttpCode(201) @RequiresFlag('kiorex.diagnostic_wallet') @ApiOperation({ summary: 'Give another Kiorex account read-only access to your wallet for N days (revocable)' }) @ApiOkResponse(OBJ)
+  @Post('me/wallet/caregivers') @HttpCode(201) @RequiresFlag('kiorex.diagnostic_wallet') @ApiOperation({ summary: 'Give another Kiorly account read-only access to your wallet for N days (revocable)' }) @ApiOkResponse(OBJ)
   grant(@CurrentUser() u: AuthUser, @Body() b: Record<string, any>) { return this.wallet.grantCaregiver(u.sub, { caregiverSub: String(b?.caregiverSub ?? ''), days: typeof b?.days === 'number' ? b.days : undefined }); }
   @Delete('me/wallet/caregivers/:id') @ApiOkResponse(OBJ) revoke(@CurrentUser() u: AuthUser, @Param('id') id: string) { return this.wallet.revokeCaregiver(u.sub, id); }
   @Get('me/wallet/shared-with-me') @ApiOkResponse(OBJ) sharedWithMe(@CurrentUser() u: AuthUser) { return this.wallet.caregiverFor(u.sub); }

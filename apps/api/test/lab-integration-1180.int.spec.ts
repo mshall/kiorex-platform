@@ -10,7 +10,7 @@ const TESTS = [{ code: 'CBC', nameEn: 'Complete blood count', loincNum: '58410-2
 const BASE = [{ labId: 'lab_1', labName: 'Nile Lab', code: 'CBC', name: 'Complete blood count', priceMinor: 15000, sampleType: 'blood', homeCollection: true }];
 
 /** Contracts 1.18.0 on the Kiorex side: Clinic orders in, the order to the chosen lab, lab events back to the issuing Clinic, critical acknowledgement to the lab, ops facility decisions. Fake Lab and fake Clinic verify the real signatures. Synthetic data. */
-describe('Lab integration 1.18.0 (Kiorex relay)', () => {
+describe('Lab integration 1.18.0 (Kiorly relay)', () => {
   let c: TestCtx; let lab: FakePartner; let auth: { Authorization: string }; let admin: { Authorization: string };
   beforeAll(async () => { c = await createCtx(); lab = await new FakePartner('lab').start(); });
   afterAll(async () => { await c.close(); await lab.stop(); });
@@ -103,7 +103,7 @@ describe('Lab integration 1.18.0 (Kiorex relay)', () => {
       expect(lab.labOrderEvents).toHaveLength(0); expect(lab.callsTo('POST', '/orders')).toHaveLength(0);
     });
 
-    it('lab events about the order reach the issuing Clinic with its own order id and never the Kiorex subject; a cancel after booking reaches the lab', async () => {
+    it('lab events about the order reach the issuing Clinic with its own order id and never the Kiorly subject; a cancel after booking reaches the lab', async () => {
       await enable(); await link();
       await clinicEvent('LabOrderIssued', issuedData('lo_c5'), 'lo_c5');
       const { row } = await bookClinicOrder('lo_c5');
@@ -165,7 +165,7 @@ describe('Lab integration 1.18.0 (Kiorex relay)', () => {
   });
 
   describe('telemedicine order from the Clinic reports back too', () => {
-    it('a doctor-issued Kiorex telemedicine order that carries the Clinic order id gets its events forwarded to that Clinic', async () => {
+    it('a doctor-issued Kiorly telemedicine order that carries the Clinic order id gets its events forwarded to that Clinic', async () => {
       await enable();
       const st = new Date(Date.now() + 10 * 60_000); const slot = { startsAt: st.toISOString(), endsAt: new Date(st.getTime() + 30 * 60_000).toISOString() }; c.kiorly.slots = [slot];
       const pid = await seedProvider(c); 

@@ -11,7 +11,7 @@ const org = () => `alert_org_${Date.now().toString(36)}_${++n}`;
 const sign = (body: string, ts = Math.floor(Date.now() / 1000)) => ({ 'X-Kiorly-Timestamp': String(ts), 'X-Kiorly-Signature': `sha256=${createHmac('sha256', deriveIntakeSigningKey(SECRET)).update(`${ts}.${body}`).digest('hex')}`, 'content-type': 'application/json' });
 const lead = (orgRef: string, extra: object = {}) => JSON.stringify({ nonce: newIntakeNonce(), kind: 'LAB', orgRef, orgName: `Alert Lab ${orgRef}`, contactName: 'Dr Alert', phone: '+201000009998', preferredTime: 'MORNING', consent: true, locale: 'en', market: 'EG', ...extra });
 
-describe('partner lead alerts to the Kiorex team (notification layer, mock adapters)', () => {
+describe('partner lead alerts to the Kiorly team (notification layer, mock adapters)', () => {
   let c: TestCtx; let sa: { Authorization: string }; let adm: { Authorization: string }; let pat: { Authorization: string };
   const post = (body: string) => c.http().post(LEADS).set(sign(body)).send(body);
   const deliveries = (leadId: string) => c.prisma.leadAlertDelivery.findMany({ where: { leadId }, orderBy: { createdAt: 'asc' } });
@@ -54,7 +54,7 @@ describe('partner lead alerts to the Kiorex team (notification layer, mock adapt
     await c.prisma.opsStaffContact.update({ where: { sub: 'ops_alert_adm' }, data: { locale: 'en' } });
     const o = org(); await post(lead(o)).expect(200);
     const log = await c.prisma.messageLog.findFirstOrThrow({ where: { sub: 'ops_alert_adm', body: { contains: o } }, orderBy: { createdAt: 'desc' } });
-    expect(log.locale).toBe('en'); expect(log.body).toContain('New Kiorex partner lead'); expect(log.body).toContain('(Lab)');
+    expect(log.locale).toBe('en'); expect(log.body).toContain('New Kiorly partner lead'); expect(log.body).toContain('(Lab)');
   });
 
   it('dedupes: a repeat submission and a retry never alert twice; closing then re-submitting alerts again', async () => {

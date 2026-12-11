@@ -35,7 +35,7 @@ describe("Messaging channels page (MSG-REAL)", () => {
       http.get(`${C}/whatsapp/webhook`, () => HttpResponse.json({ channel: "WHATSAPP", callbackUrl: "https://api.kiorex.test/api/v1/messaging/webhooks/whatsapp", verifyToken: "ve****23", verifyTokenSet: true, subscribeFields: ["messages"], steps: ["Paste the URL"] })),
       http.post(`${C}/whatsapp/webhook/reveal`, () => { revealed = true; return HttpResponse.json({ channel: "WHATSAPP", callbackUrl: "https://api.kiorex.test/api/v1/messaging/webhooks/whatsapp", verifyToken: "verify_me_123", verifyTokenSet: true, steps: [] }); }),
       http.post(`${C}/whatsapp/test-send`, async ({ request }) => { expect(await request.json()).toEqual({ to: "+201112223334" }); return HttpResponse.json({ ok: true, status: "SENT", mode: "real", error: null }); }),
-      http.post(`${C}/whatsapp/connection-check`, () => HttpResponse.json({ channel: "WHATSAPP", mode: "real", ok: false, checks: [{ name: "phone number", ok: true, detail: "+1 555 (Kiorex), quality GREEN" }, { name: "webhook subscription", ok: false, detail: "no app is subscribed" }] })));
+      http.post(`${C}/whatsapp/connection-check`, () => HttpResponse.json({ channel: "WHATSAPP", mode: "real", ok: false, checks: [{ name: "phone number", ok: true, detail: "+1 555 (Kiorly), quality GREEN" }, { name: "webhook subscription", ok: false, detail: "no app is subscribed" }] })));
     renderOps(<MessagingChannelsPage />, { route: "/messaging/channels" });
     await userEvent.click(await screen.findByTestId("channel-WHATSAPP"));
     expect(await screen.findByTestId("verify-token")).toHaveTextContent("ve****23");

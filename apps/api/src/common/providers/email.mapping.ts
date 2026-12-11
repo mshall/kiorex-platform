@@ -9,7 +9,7 @@ import { bearer, genericVerify, parseGenericSend, parseGenericStatus, type Messa
  */
 export const emailMapping: MessagingMapping = {
   authHeaders: bearer,
-  buildSend: (i) => ({ path: '/messages', body: { to: i.to, from: i.senderId, subject: 'Kiorex', text: i.body, reference: i.reference, template: i.templateId, locale: i.locale } }),
+  buildSend: (i) => ({ path: '/messages', body: { to: i.to, from: i.senderId, subject: 'Kiorly', text: i.body, reference: i.reference, template: i.templateId, locale: i.locale } }),
   parseSend: parseGenericSend,
   parseStatusWebhook: parseGenericStatus,
   verifyWebhook: genericVerify,

@@ -57,7 +57,7 @@ export class SponsoredDiscountService implements SponsoredPayPort {
     const ref = typeof data.reservationRef === 'string' ? data.reservationRef : '';
     if (!ref) return 'IGNORED';
     const to = type === 'SponsoredDiscountDebited' ? { state: 'DEBITED', from: ['RESERVED', 'APPLIED'] } : type === 'SponsoredDiscountReleased' ? { state: 'RELEASED', from: ['RESERVED', 'APPLIED'] } : type === 'SponsoredDiscountReversed' ? { state: 'REVERSED', from: ['DEBITED'] } : null;
-    if (!to) return 'IGNORED'; // SponsoredDiscountReserved is the Clinic's own record of what Kiorex asked for: nothing to change here
+    if (!to) return 'IGNORED'; // SponsoredDiscountReserved is the Clinic's own record of what Kiorly asked for: nothing to change here
     const r = await this.prisma.bookingSponsoredDiscount.updateMany({ where: { reservationRef: ref, state: { in: to.from } }, data: { state: to.state, ...(to.state === 'DEBITED' ? { debitRef: ref } : {}) } });
     if (to.state === 'REVERSED' && r.count) await this.prisma.bookingSponsoredDiscount.updateMany({ where: { reservationRef: ref }, data: { debitRef: ref } });
     return r.count ? 'APPLIED' : 'IGNORED';

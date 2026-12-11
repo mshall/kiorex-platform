@@ -21,7 +21,7 @@ const full = (o: Record<string, unknown> = {}) => ({ ...brief(), eligibility: { 
   actions: [{ to: "PAUSED", allowed: true }, { to: "COMPLETED", allowed: true }], ...o });
 const report = (o: Record<string, unknown> = {}) => ({ campaign: brief(), range: { from: "2027-01-01", to: "2027-01-31" }, budget: { totalMinor: 1_000_000, dailyMinor: 100_000, approvedSpendMinor: 250_000, pendingSpendMinor: 0, utilisationBp: 2500, currency: "EGP" },
   funnel: [{ stage: "PageViewed", count: 1000, masked: false }, { stage: "SlotSelected", count: "<10", masked: true }], kpis: { cpa: { count: 50, masked: false, values: { cpaMinor: 5000, conversionPct: 5 } }, cac: { count: "<10", masked: true, values: { cacMinor: "<10" } }, roas: { count: 50, masked: false, values: { roas: 0.8 } }, kMin: 10, mask: "<10" },
-  revenue: { netMinor: 200_000, masked: false, note: "Kiorex commission revenue net of reversals" }, daily: [{ day: "2027-01-05", spendMinor: 250_000, pageViews: 1000, bookingsConfirmed: 50 }], bySource: [{ sourceKind: "CAMPAIGN", pageViews: 1000, bookingsConfirmed: 50 }], external: { connected: false, kinds: [], metrics: {} }, ...o });
+  revenue: { netMinor: 200_000, masked: false, note: "Kiorly commission revenue net of reversals" }, daily: [{ day: "2027-01-05", spendMinor: 250_000, pageViews: 1000, bookingsConfirmed: 50 }], bySource: [{ sourceKind: "CAMPAIGN", pageViews: 1000, bookingsConfirmed: 50 }], external: { connected: false, kinds: [], metrics: {} }, ...o });
 
 describe("Campaign Management list (GRW-P2-A)", () => {
   it("shows the campaigns with state, budget meter and the plans-only banner; a super admin gets the New button", async () => {

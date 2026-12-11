@@ -5,7 +5,7 @@ import { PartnerRegistry } from '../src/partners/partners-public';
 import { RxRelayService } from '../src/rx-relay/rx-relay-public';
 
 /** Consent introspection for a relayed prescription (item 9). Signed pharmacy request; answers only from what Kiorex relayed and the patient's vault consent; off unless ERX_CONSENT_INTROSPECT. */
-describe('eRx consent introspection (pharmacy asks Kiorex)', () => {
+describe('eRx consent introspection (pharmacy asks Kiorly)', () => {
   let c: TestCtx; let relay: RxRelayService; let server: Server; let regA: string; let regB: string; let url = ''; let saved: string | undefined;
   const PATH = '/api/v1/partner/erx/consent/introspect';
   const KEY_A = 'kp_cons_a', SECRET_A = 'secret_cons_aaaaaaa', KEY_B = 'kp_cons_b', SECRET_B = 'secret_cons_bbbbbbb';
@@ -44,7 +44,7 @@ describe('eRx consent introspection (pharmacy asks Kiorex)', () => {
     expect((await ask(good)).body).toEqual({ active: false, reason: 'revoked' });
   });
 
-  it('refuses what Kiorex cannot vouch for: unknown token, another pharmacy, wrong patient, no vault link', async () => {
+  it('refuses what Kiorly cannot vouch for: unknown token, another pharmacy, wrong patient, no vault link', async () => {
     process.env.ERX_CONSENT_INTROSPECT = 'on';
     expect((await ask({ ...good, token: 'rsc_not_relayed_zzz' })).body).toEqual({ active: false, reason: 'malformed' });
     expect((await ask(good, { key: KEY_B, secret: SECRET_B })).body).toEqual({ active: false, reason: 'malformed' }); // relayed to A, not to B

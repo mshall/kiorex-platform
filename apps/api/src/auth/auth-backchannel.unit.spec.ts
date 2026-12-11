@@ -13,13 +13,13 @@ function setup(payload: Record<string, unknown>) {
 }
 
 describe('back-channel logout: event detection', () => {
-  it('Passport subject.deleted (standard event PLUS the Kiorex URI) enqueues the erasure; it used to be read as a plain session revoke', async () => {
+  it('Passport subject.deleted (standard event PLUS the Kiorly URI) enqueues the erasure; it used to be read as a plain session revoke', async () => {
     const { ctl, calls } = setup({ sub: 's1', events: { [BCL]: {}, 'https://schemas.kiorex.com/event/subject.deleted': {} } });
     await ctl.backchannelLogout({ logout_token: 'x' });
     expect(calls.revokedAll).toEqual(['s1']);
     expect(calls.enqueued).toEqual([expect.objectContaining({ type: 'subject.deleted', aggregateId: 's1', dedupeKey: 'subject.deleted:s1' })]);
   });
-  it('a session revoke (standard event, with or without the Kiorex session URI) revokes only the session and enqueues nothing', async () => {
+  it('a session revoke (standard event, with or without the Kiorly session URI) revokes only the session and enqueues nothing', async () => {
     const a = setup({ sid: 'sid1', events: { [BCL]: {} } });
     await a.ctl.backchannelLogout({ logout_token: 'x' });
     expect(a.calls.revokedSid).toEqual(['sid1']); expect(a.calls.enqueued).toEqual([]);

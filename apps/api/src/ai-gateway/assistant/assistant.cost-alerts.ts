@@ -59,23 +59,23 @@ export function alertCopy(o: {
       ? {
           templateId: 'ops.cost_cap.warn',
           subject: `تنبيه: اقتراب سقف التكلفة اليومي — ${o.market}`,
-          body: `تنبيه كيوريكس: سوق ${o.market} وصل إلى حوالي ${pct}% من سقف التكلفة اليومي (${used} من ${cap} ج.م). عند 100% يتحول المساعد إلى المسار الحتمي حتى منتصف الليل (توقيت القاهرة). راجع الميزانية في لوحة النمو.`,
+          body: `تنبيه كيورلي: سوق ${o.market} وصل إلى حوالي ${pct}% من سقف التكلفة اليومي (${used} من ${cap} ج.م). عند 100% يتحول المساعد إلى المسار الحتمي حتى منتصف الليل (توقيت القاهرة). راجع الميزانية في لوحة النمو.`,
         }
       : {
           templateId: 'ops.cost_cap.warn',
           subject: `Warning: daily cost cap nearing — ${o.market}`,
-          body: `Kiorex alert: market ${o.market} reached ~${pct}% of the daily cost cap (${used} of ${cap} EGP). At 100% the WhatsApp assistant falls back to the deterministic booking machine until midnight Cairo time. Review budgets in the Growth ops console.`,
+          body: `Kiorly alert: market ${o.market} reached ~${pct}% of the daily cost cap (${used} of ${cap} EGP). At 100% the WhatsApp assistant falls back to the deterministic booking machine until midnight Cairo time. Review budgets in the Growth ops console.`,
         };
   }
   return locale === 'ar'
     ? {
         templateId: 'ops.cost_cap.tripped',
         subject: `توقف: تم بلوغ سقف التكلفة اليومي — ${o.market}`,
-        body: `تنبيه كيوريكس: سوق ${o.market} بلغ سقف التكلفة اليومي (${used} / ${cap} ج.م). تم إيقاف مسار الذكاء الاصطناعي لبقية اليوم؛ الردود الحتمية فقط. يمكن لمسؤول المنصة إعادة الضابط يدوياً إن لزم.`,
+        body: `تنبيه كيورلي: سوق ${o.market} بلغ سقف التكلفة اليومي (${used} / ${cap} ج.م). تم إيقاف مسار الذكاء الاصطناعي لبقية اليوم؛ الردود الحتمية فقط. يمكن لمسؤول المنصة إعادة الضابط يدوياً إن لزم.`,
       }
     : {
         templateId: 'ops.cost_cap.tripped',
         subject: `Breaker: daily cost cap reached — ${o.market}`,
-        body: `Kiorex alert: market ${o.market} hit the daily cost cap (${used} / ${cap} EGP). The AI assistant path is off for the rest of the Cairo day; deterministic replies only. A platform super admin can reset the breaker if needed.`,
+        body: `Kiorly alert: market ${o.market} hit the daily cost cap (${used} / ${cap} EGP). The AI assistant path is off for the rest of the Cairo day; deterministic replies only. A platform super admin can reset the breaker if needed.`,
       };
 }

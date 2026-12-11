@@ -105,7 +105,7 @@ describe('eRx relay: Clinic prescription events to the bound pharmacy', () => {
     expect(ph1.seen.every((x) => x.sigOk)).toBe(true);
   });
 
-  it('a pharmacy that holds the prescription through a Kiorex ORDER receives lifecycle events, never a second copy of the Issued', async () => {
+  it('a pharmacy that holds the prescription through a Kiorly ORDER receives lifecycle events, never a second copy of the Issued', async () => {
     await c.prisma.kiorlyPatientLink.create({ data: { sub: 'sub_amira', clinicId: 'cl_1', kiorlyPatientId: 'pat_1', evidence: 'PHONE' } });
     await c.webhook('PRESCRIPTION_SHARED', { patientId: 'pat_1', scope: 'PRESCRIPTIONS', encounterId: 'enc_1', clinicId: 'cl_1', signedAt: '2026-11-30T08:00:00.000Z', items: [{ name: 'Panadol', quantity: 10 }] }, { aggregateType: 'Encounter', aggregateId: 'enc_1' });
     const rec = await c.prisma.sharedRecord.findFirstOrThrow({ where: { sub: 'sub_amira', kind: 'PRESCRIPTION', sourceRef: 'enc_1' } });
