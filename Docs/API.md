@@ -792,6 +792,8 @@
 | POST | `/api/v1/identity/governance/proposals/{id}/approve` |  |
 | POST | `/api/v1/identity/governance/proposals/{id}/reject` |  |
 | POST | `/api/v1/identity/migration/dry-runs` |  |
+| GET | `/api/v1/identity/migration/runs` |  |
+| GET | `/api/v1/identity/migration/runs/{id}/summary` |  |
 | GET | `/api/v1/identity/migration/runs/{id}` |  |
 | POST | `/api/v1/identity/migration/runs/{id}/proposals` |  |
 | POST | `/api/v1/identity/migration/proposals/{id}/approve` |  |

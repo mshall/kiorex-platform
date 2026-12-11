@@ -10,7 +10,7 @@ import { server } from "@/test/mocks/server";
 import RoleHomePage from "@/pages/RoleHomePage";
 import { StaffPage, SupportLookupPage } from "@/pages/internal/InternalPages";
 import i18n from "@/i18n";
-import { CONSOLE_ROLES, DASHBOARDS_BY_ROLE, ROLE_BRAND, canOpen, dashboardRole } from "@/lib/roleAccess";
+import { CONSOLE_ROLES, STEWARDS, DASHBOARDS_BY_ROLE, ROLE_BRAND, canOpen, dashboardRole } from "@/lib/roleAccess";
 
 /** Department dashboards (3 Dec 2026): every internal role lands on its own dashboard; HR, access review and the masked support lookup. */
 let stepUps = 0;
@@ -28,7 +28,12 @@ const DASH = (key: string, brand: string) => ({ key, brand, generatedAt: new Dat
 
 describe("department dashboards", () => {
   it("every console role has a brand, at least one dashboard and its home; dashboard role picks a department role", () => {
-    for (const r of CONSOLE_ROLES) { expect(ROLE_BRAND[r]).toMatch(/kiorex|kiorly/); expect(DASHBOARDS_BY_ROLE[r]?.length).toBeGreaterThan(0); expect(canOpen([r], "/home")).toBe(true); }
+    for (const r of CONSOLE_ROLES) {
+      expect(ROLE_BRAND[r]).toMatch(/kiorex|kiorly/); expect(canOpen([r], "/home")).toBe(true);
+      // identity stewards have no dashboard: their home is the governance center
+      if (STEWARDS.includes(r)) expect(canOpen([r], "/identity-governance")).toBe(true); else expect(DASHBOARDS_BY_ROLE[r]?.length).toBeGreaterThan(0);
+    }
+    expect(canOpen(["identity_org_steward"], "/flags")).toBe(false);
     expect(dashboardRole(["marketing"])).toBe("marketing");
     expect(canOpen(["hr"], "/staff")).toBe(true); expect(canOpen(["marketing"], "/staff")).toBe(false); expect(canOpen(["kiorly_support"], "/support-lookup")).toBe(true); expect(canOpen(["sales"], "/flags")).toBe(false);
   });

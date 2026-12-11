@@ -8,7 +8,7 @@ import { PrismaService, type Tx } from '../prisma/prisma.service';
 import { assertDomain, mayManage } from './identity-access';
 import { load, record, table, type CanonicalRow, type Db } from './identity-store';
 import { ENTITY_TYPES, TABLE, type EntityType } from './identity.types';
-import { identifierKey, nameKey } from './normalize';
+import { candidatePairs, legalId, type MatchRecord } from './matching';
 
 /** Launch locks: both stay OFF until the founder approves identity merges and migration writes on a deployment. Proposals and dry runs work either way. */
 export const mergeEnabled = () => process.env.KX_IDENTITY_MERGE_ENABLED === 'true';
@@ -17,20 +17,24 @@ export const migrationApplyEnabled = () => process.env.KX_IDENTITY_MIGRATION_APP
 /** Fields a CORRECTION may change. Status, accounts, merge pointers and verification are never "corrected". */
 export const CORRECTABLE: Record<EntityType, string[]> = {
   PRACTITIONER: ['nameEn', 'nameAr', 'displayName', 'specialty', 'subSpecialties', 'languages', 'profession', 'licenceAuthority', 'licenceNumber', 'licenceValidTo'],
-  ORGANIZATION: ['legalName', 'legalNameAr', 'tradingNames', 'classifications', 'registrationAuthority', 'registrationNumber'],
+  ORGANIZATION: ['legalName', 'legalNameAr', 'tradingNames', 'classifications', 'registrationAuthority', 'registrationNumber', 'addresses', 'contacts', 'effectiveFrom'],
   FACILITY: ['nameEn', 'nameAr', 'kind', 'licenceAuthority', 'licenceNumber', 'licenceValidTo', 'organizationId'],
   BRANCH: ['nameEn', 'nameAr', 'timezone', 'address', 'organizationId', 'facilityId'],
   WORKFORCE: ['nameEn', 'nameAr', 'category'],
 };
 
-/** The legal identifier carried on the record itself. Two different numbers from one authority are two different entities until one is corrected. */
-const legalId = (t: EntityType, r: CanonicalRow): [string, string] | null =>
-  t === 'ORGANIZATION' ? [String(r.registrationAuthority), identifierKey(String(r.registrationNumber))]
-    : t === 'PRACTITIONER' || t === 'FACILITY' ? [String(r.licenceAuthority), identifierKey(String(r.licenceNumber))] : null;
-
-/** The names that make a WEAK candidate. Trading names, owners, phones, addresses and e-mail domains are deliberately not used. */
-const namesOf = (t: EntityType, r: CanonicalRow) => (t === 'ORGANIZATION' ? [r.legalName, r.legalNameAr] : [r.nameEn, r.nameAr]).map((n) => nameKey(String(n ?? ''))).filter(Boolean);
-const scopeOf = (t: EntityType, r: CanonicalRow) => `${r.market}|${t === 'PRACTITIONER' ? r.specialty : t === 'BRANCH' ? r.organizationId : t === 'WORKFORCE' ? r.category : ''}`;
+/** Business addresses and contacts are flat lists of short strings with a type; anything else is refused, so documents or free-form blobs cannot be stored. */
+const PROFILE_KEYS: Record<string, string[]> = { addresses: ['type', 'line1', 'line2', 'city', 'region', 'country', 'postalCode'], contacts: ['type', 'email', 'phone', 'url'] };
+export function assertProfileChanges(changes: Record<string, unknown>) {
+  for (const [field, allowed] of Object.entries(PROFILE_KEYS)) {
+    if (!(field in changes)) continue;
+    const list = changes[field];
+    const ok = Array.isArray(list) && list.length <= 20 && list.every((e) => !!e && typeof e === 'object' && !Array.isArray(e)
+      && typeof (e as { type?: unknown }).type === 'string' && Object.entries(e).every(([k, v]) => allowed.includes(k) && typeof v === 'string' && v.length <= 200));
+    if (!ok) throw badRequest('PROFILE_FIELD_INVALID', `Each ${field} entry needs a type and may only carry: ${allowed.join(', ')}`);
+  }
+  if ('effectiveFrom' in changes && (typeof changes.effectiveFrom !== 'string' || Number.isNaN(Date.parse(changes.effectiveFrom)))) throw badRequest('PROFILE_FIELD_INVALID', 'effectiveFrom must be a date');
+}
 
 const sha = (v: unknown) => createHash('sha256').update(JSON.stringify(v)).digest('hex');
 
@@ -45,36 +49,14 @@ export class IdentityGovernanceService {
     assertDomain(u, t);
     const rows = await table(this.prisma, t).findMany({ where: { status: { notIn: ['MERGED', 'CLOSED'] } }, orderBy: { id: 'asc' } });
     const registrations = await this.prisma.identityRegistration.findMany({ where: { entityType: t, status: 'ACTIVE' } });
-    const found = new Map<string, { aId: string; bId: string; strength: 'STRONG' | 'WEAK'; reasons: Set<string> }>();
-    const buckets = new Map<string, { reason: string; strength: 'STRONG' | 'WEAK'; ids: Set<string> }>();
-    const put = (key: string, reason: string, strength: 'STRONG' | 'WEAK', id: string) => {
-      const b = buckets.get(key) ?? { reason, strength, ids: new Set<string>() };
-      b.ids.add(id); buckets.set(key, b);
-    };
-    for (const r of rows) {
-      const own = legalId(t, r);
-      if (own) put(`id|${r.market}|${own.join('|')}`, 'SAME_IDENTIFIER', 'STRONG', r.id);
-      for (const n of namesOf(t, r)) put(`name|${scopeOf(t, r)}|${n}`, 'SAME_NAME', 'WEAK', r.id);
-    }
-    const live = new Set(rows.map((r) => r.id));
-    for (const g of registrations) if (live.has(g.entityId)) put(`id|${g.market}|${g.authority}|${g.valueNorm}`, 'SAME_IDENTIFIER', 'STRONG', g.entityId);
-    for (const b of buckets.values()) {
-      const ids = [...b.ids].sort();
-      for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) {
-        const key = `${ids[i]}|${ids[j]}`;
-        const c = found.get(key) ?? { aId: ids[i]!, bId: ids[j]!, strength: b.strength, reasons: new Set<string>() };
-        c.reasons.add(b.reason);
-        if (b.strength === 'STRONG') c.strength = 'STRONG';
-        found.set(key, c);
-      }
-    }
+    const pairs = candidatePairs(t, rows as MatchRecord[], registrations);
     let created = 0;
-    for (const c of found.values()) {
-      const r = await this.prisma.identityDuplicateCandidate.createMany({ data: [{ entityType: t, aId: c.aId, bId: c.bId, strength: c.strength, reasons: [...c.reasons].sort() }], skipDuplicates: true });
+    for (const c of pairs) {
+      const r = await this.prisma.identityDuplicateCandidate.createMany({ data: [{ entityType: t, aId: c.aId, bId: c.bId, strength: c.strength, reasons: c.reasons }], skipDuplicates: true });
       created += r.count; // a dismissed pair is not reopened
     }
-    await record(this.prisma, u, 'duplicate_scan', t, '', { created, pairs: found.size });
-    return { entityType: t, pairs: found.size, created };
+    await record(this.prisma, u, 'duplicate_scan', t, '', { created, pairs: pairs.length });
+    return { entityType: t, pairs: pairs.length, created };
   }
 
   candidates(u: AuthUser, t: EntityType, status = 'OPEN') {
@@ -115,7 +97,16 @@ export class IdentityGovernanceService {
     const keys = Object.keys(changes);
     const refused = keys.filter((k) => !CORRECTABLE[t].includes(k));
     if (!keys.length || refused.length) throw badRequest('FIELD_NOT_CORRECTABLE', 'Only listed identity fields can be corrected', { refused });
+    assertProfileChanges(changes);
     return this.create(u, 'CORRECTION', t, { id, changes, versions: [row.updatedAt.toISOString()] }, reason, evidenceRefs);
+  }
+
+  /** Who legally operates a facility, including the first time: it is an ownership-type fact, so a second person approves it. */
+  proposeOperator(u: AuthUser, facilityId: string, organizationId: string, reason: string, evidenceRefs: string[]) {
+    return load(this.prisma, 'ORGANIZATION', organizationId).then((o) => {
+      if (o.status === 'MERGED' || o.status === 'CLOSED') throw conflict('REGISTRY_RECORD_MERGED', 'This record is merged or closed; use the surviving record');
+      return this.proposeCorrection(u, 'FACILITY', facilityId, { organizationId }, reason, evidenceRefs);
+    });
   }
 
   /** Shared with the migration service. The content hash fixes what the checker reviews. */
@@ -185,20 +176,6 @@ export class IdentityGovernanceService {
   }
 
   /** The governance center's work queues, limited to the domains the caller stewards. Counts and ids only. */
-  async queues(u: AuthUser) {
-    const domains = ENTITY_TYPES.filter((t) => mayManage(u, t));
-    const out = await Promise.all(domains.map(async (t) => {
-      const [duplicates, pendingProposals, unverified, suspended] = await Promise.all([
-        this.prisma.identityDuplicateCandidate.count({ where: { entityType: t, status: 'OPEN' } }),
-        this.prisma.identityProposal.findMany({ where: { entityType: t, status: 'PENDING' }, orderBy: { createdAt: 'asc' }, take: 100, select: { id: true, kind: true, proposedBy: true, createdAt: true } }),
-        table(this.prisma, t).findMany({ where: { status: 'DRAFT' }, select: { id: true }, orderBy: { id: 'asc' }, take: 100 }),
-        table(this.prisma, t).findMany({ where: { status: 'SUSPENDED' }, select: { id: true }, orderBy: { id: 'asc' }, take: 100 }),
-      ]);
-      return { entityType: t, duplicates, pendingProposals, unverified: unverified.map((r) => r.id), suspended: suspended.map((r) => r.id) };
-    }));
-    return { domains: out, locks: { merge: !mergeEnabled(), migrationApply: !migrationApplyEnabled() } };
-  }
-
   private executorFor(kind: string) {
     if (kind === 'MERGE') return (tx: Tx, p: IdentityProposal) => this.executeMerge(tx, p);
     if (kind === 'UNMERGE') return (tx: Tx, p: IdentityProposal) => this.executeUnmerge(tx, p);
@@ -295,7 +272,8 @@ export class IdentityGovernanceService {
       const ref = changes[field];
       if (typeof ref === 'string' && (await load(tx, kind, ref)).status === 'MERGED') throw conflict('REGISTRY_RECORD_MERGED', 'Point at the surviving record');
     }
-    const data = { ...changes, ...(typeof changes.licenceValidTo === 'string' ? { licenceValidTo: new Date(changes.licenceValidTo) } : {}) };
+    const data = { ...changes };
+    for (const k of ['licenceValidTo', 'effectiveFrom']) if (typeof data[k] === 'string') data[k] = new Date(data[k] as string);
     // A legal name change keeps the identity and remembers the earlier name.
     if (t === 'ORGANIZATION' && (changes.legalName || changes.legalNameAr)) {
       await tx.masterOrganizationName.create({ data: { organizationId: id, legalName: String(row.legalName), legalNameAr: String(row.legalNameAr), proposalId: p.id } });

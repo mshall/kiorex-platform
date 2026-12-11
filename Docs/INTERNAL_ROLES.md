@@ -19,6 +19,9 @@ Founder request, 3 Dec 2026: every internal department of Kiorex and Kiorly has 
 | `sales` | kiorex | sales | yes | no | sales | 10 |
 | `legal` | kiorex | legal | yes | yes | legal | 6 |
 | `hr` | kiorex | hr | yes | yes | hr, access-review | 8 |
+| `identity_provider_steward` | kiorex | operations | yes | no |  | 32 |
+| `identity_org_steward` | kiorex | operations | yes | no |  | 32 |
+| `identity_workforce_steward` | kiorex | operations | yes | no |  | 32 |
 | `kiorly_admin` | kiorly | operations | yes | no | operations | 3 |
 | `kiorly_ops` | kiorly | operations | yes | no | operations | 3 |
 | `kiorly_marketing` | kiorly | marketing | yes | no | marketing | 17 |
