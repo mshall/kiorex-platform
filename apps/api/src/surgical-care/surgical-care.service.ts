@@ -858,6 +858,23 @@ export class SurgicalCareService implements OnModuleInit {
     });
   }
 
+  /** Same authority as acceptance. A declined quotation is final; the coordinator issues a new revision. */
+  async declineQuotation(u: AuthUser, quotationId: string) {
+    const q0 = await this.prisma.surgicalQuotation.findUnique({ where: { quotationId } });
+    const c0 = q0 ? await this.prisma.surgicalCase.findUnique({ where: { id: q0.caseId } }) : null;
+    const hide = () => notFound('QUOTATION_NOT_FOUND', 'Quotation not found');
+    if (!q0 || !c0) throw hide();
+    if (c0.patientSub !== u.sub && !(await this.repGrant(c0.id, u.sub, 'QUOTE_ACCEPT'))) throw hide();
+    return this.withCase(c0.id, async (tx, c) => {
+      const q = await tx.surgicalQuotation.findUniqueOrThrow({ where: { quotationId } });
+      if (q.status === 'DECLINED') return { quotationId, status: 'DECLINED' };
+      const res = await tx.surgicalQuotation.updateMany({ where: { quotationId, status: 'ISSUED' }, data: { status: 'DECLINED' } });
+      if (!res.count) throw conflict('QUOTATION_NOT_ISSUED', `Quotation is ${q.status}`);
+      await this.audit(tx, u, 'surgical.quotation_declined', quotationId, { caseId: c.id });
+      return { quotationId, status: 'DECLINED' };
+    });
+  }
+
   private toEngine(q: Prisma.SurgicalQuotationGetPayload<object>): pkg.PersonalizedQuotation {
     return { quotationId: q.quotationId, caseRef: q.caseId, templateId: q.templateId, templateVersion: q.templateVersion, status: q.status as pkg.QuotationStatus, lines: q.linesJson as unknown as pkg.QuotationLine[], currency: q.currency, patientPayableMinor: q.patientPayableMinor, depositRequiredMinor: q.depositRequiredMinor, validUntil: (q.validUntil ?? new Date()).toISOString(), issuedAt: q.issuedAt?.toISOString(), medicalApprovalBy: q.medicalApprovalBy ?? undefined, frozen: q.frozen } as pkg.PersonalizedQuotation;
   }

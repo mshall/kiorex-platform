@@ -1,4 +1,5 @@
 import { Linking } from "react-native";
+import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { ApiError } from "@/api/errors";
 import { RequireAuth } from "@/components/feature";
@@ -13,6 +14,7 @@ function Body() {
   const { t, i18n } = useTranslation();
   const lang = i18n.language;
   const q = useMyTrips();
+  const router = useRouter();
   const off = q.error instanceof ApiError && q.error.isFeatureDisabled;
   const status = (s: string) => (STATUS.includes(s) ? t(`medicalTravel.status.${s}`) : t("medicalTravel.status.OTHER"));
   return (
@@ -36,6 +38,7 @@ function Body() {
           </Card>
         );
       })}
+      <Button testID="medical-travel-driver" variant="secondary" title={t("medicalTravel.driver.title")} onPress={() => router.push("/medical-travel-driver" as never)} />
     </Screen>
   );
 }

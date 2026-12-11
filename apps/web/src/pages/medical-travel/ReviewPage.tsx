@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ShieldCheck } from "lucide-react";
 import { FeatureGate } from "@/hooks/useFeature";
@@ -9,6 +10,20 @@ import { ActionButton, ActionForm, Rows, Section, money, nameOf, useArabic, useS
 /** Two counterparties of an agency: Kiorex operations (qualification and publication) and the surgeon (their own agreements). The API decides who sees what. */
 const forbidden = (e: unknown) => e instanceof ApiError && e.status === 403;
 
+function EntitlementForm() {
+  const { t } = useTranslation();
+  const [id, setId] = useState("");
+  return (
+    <Section title={t("mt.review.entitlement")}>
+      <input className="h-11 w-full rounded-xl border border-input bg-card px-3 text-sm" aria-label={t("mt.review.agencyId")} placeholder={t("mt.review.agencyId")} value={id} onChange={(e) => setId(e.target.value)} />
+      {id && <ActionForm path={`${MT}/review/agencies/${encodeURIComponent(id)}/entitlement`} submit={t("mt.save")} fields={[
+        { name: "active", label: t("mt.review.entitled"), type: "checkbox" },
+        { name: "reason", label: t("mt.reason"), required: true },
+      ]} />}
+    </Section>
+  );
+}
+
 function Body() {
   const { t } = useTranslation();
   const ar = useArabic();
@@ -19,6 +34,7 @@ function Body() {
   return (
     <div className="mx-auto max-w-4xl space-y-5" data-testid="mt-review">
       <PageHeader title={t("mt.review.title")} hint={t("mt.review.hint")} icon={<ShieldCheck />} />
+      {!forbidden(agencies.error) && <EntitlementForm />}
       {!forbidden(agencies.error) && (
       <Section title={t("mt.review.agencies")}>
         <Rows query={agencies} empty={t("mt.empty")} render={(a) => (

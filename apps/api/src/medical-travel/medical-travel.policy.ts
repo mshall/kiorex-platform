@@ -35,6 +35,8 @@ export class AgencyGuard implements CanActivate {
     const member = user && agencyId ? await this.prisma.travelAgencyMember.findUnique({ where: { agencyId_sub: { agencyId, sub: user.sub } } }) : null;
     if (!member?.active) throw notFound('AGENCY_NOT_FOUND', 'Agency not found');
     if (!allowed.includes(member.role as AgencyRole)) throw forbidden('AGENCY_ROLE_DENIED', 'your agency role does not allow this');
+    const agency = await this.prisma.travelAgency.findUnique({ where: { id: agencyId }, select: { entitlementRevokedAt: true } });
+    if (agency?.entitlementRevokedAt) throw forbidden('AGENCY_ENTITLEMENT_REVOKED', 'this company no longer has access to the software');
     req.agencyRole = member.role;
     return true;
   }

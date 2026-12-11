@@ -4677,6 +4677,38 @@
         ]
       }
     },
+    "/api/v1/surgical-care/quotations/{quotationId}/decline": {
+      "post": {
+        "operationId": "SurgicalCareController_declineQuote",
+        "parameters": [
+          {
+            "name": "quotationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Case patient (or verified representative) declines an issued quotation; it can no longer be accepted",
+        "tags": [
+          "surgical-care"
+        ]
+      }
+    },
     "/api/v1/surgical-care/quotations/{quotationId}/expire": {
       "post": {
         "operationId": "SurgicalCareController_expireQuote",
@@ -14408,6 +14440,349 @@
         "summary": "The agency's packages and their status",
         "tags": [
           "medical-travel-agency-api"
+        ]
+      }
+    },
+    "/api/v1/medical-travel/agencies/{agencyId}/coordinations": {
+      "get": {
+        "operationId": "CoordinationAgencyController_list",
+        "parameters": [
+          {
+            "name": "agencyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Provider requests of this agency",
+        "tags": [
+          "medical-travel-coordination"
+        ]
+      }
+    },
+    "/api/v1/medical-travel/agencies/{agencyId}/trips/{id}/coordinations": {
+      "post": {
+        "operationId": "CoordinationAgencyController_create",
+        "parameters": [
+          {
+            "name": "agencyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CoordinationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Ask a provider organisation for a service; the patient must agree first",
+        "tags": [
+          "medical-travel-coordination"
+        ]
+      }
+    },
+    "/api/v1/medical-travel/coordinations": {
+      "get": {
+        "operationId": "CoordinationPeopleController_mine",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Provider requests an agency wants my permission for",
+        "tags": [
+          "medical-travel-coordination"
+        ]
+      }
+    },
+    "/api/v1/medical-travel/coordinations/{id}/consent": {
+      "post": {
+        "operationId": "CoordinationPeopleController_decide",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CoordinationConsentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Agree to or withdraw a provider request",
+        "tags": [
+          "medical-travel-coordination"
+        ]
+      }
+    },
+    "/api/v1/medical-travel/review/agencies/{id}/entitlement": {
+      "post": {
+        "operationId": "CoordinationPeopleController_entitlement",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgencyEntitlementDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Withdraw or restore an agency's use of the software (identity and records stay)",
+        "tags": [
+          "medical-travel-coordination"
+        ]
+      }
+    },
+    "/api/v1/vertical/medical-travel/coordinations": {
+      "get": {
+        "operationId": "CoordinationProviderController_list",
+        "parameters": [
+          {
+            "name": "X-Kiorly-Client-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Kiorly-Timestamp",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Kiorly-Nonce",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Kiorly-Signature",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Kiorly-Org-Ref",
+            "in": "header",
+            "description": "Clinic: the organisation (required)",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unsigned, unknown key, wrong secret, stale or replayed signature"
+          }
+        },
+        "summary": "Open requests for the calling organisation",
+        "tags": [
+          "partner"
+        ]
+      }
+    },
+    "/api/v1/vertical/medical-travel/coordinations/{id}/response": {
+      "post": {
+        "operationId": "CoordinationProviderController_respond",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Kiorly-Client-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Kiorly-Timestamp",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Kiorly-Nonce",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Kiorly-Signature",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Kiorly-Org-Ref",
+            "in": "header",
+            "description": "Clinic: the organisation (required)",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CoordinationResponseDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unsigned, unknown key, wrong secret, stale or replayed signature"
+          }
+        },
+        "summary": "Accept, decline or complete a request",
+        "tags": [
+          "partner"
         ]
       }
     },
@@ -58489,6 +58864,91 @@
         },
         "required": [
           "name"
+        ]
+      },
+      "CoordinationDto": {
+        "type": "object",
+        "properties": {
+          "product": {
+            "type": "string",
+            "enum": [
+              "CLINIC",
+              "NURSE",
+              "LAB",
+              "RADIOLOGY",
+              "PHARMACY",
+              "DENTAL"
+            ]
+          },
+          "providerOrgRef": {
+            "type": "string"
+          },
+          "service": {
+            "type": "string",
+            "enum": [
+              "CONSULTATION",
+              "LAB_TEST",
+              "IMAGING",
+              "MEDICINE_FULFILMENT",
+              "NURSING_VISIT",
+              "DENTAL_VISIT"
+            ]
+          },
+          "preferredAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "product",
+          "providerOrgRef",
+          "service"
+        ]
+      },
+      "CoordinationConsentDto": {
+        "type": "object",
+        "properties": {
+          "agree": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "agree"
+        ]
+      },
+      "AgencyEntitlementDto": {
+        "type": "object",
+        "properties": {
+          "active": {
+            "type": "boolean"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "active",
+          "reason"
+        ]
+      },
+      "CoordinationResponseDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ACCEPTED",
+              "DECLINED",
+              "COMPLETED"
+            ]
+          },
+          "scheduledAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
         ]
       },
       "VaultItemDto": {
