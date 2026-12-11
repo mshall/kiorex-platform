@@ -166,12 +166,20 @@ export class OrganizationRegistryService {
   /** The surviving records holding exactly this identifier, whether on the record itself or registered against it. */
   private async holders(t: EntityType, market: string, authority: string, valueNorm: string) {
     const ids = (await this.prisma.identityRegistration.findMany({ where: { entityType: t, market, authority, valueNorm, status: 'ACTIVE' } })).map((r) => r.entityId);
-    const main = t === 'ORGANIZATION' ? await this.prisma.masterOrganization.findMany({ where: { market, registrationAuthority: authority } })
-      : t === 'PRACTITIONER' ? await this.prisma.registryPractitioner.findMany({ where: { market, licenceAuthority: authority } })
-        : t === 'FACILITY' ? await this.prisma.registryFacility.findMany({ where: { market, licenceAuthority: authority } }) : [];
-    for (const r of main) if (identifierKey('registrationNumber' in r ? r.registrationNumber : r.licenceNumber) === valueNorm) ids.push(r.id);
+    for (const r of await this.sameBucket(t, market, authority, valueNorm)) if (identifierKey(r.number) === valueNorm) ids.push(r.id);
     const rows = await Promise.all([...new Set(ids)].map(async (id) => { const row = await load(this.prisma, t, await this.canonicalId(t, id)); return { id: row.id, status: row.status }; }));
     return [...new Map(rows.map((m) => [m.id, m])).values()];
+  }
+
+  /**
+   * Records of one authority whose number could equal this one, read through the expression index (migration identity_identifier_index) so a lookup never
+   * loads a whole authority. The bucket is coarser than identifierKey(); the caller makes the exact comparison.
+   */
+  private sameBucket(t: EntityType, market: string, authority: string, valueNorm: string): Promise<Array<{ id: string; number: string }>> {
+    if (t === 'ORGANIZATION') return this.prisma.$queryRaw`SELECT "id", "registrationNumber" AS "number" FROM "MasterOrganization" WHERE "market" = ${market} AND "registrationAuthority" = ${authority} AND kx_identifier_bucket("registrationNumber") = kx_identifier_bucket(${valueNorm})`;
+    if (t === 'PRACTITIONER') return this.prisma.$queryRaw`SELECT "id", "licenceNumber" AS "number" FROM "RegistryPractitioner" WHERE "market" = ${market} AND "licenceAuthority" = ${authority} AND kx_identifier_bucket("licenceNumber") = kx_identifier_bucket(${valueNorm})`;
+    if (t === 'FACILITY') return this.prisma.$queryRaw`SELECT "id", "licenceNumber" AS "number" FROM "RegistryFacility" WHERE "market" = ${market} AND "licenceAuthority" = ${authority} AND kx_identifier_bucket("licenceNumber") = kx_identifier_bucket(${valueNorm})`;
+    return Promise.resolve([]);
   }
 
   /**

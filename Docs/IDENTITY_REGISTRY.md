@@ -19,4 +19,6 @@ Patient identity stays with EMPI. Relationships, memberships, credentials and pr
 - `KX_IDENTITY_MIGRATION_APPLY_ENABLED=true` allows applying a migration run.
 Neither is set on any deployment. Turning them on is a founder decision.
 
+Exact-identifier resolution reads through an expression index (`kx_identifier_bucket`, migration `identity_identifier_index`); `identifierKey()` still decides equality.
+
 API: `/api/v1/identity/*` (see `API.md`).

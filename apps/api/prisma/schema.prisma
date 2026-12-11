@@ -6632,6 +6632,7 @@ model IdentityRegistration {
   updatedAt  DateTime  @updatedAt
 
   @@index([entityType, entityId])
+  @@index([entityType, market, authority, valueNorm], map: "IdentityRegistration_lookup_idx")
 }
 
 /// A product-local identifier mapped to a canonical record. Never rewritten destructively: originalCanonicalId keeps the lineage.
