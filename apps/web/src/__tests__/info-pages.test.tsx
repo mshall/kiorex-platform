@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
@@ -28,5 +28,18 @@ describe("patient information pages", () => {
   it("sends a visitor to the public doctor search", () => {
     wrap("doctors");
     expect(screen.getByTestId("info-continue")).toHaveAttribute("href", "/search");
+  });
+  it("walks the surgical journey and names who is responsible", () => {
+    wrap("surgery");
+    const j = screen.getByTestId("journey-surgery");
+    const second = j.querySelectorAll("button")[1]!;
+    fireEvent.click(second);
+    expect(second).toHaveAttribute("aria-pressed", "true");
+    expect(j).toHaveTextContent(ar.extras.surgery.steps[1]!.b);
+  });
+  it("labels the travel comparison as made up and shows no price", () => {
+    wrap("medical-tourism");
+    expect(screen.getByTestId("compare-demo")).toHaveTextContent(ar.extras.labels.demo);
+    expect(screen.getByTestId("compare-demo").textContent).not.toMatch(/\d{2,}/);
   });
 });

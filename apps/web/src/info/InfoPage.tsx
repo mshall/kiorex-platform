@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils";
 import en from "./content.en.json";
 import ar from "./content.ar.json";
 import { INFO_PAGES, infoPage, type InfoPageDef } from "./pages";
+import { EXTRAS } from "./extras";
 
 interface Copy { title: string; lead: string; points: { t: string; b: string }[]; steps: string[]; note: string }
 
@@ -58,13 +59,14 @@ function Actions({ def }: { def: InfoPageDef }) {
   );
 }
 
-export default function InfoPage({ slug, children }: { slug: string; children?: React.ReactNode }) {
+export default function InfoPage({ slug }: { slug: string }) {
   const def = infoPage(slug);
   const { common, page } = useInfoCopy();
   const copy = page(slug);
   const on = useLiveFlags();
   const state = def.soon ? "soon" : def.flag ? (on(def.flag) ? "open" : "soon") : null;
   const Icon = def.icon;
+  const Extra = EXTRAS[slug];
 
   useEffect(() => {
     const tag = document.querySelector('meta[name="description"]');
@@ -108,7 +110,7 @@ export default function InfoPage({ slug, children }: { slug: string; children?: 
         </section>
       )}
 
-      {children}
+      {Extra && <Extra />}
 
       <aside className="space-y-1 rounded-2xl border border-warning/35 bg-warning-soft p-5">
         <h2 className="font-semibold">{common.good}</h2>
