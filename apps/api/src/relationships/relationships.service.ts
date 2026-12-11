@@ -33,14 +33,22 @@ const view = (r: Row) => ({ ...r, effectiveStatus: effectiveStatus(r, new Date()
 export class RelationshipsService {
   constructor(private readonly prisma: PrismaService, private readonly support: IdentitySupport) {}
 
-  private async assertExists(ref: Ref) {
-    const found =
+  /**
+   * A closed or merged record takes no new relationships. A reference the master registry does not hold (an agency, say) is
+   * accepted only from operations or from someone already verified to act for it, so nobody can claim an invented organisation.
+   */
+  private async assertUsable(u: AuthUser, ref: Ref) {
+    const where = { where: { id: ref.id }, select: { status: true } } as const;
+    const found: { status?: string; id?: string } | null =
       ref.kind === 'PRACTITIONER' ? await this.prisma.registryPractitioner.findUnique({ where: { id: ref.id }, select: { id: true } })
         : ref.kind === 'FACILITY' ? await this.prisma.registryFacility.findUnique({ where: { id: ref.id }, select: { id: true } })
-          : ref.kind === 'ORGANIZATION' ? await this.prisma.masterOrganization.findFirst({ where: { id: ref.id, status: { notIn: ['CLOSED', 'MERGED'] } }, select: { id: true } })
-            : ref.kind === 'BRANCH' ? await this.prisma.registryBranch.findFirst({ where: { id: ref.id, status: { notIn: ['CLOSED', 'MERGED'] } }, select: { id: true } })
-              : ref; // ACCOUNT and PRODUCT are references owned elsewhere
-    if (!found) throw notFound('IDENTITY_ENTITY_NOT_FOUND', `Unknown ${ref.kind.toLowerCase()} reference`);
+          : ref.kind === 'ORGANIZATION' ? await this.prisma.masterOrganization.findUnique(where)
+            : ref.kind === 'BRANCH' ? await this.prisma.registryBranch.findUnique(where)
+              : {}; // ACCOUNT and PRODUCT are references owned elsewhere
+    const closed = found?.status === 'CLOSED' || found?.status === 'MERGED';
+    if (found && !closed) return;
+    if (!found && (isOps(u) || await this.support.controls(this.prisma, u.sub, ref))) return;
+    throw notFound('IDENTITY_ENTITY_NOT_FOUND', `Unknown ${ref.kind.toLowerCase()} reference`);
   }
 
   async request(u: AuthUser, input: RelationshipRequest) {
@@ -58,7 +66,7 @@ export class RelationshipsService {
     const validFrom = input.validFrom ? new Date(input.validFrom) : new Date();
     const validTo = input.validTo ? new Date(input.validTo) : null;
     if (validTo && (validTo <= validFrom || validTo <= new Date())) throw badRequest('RELATIONSHIP_DATES_INVALID', 'The end date must be after the start and in the future');
-    await Promise.all([this.assertExists(input.source), this.assertExists(input.target)]);
+    await Promise.all([this.assertUsable(u, input.source), this.assertUsable(u, input.target)]);
 
     const [isSource, isTarget] = await Promise.all([this.support.controls(this.prisma, u.sub, input.source), this.support.controls(this.prisma, u.sub, input.target)]);
     const side = isSource && isTarget ? 'BOTH' : isSource ? 'SOURCE' : isTarget ? 'TARGET' : isOps(u) ? 'OPS' : null;

@@ -290,4 +290,11 @@ describe('identity relationships, credentials and claims', () => {
     expect(mine.sites.map((x: any) => [x.kind, x.id, x.permissions])).toEqual([['BRANCH', branch.id, ['SCHEDULE']]]);
     expect((await get(stranger, '/contexts').expect(200)).body.organizations).toEqual([]);
   });
+
+  it('refuses an invented organisation from an ordinary user, and a closed one from everyone', async () => {
+    const claim = { type: 'REPRESENTS', source: { kind: 'ACCOUNT', id: 'sub_stranger' }, target: { kind: 'ORGANIZATION', id: 'org_invented' }, evidenceRef: 'e' };
+    expect((await post(stranger, '/relationships', claim).expect(404)).body.code).toBe('IDENTITY_ENTITY_NOT_FOUND');
+    await c.prisma.masterOrganization.update({ where: { id: 'orgA' }, data: { status: 'CLOSED' } });
+    await post(ops, '/relationships', { ...claim, target: { kind: 'ORGANIZATION', id: 'orgA' } }).expect(404);
+  });
 });
