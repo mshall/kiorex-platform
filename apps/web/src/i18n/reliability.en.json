@@ -22,7 +22,7 @@
   "entries": "Entries",
   "entriesHint": "Each entry disappears on its own once it is older than the window.",
   "empty": "Nothing here yet",
-  "emptyHint": "Entries appear after your bookings on Kiorex.",
+  "emptyHint": "Entries appear after your bookings on Kiorly.",
   "kind": { "ATTENDED": "Attended", "NO_SHOW": "No-show", "LATE_CANCEL": "Late cancellation", "PAYMENT_SETTLED": "Payment settled", "PAYMENT_OVERDUE": "Payment overdue" },
   "type": { "CLINIC": "Clinic", "NURSE": "Nursing", "PHYSIO": "Physiotherapy", "DENTAL": "Dental", "RADIOLOGY": "Imaging", "PHARMACY": "Pharmacy", "LAB": "Lab" },
   "status": { "ACTIVE": "Counted", "DISPUTED": "Under review: not counted", "EXCUSED": "Excused: not counted", "REMOVED": "Removed", "URGENT": "Urgent visit: not counted" },
@@ -30,7 +30,7 @@
   "dispute": {
     "open": "Dispute",
     "title": "Dispute this entry",
-    "body": "While we review it, this entry is not counted. A Kiorex team member decides and tells you why.",
+    "body": "While we review it, this entry is not counted. A Kiorly team member decides and tells you why.",
     "reason": "What happened?",
     "note": "Anything else (optional)",
     "noteHint": "Please leave out health, identity and contact details.",

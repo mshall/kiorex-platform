@@ -2,6 +2,6 @@
   "title": "Sponsored discount",
   "line": "Discount sponsored by {{sponsor}} until {{date}}",
   "amount": "Sponsored discount, minus {{amount}}",
-  "note": "{{sponsor}} pays this discount. It is not a Kiorex discount. If you cancel, it is not refunded to you as cash or credit.",
+  "note": "{{sponsor}} pays this discount. It is not a Kiorly discount. If you cancel, it is not refunded to you as cash or credit.",
   "youPay": "Deposit after the discount"
 }

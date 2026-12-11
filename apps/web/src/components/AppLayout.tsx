@@ -60,7 +60,7 @@ function NotificationBell() {
 
 export function AppLayout() {
   const { t, i18n: pageI18n } = useTranslation();
-  usePageTitle(pageI18n.language.startsWith("ar") ? "كيوريكس" : "Kiorex");
+  usePageTitle(pageI18n.language.startsWith("ar") ? "كيورلي" : "Kiorly");
   const { status, logout } = useAuth();
   const nav = useNavigate();
   const signedIn = status === "signedIn";

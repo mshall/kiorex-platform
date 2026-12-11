@@ -1,7 +1,7 @@
 {
   "title": "My care",
   "hint": "Dental, imaging, home nursing and physiotherapy in one place: book online, fill forms, review plans and do your exercises.",
-  "privacy": "Each provider keeps your records. Kiorex shares only a private reference with them, never your name or phone, and keeps receipts of what you do here.",
+  "privacy": "Each provider keeps your records. Kiorly shares only a private reference with them, never your name or phone, and keeps receipts of what you do here.",
   "product": {
     "DENTAL": "Dental",
     "RADIOLOGY": "Imaging",
@@ -135,11 +135,11 @@
     "open": "Family access",
     "invite": "Invite a family member",
     "phone": "Their mobile number",
-    "phoneHint": "They need a Kiorex account with this number. We show the same message either way.",
+    "phoneHint": "They need a Kiorly account with this number. We show the same message either way.",
     "days": "For how long",
     "daysOption": "{{n}} days",
     "send": "Send invitation",
-    "invited": "If {{phone}} has a Kiorex account, they will see your invitation.",
+    "invited": "If {{phone}} has a Kiorly account, they will see your invitation.",
     "given": "People who follow your care",
     "noneGiven": "Nobody yet.",
     "received": "Care you follow",
@@ -181,7 +181,7 @@
     "commentHint": "Please do not include health details, names or phone numbers.",
     "send": "Send",
     "thanks": "Thank you. Your answer was sent.",
-    "privacy": "Your answer goes to {{org}}. Kiorex keeps the score only, not who you are.",
+    "privacy": "Your answer goes to {{org}}. Kiorly keeps the score only, not who you are.",
     "err": {
       "expired": "This survey has closed.",
       "answered": "This survey was already answered. Thank you.",

@@ -286,11 +286,11 @@ export default function LandingPage() {
           <Reveal i={1} className="kx-lp-split-card min-w-0 space-y-5 p-6">
             <p className="flex items-center gap-2 text-sm font-semibold">
               <span className="h-2.5 w-2.5 rounded-full bg-primary" aria-hidden="true" />
-              Kiorex <span className="font-normal text-muted-foreground">{t("lp.kiorly.patient")}</span>
+              Kiorly <span className="font-normal text-muted-foreground">{t("lp.kiorly.patient")}</span>
             </p>
             <p className="flex items-center gap-2 text-sm font-semibold">
               <span className="h-2.5 w-2.5 rounded-full bg-ocean" aria-hidden="true" />
-              Kiorly <span className="font-normal text-muted-foreground">{t("lp.kiorly.provider")}</span>
+              Kiorly for Business <span className="font-normal text-muted-foreground">{t("lp.kiorly.provider")}</span>
             </p>
             <a
               href={kiorlyJoinUrl(i18n.language)}

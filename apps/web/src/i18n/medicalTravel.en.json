@@ -37,7 +37,7 @@
   },
   "market": {
     "title": "Medical travel packages",
-    "hint": "Packages are offered and arranged by licensed medical tourism companies. Kiorex does not book hotels or transport.",
+    "hint": "Packages are offered and arranged by licensed medical tourism companies. Kiorly does not book hotels or transport.",
     "packages": "Packages",
     "requests": "My requests",
     "trips": "My trips",
@@ -73,11 +73,11 @@
   },
   "review": {
     "title": "Medical travel review",
-    "hint": "For Kiorex operations (companies, packages) and surgeons (their own agreements).",
+    "hint": "For Kiorly operations (companies, packages) and surgeons (their own agreements).",
     "agencies": "Companies awaiting review",
     "packages": "Packages awaiting publication",
     "decision": "Decision",
-    "agreementRef": "Kiorex agreement reference",
+    "agreementRef": "Kiorly agreement reference",
     "return": "Return to draft",
     "myAgreements": "My agreements as a surgeon",
     "entitlement": "Agency software access",
@@ -197,7 +197,7 @@
     "supplier": "Transport supplier"
   },
   "fleet": {
-    "note": "For companies that run their own vehicles. Kiorex owns no vehicles. No live tracking.",
+    "note": "For companies that run their own vehicles. Kiorly owns no vehicles. No live tracking.",
     "vehicle": "Vehicle",
     "vehicles": "Vehicles",
     "driver": "Driver",

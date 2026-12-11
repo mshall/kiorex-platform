@@ -7,7 +7,7 @@
     "how": "How it works",
     "faq": "FAQ",
     "page": "On this page",
-    "promises": "Why Kiorex",
+    "promises": "Why Kiorly",
     "care": "Care types",
     "trust": "Trust",
     "surgical": "Surgical care",
@@ -18,14 +18,14 @@
   "hero": {
     "badgeLive": "Booking is open in Egypt",
     "badgeSoon": "Pilot: booking opens when Egypt launches. Browsing is open now.",
-    "eyebrow": "Kiorex for patients",
+    "eyebrow": "Kiorly for patients",
     "title": "Your entire healthcare journey. Connected.",
     "subtitle": "Find verified doctors, see real clinic times and the fee before you book, and keep your health information in one place.",
     "findCare": "Find care",
     "joinUs": "Join with your phone",
     "haveAccount": "Already have an account?",
     "signIn": "Sign in",
-    "illustration": "Illustration of the Kiorex booking screen",
+    "illustration": "Illustration of the Kiorly booking screen",
     "proofVerified": "Verified providers only",
     "proofSlots": "Live clinic schedules",
     "proofFees": "Fee before you book",
@@ -36,11 +36,11 @@
   },
   "claims": {
     "kicker": "Built for trust",
-    "title": "What Kiorex promises every patient",
-    "lead": "Healthcare booking should feel calm and clear. Kiorex shows who is verified, when they are free, and what the visit costs — before you commit.",
+    "title": "What Kiorly promises every patient",
+    "lead": "Healthcare booking should feel calm and clear. Kiorly shows who is verified, when they are free, and what the visit costs — before you commit.",
     "verified": {
       "title": "Verified, not just listed",
-      "body": "Only providers that completed Kiorex verification can be booked — so you are not guessing from a random directory."
+      "body": "Only providers that completed Kiorly verification can be booked — so you are not guessing from a random directory."
     },
     "slots": {
       "title": "Real slots from the clinic",
@@ -124,10 +124,10 @@
   "trust": {
     "eyebrow": "Trust is built in",
     "title": "Verified providers. Your data, your choice.",
-    "lead": "Healthcare booking should feel safe — from the first search to the day of the visit. Kiorex is designed so privacy and verification are defaults, not afterthoughts.",
+    "lead": "Healthcare booking should feel safe — from the first search to the day of the visit. Kiorly is designed so privacy and verification are defaults, not afterthoughts.",
     "verified": {
       "title": "Verified providers",
-      "body": "A provider is bookable only after Kiorex has verified it."
+      "body": "A provider is bookable only after Kiorly has verified it."
     },
     "reviews": {
       "title": "Reviews from real visits",
@@ -135,7 +135,7 @@
     },
     "privacy": {
       "title": "Privacy by default",
-      "body": "You choose what Kiorex may measure and which messages you receive. Health details are never used for measurement."
+      "body": "You choose what Kiorly may measure and which messages you receive. Health details are never used for measurement."
     },
     "nomedical": {
       "title": "No medical data to join",
@@ -144,13 +144,13 @@
     "prefs": "Privacy and message choices"
   },
   "kiorly": {
-    "eyebrow": "Kiorex and Kiorly",
-    "title": "Kiorex for patients. Kiorly for providers.",
-    "body": "Kiorex is where patients find and book care. Kiorly is the software clinics, pharmacies and labs use to run their day and share real availability with Kiorex.",
+    "eyebrow": "Kiorly and Kiorly for Business",
+    "title": "Kiorly for patients. Kiorly for Business for providers.",
+    "body": "Kiorly is where patients find and book care. Kiorly for Business is the software clinics, pharmacies and labs use to run their day and share real availability with you.",
     "patient": "For patients",
     "provider": "For providers",
-    "cta": "For providers: join Kiorly",
-    "external": "Opens the Kiorly website"
+    "cta": "For providers: join Kiorly for Business",
+    "external": "Opens the Kiorly for Business website"
   },
   "faq": {
     "title": "Questions, answered",
@@ -162,11 +162,11 @@
       },
       "f2": {
         "q": "How do I sign in?",
-        "a": "With your phone number. Kiorex Passport sends you a one-time code, so there is no password to remember."
+        "a": "With your phone number. Kiorly Passport sends you a one-time code, so there is no password to remember."
       },
       "f3": {
         "q": "Is booking open in Egypt?",
-        "a": "Kiorex is in a pilot. Booking opens in Egypt when the launch is approved. Until then you can create an account and browse; this page shows the current status."
+        "a": "Kiorly is in a pilot. Booking opens in Egypt when the launch is approved. Until then you can create an account and browse; this page shows the current status."
       },
       "f4": {
         "q": "Do you need my medical information to join?",
@@ -174,14 +174,14 @@
       },
       "f5": {
         "q": "Who can see my details?",
-        "a": "A provider sees what it needs for the visit you book. You control what Kiorex measures and which messages you get in your privacy and message choices."
+        "a": "A provider sees what it needs for the visit you book. You control what Kiorly measures and which messages you get in your privacy and message choices."
       },
       "f6": {
         "q": "I run a clinic, a pharmacy or a lab. How do I join?",
-        "a": "Providers join through Kiorly. Use the provider link on this page to reach the Kiorly website and its join form."
+        "a": "Providers join through Kiorly for Business. Use the provider link on this page to reach the Kiorly for Business website and its join form."
       },
       "f7": {
-        "q": "Can I book surgery on Kiorex?",
+        "q": "Can I book surgery on Kiorly?",
         "a": "No procedure is booked directly. Surgical care starts with an inquiry and a provider’s assessment, followed by a quotation. The service is not open yet, and medical travel is not offered today."
       }
     }
@@ -196,7 +196,7 @@
     "prefs": "Privacy and message choices",
     "terms": "Terms of use and privacy policy: published at launch, after legal review.",
     "providers": "For providers",
-    "product": "Kiorex",
+    "product": "Kiorly",
     "emergency": "In an emergency call 123.",
     "explore": "Explore",
     "pages": {
@@ -232,7 +232,7 @@
     "preview": "Preview: not yet open",
     "owner": {
       "you": "You",
-      "kiorex": "Kiorex",
+      "kiorex": "Kiorly",
       "provider": "Your provider"
     },
     "steps": {
@@ -269,7 +269,7 @@
         "body": "Check-ups, nursing or rehabilitation where available."
       }
     },
-    "note": "Steps differ between cases. A quotation is an estimate until a clinician confirms it. Kiorex does not decide whether a procedure suits you and promises no price, date or result. For an emergency, call 123.",
+    "note": "Steps differ between cases. A quotation is an estimate until a clinician confirms it. Kiorly does not decide whether a procedure suits you and promises no price, date or result. For an emergency, call 123.",
     "cta": "Request a consultation",
     "unavailable": "Surgical care requests are not open yet. Search for a doctor to ask for an opinion in the meantime."
   },
