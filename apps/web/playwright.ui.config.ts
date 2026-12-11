@@ -8,6 +8,7 @@ import { defineConfig, devices } from "@playwright/test";
 export default defineConfig({
   testDir: "./e2e/ui-review", testMatch: /(audit|journeys)\.spec\.ts/, timeout: 600_000, expect: { timeout: 15_000 }, fullyParallel: false, workers: 1, reporter: [["list"]],
   use: { baseURL: "http://localhost:5977", storageState: "./e2e/consent-seed.json", trace: "retain-on-failure", locale: "en-GB", timezoneId: "Africa/Cairo" },
-  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+  // Chromium by default; the cross-browser workflow sets UI_BROWSERS=firefox or webkit (their binaries are installed there).
+  projects: (process.env.UI_BROWSERS ?? "chromium").split(",").map((name) => ({ name, use: { ...devices[({ chromium: "Desktop Chrome", firefox: "Desktop Firefox", webkit: "Desktop Safari" } as Record<string, string>)[name]!] } })),
   webServer: { command: "npx vite --port 5977 --strictPort", url: "http://localhost:5977", reuseExistingServer: true, timeout: 90_000, env: { KIOREX_API_URL: "http://localhost:4977", VITE_OIDC_AUTHORITY: "http://localhost:4978" } },
 });
