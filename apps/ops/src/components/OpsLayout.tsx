@@ -72,7 +72,7 @@ const GROUP_ORDER = ["Operate", "Money", "Growth", "People", "System", "More"] a
 
 export function OpsLayout() {
   const { t, i18n } = useTranslation();
-  usePageTitle(isKiorly ? t("edition.kiorlyTitle") : "Kiorex Ops");
+  usePageTitle(isKiorly ? t("edition.kiorlyTitle") : "Kiorly marketplace Ops");
   const { user, logout } = useAuth();
   const { theme, toggle } = useTheme();
   const { pathname } = useLocation();

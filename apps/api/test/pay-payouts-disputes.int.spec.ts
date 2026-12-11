@@ -5,7 +5,7 @@ import { capture, release } from '../src/pay/ledger';
 import { stepUp } from './pay-orchestration-fixtures';
 
 /** WS2: payout lifecycle with a simulated payout-file rail (G3) and dispute intake (G8). SIMULATED: no bank or provider is contacted. */
-describe('Kiorex Pay payouts (KX_PAY_PAYOUT_LIFECYCLE) and dispute intake', () => {
+describe('Kiorly Pay payouts (KX_PAY_PAYOUT_LIFECYCLE) and dispute intake', () => {
   let c: TestCtx;
   const fin = (s: string) => c.as(s, { roles: ['ops_admin'] });
   const bal = async (account: string) => { const r = (await c.prisma.ledgerEntry.aggregate({ where: { account }, _sum: { debitMinor: true, creditMinor: true } }))._sum; return (r.creditMinor ?? 0) - (r.debitMinor ?? 0); };

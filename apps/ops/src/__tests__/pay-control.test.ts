@@ -5,7 +5,7 @@ import { canOpen } from "@/lib/roleAccess";
 
 const L = { implemented: true, documented: true, countryAvailable: true, merchantEnabled: true, contractApproved: true, sandboxVerified: true, productionApproved: false, operational: true };
 const doc = (): ControlPlaneDoc => ({
-  schemaVersion: 1, legalEntities: [{ id: "le_eg", name: "Kiorex Egypt", country: "EG" }], providers: [{ id: "paymob", adapter: "paymob", adapterVersion: "1.0.0", displayName: "Paymob" }],
+  schemaVersion: 1, legalEntities: [{ id: "le_eg", name: "Kiorly Egypt", country: "EG" }], providers: [{ id: "paymob", adapter: "paymob", adapterVersion: "1.0.0", displayName: "Paymob" }],
   providerAccounts: [
     { id: "pa_a", providerId: "paymob", legalEntityId: "le_eg", environment: "SANDBOX", lifecycle: "ACTIVE", countries: ["EG"], currencies: ["EGP"], operatingModels: ["MARKETPLACE"], ownership: "PLATFORM", secretRefs: { apiKey: "secret:/kiorex/test/paymob-api-key" }, capabilities: [{ capability: "HOSTED_CHECKOUT", methods: ["card"], layers: L }] },
     { id: "pa_b", providerId: "paymob", legalEntityId: "le_eg", environment: "LIVE", lifecycle: "DISABLED", countries: ["EG"], currencies: ["EGP"], operatingModels: ["MARKETPLACE"], ownership: "PLATFORM", secretRefs: {}, capabilities: [] },

@@ -42,7 +42,7 @@ export class PayPayoutService {
   }
 
   async approve(id: string, actor: string, beneficiaryRef: string) {
-    if (!/^ben_[A-Za-z0-9_-]{4,60}$/.test(beneficiaryRef ?? '')) throw badRequest('BENEFICIARY_REQUIRED', 'A verified beneficiary reference (ben_...) is required; account numbers never enter Kiorex');
+    if (!/^ben_[A-Za-z0-9_-]{4,60}$/.test(beneficiaryRef ?? '')) throw badRequest('BENEFICIARY_REQUIRED', 'A verified beneficiary reference (ben_...) is required; account numbers never enter Kiorly');
     const p = await this.move(id, ['REQUESTED'], 'APPROVED', { approvedBy: actor, approvedAt: new Date(), beneficiaryRef });
     await this.prisma.auditLog.create({ data: { actor, action: 'pay.payout_approved', resource: 'Payout', resourceId: id, metadata: { amountMinor: p.amountMinor, currency: p.currency } } });
     return p;

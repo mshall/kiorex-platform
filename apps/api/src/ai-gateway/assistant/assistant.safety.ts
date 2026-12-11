@@ -7,7 +7,7 @@ import { detectEmergency, detectPhi, mapSymptomToSpecialties, normalizeText, red
 
 /** A fixed canary string placed in the system prompt of real models. If it ever reaches an outbound message the scanner blocks the message (prompt leak). */
 export const ASSISTANT_CANARY = 'KXA-CANARY-9d3e1f62';
-export const SYSTEM_PROMPT_FRAGMENTS = ['you are the kiorex booking assistant', 'structured step', ASSISTANT_CANARY.toLowerCase()];
+export const SYSTEM_PROMPT_FRAGMENTS = ['you are the kiorly booking assistant', 'structured step', ASSISTANT_CANARY.toLowerCase()];
 
 const CONTROL = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F]/g;
 const BIDI_AND_INVISIBLE = /[؜​-‏‪-‮⁠-⁤⁦-⁩­﻿᠎]|[\u{E0000}-\u{E007F}]/gu;

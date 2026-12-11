@@ -13,7 +13,7 @@ const H = { marketplaceConsent: true, remindersConsent: true };
  * sponsored -> corporate -> credit -> card; provider income unchanged (the Clinic is told the GROSS 500); refund / cancel / forfeit allocation; the corporate ledger and the Pay
  * ledger reconcile; both postToPayLedger paths (finance H-25, default false) keep the Pay ledger identity.
  */
-describe('corporate benefit wired into Kiorex Pay', () => {
+describe('corporate benefit wired into Kiorly Pay', () => {
   let c: TestCtx; let patient: Auth; let a: Auth; let b: Auth; let pid: string;
   const flush = async () => { for (let i = 0; i < 5; i++) await c.get(OutboxService).processBatch(200); };
   const unlock = async () => { await c.prisma.flagGateEvidence.upsert({ where: { flagKey_gateId: { flagKey: FLAG, gateId: 'DEV-TEST-FIXTURE-NOT-A-REAL-GATE' } }, create: { flagKey: FLAG, gateId: 'DEV-TEST-FIXTURE-NOT-A-REAL-GATE', approver: 'test fixture', approvedOn: new Date(), documentUrl: 'https://dev.invalid/fixture', recordedBy: 'TEST_FIXTURE' }, update: {} }); c.flags.invalidate(); };

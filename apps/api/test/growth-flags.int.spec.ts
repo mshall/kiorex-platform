@@ -37,7 +37,7 @@ describe('growth flags in the control plane', () => {
     expect((await put('growth.attribution', { scope: 'ORG', scopeId: 'org_x', value: 'OFF' })).body.code).toBe('SCOPE_NOT_ALLOWED');
   });
 
-  it('the Kiorly Clinic snapshot carries growth.provider_links and the Kiorex snapshot the others', async () => {
+  it('the Kiorly Clinic snapshot carries growth.provider_links and the Kiorly marketplace snapshot the others', async () => {
     const { productHeaders } = await import('./harness');
     const path = '/api/v1/control/v1/flags/snapshot';
     const clinic = await c.http().get(`${path}?product=kiorly-clinic`).set(productHeaders('kiorly-clinic', path)).expect(200);

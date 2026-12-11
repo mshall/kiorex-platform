@@ -25,7 +25,7 @@ export interface ImagingBookRequest {
 /** A released report as the centre reports it to its own patient (the sealed document: signed text, seal hash, public verification code). Kiorex proxies it and never stores it. */
 export interface PortReportSummary { reportId: string; versionNo: number; state: 'RELEASED' | 'SUPERSEDED'; accession: string; modality: string; signedAt: string | null }
 export interface PortReportDocument {
-  centreName: string; /** the mock only: the real centre (contracts 1.36.0 ReportRead) sends no name or date of birth; apps show the Kiorex profile */ patientName?: string; patientDob?: string; accession: string; modality: string; procedure: string; language: 'en' | 'ar' | string;
+  centreName: string; /** the mock only: the real centre (contracts 1.36.0 ReportRead) sends no name or date of birth; apps show the Kiorly profile */ patientName?: string; patientDob?: string; accession: string; modality: string; procedure: string; language: 'en' | 'ar' | string;
   technique: string; findings: string; impression: string; versionNo: number; kind: string; reason?: string | null; signedBy: string; signedAt: string; contentHash: string; verificationCode: string; verifyUrl: string; state: string;
 }
 export interface ImagingPort {

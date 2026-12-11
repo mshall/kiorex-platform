@@ -7,7 +7,7 @@ import { ApplicantPortalService } from './applicant-portal.service';
 import { ConsultantService } from './consultant.service';
 
 const OBJ = { schema: { type: 'object', additionalProperties: true } } as const;
-const ASSIST = () => ApiHeader({ name: 'X-Kiorex-Assist', required: false, description: 'Kiorex support helping an applicant (an accepted assist grant id); the person acts as themselves, audited with onBehalfOf' });
+const ASSIST = () => ApiHeader({ name: 'X-Kiorex-Assist', required: false, description: 'Kiorly support helping an applicant (an accepted assist grant id); the person acts as themselves, audited with onBehalfOf' });
 
 export class ApplicantSetupBody {
   @IsOptional() @IsString() @MaxLength(2) market?: string;
@@ -60,15 +60,15 @@ export class ApplicantPortalController {
   }
   @Post('drafts/:id/submit') @HttpCode(200) @ApiOperation({ summary: 'Submit with the declaration (applicant only; 422 APPLICATION_INCOMPLETE lists what is missing)' }) @ApiOkResponse(OBJ)
   submit(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body() b: ApplicantDeclarationBody) { return this.svc.submit(u, id, b); }
-  @Post('drafts/:id/resubmit') @HttpCode(200) @ApiOperation({ summary: 'Send corrections back after Kiorex asked for changes' }) @ApiOkResponse(OBJ)
+  @Post('drafts/:id/resubmit') @HttpCode(200) @ApiOperation({ summary: 'Send corrections back after Kiorly asked for changes' }) @ApiOkResponse(OBJ)
   resubmit(@CurrentUser() u: AuthUser, @Param('id') id: string) { return this.svc.resubmit(u, id); }
   @Post('drafts/:id/withdraw') @HttpCode(200) @ApiOperation({ summary: 'Withdraw (applicant only, confirm: true)' }) @ApiOkResponse(OBJ)
   withdraw(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body() b: ApplicantConfirmBody) { return this.svc.withdraw(u, id, b); }
-  @Post('drafts/:id/assist-codes') @HttpCode(201) @ApiOperation({ summary: 'Assisted onboarding: a one-time code (30 min) the applicant reads to Kiorex support' }) @ApiOkResponse(OBJ)
+  @Post('drafts/:id/assist-codes') @HttpCode(201) @ApiOperation({ summary: 'Assisted onboarding: a one-time code (30 min) the applicant reads to Kiorly support' }) @ApiOkResponse(OBJ)
   code(@CurrentUser() u: AuthUser, @Param('id') id: string) { return this.svc.createAssistCode(u, id); }
   @Delete('drafts/:id/assists/:assistId') @ApiOperation({ summary: 'Stop a support person helping' }) @ApiOkResponse(OBJ)
   revoke(@CurrentUser() u: AuthUser, @Param('id') id: string, @Param('assistId') assistId: string) { return this.svc.revokeAssist(u, id, assistId); }
-  @Post('assist/redeem') @HttpCode(200) @ApiOperation({ summary: 'Kiorex support: redeem an applicant\'s code (then help as yourself for 24 h)' }) @ApiOkResponse(OBJ)
+  @Post('assist/redeem') @HttpCode(200) @ApiOperation({ summary: 'Kiorly support: redeem an applicant\'s code (then help as yourself for 24 h)' }) @ApiOkResponse(OBJ)
   redeem(@CurrentUser() u: AuthUser, @Body() b: ApplicantAssistRedeemBody) { return this.svc.redeemAssistCode(u, b.code); }
   @ASSIST() @Post('drafts/:id/consultant') @HttpCode(200) @ApiOperation({ summary: 'OB-35: the next steps. With kiorex.onboarding_ai_consultant OFF (default) a deterministic checklist; ON, a non-clinical consultant that only reads and proposes' }) @ApiOkResponse(OBJ)
   ask(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body() b: ApplicantConsultantBody, @Headers('x-kiorex-assist') assist?: string) { return this.consultant.ask(u, id, b.message, assist); }
@@ -76,6 +76,6 @@ export class ApplicantPortalController {
   applyProposal(@CurrentUser() u: AuthUser, @Param('id') id: string, @Param('pid') pid: string) { return this.consultant.apply(u, id, pid); }
   @Post('drafts/:id/consultant/proposals/:pid/discard') @HttpCode(200) @ApiOperation({ summary: 'OB-35: the applicant discards a suggestion' }) @ApiOkResponse(OBJ)
   discardProposal(@CurrentUser() u: AuthUser, @Param('id') id: string, @Param('pid') pid: string) { return this.consultant.discard(u, id, pid); }
-  @Get('assist') @ApiOperation({ summary: 'Kiorex support: applications you are helping now' }) @ApiOkResponse({ schema: { type: 'array', items: { type: 'object', additionalProperties: true } } })
+  @Get('assist') @ApiOperation({ summary: 'Kiorly support: applications you are helping now' }) @ApiOkResponse({ schema: { type: 'array', items: { type: 'object', additionalProperties: true } } })
   assists(@CurrentUser() u: AuthUser) { return this.svc.myAssists(u); }
 }

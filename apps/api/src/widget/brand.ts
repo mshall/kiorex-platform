@@ -8,7 +8,7 @@
  * Pure functions; the same maths runs in the widget app (src/lib/contrast.ts is a copy kept in sync by a unit test).
  */
 export interface Brand { accent: string; onAccent: string; accentText: string; radius: number; logo: boolean }
-export const DEFAULT_ACCENT = '#3730a3'; // Kiorex indigo (brand tokens)
+export const DEFAULT_ACCENT = '#3730a3'; // Kiorly indigo (brand tokens)
 export const DEFAULT_RADIUS = 10;
 export const MAX_RADIUS = 16;
 

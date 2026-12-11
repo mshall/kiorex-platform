@@ -18,7 +18,7 @@ describe('finance documents (G22) on a real database', () => {
   /** The control plane with an EG platform legal entity: Arabic name, registration reference and a VAT line (synthetic values). */
   const docWith = (tax: { rateBps: number; labelEn: string; labelAr: string } | null): PayControlPlaneDoc => {
     const d = baseDoc();
-    d.legalEntities = [{ id: 'le_eg', name: 'Kiorex Synthetic LLC', nameAr: 'كيوريكس التجريبية', country: 'EG', taxRegistrationRef: 'REG-SYN-001', commissionInvoiceTax: tax }];
+    d.legalEntities = [{ id: 'le_eg', name: 'Kiorly Synthetic LLC', nameAr: 'كيورلي التجريبية', country: 'EG', taxRegistrationRef: 'REG-SYN-001', commissionInvoiceTax: tax }];
     d.countryProfiles[0].platformLegalEntityId = 'le_eg';
     return d;
   };
@@ -67,12 +67,12 @@ describe('finance documents (G22) on a real database', () => {
     const r = await binary(c.http().get('/api/v1/admin/commissions/runs/crn_fd1/invoice.pdf').set(fin)).expect(200);
     const s = pdf(r);
     expect(pages(s)).toBe(2); expect(s).toContain('/FontFile2');
-    for (const t of ['(Commission invoice)', '(KXC-20261130-CRN_FD1)', '(Kiorex Synthetic LLC)', '(REG-SYN-001)', '(VAT \\(14%\\))', '(8.40 EGP)', '(68.40 EGP)', '(58.40 EGP)', '(apt_crn_fd1_0)']) expect(s).toContain(t);
+    for (const t of ['(Commission invoice)', '(KXC-20261130-CRN_FD1)', '(Kiorly Synthetic LLC)', '(REG-SYN-001)', '(VAT \\(14%\\))', '(8.40 EGP)', '(68.40 EGP)', '(58.40 EGP)', '(apt_crn_fd1_0)']) expect(s).toContain(t);
     // finance changes the rate and the issuer name later: the old invoice still prints what was in force when it was issued
     await new Promise((res) => setTimeout(res, 20));
     await activate(c, (() => { const d = docWith({ ...VAT14, rateBps: 500 }); d.legalEntities[0].name = 'Renamed Synthetic LLC'; return d; })());
     const again = pdf(await binary(c.http().get('/api/v1/admin/commissions/runs/crn_fd1/invoice.pdf').set(fin)).expect(200));
-    expect(again).toContain('(VAT \\(14%\\))'); expect(again).toContain('(Kiorex Synthetic LLC)'); expect(again).not.toContain('Renamed');
+    expect(again).toContain('(VAT \\(14%\\))'); expect(again).toContain('(Kiorly Synthetic LLC)'); expect(again).not.toContain('Renamed');
     // an invoice issued after the change carries the new values
     await issueInvoice('crn_fd2', ORG, '2026-12-31', 10_000);
     const next = pdf(await binary(c.http().get('/api/v1/admin/commissions/runs/crn_fd2/invoice.pdf').set(fin)).expect(200));
@@ -82,12 +82,12 @@ describe('finance documents (G22) on a real database', () => {
     expect(audit[2].metadata).toMatchObject({ taxBps: 500 });
   });
 
-  it('without a platform legal entity: plain Kiorex and "not configured"; no issued invoice is 409; a patient cannot use the finance route', async () => {
+  it('without a platform legal entity: plain Kiorly and "not configured"; no issued invoice is 409; a patient cannot use the finance route', async () => {
     await activate(c, baseDoc());
     await issueInvoice('crn_fd3', ORG, '2026-11-30', 4_000);
     const fin = await c.as('fd_fin', { roles: ['finance', 'ops_admin'] });
     const s = pdf(await binary(c.http().get('/api/v1/admin/commissions/runs/crn_fd3/invoice.pdf?lang=en').set(fin)).expect(200));
-    expect(pages(s)).toBe(1); expect(s).toContain('(Kiorex)'); expect(s).toContain('(Not configured)'); expect(s).toContain('(40.00 EGP)'); expect(s).not.toContain('Tax registration');
+    expect(pages(s)).toBe(1); expect(s).toContain('(Kiorly)'); expect(s).toContain('(Not configured)'); expect(s).toContain('(40.00 EGP)'); expect(s).not.toContain('Tax registration');
     await c.prisma.commissionRun.create({ data: { id: 'crn_fd4', orgRef: ORG, market: 'EG', periodKey: '2026-10-31', cutoffAt: new Date(), collectAt: new Date(), mode: 'NET_FROM_PAYOUT', status: 'COLLECTED', settingsJson: {}, idempotencyKey: 'run:crn_fd4' } });
     expect((await c.http().get('/api/v1/admin/commissions/runs/crn_fd4/invoice.pdf').set(fin).expect(409)).body.code).toBe('INVOICE_NOT_ISSUED');
     await c.http().get('/api/v1/admin/commissions/runs/crn_fd3/invoice.pdf').set(await c.as('sub_fd_amira')).expect(403);
@@ -106,7 +106,7 @@ describe('finance documents (G22) on a real database', () => {
     expect(lines[0].startsWith('invoice_no,issue_date,due_date,organisation_ref')).toBe(true);
     expect(lines).toHaveLength(3); // crn_fd7 is outside the period
     const a = lines.find((l) => l.includes('KXC-20261130-CRN_FD5'))!;
-    expect(a).toContain(`"${ORG}","EG","2026-11-30","EGP",60.00,"VAT",14,8.40,68.40,10.00,58.40,"le_eg","Kiorex Synthetic LLC","كيوريكس التجريبية","REG-SYN-001","crn_fd5"`);
+    expect(a).toContain(`"${ORG}","EG","2026-11-30","EGP",60.00,"VAT",14,8.40,68.40,10.00,58.40,"le_eg","Kiorly Synthetic LLC","كيورلي التجريبية","REG-SYN-001","crn_fd5"`);
     expect(lines.find((l) => l.includes('CRN_FD6'))).toContain(',33.33,"VAT",14,4.67,38.00,'); // 466.62 minor rounds half-up to 467
     await c.http().get('/api/v1/admin/commissions/invoices.csv').query({ from: '2026/11/01' }).set(fin).expect(400);
     const audit = await c.prisma.auditLog.findFirstOrThrow({ where: { action: 'finance.document.invoice_export' } });

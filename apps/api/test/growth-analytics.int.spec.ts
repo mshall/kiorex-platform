@@ -173,7 +173,7 @@ describe('growth analytics v1', () => {
 
   describe('role based reporting and tenant isolation', () => {
     const sign = (path: string, org?: string, nonce?: string) => { const s = signKiorlyRequest({ clientKey: 'kx_dev_client', clientSecret: 'kx_dev_webhook_secret', method: 'GET', path, nonce }); return { ...s.headers, ...(org ? { 'X-Kiorly-Org-Ref': org } : {}) }; };
-    it('ops needs an ops role; a provider is a signed Clinic request locked to its own organisation and never sees Kiorex money', async () => {
+    it('ops needs an ops role; a provider is a signed Clinic request locked to its own organisation and never sees Kiorly money', async () => {
       await seedProvider(c, { id: 'lst_a', tenantId: 'org_A', governorate: 'Cairo' }); await seedProvider(c, { id: 'lst_b', tenantId: 'org_B', governorate: 'Giza' });
       await bookings({ n: 14, providerId: 'lst_a', org: 'org_A', origin: 'PROVIDER_LED' }); await bookings({ n: 25, providerId: 'lst_b', org: 'org_B', attended: 25 });
       await stream('PageViewed', 50); await rollup.rollup();

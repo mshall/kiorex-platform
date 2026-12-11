@@ -72,7 +72,7 @@ const reset = async (page: Page) => { await page.getByRole("button", { name: "Re
 // The table header cell colours belong to the console-wide DataTable (shared, reviewed with the console design), not to these pages: they are left out of the contrast rule.
 const axe = async (page: Page, label: string) => { const r = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).exclude("[data-testid=data-table] thead").analyze(); expect(r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(" | ")}`), label).toEqual([]); };
 
-for (const [name, base, edition] of [["Kiorex super admin", KIOREX, "kiorex"], ["Kiorly admin", KIORLY, "kiorly"]] as const) {
+for (const [name, base, edition] of [["Kiorly marketplace super admin", KIOREX, "kiorex"], ["Kiorly admin", KIORLY, "kiorly"]] as const) {
   test.describe(`${name}: join requests`, () => {
     test("the inbox lists requests, filters by type, status and test data, searches, and shows the count badge in the navigation", async ({ page }) => {
       await setup(page, ["ops_admin"]); await page.goto(`${base}/leads`);

@@ -43,12 +43,12 @@ export function safeWebOrigin(v: string | undefined, isProd: boolean): string | 
 
 const T = {
   ar: {
-    dir: 'rtl', title: 'افتح كيوريكس', lead: 'افتح الرابط في تطبيق كيوريكس أو تابع على الموقع.', open: 'افتح في التطبيق', web: 'تابع على الموقع', ios: 'حمّل من App Store', android: 'حمّل من Google Play',
+    dir: 'rtl', title: 'افتح كيورلي', lead: 'افتح الرابط في تطبيق كيورلي أو تابع على الموقع.', open: 'افتح في التطبيق', web: 'تابع على الموقع', ios: 'حمّل من App Store', android: 'حمّل من Google Play',
     consent: 'هل تسمح لنا بربط هذا الرابط بجهازك لاحتساب مصدر الحجز؟ لا نستخدم بصمة الجهاز ولا نتتبع موقعك.', allow: 'أسمح', decline: 'ليس الآن',
     claim: 'رمز الإحالة: أدخله مرة واحدة في التطبيق بعد التثبيت', apptLead: 'لإدارة موعدك افتح الرابط في التطبيق أو سجّل الدخول على الموقع.', draft: 'نص مسودة بانتظار الاعتماد القانوني',
   },
   en: {
-    dir: 'ltr', title: 'Open Kiorex', lead: 'Open this link in the Kiorex app, or continue on the website.', open: 'Open in the app', web: 'Continue on the web', ios: 'Download on the App Store', android: 'Get it on Google Play',
+    dir: 'ltr', title: 'Open Kiorly', lead: 'Open this link in the Kiorly app, or continue on the website.', open: 'Open in the app', web: 'Continue on the web', ios: 'Download on the App Store', android: 'Get it on Google Play',
     consent: 'May we remember this link on your device so the booking can be credited to where you came from? We do not fingerprint your device or track your location.', allow: 'Allow', decline: 'Not now',
     claim: 'Referral code: enter it once in the app after installing', apptLead: 'To manage your appointment open this link in the app, or sign in on the website.', draft: 'Draft wording pending legal approval',
   },

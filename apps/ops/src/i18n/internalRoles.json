@@ -125,7 +125,7 @@
      "hint": "Amounts by collection state"
     },
     "ledger": {
-     "title": "Kiorex Pay ledger"
+     "title": "Kiorly Pay ledger"
     },
     "settlements": {
      "title": "Settlements"
@@ -249,7 +249,7 @@
     "PENDING": "pending",
     "NEW": "new",
     "LIVE": "live",
-    "kiorex-marketplace": "Kiorex marketplace",
+    "kiorex-marketplace": "Kiorly marketplace",
     "kiorly-site": "Kiorly site"
    },
    "checklist": {
@@ -443,7 +443,7 @@
      "hint": "المبالغ حسب حالة التحصيل"
     },
     "ledger": {
-     "title": "سجل Kiorex Pay"
+     "title": "سجل Kiorly Pay"
     },
     "settlements": {
      "title": "التسويات"
@@ -567,7 +567,7 @@
     "PENDING": "معلّق",
     "NEW": "جديد",
     "LIVE": "مفعّل",
-    "kiorex-marketplace": "سوق Kiorex",
+    "kiorex-marketplace": "سوق Kiorly",
     "kiorly-site": "موقع Kiorly"
    },
    "checklist": {

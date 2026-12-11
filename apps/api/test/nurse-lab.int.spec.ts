@@ -15,7 +15,7 @@ const placed = (o: Record<string, unknown> = {}) => ({
   ...o,
 });
 
-describe('KNLAB01 Nurse -> Kiorex -> Lab relay (fake clinic + fake lab that enforces the ratified inbound-order contract)', () => {
+describe('KNLAB01 Nurse -> Kiorly -> Lab relay (fake clinic + fake lab that enforces the ratified inbound-order contract)', () => {
   let c: TestCtx; let lab: FakePartner;
   beforeAll(async () => { c = await createCtx(); lab = await new FakePartner('lab').start(); });
   afterAll(async () => { await c.close(); await lab.stop(); });
@@ -96,7 +96,7 @@ describe('KNLAB01 Nurse -> Kiorex -> Lab relay (fake clinic + fake lab that enfo
     expect(lab.orders.size).toBe(1);
   });
 
-  it('adds the Kiorex vault channel only for a linked patient who has not revoked LAB_RESULTS sharing; a revoked one is refused', async () => {
+  it('adds the Kiorly vault channel only for a linked patient who has not revoked LAB_RESULTS sharing; a revoked one is refused', async () => {
     await c.prisma.kiorlyPatientLink.create({ data: { sub: 'sub_amira', clinicId: 'cl_n1', kiorlyPatientId: 'pat_n1', evidence: 'PHONE' } });
     await send('LabOrderPlaced', placed({ orderId: 'ord_v1' }));
     expect(lab.callsTo('POST', '/orders')[0].body.consentChannels).toEqual(['KIORLY_NURSE_IMPORT', 'KIOREX_VAULT']);
@@ -158,7 +158,7 @@ describe('KNLAB01 Nurse -> Kiorex -> Lab relay (fake clinic + fake lab that enfo
     expect((await flush()).sent).toBe(1);
   });
 
-  it('webhook HMAC: an event signed with the wrong secret is rejected; a Kiorex booking status for an unknown order is still handled by the booking path', async () => {
+  it('webhook HMAC: an event signed with the wrong secret is rejected; a Kiorly booking status for an unknown order is still handled by the booking path', async () => {
     expect((await send('LabOrderPlaced', placed(), { badSig: true })).status).toBe(401);
     const e = lab.event('LabOrderStatusChanged', { orderId: 'unknown', sourceRef: 'kx_lb_unknown', nextStatus: 'COLLECTED' }, { aggregateId: 'unknown' });
     const r = await c.http().post(e.path).set(e.headers).send(e.body);

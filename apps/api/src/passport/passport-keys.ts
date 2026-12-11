@@ -11,7 +11,7 @@ export const PASSPORT_KEYS = Symbol('PASSPORT_KEYS');
  */
 export const passportKeysFactory = (): HmacKey[] => {
   const keys = parseKeyring(process.env.HEALTH_PASSPORT_KEYS, process.env.NODE_ENV === 'production');
-  if (keys.length === 0) new Logger('Passport').warn('HEALTH_PASSPORT_KEYS is not set: the Kiorex Digital Health Passport is unavailable (passport routes answer 503 HEALTH_PASSPORT_KEYS_NOT_CONFIGURED) until a signing key is configured');
+  if (keys.length === 0) new Logger('Passport').warn('HEALTH_PASSPORT_KEYS is not set: the Kiorly Digital Health Passport is unavailable (passport routes answer 503 HEALTH_PASSPORT_KEYS_NOT_CONFIGURED) until a signing key is configured');
   return keys;
 };
 

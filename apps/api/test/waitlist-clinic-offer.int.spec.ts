@@ -117,7 +117,7 @@ describe('G-P0-03 Clinic-originated waitlist offers', () => {
     expect(ea?.status).toBe('EXPIRED');
   });
 
-  it('accept goes to the Clinic (which holds the slot) and records a CONFIRMED Kiorex booking for the returned appointment; another patient cannot accept it', async () => {
+  it('accept goes to the Clinic (which holds the slot) and records a CONFIRMED Kiorly booking for the returned appointment; another patient cannot accept it', async () => {
     const e = await join(a);
     await send('WAITLIST_OFFER', offerData(e.id)).expect(200);
     const o = (await myOffers(a))[0];

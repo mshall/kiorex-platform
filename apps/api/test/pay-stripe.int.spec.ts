@@ -10,7 +10,7 @@ const BASE = '/api/v1'; const WH = 'whsec_integration_stripe_0001';
 const ENV = { STRIPE_API_URL: 'https://api.stripe.test', STRIPE_SECRET_KEY: 'sk_test_integration_0001', STRIPE_WEBHOOK_SECRET: WH };
 
 /** Stripe (TEST MODE) through the real HTTP stack and Postgres: hosted checkout, signed webhook captures once, replay, forgery, a valid-but-ignored event, tampered amount. No network. */
-describe('Stripe adapter in Kiorex Pay (test mode)', () => {
+describe('Stripe adapter in Kiorly Pay (test mode)', () => {
   let c: TestCtx; let patient: { Authorization: string }; let pid: string;
   beforeAll(async () => { c = await createCtx(); });
   afterAll(async () => { __setPspAdapterOverride(null); for (const k of ['PAYMENT_MODE', 'PAYMENT_PROVIDER', 'PAYMENT_ENABLED_PSPS', 'PAYMENT_ENVIRONMENT']) delete process.env[k]; await c.close(); });

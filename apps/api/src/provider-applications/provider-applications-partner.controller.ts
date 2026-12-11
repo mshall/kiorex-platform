@@ -47,7 +47,7 @@ export class ProviderApplicationsPartnerController {
   async get(@Req() req: PassportPartnerReq, @Param('id') id: string) { await this.own(req, id); return this.svc.get(id); }
   @Post(':id/submit') @HttpCode(200) @ApiOperation({ summary: 'PARTNER (signed): submit the application' }) @ApiOkResponse(OBJ)
   async submit(@Req() req: PassportPartnerReq, @Param('id') id: string, @Headers('idempotency-key') key?: string) { const w = await this.own(req, id); return this.svc.submit(w.actor, id, key, 'PARTNER'); }
-  @Post(':id/tasks/:taskKey/evidence') @HttpCode(200) @ApiOperation({ summary: 'PARTNER (signed): attach evidence to a task; a Kiorex person verifies it' }) @ApiOkResponse(OBJ)
+  @Post(':id/tasks/:taskKey/evidence') @HttpCode(200) @ApiOperation({ summary: 'PARTNER (signed): attach evidence to a task; a Kiorly person verifies it' }) @ApiOkResponse(OBJ)
   async evidence(@Req() req: PassportPartnerReq, @Param('id') id: string, @Param('taskKey') taskKey: string, @Body() b: PartnerProviderApplicationEvidenceBody, @Headers('idempotency-key') key?: string) {
     const w = await this.own(req, id); return this.svc.attachEvidence(w.actor, id, taskKey, b.evidenceRef, key, 'PARTNER');
   }

@@ -24,7 +24,7 @@ function BrandSwitch({ brand, set }: { brand: Brand; set: (b: Brand) => void }) 
   const { t } = useTranslation();
   return (
     <div className="mb-4 inline-flex rounded-lg border p-1" role="group" aria-label={t("internal.brand")} data-testid="brand-switch">
-      {(["kiorex", "kiorly"] as const).map((b) => <button key={b} type="button" aria-pressed={brand === b} onClick={() => set(b)} className={`min-h-9 rounded-md px-3 text-sm ${brand === b ? "bg-primary text-primary-foreground" : "hover:bg-accent"}`}>{b === "kiorex" ? "Kiorex" : "Kiorly"}</button>)}
+      {(["kiorex", "kiorly"] as const).map((b) => <button key={b} type="button" aria-pressed={brand === b} onClick={() => set(b)} className={`min-h-9 rounded-md px-3 text-sm ${brand === b ? "bg-primary text-primary-foreground" : "hover:bg-accent"}`}>{b === "kiorex" ? "Kiorly" : "Kiorly"}</button>)}
     </div>
   );
 }

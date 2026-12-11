@@ -152,7 +152,7 @@ describe('growth Phase 2 schema', () => {
       for (const kind of ['WELCOME', 'GOODWILL', 'CAMPAIGN', 'RESTORED', 'PROMO']) await lot({ kind });
       await rejects(c.prisma.$executeRawUnsafe(`INSERT INTO "RewardLot" ("id","sub","kind","mode","amountMinor","ruleVersionId","expiresAt") VALUES ('x','s','PROMO','COUPON',1,'r',NULL)`), /null value|expiresAt/);
     });
-    it('S4: value for a referral, welcome or campaign is issued only for a qualifying booking that Kiorex has COMPLETED; sign-up and an unfinished booking cannot issue', async () => {
+    it('S4: value for a referral, welcome or campaign is issued only for a qualifying booking that Kiorly has COMPLETED; sign-up and an unfinished booking cannot issue', async () => {
       const confirmed = await seedBooking(c); // status CONFIRMED: not completed yet
       const completed = await seedBooking(c); await c.prisma.bookingIntent.update({ where: { id: completed.id }, data: { status: 'COMPLETED' } });
       for (const kind of ['REFERRER', 'REFEREE', 'WELCOME', 'CAMPAIGN']) {

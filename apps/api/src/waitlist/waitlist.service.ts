@@ -212,7 +212,7 @@ export class WaitlistService implements OnModuleInit, OnModuleDestroy {
    * the other is IGNORED), out-of-order EXPIRED tombstone, late arrival kept as EXPIRED, then one E38 notification. Never throws for business reasons.
    */
   async onClinicOffer(env: ClinicOfferEnvelope): Promise<ClinicOfferOutcome> {
-    if (!cfg().kiorlyWaitlistOffersInbound) return 'IGNORED'; // default: acknowledged as before (Kiorex's own scan keeps offering)
+    if (!cfg().kiorlyWaitlistOffersInbound) return 'IGNORED'; // default: acknowledged as before (Kiorly's own scan keeps offering)
     const d = env.data ?? {};
     const offerId = typeof d.offerId === 'string' ? d.offerId : '';
     const startsAt = new Date(d.startsAt); const expiresAt = new Date(d.expiresAt);

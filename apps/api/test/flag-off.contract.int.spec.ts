@@ -5,7 +5,7 @@ import { FLAG_CATALOGUE, KIORLY_OWN_FLAGS } from '../src/control-plane/control-p
  * Flag-OFF contract (ADR-023, KX-08 §08): for EVERY Kiorex flag, OFF => the capability's NEW-action endpoint answers
  * 403 { code: FEATURE_DISABLED, key, scope }; reads of existing data keep working; reversible with no migration.
  */
-describe('flag-OFF contract per Kiorex flag', () => {
+describe('flag-OFF contract per Kiorly flag', () => {
   let c: TestCtx;
   let auth: { Authorization: string }; let admin: { Authorization: string }; let admin2: { Authorization: string };
   let pid: string; let doneBooking: string; let confirmedBooking: string;
@@ -113,7 +113,7 @@ describe('flag-OFF contract per Kiorex flag', () => {
     'kiorex.professional_profiles': async () => { await recordGate('kiorex.professional_workspace'); return c.http().get('/api/v1/professional/public/practitioners'); },
   };
 
-  it('every Kiorex flag of the catalogue has a contract action (none forgotten)', () => {
+  it('every Kiorly flag of the catalogue has a contract action (none forgotten)', () => {
     // Rev 2.3 home-visit flags list gate ids (GHV1+GHV2, GPR1) and have their own contract suite: test/flag-off.home-visits.contract.int.spec.ts
     const rev23 = ['kiorex.home_visits', 'kiorex.category.physiotherapy', 'kiorex.category.nursing', 'kiorex.visit_tracking'];
     // Growth flags (contracts 1.10.0) are registered in Wave 1 before any endpoint they guard exists; each package that adds a guarded
@@ -155,7 +155,7 @@ describe('flag-OFF contract per Kiorex flag', () => {
     expect(r.body).toMatchObject({ code: 'FEATURE_DISABLED', key, scope: 'MARKET' });
   });
 
-  it('launch-locked Kiorex flags are OFF by default with scope GATE until evidence is recorded (ADR-024)', async () => {
+  it('launch-locked Kiorly flags are OFF by default with scope GATE until evidence is recorded (ADR-024)', async () => {
     for (const key of ['kiorex.pharmacy_orders', 'kiorex.lab_bookings', 'kiorex.telemedicine']) {
       const r = await actions[key]();
       expect(r.status).toBe(403);
@@ -204,7 +204,7 @@ describe('flag-OFF contract per Kiorex flag', () => {
     await c.http().post('/api/v1/navigation/symptoms').set(auth).send({ text: 'chest pain' }).expect(200).then((x) => expect(x.body.emergency.number).toBe('123'));
   });
 
-  it('product snapshot reflects every Kiorex flag OFF for the Kiorex product', async () => {
+  it('product snapshot reflects every Kiorly flag OFF for the Kiorly product', async () => {
     await turnOff('kiorex.reviews');
     const path = '/api/v1/control/v1/flags/snapshot';
     const s = await c.http().get(`${path}?product=kiorex`).set(productHeaders('kiorex', path)).expect(200);

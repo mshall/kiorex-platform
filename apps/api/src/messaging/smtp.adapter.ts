@@ -26,7 +26,7 @@ export class SmtpEmailAdapter implements MessagingAdapter {
     const domain = from.split('@')[1]?.replace(/[>\s].*$/, '') ?? 'localhost';
     const unsub = cfg.channels?.EMAIL?.unsubscribe;
     const headers: Record<string, string> = { ...(m.sender?.replyTo ? { 'Reply-To': m.sender.replyTo } : {}), ...(marketing ? { 'List-Unsubscribe': `<${m.unsubscribeUrl}>${unsub?.mailto ? `, <mailto:${unsub.mailto}>` : ''}`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' } : {}) };
-    const msg: SmtpMessage = { from, to: m.to, subject: m.subject ?? 'Kiorex', text: m.body, ...(m.html ? { html: m.html } : {}), messageId: newMessageId(domain), headers };
+    const msg: SmtpMessage = { from, to: m.to, subject: m.subject ?? 'Kiorly', text: m.body, ...(m.html ? { html: m.html } : {}), messageId: newMessageId(domain), headers };
     try {
       const r = await (this.deps.send ?? smtpSend)(smtpConfigFromEnv(env), msg);
       return { ok: true, providerRef: r.providerRef, provider: 'smtp' };

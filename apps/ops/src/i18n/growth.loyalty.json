@@ -8,7 +8,7 @@
           "tiers": "Tiers and rules",
           "partnerships": "Partnerships"
         },
-        "notMoney": "Points are not money. They cannot be topped up, transferred, gifted, sold or withdrawn. The only thing a patient can do with them is exchange a block of points for a voucher or credit lot of the normal rewards wallet, paid for by Kiorex marketing and subject to the same caps.",
+        "notMoney": "Points are not money. They cannot be topped up, transferred, gifted, sold or withdrawn. The only thing a patient can do with them is exchange a block of points for a voucher or credit lot of the normal rewards wallet, paid for by Kiorly marketing and subject to the same caps.",
         "flagOn": "growth.loyalty is effective",
         "flagOff": "growth.loyalty is locked or off: nothing accrues, converts or expires",
         "rulesZero": "Every amount is still 0",
@@ -146,7 +146,7 @@
           "tiers": "المستويات والقواعد",
           "partnerships": "الشراكات"
         },
-        "notMoney": "النقاط ليست مالاً. لا يمكن شحنها أو تحويلها أو إهداؤها أو بيعها أو سحبها. الشيء الوحيد الذي يفعله المريض بها هو استبدال مجموعة نقاط بقسيمة أو رصيد في محفظة المكافآت المعتادة، تموّله كيوريكس من التسويق وبالحدود نفسها.",
+        "notMoney": "النقاط ليست مالاً. لا يمكن شحنها أو تحويلها أو إهداؤها أو بيعها أو سحبها. الشيء الوحيد الذي يفعله المريض بها هو استبدال مجموعة نقاط بقسيمة أو رصيد في محفظة المكافآت المعتادة، تموّله كيورلي من التسويق وبالحدود نفسها.",
         "flagOn": "growth.loyalty فعّال",
         "flagOff": "growth.loyalty مقفل أو مطفأ: لا اكتساب ولا استبدال ولا انتهاء",
         "rulesZero": "كل المبالغ ما زالت صفراً",

@@ -33,7 +33,7 @@ describe('corporate separation guards (GRW-P4-C)', () => {
   it('the report and the lead service select no booking, provider, specialty, doctor or clinic data', () => {
     for (const f of ['corporate-report.service.ts', 'b2b-referral.service.ts', 'corporate-admin.controller.ts']) expect(strip(sources.find((x) => x.f === f)!.s)).not.toMatch(/bookingIntent|provider(?!Ref)|specialt|clinician|diagnos|appointment|prescription/i);
   });
-  it('the flag is mirrored in the Kiorex catalogue as launch-locked with a whenOff text', () => {
+  it('the flag is mirrored in the Kiorly catalogue as launch-locked with a whenOff text', () => {
     const f = FLAG_CATALOGUE.find((x) => x.key === CORPORATE_FLAG)!;
     expect(f).toBeDefined(); expect(f.launchLocked).toBe(true); expect(f.whenOff.length).toBeGreaterThan(20); expect(f.product).toBe('kiorex');
   });

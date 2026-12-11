@@ -32,7 +32,7 @@ describe("commissions console (COM-1)", () => {
     expect(screen.getByTestId("com-card-cashTransfer")).toHaveTextContent("2");
     await user.click(screen.getByTestId("com-tab-ledger"));
     await screen.findByText("chg_2");
-    expect(screen.getAllByTestId("com-claim-tender").map((n) => n.textContent)).toEqual(["Cash at the visit", "Cash transfer (InstaPay)", "Online (Kiorex Pay)", "Not reported"]);
+    expect(screen.getAllByTestId("com-claim-tender").map((n) => n.textContent)).toEqual(["Cash at the visit", "Cash transfer (InstaPay)", "Online (Kiorly Pay)", "Not reported"]);
     expect(await violations()).toEqual([]);
   });
   it("a role without the finance view sees no money, and no figure request is made", async () => {

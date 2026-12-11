@@ -59,7 +59,7 @@ export class VaultController {
   @ApiOkResponse({ type: RecordSharingDto })
   sharing(@CurrentUser() u: AuthUser) { return this.svc.sharing(u.sub); }
 
-  @Put('me/record-sharing/:scope') @ApiOperation({ summary: 'Grant (needs flags kiorex.record_vault + clinic.record_share_patient_app) or revoke (always allowed; deletes Kiorex copies and tells Kiorly)' })
+  @Put('me/record-sharing/:scope') @ApiOperation({ summary: 'Grant (needs flags kiorex.record_vault + clinic.record_share_patient_app) or revoke (always allowed; deletes Kiorly marketplace copies and tells Kiorly)' })
   @ApiOkResponse({ type: RecordSharingDto })
   setSharing(@CurrentUser() u: AuthUser, @Param('scope') scope: string, @Body() b: RecordShareBody) { return this.svc.setSharing(u.sub, scope, b.granted); }
 

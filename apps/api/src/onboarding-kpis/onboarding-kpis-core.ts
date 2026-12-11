@@ -154,7 +154,7 @@ export function funnelReport(all: AppInput[], o: KpiOptions, filter: Partial<Rec
   return {
     window: { from: o.from.toISOString(), to: o.to.toISOString() }, filter, minCell: o.minCell, abandonDays: o.abandonDays,
     totals, segments, dropOff, failuresByRequirement,
-    notAvailable: { staffActivation: 'Staff invitations are accepted inside each product (Clinic ON-06); no event reaches Kiorex yet.' },
+    notAvailable: { staffActivation: 'Staff invitations are accepted inside each product (Clinic ON-06); no event reaches Kiorly yet.' },
     generatedAt: o.now.toISOString(),
   };
 }

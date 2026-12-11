@@ -75,7 +75,7 @@ export class ControlPlaneController {
   // ── Kiorex clients: effective flags for UI gating ──
   @ApiOkResponse({ type: EffectiveFlagsDto })
   @Public() @Get('flags/effective')
-  @ApiOperation({ summary: 'Effective state of every Kiorex flag (for web/mobile to hide entry points)' })
+  @ApiOperation({ summary: 'Effective state of every Kiorly flag (for web/mobile to hide entry points)' })
   async effective(@Query('market') market = 'EG') {
     const out: Record<string, { enabled: boolean; reason: string; scope?: string }> = {};
     for (const f of FLAG_CATALOGUE.filter((x) => KIORLY_OWN_FLAGS.includes(x.key))) {

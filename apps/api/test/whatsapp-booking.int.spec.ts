@@ -141,7 +141,7 @@ describe('WhatsApp booking channel (KXM-BK-11, mock messaging adapter)', () => {
   it('flag kiorex.whatsapp_booking OFF (market) => replies with the app link only; signed inbound webhook enforces HMAC and the flag', async () => {
     await c.http().put('/api/v1/admin/flags/kiorex.whatsapp_booking/values').set(admin).send({ scope: 'GLOBAL', value: 'OFF', reason: 't', ticket: 'T-1' }).expect(200);
     const r = await say('hi');
-    expect(r[0]).toContain('book in the Kiorex app');
+    expect(r[0]).toContain('book in the Kiorly app');
     expect(await state()).toBe('IDLE');
     expect(await c.prisma.bookingIntent.count()).toBe(0);
     await c.http().post('/api/v1/channels/whatsapp/booking-intents').send({ from: PHONE, text: 'hi' }).expect(403).expect((x) => expect(x.body).toMatchObject({ code: 'FEATURE_DISABLED', key: 'kiorex.whatsapp_booking' }));

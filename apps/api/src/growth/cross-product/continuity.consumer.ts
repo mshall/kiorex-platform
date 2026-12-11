@@ -58,7 +58,7 @@ export class CrossProductConsumer implements CrossProductEventPort {
     for (const l of await this.subsOf(patientId)) {
       const hinted = await this.parentByAppointment(l.sub, appointmentId);
       const parent = hinted !== undefined ? hinted : await this.cross.parentFor(l.sub, at, ENTRY_META.CARE_PLAN_TO_HOME_VISIT.lookbackDays, clinicId);
-      if (!parent) continue; // a suggestion follows a visit of the patient's own Kiorex booking; with no such visit there is nothing to follow
+      if (!parent) continue; // a suggestion follows a visit of the patient's own Kiorly booking; with no such visit there is nothing to follow
       if (await this.cross.offer({ sub: l.sub, kind: 'CARE_PLAN_TO_HOME_VISIT', fact: parent, factKind: 'CLINIC_BOOKING', at, clinicId, parentBookingId: parent, hinted: hinted !== undefined })) offered += 1; // same fact as the lazy prompt: one card per visit
     }
     return { offered };

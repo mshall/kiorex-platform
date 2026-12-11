@@ -16,7 +16,7 @@ import { FakePspAdapter } from '../src/pay/psp';
  *   I6 a mismatched amount or currency is refused and posts nothing.
  * Sandbox fake PSP only (never a real transaction); the suite is the evidence for gate D on the Kiorex ledger, not for Clinic, Pharmacy or Lab.
  */
-describe('gate D financial invariants: Kiorex Pay ledger', () => {
+describe('gate D financial invariants: Kiorly Pay ledger', () => {
   let c: TestCtx; let pay: PayService; let pid: string; let auth: { Authorization: string };
   const delivered: Array<{ psp: string; raw: string }> = [];
   beforeAll(async () => { c = await createCtx(); pay = c.get(PayService); });

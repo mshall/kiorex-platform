@@ -3,7 +3,7 @@ import { LandingEditService } from '../src/growth/seo-automation/landing-edit.se
 
 const A = { sub: 'adm_a', roles: ['super_admin'] }; const B = { sub: 'adm_b', roles: ['super_admin'] }; const OPS = { sub: 'ops_1', roles: ['ops_admin'] };
 const code = async (p: Promise<unknown>) => { try { await p; return 'NO_ERROR'; } catch (e) { return (e as { getResponse(): { code: string } }).getResponse().code; } };
-const good = { pageKey: 'district:cardiology/cairo/maadi', locale: 'en', title: 'Cardiologists in Maadi, Cairo: book online | Kiorex', description: 'Verified cardiologists in Maadi with live availability. Compare fees and languages, then book a visit.' };
+const good = { pageKey: 'district:cardiology/cairo/maadi', locale: 'en', title: 'Cardiologists in Maadi, Cairo: book online | Kiorly', description: 'Verified cardiologists in Maadi with live availability. Compare fees and languages, then book a visit.' };
 
 /** G-18 landing page editor: maker-checker, quality gate, one active edit per page and locale, withdraw, audit. Real Postgres. */
 describe('LandingEditService (G-18)', () => {
@@ -37,16 +37,16 @@ describe('LandingEditService (G-18)', () => {
     for (const bad of [{ pageKey: 'doctor:sara-hassan' }, { pageKey: 'clinic:nile-clinic' }, { pageKey: 'hub:../x' }, { locale: 'fr' }, { title: '' }, { title: 'x'.repeat(121) }, { description: 'y'.repeat(321) }]) expect(await code(svc.createDraft(A, { ...good, ...bad } as never))).toBe('GROWTH_INVALID_REQUEST');
   });
   it('the quality gate refuses claims and placeholders on submit (stored with the draft), warns on length, and runs again at approval', async () => {
-    const claim = await svc.createDraft(A, { ...good, title: 'The best cardiologists in Maadi, guaranteed results | Kiorex', description: 'We guarantee a cure from the best doctors in Maadi, book today and see the difference.' });
+    const claim = await svc.createDraft(A, { ...good, title: 'The best cardiologists in Maadi, guaranteed results | Kiorly', description: 'We guarantee a cure from the best doctors in Maadi, book today and see the difference.' });
     const r = await code(svc.submit(A, claim.id)); expect(r).toBe('LANDING_EDIT_QUALITY');
     expect(((await c.prisma.growthLandingEdit.findUniqueOrThrow({ where: { id: claim.id } })).quality as { passed: boolean }).passed).toBe(false);
     expect((await c.prisma.growthLandingEdit.findUniqueOrThrow({ where: { id: claim.id } })).status).toBe('DRAFT');
-    const leak = await svc.createDraft(A, { ...good, pageKey: 'city:cardiology/cairo', title: 'Cardiologists in {{city}} | Kiorex', description: 'Verified cardiologists in Cairo with live availability. Compare fees and languages, then book.' });
+    const leak = await svc.createDraft(A, { ...good, pageKey: 'city:cardiology/cairo', title: 'Cardiologists in {{city}} | Kiorly', description: 'Verified cardiologists in Cairo with live availability. Compare fees and languages, then book.' });
     const q = await svc.quality('EG', leak); expect(q.warnings.map((w) => w.id)).toContain('title-meta');
   });
   it('a second approval supersedes the first for that page and locale; a withdrawal removes the active edit at once; closed edits stay closed', async () => {
     const one = await svc.createDraft(A, good); await svc.submit(A, one.id); await svc.approve(B, one.id);
-    const two = await svc.createDraft(A, { ...good, title: 'Cardiologists in Maadi: compare and book | Kiorex' }); expect(two.version).toBe(2);
+    const two = await svc.createDraft(A, { ...good, title: 'Cardiologists in Maadi: compare and book | Kiorly' }); expect(two.version).toBe(2);
     await svc.submit(A, two.id); await svc.approve(B, two.id);
     expect((await c.prisma.growthLandingEdit.findUniqueOrThrow({ where: { id: one.id } })).status).toBe('SUPERSEDED');
     expect(await svc.activeFor('EG', good.pageKey, 'en')).toMatchObject({ version: 2 });

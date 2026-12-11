@@ -109,11 +109,11 @@ export class FakePartner {
         return send(200, { items, delivery: { feeMinor: body.delivery?.method === 'DELIVERY' ? 3000 : 0 } });
       }
       if (m === 'POST' && path === '/orders') {
-        const key = body.orderId as string; // the real pharmacy is idempotent on orderId (= Kiorex order id = Idempotency-Key)
+        const key = body.orderId as string; // the real pharmacy is idempotent on orderId (= Kiorly order id = Idempotency-Key)
         if (this.orders.has(key)) return send(200, { ...this.orders.get(key), replayed: true });
         if (this.orderMode === 'timeout') return hang();
         if (this.orderMode === '5xx') return send(503, {});
-        if (this.orderMode === 'reject') return send(409, { statusCode: 409, code: 'BRANCH_NOT_OPTED_IN', message: 'Branch is not accepting Kiorex orders' });
+        if (this.orderMode === 'reject') return send(409, { statusCode: 409, code: 'BRANCH_NOT_OPTED_IN', message: 'Branch is not accepting Kiorly orders' });
         const o = { orderId: key, status: 'RECEIVED', slaDueAt: new Date(Date.now() + 600_000).toISOString() };
         this.orders.set(key, o);
         return send(201, { ...o, replayed: false });
@@ -152,7 +152,7 @@ export class FakePartner {
       if (m === 'POST' && path === '/critical-acknowledgements') { this.criticalAcks.push(body); if (this.ackMode === '404') return send(404, { code: 'CRITICAL_ALERT_NOT_FOUND' }); return send(200, { acknowledged: true, duplicate: false }); }
       if (m === 'POST' && /^\/orders\/[^/]+\/cancel$/.test(path)) return this.cancelMode === '409' ? send(409, { code: 'ALREADY_COLLECTED' }) : send(200, { orderId: 'x', status: 'CANCELLED' });
     }
-    if (m === 'POST' && path === '/commission-rates') return send(200, { applied: true }); // COM-2: the partner records the rate view Kiorex reports
+    if (m === 'POST' && path === '/commission-rates') return send(200, { applied: true }); // COM-2: the partner records the rate view Kiorly reports
     return send(404, { message: `no route ${m} ${path}` });
   }
 }

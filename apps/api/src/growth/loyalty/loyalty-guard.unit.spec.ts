@@ -45,7 +45,7 @@ describe('loyalty separation guards (GRW-P4-D)', () => {
     }
     expect(/type\s+String \/\/ ([A-Z_ ]+)/.exec(/model LoyaltyAccrualEntry \{[\s\S]*?\n\}/.exec(schema)![0])![1].trim().split(' ').sort()).toEqual(['ACCRUE', 'CONVERT', 'EXPIRE', 'REVERSE', 'TIER_BONUS']);
   });
-  it('the flag is mirrored in the Kiorex catalogue as launch-locked with a whenOff text and depends on rewards', () => {
+  it('the flag is mirrored in the Kiorly catalogue as launch-locked with a whenOff text and depends on rewards', () => {
     const f = FLAG_CATALOGUE.find((x) => x.key === LOYALTY_FLAG)!;
     expect(f).toBeDefined(); expect(f.launchLocked).toBe(true); expect(f.whenOff.length).toBeGreaterThan(20); expect(f.product).toBe('kiorex'); expect(f.dependsOn).toContain('growth.rewards'); expect(f.gateHint ?? '').toContain('NEEDS_HUMAN');
   });

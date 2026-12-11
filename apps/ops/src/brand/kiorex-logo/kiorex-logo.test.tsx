@@ -159,7 +159,7 @@ describe("accessibility", () => {
     const svg = mount(<KiorexLogo />); expect(svg.getAttribute("role")).toBe("img"); expect(svg.getAttribute("aria-label")).toBe("KIOREX");
   });
   it("accepts a custom title and can be decorative", () => {
-    expect(mount(<KiorexLogo title="Kiorex home" />).getAttribute("aria-label")).toBe("Kiorex home"); cleanup();
+    expect(mount(<KiorexLogo title="Kiorly home" />).getAttribute("aria-label")).toBe("Kiorly home"); cleanup();
     const d = mount(<KiorexLogo title="" />); expect(d.getAttribute("role")).toBeNull(); expect(d.getAttribute("aria-hidden")).toBe("true");
   });
   it("passes className and style through", () => {

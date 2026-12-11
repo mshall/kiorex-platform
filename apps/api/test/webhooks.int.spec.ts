@@ -134,7 +134,7 @@ describe('Kiorly webhooks → state machine + side effects (KX-03 §05)', () => 
     expect((await c.prisma.patientProfile.findUniqueOrThrow({ where: { sub: 'sub_amira' } })).noShowCount).toBe(1);
   });
 
-  it('events for bookings Kiorex does not own are acknowledged and ignored; unknown types too', async () => {
+  it('events for bookings Kiorly does not own are acknowledged and ignored; unknown types too', async () => {
     const r = await c.webhook('COMPLETED', { externalReference: 'someone_elses' }, { aggregateId: 'apt_x' });
     expect(r.status).toBe(200);
     expect(r.body.status).toBe('UNKNOWN_BOOKING');

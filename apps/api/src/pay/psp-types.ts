@@ -8,7 +8,7 @@ export type { PspStatus };
 
 export type { CheckoutAction };
 export interface PspCheckoutInput { /** WS2: where the payer is (an app may get a native SDK action instead of a redirect) and the method family asked for. */ channel?: 'web' | 'ios' | 'android' | 'pos'; methodFamily?: string; paymentId: string; amountMinor: number; currency: string; captureMode?: 'AUTO' | 'MANUAL'; threeDsMode?: 'REQUIRED' | 'PREFERRED' | 'OFF'; /** Payment rail; `wallet` makes the PSP use its wallet integration of `method` (Paymob wallet integrations, config only). */ rail?: 'card' | 'wallet'; method?: string; /** Fractional digits of the currency minor unit (EGP 2). */ decimals?: number }
-export interface PspCapabilities { capture: boolean; void: boolean; status: boolean; partialRefund: boolean; /** The PSP shows a hosted page where the card is typed (cards never touch Kiorex). */ hostedCheckout: boolean; /** The PSP reports card facts (brand, last4, 3DS, fingerprint). */ cardFacts: boolean }
+export interface PspCapabilities { capture: boolean; void: boolean; status: boolean; partialRefund: boolean; /** The PSP shows a hosted page where the card is typed (cards never touch Kiorly). */ hostedCheckout: boolean; /** The PSP reports card facts (brand, last4, 3DS, fingerprint). */ cardFacts: boolean }
 export const NO_CAPS: PspCapabilities = { capture: false, void: false, status: false, partialRefund: false, hostedCheckout: true, cardFacts: false };
 
 export interface PspAdapter {

@@ -35,8 +35,8 @@ export class MockVideoAdapter implements VideoAdapter {
 export class ClinicP2pVideoAdapter implements VideoAdapter {
   readonly mode = 'clinic-p2p' as const;
   readonly name = 'clinic-p2p';
-  async createRoom(): Promise<never> { throw new Error('CLINIC_OWNS_CALL: Kiorex does not host video; the Clinic issues the join link'); }
-  async issueToken(): Promise<never> { throw new Error('CLINIC_OWNS_CALL: Kiorex does not host video; the Clinic issues the join link'); }
+  async createRoom(): Promise<never> { throw new Error('CLINIC_OWNS_CALL: Kiorly does not host video; the Clinic issues the join link'); }
+  async issueToken(): Promise<never> { throw new Error('CLINIC_OWNS_CALL: Kiorly does not host video; the Clinic issues the join link'); }
 }
 
 export const videoProblems = _vp;

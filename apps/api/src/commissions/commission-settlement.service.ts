@@ -67,7 +67,7 @@ export class CommissionSettlementService {
       labBookings,
       payouts: payouts.map((p, i) => ({ payoutRef: p.payoutRef, paidAt: p.paidAt, cashMinor: p.cashMinor, commissionDeductedMinor: p.commissionDeductedMinor, bankReference: p.bankReference, reconciliation: statuses[i] })),
       reconciliation: status,
-      notes: { cash: 'Kiorex never holds or pays out cash: a commission on a cash visit is accrued and netted in the next bank-transfer settlement, or invoiced when no payout is due.', fees: 'Marketplace fees apply to Pharmacy and Lab orders and are netted at release; not applicable to Clinic payouts (null).' },
+      notes: { cash: 'Kiorly never holds or pays out cash: a commission on a cash visit is accrued and netted in the next bank-transfer settlement, or invoiced when no payout is due.', fees: 'Marketplace fees apply to Pharmacy and Lab orders and are netted at release; not applicable to Clinic payouts (null).' },
     };
   }
 

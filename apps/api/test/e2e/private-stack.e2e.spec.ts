@@ -132,7 +132,7 @@ describe('private-stack E2E: Passport sign-in, discovery and booking with deposi
     expect(issued.status).toBe(200);
     await app.get(RxRelayService).processBatch();
     expect(pharmacy.seen.filter((x) => x.type === 'PrescriptionIssued')).toHaveLength(1);
-    expect(JSON.stringify(pharmacy.seen)).not.toContain(patient.sub); // the Kiorex subject never travels
+    expect(JSON.stringify(pharmacy.seen)).not.toContain(patient.sub); // the Kiorly subject never travels
     // controlled: refused, nothing delivered
     const ctrl = await clinicEvent('PrescriptionIssued', { prescriptionId: 'enc_ctrl', encounterId: 'enc_ctrl', clinicId: 'cl_1', patientRef: 'pat_e2e', prescriberId: 'doc_1', consentToken: 'rsc_c', issuedAt: new Date().toISOString(), version: 1, items: [{ activeIngredient: 'tramadol', strength: '50 mg', quantity: 10, quantitySource: 'PRESCRIBER', controlled: true, controlledSchedule: 'SCHEDULE_II' }], prescriber: { name: 'Dr E2E' } }, { aggregateType: 'Prescription', aggregateId: 'enc_ctrl', eventId: 'ev_rx_ctrl' });
     expect(ctrl.status).toBe(200); expect(ctrl.body.status).toBe('IGNORED');

@@ -174,7 +174,7 @@ describe('Fawry adapter against a local Fawry mock', () => {
   });
 });
 
-describe('Kiorex Pay adapter (neutral gateway contract) against a local gateway mock', () => {
+describe('Kiorly Pay adapter (neutral gateway contract) against a local gateway mock', () => {
   let m: MockServer; const KEY = 'kxpay_api_key_contract'; const WH = 'kxpay_webhook_secret_contract';
   const idem = idempotent();
   const env = () => ({ KIOREXPAY_API_URL: m.url, KIOREXPAY_API_KEY: KEY, KIOREXPAY_WEBHOOK_SECRET: WH });

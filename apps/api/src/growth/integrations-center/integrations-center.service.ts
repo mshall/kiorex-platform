@@ -101,7 +101,7 @@ export class IntegrationsCenterService {
     const r = (await this.overview(market, env)).integrations.find((x) => x.key === d.key)!;
     if (r.mode === 'real') throw conflict('TEST_SEND_REAL_NOT_ALLOWED', 'Real test sends are done by the go-live runbook with an allow-listed recipient, not from this page');
     const adapter = createMessagingAdapter(d.testSend as MsgChannel);
-    const res = await adapter.send({ to, body: 'Kiorex Integrations Control Center test', templateId: 'CONTROL_CENTER_TEST', locale: 'en', subject: 'Kiorex test', channel: d.testSend as MsgChannel, messageId: `cc-${Date.now()}` } as never);
+    const res = await adapter.send({ to, body: 'Kiorly Integrations Control Center test', templateId: 'CONTROL_CENTER_TEST', locale: 'en', subject: 'Kiorly test', channel: d.testSend as MsgChannel, messageId: `cc-${Date.now()}` } as never);
     await this.prisma.auditLog.create({ data: { actor, action: 'integration.test_send', resource: 'Integration', resourceId: d.key, metadata: { to: maskRecipient(d.testSend as MsgChannel, to), ok: res.ok, mode: 'mock' } as never } });
     return { key: d.key, ok: res.ok, mode: 'mock' as const, providerRef: res.providerRef, error: res.error ?? null, to: maskRecipient(d.testSend as MsgChannel, to) };
   }

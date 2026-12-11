@@ -54,7 +54,7 @@ describe('Kiorly Pay: threat 6 through the product API, and merchant choice', ()
   const twoMerchants = (o: { flag?: string; rules?: ReturnType<typeof baseDoc>['merchantSelection'] } = {}) => {
     const d = synthOnly(); const first = d.merchants[0];
     const sa: Merchant = { ...first, id: 'm_org1_sa', operatingModel: 'STANDALONE', displayName: { en: 'Clinic own account', ar: 'حساب العيادة' }, accounts: [{ providerAccountId: 'acct_synth_eg', status: 'ACTIVE' }] };
-    d.merchants = [{ ...first, displayName: { en: 'Kiorex marketplace', ar: 'سوق كيوركس' } }, sa];
+    d.merchants = [{ ...first, displayName: { en: 'Kiorly marketplace', ar: 'سوق كيورلي' } }, sa];
     for (const m of d.merchants) if (m.id === o.flag) m.isDefault = true;
     for (const a of d.providerAccounts) a.operatingModels = ['MARKETPLACE', 'STANDALONE', 'SAAS'];
     if (o.rules) d.merchantSelection = o.rules;

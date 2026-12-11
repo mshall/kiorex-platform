@@ -20,7 +20,7 @@ const SECRET_VALUE = "sk_live_DO_NOT_SHOW_123";
 
 const LAYERS = { implemented: true, documented: true, countryAvailable: true, merchantEnabled: true, contractApproved: true, sandboxVerified: true, productionApproved: false, operational: true };
 const DOC = {
-  schemaVersion: 1, legalEntities: [{ id: "le_eg", name: "Kiorex Egypt", nameAr: "كيوركس مصر", country: "EG" }, { id: "le_sa", name: "Kiorex KSA", country: "SA" }],
+  schemaVersion: 1, legalEntities: [{ id: "le_eg", name: "Kiorly Egypt", nameAr: "كيورلي مصر", country: "EG" }, { id: "le_sa", name: "Kiorly KSA", country: "SA" }],
   providers: [{ id: "paymob", adapter: "paymob", adapterVersion: "1.0.0", displayName: "Paymob" }, { id: "kashier", adapter: "kashier", adapterVersion: "0.9.0", displayName: "Kashier" }, { id: "synthetic", adapter: "synthetic", adapterVersion: "1.0.0", displayName: "Synthetic" }],
   providerAccounts: [
     { id: "pa_paymob_eg", providerId: "paymob", legalEntityId: "le_eg", environment: "SANDBOX", lifecycle: "ACTIVE", countries: ["EG"], currencies: ["EGP"], operatingModels: ["MARKETPLACE"], ownership: "PLATFORM", secretRefs: { apiKey: "secret:/kiorex/test/paymob-api-key", hmac: "env:PAYMOB_HMAC", leaked: SECRET_VALUE }, capabilities: [{ capability: "HOSTED_CHECKOUT", methods: ["card", "wallet"], layers: LAYERS }, { capability: "REFUND", methods: ["card"], layers: { ...LAYERS, operational: false } }], cost: { fixedMinor: 200, percentBps: 275 }, priority: 1 },

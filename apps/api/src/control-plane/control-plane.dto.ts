@@ -10,7 +10,7 @@ export class FlagEffectiveDto {
 export class EffectiveFlagsDto {
   @ApiProperty({ example: 'EG' }) market!: string;
   version!: number;
-  @ApiProperty({ type: 'object', additionalProperties: { type: 'object', required: ['enabled', 'reason'], properties: { enabled: { type: 'boolean' }, reason: { type: 'string' }, scope: { type: 'string' } } }, description: 'Map of Kiorex flag key -> effective state (hide entry points when enabled=false)' }) flags!: Record<string, FlagEffectiveDto>;
+  @ApiProperty({ type: 'object', additionalProperties: { type: 'object', required: ['enabled', 'reason'], properties: { enabled: { type: 'boolean' }, reason: { type: 'string' }, scope: { type: 'string' } } }, description: 'Map of Kiorly flag key -> effective state (hide entry points when enabled=false)' }) flags!: Record<string, FlagEffectiveDto>;
 }
 export class SnapshotFlagValuesDto {
   @ApiProperty({ required: false, enum: ['OFF'] }) global?: string;

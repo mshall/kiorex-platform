@@ -46,7 +46,7 @@ export class TrustService implements OnModuleInit {
     await this.flags.assertEnabled('kiorex.reviews', { market: 'EG' });
     if (!Number.isInteger(i.rating) || i.rating < 1 || i.rating > 5) throw badRequest('INVALID_RATING', 'rating must be 1..5');
     const b = await this.booking.completedForReview(sub, bookingId);
-    if (b.status !== 'COMPLETED' || !b.kiorlyAppointmentId) throw forbidden('NOT_A_COMPLETED_VISIT', 'Only completed Kiorex visits can be reviewed');
+    if (b.status !== 'COMPLETED' || !b.kiorlyAppointmentId) throw forbidden('NOT_A_COMPLETED_VISIT', 'Only completed Kiorly visits can be reviewed');
     if (await this.prisma.review.findUnique({ where: { bookingId } })) throw conflict('REVIEW_EXISTS', 'One review per completed appointment');
     await this.feedback.assertMayReview({ sub, providerType: 'CLINIC_DOCTOR', providerRef: b.providerId });
     const m = moderate(i.text);

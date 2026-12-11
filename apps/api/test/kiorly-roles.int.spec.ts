@@ -115,7 +115,7 @@ describe('Kiorly-only roles: deny by default, explicit allow-list (ADR-062)', ()
     }
   });
 
-  it('the existing roles are unchanged: ops_admin and super_admin still read the Kiorex and Kiorly routes, a patient is still refused, nobody is let in without a token', async () => {
+  it('the existing roles are unchanged: ops_admin and super_admin still read the Kiorly marketplace and Kiorly routes, a patient is still refused, nobody is let in without a token', async () => {
     for (const roles of [['ops_admin'], ['super_admin']]) { const h = await tok(roles); expect((await c.http().get('/api/v1/admin/providers').set(h)).status).toBe(200); expect((await c.http().get('/api/v1/admin/leads').set(h)).status).toBe(200); }
     expect((await c.http().get('/api/v1/admin/providers').set(await tok(['patient']))).status).toBe(403);
     expect((await c.http().get('/api/v1/admin/providers')).status).toBe(401);

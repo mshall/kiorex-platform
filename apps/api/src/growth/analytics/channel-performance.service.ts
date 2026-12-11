@@ -105,7 +105,7 @@ export class ChannelPerformanceService {
 
     return {
       market, range: { from, to }, currency: 'EGP', kMin: K_MIN, mask: MASK, spendFloorMinor: SPEND_FLOOR_MINOR,
-      definitions: { cac: 'spend / attended new patients; adapter spend replaces approved spend when they differ by more than 5 percent', blendedCac: 'spend plus reward cost, divided by attended new patients', roas: 'Kiorex revenue in the window / spend (revenue to date, not LTV)', mer: 'Kiorex revenue / total marketing spend' },
+      definitions: { cac: 'spend / attended new patients; adapter spend replaces approved spend when they differ by more than 5 percent', blendedCac: 'spend plus reward cost, divided by attended new patients', roas: 'Kiorly revenue in the window / spend (revenue to date, not LTV)', mer: 'Kiorly revenue / total marketing spend' },
       channels, campaigns, mix: mix.map(([k, n]) => ({ key: k, count: maskCount(n) as Masked })),
       blended: { spendMinor: totalSpend, rewardCostMinor: rewardCost, attendedNewPatients: maskCount(anpAll) as Masked, cacWithoutRewardsMinor: withoutRewards.hidden ? MASK : withoutRewards.value, cacWithRewardsMinor: withRewards.hidden ? MASK : withRewards.value, hidden: withoutRewards.hidden, merHidden: q.includeRevenue ? merG.hidden : 'FINANCE_ONLY', mer: !q.includeRevenue ? null : merG.hidden ? MASK : merG.value },
       appFunnel, organic, vitals,

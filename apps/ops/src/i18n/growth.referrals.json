@@ -90,7 +90,7 @@
           "referral": "Referral"
         },
         "noDeposit": "No deposit is configured, so rewards have nothing to discount yet.",
-        "closedLoop": "Rewards are closed-loop: spendable only on Kiorex bookings, never withdrawn, sent or exchanged for cash.",
+        "closedLoop": "Rewards are closed-loop: spendable only on Kiorly bookings, never withdrawn, sent or exchanged for cash.",
         "financeLink": "Finance report",
         "back": "Back to rewards",
         "approvals": "Second-approver queue",
@@ -181,7 +181,7 @@
         "total": "Total",
         "byKind": "By kind and funding",
         "noMovements": "No movements this month",
-        "revenueEffect": "Effect on Kiorex revenue: {{amount}} (rewards are never revenue).",
+        "revenueEffect": "Effect on Kiorly revenue: {{amount}} (rewards are never revenue).",
         "recoverableLoss": "Recoverable loss this month: {{amount}}.",
         "needsHuman": "The accounting treatment is for finance and counsel to decide."
       }
@@ -278,7 +278,7 @@
           "referral": "الإحالة"
         },
         "noDeposit": "لا يوجد عربون مضبوط، لذا لا تجد المكافآت ما تخصمه بعد.",
-        "closedLoop": "المكافآت مغلقة الدائرة: تُنفق فقط على حجوزات كيوريكس، ولا تُسحب ولا تُرسل ولا تُستبدل بنقود.",
+        "closedLoop": "المكافآت مغلقة الدائرة: تُنفق فقط على حجوزات كيورلي، ولا تُسحب ولا تُرسل ولا تُستبدل بنقود.",
         "financeLink": "التقرير المالي",
         "back": "العودة إلى المكافآت",
         "approvals": "طابور الموافق الثاني",
@@ -369,7 +369,7 @@
         "total": "الإجمالي",
         "byKind": "حسب النوع والتمويل",
         "noMovements": "لا حركات هذا الشهر",
-        "revenueEffect": "الأثر على إيراد كيوريكس: {{amount}} (المكافآت ليست إيراداً أبداً).",
+        "revenueEffect": "الأثر على إيراد كيورلي: {{amount}} (المكافآت ليست إيراداً أبداً).",
         "recoverableLoss": "الخسارة القابلة للاسترداد هذا الشهر: {{amount}}.",
         "needsHuman": "المعالجة المحاسبية قرار للمالية والمستشار القانوني."
       }

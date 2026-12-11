@@ -32,7 +32,7 @@ async function bootstrap() {
   (app.getHttpServer() as import('http').Server).on('clientError', (err, socket) => {
     if (socket.writable && !socket.destroyed) socket.end('HTTP/1.1 400 Bad Request\r\nConnection: close\r\n\r\n'); else socket.destroy();
   });
-  console.log(`Kiorex API listening on :${cfg().port}/api/v1`);
+  console.log(`Kiorly API listening on :${cfg().port}/api/v1`);
 }
 // a failed start (missing production secret, bad provider mode, port in use, DB down) must END the process non-zero: the container then restarts and the health check never turns green
 bootstrap().catch((e) => { console.error(`FATAL: the API failed to start: ${(e as Error)?.message ?? e}`); process.exit(1); });

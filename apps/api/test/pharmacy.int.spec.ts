@@ -66,7 +66,7 @@ describe('pharmacy orders (launch-locked kiorex.pharmacy_orders; fake Kiorly Pha
       expect((await c.http().post('/api/v1/pharmacy/orders').set(auth).send({}).expect(201)).body.deliveryAddress).toBeNull();
     });
 
-    it('OTC golden path: intent -> Kiorex Pay -> order sent to Pharmacy (Idempotency-Key = order id) -> OrderReady -> DispenseCompleted releases funds with the take', async () => {
+    it('OTC golden path: intent -> Kiorly Pay -> order sent to Pharmacy (Idempotency-Key = order id) -> OrderReady -> DispenseCompleted releases funds with the take', async () => {
       process.env.PHARMACY_TAKE_RATE_BPS = '400'; // test-only value; real rate is NEEDS_HUMAN
       await cart([{ sku: 'PARA500', qty: 2 }]);
       await c.http().put('/api/v1/pharmacy/cart/delivery').set(auth).send({ method: 'PICKUP' }).expect(200);

@@ -110,7 +110,7 @@ describe('G-P1-07 Lab identity events: survivor resolution and held results', ()
     expect(await c.prisma.auditLog.count({ where: { action: 'lab.result_hold_notice_resent' } })).toBe(1);
   });
 
-  it('a result for an order Kiorex did not book follows its reference as before (nothing to compare with)', async () => {
+  it('a result for an order Kiorly did not book follows its reference as before (nothing to compare with)', async () => {
     await gate('kiorex.lab_identity_events');
     expect((await structured('sub_bilal', { orderId: 'ord_not_kiorex', reportId: 'rep_9' })).body.status).toBe('APPLIED');
     expect(await stored('sub_bilal')).toBe(1);

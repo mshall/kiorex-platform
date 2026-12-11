@@ -127,7 +127,7 @@ describe('growth patient credit (GRW-P2-B2, ADR-048)', () => {
       const id = await book(); const co = await capture(id);
       const p = await c.prisma.paymentIntent.findUniqueOrThrow({ where: { id: co.paymentId } });
       expect(p).toMatchObject({ amountMinor: 10000, rewardMinor: 5000, rewardPostedMinor: 5000 });
-      expect((await acct(`HELD:${p.clinicId}`)).net).toBe(-15000); expect((await acct('PROMO_FUNDED:rewards')).net).toBe(5000); // Kiorex's marketing cost, in the Pay ledger because finance said so
+      expect((await acct(`HELD:${p.clinicId}`)).net).toBe(-15000); expect((await acct('PROMO_FUNDED:rewards')).net).toBe(5000); // Kiorly's marketing cost, in the Pay ledger because finance said so
       await pay().refund(p.id, { reason: 'ops', amountMinor: 3333, idempotencyKey: 'pr1' });
       await pay().refund(p.id, { reason: 'ops', amountMinor: 3333, idempotencyKey: 'pr2' });
       await pay().refund(p.id, { reason: 'ops', amountMinor: 3334, idempotencyKey: 'pr3' });

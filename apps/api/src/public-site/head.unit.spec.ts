@@ -1,6 +1,6 @@
 import { composeDocument, escapeHtml, robotsMeta, safeJson } from './head';
 
-const base = { locale: 'ar' as const, cc: 'eg', canonical: 'https://kiorex.com/ar/eg', alternates: [{ hreflang: 'ar', href: 'https://kiorex.com/ar/eg' }], indexable: true, title: 'T "q" <b>', description: 'D & d', ogImage: 'https://kiorex.com/og-image.png', siteName: 'Kiorex', jsonLd: [{ '@type': 'Thing', name: '</script><script>alert(1)</script>' }], bodyHtml: '<h1>x</h1>', state: { locale: 'ar' as const, cc: 'eg', type: 'home', path: '/ar/eg', query: { page: 1, sort: null }, data: { kind: 'not-found' as const, reason: '</script>' } }, assets: { css: 'a{b:c}', script: '/_p/assets/e.js', modulePreloads: [], fontPreloads: ['/_p/assets/f.woff2'] } };
+const base = { locale: 'ar' as const, cc: 'eg', canonical: 'https://kiorex.com/ar/eg', alternates: [{ hreflang: 'ar', href: 'https://kiorex.com/ar/eg' }], indexable: true, title: 'T "q" <b>', description: 'D & d', ogImage: 'https://kiorex.com/og-image.png', siteName: 'Kiorly', jsonLd: [{ '@type': 'Thing', name: '</script><script>alert(1)</script>' }], bodyHtml: '<h1>x</h1>', state: { locale: 'ar' as const, cc: 'eg', type: 'home', path: '/ar/eg', query: { page: 1, sort: null }, data: { kind: 'not-found' as const, reason: '</script>' } }, assets: { css: 'a{b:c}', script: '/_p/assets/e.js', modulePreloads: [], fontPreloads: ['/_p/assets/f.woff2'] } };
 
 describe('document composer', () => {
   it('escapes attributes and cannot be broken out of by data inside JSON-LD or the hydration state', () => {

@@ -355,7 +355,7 @@ export class BookingService implements OnModuleInit, OnModuleDestroy {
     };
     const sd = await this.sponsored?.reserveForConfirm(b).catch(() => null); // GRW-P2-S: null unless a sponsored promotion applies and the Clinic holds its budget
     try {
-      const { data } = await this.kiorly.createBooking(b.id, sd ? { ...body, sponsoredDiscount: sd } : body); // Idempotency-Key = Kiorex booking id
+      const { data } = await this.kiorly.createBooking(b.id, sd ? { ...body, sponsoredDiscount: sd } : body); // Idempotency-Key = Kiorly booking id
       await this.ev(id, 'KIORLY_CALL', { call: 'POST /bookings', status: data.status });
       if (sd) await this.sponsored?.onClinicAnswer(id, data?.sponsoredDiscount).catch(() => undefined);
       await this.adopt(id, data, { evidence: identity.nationalId ? 'PHONE_AND_NATIONAL_ID' : 'PHONE' });

@@ -7,7 +7,7 @@ import { createCtx, productHeaders, TestCtx } from './harness';
 const SNAP = '/api/v1/control/v1/flags/snapshot';
 const FLAGS: [string, string][] = [['clinic.kiorly_pay_gateway', 'kiorly-clinic'], ['pharmacy.kiorly_pay', 'kiorly-pharmacy'], ['lab.kiorly_pay', 'kiorly-lab'], ['radiology.kiorly_pay', 'kiorly-radiology'], ['dental.kiorly_pay', 'kiorly-dental']];
 
-describe('Kiorly Pay product flags in the Kiorex flag catalogue', () => {
+describe('Kiorly Pay product flags in the Kiorly marketplace flag catalogue', () => {
   let c: TestCtx;
   beforeAll(async () => { c = await createCtx(); });
   afterAll(async () => { await c.close(); });

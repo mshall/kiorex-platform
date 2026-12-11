@@ -19,7 +19,7 @@ export const csvText = (s: string): string => { const t = /^[=+\-@\t\r]/.test(s)
 
 export function rowsOf(r: ExportReport, m: ExportMeta): string[][] {
   const k = r.k; const rows: string[][] = [
-    ['Kiorex employer benefit report', ''], ['Company', m.company], ['Generated (UTC)', m.generatedAt.toISOString().slice(0, 10)],
+    ['Kiorly employer benefit report', ''], ['Company', m.company], ['Generated (UTC)', m.generatedAt.toISOString().slice(0, 10)],
     ['Privacy rule', `Counts below ${k} are not shown (marked <${k}). No names, phone numbers, e-mail addresses or visit details are included.`], ['', ''],
     ['Enrolment', 'Count'], ['Members enrolled', cell(r.enrolment.enrolled, k)], ['Members active', cell(r.enrolment.active, k)],
     ...Object.entries(r.enrolment.byVerification).map(([way, n]) => [`Verified by ${way.toLowerCase().replace('_', ' ')}`, cell(n, k)]),

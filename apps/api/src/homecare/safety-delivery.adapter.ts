@@ -31,7 +31,7 @@ export class SmsSafetyDelivery implements SafetyDeliveryAdapter {
     const phones = cfg().safetyOncallPhones;
     const sms = createMessagingAdapter('SMS');
     if (!phones.length || sms.mode !== 'real') return { ok: false, ref: '', error: 'ONCALL_NOT_CONFIGURED' };
-    const body = `Kiorex SAFETY L${p.level} ${p.kind}${p.district ? ` ${p.district}` : ''} alert ${p.alertId}${p.bookingId ? ` booking ${p.bookingId}` : ''}`;
+    const body = `Kiorly SAFETY L${p.level} ${p.kind}${p.district ? ` ${p.district}` : ''} alert ${p.alertId}${p.bookingId ? ` booking ${p.bookingId}` : ''}`;
     const refs: string[] = []; let error: string | undefined;
     for (const to of phones) {
       try { const r = await sms.send({ channel: 'SMS', to, templateId: 'safety_oncall', locale: 'en', body, messageId: `safety:${p.alertId}:L${p.level}:${to}` }); if (r.ok) refs.push(r.providerRef); else error = r.error; }

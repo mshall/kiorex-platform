@@ -157,10 +157,10 @@ export class LabService implements OnModuleInit {
     const gender = /^f/i.test(prof?.gender ?? '') ? 'F' : /^m/i.test(prof?.gender ?? '') ? 'M' : undefined;
     const intent: LabOrderIntent = {
       sourceRef: b.id, labId: b.labId,
-      patient: { fullName: prof?.nameEn ?? prof?.nameAr ?? 'Kiorex patient', phone: prof?.phone ?? undefined, externalId: b.sub, dateOfBirth: prof?.dateOfBirth?.toISOString().slice(0, 10), sex: gender, preferredLocale: prof?.preferredLocale === 'en' ? 'en' : 'ar' },
+      patient: { fullName: prof?.nameEn ?? prof?.nameAr ?? 'Kiorly patient', phone: prof?.phone ?? undefined, externalId: b.sub, dateOfBirth: prof?.dateOfBirth?.toISOString().slice(0, 10), sex: gender, preferredLocale: prof?.preferredLocale === 'en' ? 'en' : 'ar' },
       testCodes: (b.tests as unknown as { code: string }[]).map((t) => t.code),
       collection: { type: home ? 'HOME' : 'IN_LAB', address: home ? [addr.line1, addr.area, addr.governorate, addr.notes].filter(Boolean).join(', ') : undefined, windowStart: b.slotStartsAt.toISOString(), windowEnd: b.slotEndsAt.toISOString(), contactPhone: addr.phone ?? prof?.phone ?? undefined },
-      consentChannels: ['KIOREX_VAULT'], vaultConsentToken: consentTokenFor(`vault|${b.id}`, b.sub), // the booking itself is the patient's request to receive the result in the Kiorex vault (secure link only)
+      consentChannels: ['KIOREX_VAULT'], vaultConsentToken: consentTokenFor(`vault|${b.id}`, b.sub), // the booking itself is the patient's request to receive the result in the Kiorly vault (secure link only)
     };
     if (b.labOrderId) {
       // contracts 1.18.0: the order goes to the lab the patient chose, as its issuer signed it, and the booking names it so the lab can verify it (fail closed: a lab that refuses it refuses the booking and the payment is refunded)

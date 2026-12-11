@@ -53,7 +53,7 @@ export class JwtAuthGuard implements CanActivate {
     if (hasKiorlyRole(roles)) {
       const d = kiorlyDecision(roles, routeKeyOf(ctx.getClass(), ctx.getHandler()));
       if (d.ok) return this.stepUp(ctx, user);
-      if (d.reason === 'MIXED') throw forbidden('FORBIDDEN_MIXED_ROLES', 'A sign-in may hold Kiorex roles or Kiorly roles, never both', { required: need ?? [] });
+      if (d.reason === 'MIXED') throw forbidden('FORBIDDEN_MIXED_ROLES', 'A sign-in may hold Kiorly marketplace roles or Kiorly roles, never both', { required: need ?? [] });
       throw forbidden('FORBIDDEN_ROLE', 'Insufficient role', { required: need ?? [] });
     }
     // Internal department roles (internal-roles.ts): DENY BY DEFAULT. A token holding only scoped roles reaches only their allow-list; one that also holds a broad role
