@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { INFO_PAGES } from "@/info/pages";
-import { BUTTONS, bootScript, snapshotWords, withSnapshot } from "../../scripts/boot-snapshot.mjs";
+import { BUTTONS, bootScript, fontScript, snapshotWords, withSnapshot } from "../../scripts/boot-snapshot.mjs";
 
 const words = snapshotWords();
 const run = (path: string) => {
@@ -18,6 +18,17 @@ describe("static first screen of the public pages", () => {
     expect(p.querySelector("h1")!.textContent).toBe(words.ar!.pharmacy![0]);
     expect(p.querySelectorAll("li")).toHaveLength(3);
     expect(p.nextElementSibling!.id).toBe("root");
+  });
+  it("asks for the language's own fonts from <head>, and for none on an app screen", () => {
+    const ask = (path: string) => {
+      window.history.replaceState({}, "", path);
+      document.head.innerHTML = "";
+      new Function(fontScript(words).replace(/^<script>|<\/script>$/g, ""))();
+      return [...document.head.querySelectorAll('link[rel="preload"]')].map((l) => l.getAttribute("href"));
+    };
+    expect(ask("/ar/pharmacy")).toContain("/fonts/ibm-plex-sans-arabic-400.woff2");
+    expect(ask("/en")).toEqual(["/fonts/plus-jakarta-sans-700.woff2", "/fonts/plus-jakarta-sans-400.woff2"]);
+    expect(ask("/en/appointments")).toEqual([]);
   });
   it("reserves as many buttons as a signed-out visitor gets (flags off)", () => {
     for (const d of INFO_PAGES) {

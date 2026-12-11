@@ -46,7 +46,7 @@ setTimeout(show,2000);if(!d.fonts){show();return;}Promise.all(${JSON.stringify(F
 /** In <head>, before the stylesheet has arrived: ask for the two faces the first screen is written in, in the URL's language. */
 export function fontScript(words) {
   return `<script>(function(){var m=/^\\/(ar|en)(?:\\/([a-z-]+))?\\/?$/.exec(location.pathname);if(!m||!Object.prototype.hasOwnProperty.call(${JSON.stringify(Object.fromEntries(Object.entries(words).map(([l, w]) => [l, Object.fromEntries(Object.keys(w).map((k) => [k, 1]))])))}[m[1]],m[2]||""))return;
-${JSON.stringify(files)}[m[1]].forEach(function(f){var l=document.createElement("link");l.rel="preload";l.as="font";l.type="font/woff2";l.crossOrigin="anonymous";l.href="/fonts/"+f+".woff2";document.head.appendChild(l);});})();</script>`;
+(${JSON.stringify(files)})[m[1]].forEach(function(f){var l=document.createElement("link");l.rel="preload";l.as="font";l.type="font/woff2";l.crossOrigin="anonymous";l.href="/fonts/"+f+".woff2";document.head.appendChild(l);});})();</script>`;
 }
 
 export function withSnapshot(html, words, env = {}) {
