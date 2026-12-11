@@ -185,3 +185,11 @@ export class WorkspaceQuery {
   @IsOptional() @Matches(REF) feeState?: string;
   @IsOptional() @Matches(REF) investigationState?: string;
 }
+export class DirectPaymentDto {
+  @IsInt() @Min(1) @Max(MAX) amountMinor!: number;
+  @Matches(CUR) currency!: string;
+  @IsIn(['CASH', 'BANK_TRANSFER', 'CARD_TERMINAL', 'OTHER']) method!: string;
+  @Matches(REF) reference!: string;
+  @IsString() paidOn!: string;
+}
+export class DirectPaymentAnswerDto { @IsBoolean() confirmed!: boolean }

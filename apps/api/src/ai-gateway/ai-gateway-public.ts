@@ -1,4 +1,4 @@
-export { AiGatewayService, FakeAiProvider, OpenAiEuProvider } from './ai-gateway.service';
+export { AiGatewayService, FakeAiProvider, OpenAiEuProvider, narrativeIsGrounded } from './ai-gateway.service';
 export type { AiProvider } from './ai-gateway.service';
 export { AiGatewayModule } from './ai-gateway.module';
 export { AssistantModule, AssistantRouter, AssistantModelFactory, AssistantOrchestrator, AssistantRetentionJob, AssistantEscalationService, AssistantCostService, AssistantPolicyService, AssistantLinkService, validateModelStep, ASSISTANT_CANARY } from './assistant/assistant-public';

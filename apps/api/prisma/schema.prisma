@@ -7655,3 +7655,26 @@ model TravelAgreementParty {
   @@unique([agreementId, partyKind, partyId])
   @@index([partyKind, partyId])
 }
+
+/// A payment the patient made straight to the hospital or agency. Kiorex never held this money: it is a verified statement, not a ledger entry.
+model RaDirectPayment {
+  id            String    @id @default(cuid())
+  caseId        String
+  partyRef      String
+  partyKind     String // HOSPITAL | AGENCY
+  amountMinor   Int
+  currency      String
+  method        String // CASH | BANK_TRANSFER | CARD_TERMINAL | OTHER
+  reference     String
+  paidOn        DateTime
+  state         String    @default("REPORTED") // REPORTED | VERIFIED | REJECTED
+  patientAnswer String? // CONFIRMED | DENIED
+  reportedBy    String
+  decidedBy     String?
+  decidedAt     DateTime?
+  createdAt     DateTime  @default(now())
+
+  @@unique([partyRef, reference])
+  @@index([caseId])
+  @@index([state])
+}

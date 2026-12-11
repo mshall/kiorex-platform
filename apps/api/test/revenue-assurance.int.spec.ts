@@ -1,6 +1,7 @@
 import 'reflect-metadata';
 import { createCtx, TestCtx } from './harness';
 import { seedEligibility } from './surgical-registry-fixture';
+import { OutboxService } from '../src/outbox/outbox-public';
 
 /**
  * Surgical V2 wave 4: the twelve revenue assurance layers on the REAL database. Synthetic fixtures only: no PHI, no real partner, no money movement.
@@ -157,6 +158,11 @@ describe('revenue assurance', () => {
     await post(fin, '/scan').expect(201);
     expect(await c.prisma.raAlert.count({ where: { status: 'CONFIRMED' } })).toBe(0);
     expect((await get(p1, `/my/cases/${id}/payments`).expect(200)).body.payments).toEqual([]);
+    const journey = (await get(p1, `/my/cases/${id}/journey`).expect(200)).body;
+    expect(journey).toMatchObject({ confirmationRecorded: true });
+    expect(journey.package.lines.map((l: { inclusion: string }) => l.inclusion)).toContain('INCLUDED');
+    expect(JSON.stringify(journey)).not.toMatch(/agreement|payer|rateBps|settlementRecipient/i);
+    await get(p2, `/my/cases/${id}/journey`).expect(403);
   });
 
   it('layers 3/8/15: one fee per case and agreement, snapshot immutable, two-person invoice, no overcollection, idempotent replay, reversal', async () => {
@@ -174,8 +180,15 @@ describe('revenue assurance', () => {
     await post(fin, `/fees/${feeId}/collections`, { amountMinor: 1_000, evidenceRef: 'bank-1' }).expect(409);
     await post(fin, `/fees/${feeId}/collections`, { amountMinor: 3_000, evidenceRef: 'bank-2', paymentId: 'pay_none' }).expect(409);
 
-    await c.prisma.paymentIntent.create({ data: { id: 'pay_fee', clinicId: 'fac_a', amountMinor: 3_000, currency: 'EGP', psp: 'fake', status: 'CAPTURED', purpose: 'SURGICAL_FEE', orderRef: feeId } });
-    expect((await post(fin, `/fees/${feeId}/collections`, { amountMinor: 3_000, evidenceRef: 'psp', paymentId: 'pay_fee' }).expect(201)).body.state).toBe('COLLECTED');
+    // the paying hospital opens a Kiorly Pay checkout; the capture records the collection and moves the held funds to fee revenue
+    await post(hp_b, `/partner/fac_a/fees/${feeId}/checkout`).expect(403);
+    const co = (await post(hp_a, `/partner/fac_a/fees/${feeId}/checkout`).expect(201)).body;
+    expect(co).toMatchObject({ amountMinor: 3_000, currency: 'EGP' });
+    await c.http().post(`/api/v1/pay/fake-checkout/${co.paymentId}/complete`).send({ outcome: 'pay' }).expect(200);
+    await c.get(OutboxService).processBatch();
+    expect((await c.prisma.raFee.findUniqueOrThrow({ where: { id: feeId } })).state).toBe('COLLECTED');
+    const net = async (account: string) => { const r = (await c.prisma.ledgerEntry.aggregate({ where: { account }, _sum: { debitMinor: true, creditMinor: true } }))._sum; return (r.creditMinor ?? 0) - (r.debitMinor ?? 0); };
+    expect([await net('SURGICAL_SERVICE_FEES'), await net(`HELD:ra:${feeId}`)]).toEqual([3_000, 0]);
     const entries = () => c.prisma.ledgerEntry.findMany({ where: { account: 'SURGICAL_SERVICE_FEES' } });
     expect((await entries()).reduce((a, e) => a + e.creditMinor - e.debitMinor, 0)).toBe(3_000);
 
@@ -186,6 +199,39 @@ describe('revenue assurance', () => {
     await post(fin2, `/fees/${feeId}/adjustments/approve`).expect(409);
   });
 
+  it('D-QUAL-06: a commercial write and its audit row commit together or not at all', async () => {
+    await policy();
+    const id = await acceptedCase();
+    await c.prisma.$executeRawUnsafe(`CREATE OR REPLACE FUNCTION ra_test_no_audit() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'audit down'; END $$`);
+    await c.prisma.$executeRawUnsafe(`CREATE TRIGGER ra_test_no_audit BEFORE INSERT ON "AuditLog" FOR EACH ROW EXECUTE FUNCTION ra_test_no_audit()`);
+    try {
+      await post(hp_a, `/partner/cases/${id}/evidence`, { category: 'PROCEDURE_COMPLETED', originRef: 'adm-1', occurredAt: '2026-12-01T10:00:00Z', evidenceRef: 'ward-record' }).expect(500);
+      await post(p1, `/my/cases/${id}/confirmation`, { category: 'PROCEDURE_COMPLETED', provided: true }).expect(500);
+      expect(await c.prisma.raEvidence.count({ where: { caseId: id } })).toBe(0);
+      expect(await c.prisma.raCase.count({ where: { caseId: id } })).toBe(0);
+      await post(fin, '/scan').expect(500);
+      expect(await c.prisma.raAlert.count({ where: { caseId: id } })).toBe(0);
+    } finally {
+      await c.prisma.$executeRawUnsafe(`DROP TRIGGER ra_test_no_audit ON "AuditLog"`);
+      await c.prisma.$executeRawUnsafe('DROP FUNCTION ra_test_no_audit()');
+    }
+  });
+  it('S-077/078: a direct payment is reported by the partner, answered by the patient and verified by a second person, with no ledger posting', async () => {
+    await policy();
+    const id = await acceptedCase();
+    const pay = { amountMinor: 20_000, currency: 'EGP', method: 'CASH', reference: 'rcpt-1', paidOn: '2026-12-02' };
+    const row = (await post(hp_a, `/partner/cases/${id}/direct-payments`, pay).expect(201)).body;
+    expect((await post(hp_a, `/partner/cases/${id}/direct-payments`, pay).expect(201)).body.id).toBe(row.id);
+    await post(hp_a, `/partner/cases/${id}/direct-payments`, { ...pay, amountMinor: 1 }).expect(409);
+    await post(hp_b, `/partner/cases/${id}/direct-payments`, { ...pay, reference: 'rcpt-2' }).expect(403);
+    await post(p2, `/my/cases/${id}/direct-payments/${row.id}/answer`, { confirmed: true }).expect(403);
+    await post(p1, `/my/cases/${id}/direct-payments/${row.id}/answer`, { confirmed: true }).expect(201);
+    await post(p1, `/my/cases/${id}/direct-payments/${row.id}/answer`, { confirmed: false }).expect(409);
+    await post(fin, `/direct-payments/${row.id}/decision`, { approve: true }).expect(201);
+    expect((await get(p1, `/my/cases/${id}/payments`).expect(200)).body.directPayments).toEqual([expect.objectContaining({ state: 'VERIFIED', patientAnswer: 'CONFIRMED' })]);
+    expect(await c.prisma.ledgerTx.count()).toBe(0);
+    expect((await get(fin, `/cases/${id}/trace`).expect(200)).body.parties).toEqual([{ ref: 'fac_a', kind: 'FACILITY', canonicalId: null }]);
+  });
   it('62: a cancelled case keeps its attribution and money history', async () => {
     const { id } = await invoiced();
     await c.prisma.surgicalCase.update({ where: { id }, data: { journeyStatus: 'CANCELLED' } });
@@ -213,6 +259,18 @@ describe('revenue assurance', () => {
     await post(fin, '/scan').expect(201);
     expect((await get(fin, `/alerts?caseId=${id}`)).body.map((a: { ruleId: string }) => a.ruleId)).toContain('CONFLICTING_REPORTS');
     expect((await get(fin, `/cases/${id}/summary`).expect(200)).body).toMatchObject({ basis: 'RULE_BASED_SUMMARY_NOT_AI', completion: { confidence: 'CONTRADICTED' } });
+    // advisor: rules only while its model flag is off; it writes no business row
+    const before = await c.prisma.raAlert.count();
+    const advice = (await get(fin, `/cases/${id}/advisor?lang=ar`).expect(200)).body;
+    expect(advice).toMatchObject({ basis: 'RULE_BASED_SUMMARY_NOT_AI', narrative: null, decides: false });
+    expect(advice.steps).toContain('REQUEST_FACILITY_CONFIRMATION');
+    const q = (await get(fin, '/advisor/queue').expect(200)).body;
+    expect(q.queue[0]).toMatchObject({ suggestedStep: expect.any(String) });
+    expect(q.openCount).toBeGreaterThan(0);
+    expect(await c.prisma.raAlert.count()).toBe(before);
+    await get(hp_a, `/cases/${id}/advisor`).expect(403);
+    expect((await get(fin, '/partners/fac_a/indicators').expect(200)).body.patterns.every((x: { status: string }) => x.status !== 'REVIEW')).toBe(true);
+    expect((await get(fin, '/workspace').expect(200)).body.detectionQuality.map((x: { ruleId: string }) => x.ruleId)).toContain('CONFLICTING_REPORTS');
   });
 
   it('layer 7: statements keep only the partner own covered cases, balance, refuse duplicates and reconcile under a second person', async () => {
@@ -303,9 +361,12 @@ describe('revenue assurance', () => {
     cc = (await get(ag_x, '/agency/org_agency_x/command-center')).body;
     expect(cc.money[0].contributionMarginMinor).toBe(-8_000);
     expect((await get(ag_y, '/agency/org_agency_y/command-center')).body.leads).toBe(0);
+    const sup = await c.prisma.travelSupplier.create({ data: { agencyId: 'org_agency_x', kind: 'HOTEL', name: 'Synthetic Stay' } });
+    for (const [version, unitPriceMinor] of [[1, 1000], [2, 1200]] as const) await c.prisma.travelSupplierContract.create({ data: { agencyId: 'org_agency_x', supplierId: sup.id, version, serviceScope: 'rooms', ratesJson: [{ key: 'double', unitPriceMinor, currency: 'EGP' }], validFrom: new Date('2026-01-01'), createdBy: 'sub_x' } });
     await post(ag_x, '/agency/org_agency_x/actions/refresh').expect(201);
     expect((await post(ag_x, '/agency/org_agency_x/actions/refresh').expect(201)).body.created).toBe(0);
     const action = (await get(ag_x, '/agency/org_agency_x/actions').expect(200)).body.find((a: { ruleId: string }) => a.ruleId === 'UNPROFITABLE_PACKAGE');
+    expect((await get(ag_x, '/agency/org_agency_x/actions')).body.map((a: { ruleId: string }) => a.ruleId)).toContain('SUPPLIER_PRICE_INCREASE');
     const move = (to: string, extra: object = {}) => post(ag_x, `/agency/org_agency_x/actions/${action.id}/transition`, { to, ...extra });
     await move('VERIFIED').expect(409);
     await move('UNDER_REVIEW').expect(201); await move('ASSIGNED').expect(201); await move('IN_PROGRESS').expect(201); await move('COMPLETED').expect(201);
