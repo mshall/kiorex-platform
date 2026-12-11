@@ -14,6 +14,8 @@ Console: `/identity-governance` in `apps/ops` (Arabic and English): queues, dupl
 - Setting a facility's operating organization, including the first time, is a proposal that a second person approves.
 - Organization addresses and contacts accept listed business fields only, and change by proposal.
 - Queues show ids and states; account claims, credentials and relationships are decided on the relationship registry's own routes.
+- An identity dispute (`/identity/disputes`) blocks merge and unmerge of the record until a second person closes it.
+- Departments and cost centres are structure only and stay within one legal organization.
 - Duplicate candidates come from identical identifiers (strong) or names (weak). Nothing merges automatically.
 - A merge keeps the source as a `MERGED` tombstone, re-points mappings (original id kept) and moves organization/facility links. Affiliations and privileges do not move.
 - Unmerge restores what that merge moved and lists mappings added to the survivor since.
@@ -23,6 +25,8 @@ Console: `/identity-governance` in `apps/ops` (Arabic and English): queues, dupl
 - `KX_IDENTITY_MERGE_ENABLED=true` allows executing merges.
 - `KX_IDENTITY_MIGRATION_APPLY_ENABLED=true` allows applying a migration run.
 Neither is set on any deployment. Turning them on is a founder decision.
+
+Exact-identifier resolution reads through an expression index (`kx_identifier_bucket`, migration `identity_identifier_index`); `identifierKey()` still decides equality.
 
 Matching evaluation, migration reports and the regional position: `IDENTITY_MATCHING_EVALUATION.md`.
 

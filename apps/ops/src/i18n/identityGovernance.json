@@ -95,11 +95,16 @@
     "MERGED": "Merged",
     "DRY_RUN": "Dry run",
     "APPLIED": "Applied",
-    "ROLLED_BACK": "Rolled back"
+    "ROLLED_BACK": "Rolled back",
+    "OPEN": "Open",
+    "UPHELD": "Upheld",
+    "DISMISSED": "Dismissed"
    },
    "actions": {
     "VERIFIED": "Verify",
-    "SUSPENDED": "Suspend"
+    "SUSPENDED": "Suspend",
+    "UPHELD": "Uphold",
+    "DISMISSED": "Dismiss"
    },
    "strength": {
     "STRONG": "Same identifier",
@@ -135,13 +140,26 @@
     "registrationNumber": "Registration number",
     "kind": "Facility kind",
     "organizationId": "Operating organisation ID",
-    "category": "Category"
+    "category": "Category",
+    "code": "Code"
    },
    "errors": {
     "MAKER_CHECKER_SAME_PRINCIPAL": "A second person has to do this.",
     "FEATURE_DISABLED": "This is switched off on this deployment.",
     "IDENTITY_DOMAIN_DENIED": "Your role does not cover this kind of record.",
-    "PROPOSAL_STALE": "The record changed after review. Propose again."
+    "PROPOSAL_STALE": "The record changed after review. Propose again.",
+    "IDENTITY_DISPUTE_OPEN": "This record has an open dispute.",
+    "UNIT_CODE_IN_USE": "That code is already used."
+   },
+   "disputes": "Identity disputes",
+   "openDispute": "Open a dispute",
+   "units": "Departments and cost centres",
+   "unitKind": "Unit kind",
+   "addUnit": "Add unit",
+   "deactivate": "Deactivate",
+   "unitKinds": {
+    "DEPARTMENT": "Department",
+    "COST_CENTER": "Cost centre"
    }
   }
  },
@@ -241,11 +259,16 @@
     "MERGED": "مدمج",
     "DRY_RUN": "تجريبي",
     "APPLIED": "مطبق",
-    "ROLLED_BACK": "تم التراجع"
+    "ROLLED_BACK": "تم التراجع",
+    "OPEN": "مفتوح",
+    "UPHELD": "مقبول",
+    "DISMISSED": "مرفوض"
    },
    "actions": {
     "VERIFIED": "توثيق",
-    "SUSPENDED": "إيقاف"
+    "SUSPENDED": "إيقاف",
+    "UPHELD": "قبول النزاع",
+    "DISMISSED": "رفض النزاع"
    },
    "strength": {
     "STRONG": "نفس المعرّف",
@@ -281,13 +304,26 @@
     "registrationNumber": "رقم التسجيل",
     "kind": "نوع المرفق",
     "organizationId": "معرّف المنشأة المشغلة",
-    "category": "الفئة"
+    "category": "الفئة",
+    "code": "الرمز"
    },
    "errors": {
     "MAKER_CHECKER_SAME_PRINCIPAL": "يجب أن يقوم بذلك شخص ثانٍ.",
     "FEATURE_DISABLED": "هذه الخاصية متوقفة على هذا النظام.",
     "IDENTITY_DOMAIN_DENIED": "دورك لا يشمل هذا النوع من السجلات.",
-    "PROPOSAL_STALE": "تغيّر السجل بعد المراجعة. قدّم الطلب من جديد."
+    "PROPOSAL_STALE": "تغيّر السجل بعد المراجعة. قدّم الطلب من جديد.",
+    "IDENTITY_DISPUTE_OPEN": "هذا السجل عليه نزاع مفتوح.",
+    "UNIT_CODE_IN_USE": "هذا الرمز مستخدم بالفعل."
+   },
+   "disputes": "نزاعات الهوية",
+   "openDispute": "فتح نزاع",
+   "units": "الأقسام ومراكز التكلفة",
+   "unitKind": "نوع الوحدة",
+   "addUnit": "إضافة وحدة",
+   "deactivate": "إيقاف",
+   "unitKinds": {
+    "DEPARTMENT": "قسم",
+    "COST_CENTER": "مركز تكلفة"
    }
   }
  }

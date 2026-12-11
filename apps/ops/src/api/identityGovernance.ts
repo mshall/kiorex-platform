@@ -7,7 +7,7 @@ export type EntityType = (typeof ENTITY_TYPES)[number];
 
 export interface Item { id: string; status?: string; type?: string; subjectKind?: string; targetKind?: string; practitionerId?: string }
 export interface Queues {
-  domains: { entityType: EntityType; duplicates: number; pendingProposals: { id: string; kind: string }[]; unverified: string[]; suspended: string[]; suspendedMappings: { id: string; product: string }[] }[];
+  domains: { entityType: EntityType; duplicates: number; pendingProposals: { id: string; kind: string }[]; unverified: string[]; suspended: string[]; suspendedMappings: { id: string; product: string }[]; disputes?: { id: string; entityId: string }[] }[];
   credentialVerification: Item[]; revokedCredentials: Item[]; accountClaims: Item[]; ownershipDisputes: Item[]; membershipDisputes: Item[]; relationshipDisputes: Item[];
   migrationExceptions: { runId: string; source: string; count: number }[]; patientConflicts: number | null; locks: { merge: boolean; migrationApply: boolean };
 }
@@ -19,6 +19,8 @@ export interface Detail {
   mappings: { id: string; product: string; localId: string; status: string }[];
   merges: { id: string; sourceId: string; targetId: string; undoneAt: string | null }[];
   previousNames: { id: string; legalName: string; legalNameAr: string }[];
+  disputes?: { id: string; status: string; reason: string }[];
+  units?: { id: string; kind: string; code: string; nameEn: string; nameAr: string; active: boolean }[];
   control?: { id: string; type: string; sourceKind: string; sourceId: string; status: string }[];
 }
 export interface Run { id: string; source: string; status: string; summary: Record<string, number> }
