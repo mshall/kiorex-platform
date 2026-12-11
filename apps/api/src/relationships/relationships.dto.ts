@@ -38,6 +38,13 @@ export class AuthorizeDto {
   @IsOptional() @IsString() @Length(1, 128) branchId?: string;
   @IsOptional() @IsIn(PURPOSES) purpose?: string;
 }
+export class ProductAuthorizeDto {
+  @IsString() @Length(1, 200) sub!: string;
+  @IsIn(PERMISSIONS) permission!: (typeof PERMISSIONS)[number];
+  @IsString() @Length(1, 120) localOrgId!: string;
+  @IsOptional() @IsString() @Length(1, 120) localBranchId?: string;
+  @IsOptional() @IsIn(PURPOSES) purpose?: string;
+}
 export class CredentialSubmitDto {
   @ValidateNested() @Type(() => RefDto) subject!: RefDto;
   @IsIn(CREDENTIAL_TYPES) type!: string;

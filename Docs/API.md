@@ -780,6 +780,7 @@
 | POST | `/api/v1/identity/ops/organizations/{id}/close` | Close an organisation and end its relationships |
 | POST | `/api/v1/identity/ops/organizations/{id}/carry-over` | After a registry merge, propose the old relationships on the surviving organisation |
 | GET | `/api/v1/identity/ops/unmapped-memberships` | Product-local memberships that have no canonical relationship (read only) |
+| POST | `/api/v1/identity/authorize/product` | A product asks whether a person may do something in one of its organisations |
 | POST | `/api/v1/identity/practitioners` |  |
 | POST | `/api/v1/identity/facilities` |  |
 | POST | `/api/v1/identity/organizations` |  |

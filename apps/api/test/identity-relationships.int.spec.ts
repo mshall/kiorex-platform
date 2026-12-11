@@ -1,4 +1,5 @@
 import 'reflect-metadata';
+import { signControlPlaneRequest } from '@kiorex/contracts';
 import { createCtx, TestCtx } from './harness';
 import { seedEligibility } from './surgical-registry-fixture';
 
@@ -259,5 +260,21 @@ describe('identity relationships, credentials and claims', () => {
     expect(revoked.casesToReview).toHaveLength(1);
     expect(items.map((i: any) => i.refId)).toEqual(revoked.casesToReview);
     expect((await get(ops, '/ops/unmapped-memberships').expect(200)).body.memberships).toEqual([]);
+  });
+
+  it('answers a product only through its own mapping, with a signed request', async () => {
+    await representative('sub_owner_a', ownerA, 'orgA');
+    await member('orgA', ownerA, 'sub_doc', doctor, ['SCHEDULE']);
+    await c.prisma.identityMapping.create({ data: { entityType: 'ORGANIZATION', canonicalId: 'orgA', originalCanonicalId: 'orgA', product: 'KIORLY_CLINIC', sourceOrgRef: 'clinic-7', localId: 'clinic-7', createdBy: 'seed' } });
+    const ask = (key: string, extra: object = {}) => {
+      const path = `${BASE}/authorize/product`;
+      const raw = JSON.stringify({ sub: 'sub_doc', permission: 'SCHEDULE', localOrgId: 'clinic-7', ...extra });
+      const sig = signControlPlaneRequest({ productKey: `ff_${key}_dev`, productSecret: 'ff_dev_secret_change_me', method: 'POST', path, body: raw });
+      return c.http().post(path).set(sig.headers).set('content-type', 'application/json').send(raw);
+    };
+    expect((await ask('kiorly-clinic').expect(200)).body).toEqual({ allowed: true, reasons: [] });
+    expect((await ask('kiorly-lab').expect(200)).body).toEqual({ allowed: false, reasons: ['UNMAPPED'] });
+    expect((await ask('kiorly-clinic', { localBranchId: 'b-1' }).expect(200)).body).toEqual({ allowed: false, reasons: ['UNMAPPED'] });
+    await c.http().post(`${BASE}/authorize/product`).set(doctor).send({}).expect(401);
   });
 });
