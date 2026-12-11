@@ -1,4 +1,5 @@
-import { allowedCorsOrigins, assertProductionSecrets, corsOriginAllowed, insecureProductionSecrets, KIORLY_DEV_SECRET_DEFAULTS, securityHeaderMap, securityHeaders, swaggerEnabled, trustedProxyHops } from './security';
+import { allowedCorsOrigins, assertProductionSecrets, corsOriginAllowed, insecureProductionSecrets, KIORLY_DEV_SECRET_DEFAULTS, securityHeaderMap, securityHeaders, PARTNER_SECRET_VARS, publishedPartnerSecrets, swaggerEnabled, trustedProxyHops } from './security';
+import { PARTNER_DEV_DEFAULTS } from '@kiorex/contracts';
 
 /** Pentest 2026-11 regression tests: CORS allow-list, security headers, swagger gating, published-dev-secret refusal, trusted proxy hops. */
 describe('http hardening (security)', () => {
@@ -47,6 +48,30 @@ describe('http hardening (security)', () => {
     expect(insecureProductionSecrets({ NODE_ENV: 'production', ...strong }, devEnv)).toEqual([]);
     expect(insecureProductionSecrets({ NODE_ENV: 'production', ALLOW_INSECURE_DEFAULT_SECRETS: 'true' }, devEnv)).toEqual([]);
     expect(() => assertProductionSecrets({ NODE_ENV: 'production', ...devEnv })).not.toThrow(/kx_dev_secret_change_me/); // names, never values
+  });
+  it('partner secrets: unset is allowed in production, a published or placeholder value is not', () => {
+    const strong = Object.fromEntries(Object.keys(KIORLY_DEV_SECRET_DEFAULTS).map((k) => [k, `prod-${k}-${'x'.repeat(40)}`]));
+    const base = { NODE_ENV: 'production', ...strong };
+    expect(() => assertProductionSecrets(base)).not.toThrow();
+    const published = [PARTNER_DEV_DEFAULTS.pharmacy.clientSecret, PARTNER_DEV_DEFAULTS.pharmacy.webhookSecret, PARTNER_DEV_DEFAULTS.lab.clientSecret, PARTNER_DEV_DEFAULTS.lab.webhookSecret, PARTNER_DEV_DEFAULTS.labNurse.clientSecret];
+    for (const name of PARTNER_SECRET_VARS) {
+      for (const value of [...published, 'anything_change_me']) expect(() => assertProductionSecrets({ ...base, [name]: value })).toThrow(name);
+      expect(() => assertProductionSecrets({ ...base, [name]: 'x'.repeat(40) })).not.toThrow();
+      expect(publishedPartnerSecrets({ ...base, ALLOW_INSECURE_DEFAULT_SECRETS: 'true', [name]: published[0] })).toEqual([]);
+    }
+  });
+  it('partner secrets fall back to development values in local development only', () => {
+    const save = { ...process.env };
+    try {
+      for (const k of PARTNER_SECRET_VARS) delete process.env[k];
+      const secrets = () => { const c = cfg(); return [c.pharmacyClientSecret, c.pharmacyWebhookSecret, c.labClientSecret, c.labWebhookSecret, c.labNurseClientSecret]; };
+      process.env.NODE_ENV = 'test'; delete process.env.KX_ENV;
+      expect(secrets().every(Boolean)).toBe(true);
+      process.env.NODE_ENV = 'production';
+      expect(secrets()).toEqual(['', '', '', '', '']);
+      process.env.NODE_ENV = 'test'; process.env.KX_ENV = 'test';
+      expect(secrets()).toEqual(['', '', '', '', '']);
+    } finally { process.env = save; }
   });
   it('trusted proxy hops default to 0 and ignore garbage', () => {
     expect(trustedProxyHops({})).toBe(0);

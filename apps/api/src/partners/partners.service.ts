@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { PARTNER_API_PATH } from '@kiorex/contracts';
 import { cfg } from '../common/config';
+import { isLocalDevEnv } from '../common/security';
 import { decryptField, encryptField } from '../common/crypto';
 import { badRequest, notFound, unavailable } from '../common/errors';
 import { PartnerConn } from '../common/partner-http';
@@ -41,6 +42,8 @@ export class PartnerRegistry {
       if (!reg || reg.kind !== kind) throw unavailable('PARTNER_REGISTRATION_MISSING', 'The partner that owns this request is no longer registered', { retryable: false });
     } else reg = await this.prisma.partnerRegistration.findFirst({ where: { kind, active: true }, orderBy: { createdAt: 'asc' } });
     const c = reg ? { baseUrl: reg.baseUrl, clientKey: reg.clientKey, clientSecret: decryptField(reg.clientSecretEnc) } : this.envConn(kind);
+    // Never sign with an empty key: no registration and no configured secret means the partner is not connected.
+    if (!reg && !c.clientSecret) throw unavailable('PARTNER_NOT_CONFIGURED', 'This partner is not connected', { retryable: false });
     return { baseUrl: `${c.baseUrl.replace(/\/+$/, '')}${PATH[kind]}`, clientKey: c.clientKey, clientSecret: c.clientSecret, timeoutMs: cfg().partnerTimeoutMs };
   }
 
@@ -102,7 +105,7 @@ export class PartnerRegistry {
 
   /** Idempotent dev registration from the env defaults (seed + tests). Refuses in production. */
   async seedDev(kindRaw: string) {
-    if (cfg().isProd) throw badRequest('DEV_ONLY', 'dev partner registration is never created in production');
+    if (cfg().isProd || !isLocalDevEnv()) throw badRequest('DEV_ONLY', 'dev partner registration is never created in production');
     const kind = KIND(kindRaw);
     if (kind === 'RADIOLOGY' || kind === 'DENTAL') throw badRequest('NO_DEV_DEFAULTS', `${kind.toLowerCase()} has no env defaults: register it explicitly`);
     const e = this.envConn(kind);
