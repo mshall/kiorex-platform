@@ -228,6 +228,9 @@ describe('qualification: surgical V2 gaps', () => {
     expect(out.every((r) => r.status === 201 || r.status === 409)).toBe(true);
     expect(new Set(ok.map((r) => r.body.surgicalCaseId)).size).toBe(1);
     expect(await c.prisma.surgicalCase.count()).toBe(1);
+    // a retry while the first call is still opening the case (claimed, no case id yet) must not report success
+    await c.prisma.travelInquiry.updateMany({ where: { status: 'ACCEPTED' }, data: { surgicalCaseId: null } });
+    expect((await post(pat, `${MT}/quotations/${qa.id}/accept`).expect(409)).body.code).toBe('QUOTATION_ACCEPT_IN_PROGRESS');
   });
 
   it('[S-044][S-047] transport by a contracted supplier and an accommodation change', async () => {

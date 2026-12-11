@@ -86,7 +86,11 @@ export class InquiryService {
     const q = await this.prisma.travelQuotation.findUnique({ where: { id: quotationId } });
     const inquiry = q ? await this.prisma.travelInquiry.findUnique({ where: { id: q.inquiryId } }) : null;
     if (!q || !inquiry || inquiry.patientSub !== u.sub) throw notFound('QUOTATION_NOT_FOUND', 'Quotation not found');
-    if (q.status === 'ACCEPTED' && q.acceptedBy === u.sub) return { quotationId, surgicalCaseId: inquiry.surgicalCaseId, idempotent: true };
+    if (q.status === 'ACCEPTED' && q.acceptedBy === u.sub) {
+      // the first call claims before the case exists: a retry in that window must not be told it succeeded without a case
+      if (!inquiry.surgicalCaseId) throw conflict('QUOTATION_ACCEPT_IN_PROGRESS', 'Acceptance is still being processed; retry');
+      return { quotationId, surgicalCaseId: inquiry.surgicalCaseId, idempotent: true };
+    }
     if (q.status !== 'ISSUED') throw conflict('QUOTATION_NOT_ISSUED', `Quotation is ${q.status}`);
     if (q.validUntil <= new Date()) throw conflict('QUOTATION_EXPIRED', 'Quotation validity ended');
     if (this.hash(q) !== q.quoteHash) throw conflict('QUOTATION_INTEGRITY_FAILED', 'Quotation content does not match what was issued');
