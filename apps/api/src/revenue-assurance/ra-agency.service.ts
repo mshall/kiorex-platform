@@ -4,7 +4,7 @@ import type { Prisma } from '../prisma/generated/client';
 import { PrismaService } from '../prisma/prisma.service';
 import type { AuthUser } from '../common/auth';
 import { badRequest, conflict, forbidden, notFound } from '../common/errors';
-import { QuoteLine, caseEconomics, twinSimulate } from './ra-rules';
+import { QuoteLine, supplierPriceIncreases, caseEconomics, twinSimulate } from './ra-rules';
 import { assertSecondPerson, audit, partyRefs } from './ra.shared';
 import type * as D from './revenue-assurance.dto';
 
@@ -125,6 +125,8 @@ export class RaAgencyService {
       for (const [ref, n] of Object.entries(counts)) if (n > load) add('COORDINATOR_OVERLOAD', ref, 'operational', 'P2', [`coordinator:${ref}`, `active:${n}`], 'Rebalance cases between coordinators');
     }
     for (const c of d.cases) if (ACTIVE(c.journeyStatus) && now - c.updatedAt.getTime() > stale * 86_400_000) add('CASE_STALLED', c.id, 'operational', 'P2', [`case:${c.id}`], 'Contact the patient and the facility about the next step');
+    const contracts = await this.prisma.travelSupplierContract.findMany({ where: { agencyId: orgRef }, select: { supplierId: true, version: true, ratesJson: true } });
+    for (const p of supplierPriceIncreases(contracts)) add('SUPPLIER_PRICE_INCREASE', `${p.supplierId}:v${p.version}:${p.key}`, 'financial', 'P2', [`supplier:${p.supplierId}`, `rate:${p.key}`, `from:${p.fromMinor}`, `to:${p.toMinor}`, p.currency], 'Review the new supplier rate against package prices');
     const cancelled = d.cases.filter((c) => /CANCEL/.test(c.journeyStatus));
     if (input.cancellationAlertCount !== undefined && cancelled.length >= input.cancellationAlertCount) add('REPEATED_CANCELLATIONS', orgRef, 'customer', 'P2', cancelled.map((c) => `case:${c.id}`), 'Review cancellation reasons; cancellation is not fraud');
     const alerts = await this.prisma.raAlert.findMany({ where: { caseId: { in: d.ids }, status: { in: ['SUSPECTED', 'UNDER_REVIEW', 'CONFIRMED'] } } });

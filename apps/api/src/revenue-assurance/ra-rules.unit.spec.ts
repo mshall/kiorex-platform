@@ -1,5 +1,5 @@
 import {
-  assertTerms, assessCompletion, caseEconomics, computeFee, eligibleBasis, entitlement, leakageMetrics, partnerRisk, selectPolicy, twinSimulate,
+  assertTerms, assessCompletion, caseEconomics, computeFee, eligibleBasis, entitlement, leakageMetrics, partnerRisk, selectPolicy, twinSimulate, detectionQuality, partnerPatterns, supplierPriceIncreases,
   type EntitlementInput, type EvidenceRow, type PolicyRow, type QuoteLine,
 } from './ra-rules';
 
@@ -90,5 +90,29 @@ describe('revenue assurance rules', () => {
   it('the twin is a labelled simulation limited by coordinator capacity', () => {
     const r = twinSimulate({ currency: 'EGP', casesPerMonth: 10, avgRevenueMinor: 1000, avgHotelCostMinor: 100, avgTransportCostMinor: 50, avgOtherVariableCostMinor: 0, coordinators: 1, casesPerCoordinator: 10, coordinatorMonthlyCostMinor: 500 }, { casesDeltaBps: 5000 });
     expect(r).toMatchObject({ basis: 'SIMULATION', scenario: { demandCases: 15, servedCases: 10, unservedCases: 5 }, contributionDeltaMinor: 0 });
+  });
+});
+
+describe('layer 9 patterns and quality', () => {
+  const now = new Date('2027-06-01');
+  const days = (n: number) => new Date(now.getTime() - n * 86_400_000);
+  it('flags a pattern only with enough sample, and always with its evidence', () => {
+    const cases = Array.from({ length: 20 }, (_, i) => ({ id: `c${i}`, createdAt: days(10), cancelled: i < 7, accepted: true }));
+    const run = (n: number) => partnerPatterns({ cases: cases.slice(0, n), statements: [], fees: [], now }).find((p) => p.pattern === 'UNUSUAL_CANCELLATIONS')!;
+    expect(run(20)).toMatchObject({ status: 'REVIEW', count: 7, sample: 20 });
+    expect(run(20).evidence).toHaveLength(7);
+    expect(run(19)).toMatchObject({ status: 'SAMPLE_TOO_SMALL', evidence: [] });
+    const statements = [1, 2, 3].map((i) => ({ id: `s${i}`, periodEnd: days(60), createdAt: now, differing: 1 }));
+    expect(partnerPatterns({ cases: [], statements, fees: [], now }).filter((p) => p.status === 'REVIEW').map((p) => p.pattern)).toEqual(['REPEATED_LATE_REPORTING', 'REPEATED_FINANCIAL_DISCREPANCIES']);
+  });
+  it('measures precision only from human decisions and never claims recall', () => {
+    const a = (status: string, investigationId: string | null) => ({ ruleId: 'R', status, investigationId });
+    expect(detectionQuality([a('CONFIRMED', 'i1'), a('DISMISSED', 'i2'), a('DISMISSED', null), a('SUSPECTED', null)])).toEqual([{ ruleId: 'R', raised: 4, confirmed: 1, rejected: 1, pending: 1, clearedByData: 1, precisionBps: 5000 }]);
+    expect(detectionQuality([a('SUSPECTED', null)])[0]!.precisionBps).toBeNull();
+  });
+  it('reports only rates that went up between the last two contract versions', () => {
+    const rates = (n: number) => [{ key: 'room', unitPriceMinor: n, currency: 'EGP' }];
+    expect(supplierPriceIncreases([{ supplierId: 's', version: 1, ratesJson: rates(100) }, { supplierId: 's', version: 2, ratesJson: rates(120) }])).toEqual([{ supplierId: 's', key: 'room', fromMinor: 100, toMinor: 120, currency: 'EGP', version: 2 }]);
+    expect(supplierPriceIncreases([{ supplierId: 's', version: 1, ratesJson: rates(100) }])).toEqual([]);
   });
 });

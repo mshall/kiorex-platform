@@ -4,7 +4,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import type { AuthUser } from '../common/auth';
 import { badRequest, conflict, forbidden, notFound } from '../common/errors';
 import { marketZone, zoneOffsetMinutes } from '../common/market-time';
-import { FeeTerms, Finding, assessCompletion, confirmsCompletion, detectCase, leakageMetrics, liveEvidence, partnerRisk } from './ra-rules';
+import { FeeTerms, Finding, assessCompletion, confirmsCompletion, detectCase, leakageMetrics, liveEvidence, detectionQuality, partnerPatterns, partnerRisk } from './ra-rules';
 import { agreementTerms, applicableAgreements, entitlementFor, isCancelled, loadCase, missingReports } from './ra-dossier';
 import { assertSecondPerson, audit, coveredCaseIds, lock, parseDate, partyRefs, record, requireParty } from './ra.shared';
 import type * as D from './revenue-assurance.dto';
@@ -290,8 +290,19 @@ export class RaOversightService {
       this.prisma.raAttributionCorrection.count({ where: { caseId: { in: ids }, state: 'APPROVED' } }),
     ]);
     const now = new Date();
+    const [cases, quotes, submitted] = await Promise.all([
+      this.prisma.surgicalCase.findMany({ where: { id: { in: ids } }, select: { id: true, createdAt: true, journeyStatus: true } }),
+      this.prisma.surgicalQuotation.findMany({ where: { caseId: { in: ids }, status: 'ACCEPTED' }, select: { caseId: true } }),
+      this.prisma.raStatement.findMany({ where: { partnerRef }, select: { id: true, periodEnd: true, createdAt: true, reconciliation: true } }),
+    ]);
+    const accepted = new Set(quotes.map((q) => q.caseId));
     return {
       partnerRef,
+      patterns: partnerPatterns({
+        cases: cases.map((c) => ({ id: c.id, createdAt: c.createdAt, cancelled: /CANCEL/.test(c.journeyStatus), accepted: accepted.has(c.id) })),
+        statements: submitted.map((s) => ({ id: s.id, periodEnd: s.periodEnd, createdAt: s.createdAt, differing: (s.reconciliation as { amountDiffers?: unknown[] } | null)?.amountDiffers?.length ?? 0 })),
+        fees, now,
+      }),
       ...partnerRisk({
         cases: ids.length, casesWithEvidence: evidence.length, statementsExpected: ids.length, statementsReceived: statements.length,
         overdueObligations: fees.filter((f) => f.state === 'INVOICED' && f.dueAt && f.dueAt < now).length,
@@ -365,6 +376,7 @@ export class RaOversightService {
     ]);
     return {
       timezone: marketZone(),
+      detectionQuality: detectionQuality(alerts),
       cases: { total: ids.length, active: ids.filter((id) => !/CANCEL|COMPLETE|CLOSED/.test(byId.get(id)!.journeyStatus)).length, bySource: count((id) => source.get(id) ?? 'NOT_RECORDED'), bySurgeon: count((id) => byId.get(id)!.clinicianRef), byHospital: count((id) => byId.get(id)!.facilityRef), byAgency: count((id) => ra.get(id)?.agencyRef) },
       money,
       queues: {
