@@ -1,5 +1,6 @@
 // Patient app strings for notifications, insurance, urgent care, surgery and medical travel.
 export const en = {
+  attention: { title: "Needs your attention" },
   inbox: {
     title: "Notifications", empty: "No notifications yet", emptyHint: "Booking, result and order updates appear here.", new: "New", open: "Open", markRead: "Mark as read", prefs: "How we reach you",
     safety: "Urgent safety notices may still be sent.",
@@ -29,6 +30,7 @@ export const en = {
   },
 };
 export const ar: typeof en = {
+  attention: { title: "بحاجة إلى انتباهك" },
   inbox: {
     title: "الإشعارات", empty: "لا توجد إشعارات بعد", emptyHint: "تظهر هنا تحديثات الحجز والنتائج والطلبات.", new: "جديد", open: "فتح", markRead: "تحديد كمقروء", prefs: "كيف نتواصل معك",
     safety: "قد تُرسل تنبيهات السلامة العاجلة رغم ذلك.",
