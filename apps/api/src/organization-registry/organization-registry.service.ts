@@ -50,20 +50,6 @@ export class OrganizationRegistryService {
     }));
   }
 
-  /** Who legally operates a facility. The facility keeps its own identity; operating it grants the organization nothing clinical. */
-  async setFacilityOperator(u: AuthUser, facilityId: string, organizationId: string) {
-    assertDomain(u, 'FACILITY');
-    return this.prisma.$transaction(async (tx) => {
-      const f = await this.live(tx, 'FACILITY', facilityId);
-      await this.live(tx, 'ORGANIZATION', organizationId);
-      // Changing an existing operator is an ownership-type change: it goes through a CORRECTION proposal.
-      if (f.organizationId && f.organizationId !== organizationId) throw conflict('OPERATOR_ALREADY_SET', 'Propose a correction to change the operating organization');
-      const row = await tx.registryFacility.update({ where: { id: facilityId }, data: { organizationId } });
-      await record(tx, u, 'facility_operator_set', 'FACILITY', facilityId, { organizationId }, 'IdentityCorrected');
-      return row;
-    });
-  }
-
   /** Practitioner and facility records are verified and suspended by the provider registry; the other three here. Verifier is never the creator. */
   async setStatus(u: AuthUser, t: EntityType, id: string, status: 'VERIFIED' | 'SUSPENDED' | 'CLOSED', reason: string) {
     assertDomain(u, t);
@@ -150,8 +136,15 @@ export class OrganizationRegistryService {
       this.prisma.identityMergeRecord.findMany({ where: { entityType: t, OR: [{ sourceId: id }, { targetId: id }] }, orderBy: { createdAt: 'asc' } }),
       t === 'ORGANIZATION' ? this.prisma.masterOrganizationName.findMany({ where: { organizationId: id } }) : Promise.resolve([]),
     ]);
+    // Owners, operators and representatives are relationships; they are shown here and decided in the relationship registry.
+    const control = t === 'ORGANIZATION' || t === 'FACILITY'
+      ? await this.prisma.identityRelationship.findMany({
+        where: { targetKind: t, targetId: id, type: { in: ['OWNS', 'OPERATES', 'REPRESENTS'] } },
+        select: { id: true, type: true, sourceKind: true, sourceId: true, status: true, validFrom: true, validTo: true, evidenceRef: true }, orderBy: { createdAt: 'asc' },
+      })
+      : [];
     await record(this.prisma, u, 'record_read', t, id);
-    return { entityType: t, record: row, registrations, mappings, merges, previousNames };
+    return { entityType: t, record: row, registrations, mappings, merges, previousNames, control };
   }
 
   /** Resolution by exact identifier only: no name search, no listing, a minimal answer. */
