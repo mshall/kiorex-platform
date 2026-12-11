@@ -1,7 +1,7 @@
 {
   "name": "Kiorly",
   "short_name": "Kiorly",
-  "theme_color": "#6D28D9",
+  "theme_color": "#362FA2",
   "background_color": "#F4F6FC",
   "display": "standalone",
   "start_url": "/",

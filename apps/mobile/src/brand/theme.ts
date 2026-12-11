@@ -2,7 +2,7 @@
 // React Native theme. Shadows for RN are derived from elevation levels via `shadow()`.
 export const theme = {
   "brand": {
-    "indigo": "#3730A3",
+    "indigo": "#362FA2",
     "ocean": "#0369A1",
     "coral": "#E8735E",
     "ground": "#F4F6FC",
@@ -23,7 +23,7 @@ export const theme = {
       "500": "#8480C6",
       "600": "#6C67BC",
       "700": "#544EB0",
-      "800": "#3730A3",
+      "800": "#362FA2",
       "900": "#221E62",
       "950": "#11102E"
     },
@@ -110,9 +110,9 @@ export const theme = {
     "textMuted": "#4B5275",
     "textSubtle": "#5F6888",
     "textInverse": "#FFFFFF",
-    "primary": "#3730A3",
-    "primaryHover": "#2E2788",
-    "primarySoft": "#EEEDFB",
+    "primary": "#362FA2",
+    "primaryHover": "#2A2580",
+    "primarySoft": "#EDECF8",
     "onPrimary": "#FFFFFF",
     "secondary": "#0369A1",
     "secondarySoft": "#E0F2FE",
@@ -121,7 +121,7 @@ export const theme = {
     "accentSoft": "#FDEDE9",
     "link": "#0369A1",
     "input": "#7D86A6",
-    "focus": "#3730A3",
+    "focus": "#362FA2",
     "overlay": "rgba(15,16,36,0.48)",
     "success": "#15803D",
     "successSoft": "#DCFCE7",

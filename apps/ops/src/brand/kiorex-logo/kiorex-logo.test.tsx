@@ -43,12 +43,12 @@ describe("KiorexLogo geometry parity with the founder spec", () => {
     const line = svg.querySelector("line")!;
     expect([line.getAttribute("x1"), line.getAttribute("y1"), line.getAttribute("x2"), line.getAttribute("y2"), line.getAttribute("stroke"), line.getAttribute("stroke-width"), line.getAttribute("opacity")]).toEqual(["144", "26", "144", "104", "#E8735E", "1.3", "0.9"]);
     const t = svg.querySelector("text")!;
-    expect([t.getAttribute("x"), t.getAttribute("y"), t.getAttribute("font-weight"), t.getAttribute("font-size"), t.getAttribute("letter-spacing"), t.getAttribute("fill")]).toEqual(["172", "74", "600", "27", "8.5", "#3730A3"]);
+    expect([t.getAttribute("x"), t.getAttribute("y"), t.getAttribute("font-weight"), t.getAttribute("font-size"), t.getAttribute("letter-spacing"), t.getAttribute("fill")]).toEqual(["172", "74", "600", "27", "8.5", "#362FA2"]);
     expect(t.getAttribute("font-family")).toContain("'Plus Jakarta Sans'"); expect(t.getAttribute("font-family")).toContain("'Inter'");
     expect(t.textContent).toBe("KIORE" + "X"); expect(t.querySelector("tspan")!.textContent).toBe("X"); expect(t.querySelector("tspan")!.getAttribute("fill")).toBe("#0369A1");
     // spec colours: left bars Indigo, right bars Ocean
     const fills = [...svg.querySelectorAll("rect")].map((r) => r.getAttribute("fill"));
-    expect(fills.slice(0, 8).every((f) => f === "#3730A3")).toBe(true); expect(fills.slice(8).every((f) => f === "#0369A1")).toBe(true);
+    expect(fills.slice(0, 8).every((f) => f === "#362FA2")).toBe(true); expect(fills.slice(8).every((f) => f === "#0369A1")).toBe(true);
   });
 
   it("mark uses viewBox 20 20 110 90 with the same bars and pulse and no wordmark", () => {
@@ -65,7 +65,7 @@ describe("KiorexLogo geometry parity with the founder spec", () => {
     expect(rectsOf(svg)).toEqual(expected);
     const pl = svg.querySelector("polyline")!; expect(pl.getAttribute("points")).toBe(specPoints(B)); expect(pl.getAttribute("stroke-width")).toBe("2.2");
     const fills = [...svg.querySelectorAll("rect")].map((r) => r.getAttribute("fill"));
-    expect(fills.slice(0, 4)).toEqual(Array(4).fill("#3730A3")); expect(fills.slice(4)).toEqual(Array(4).fill("#0369A1"));
+    expect(fills.slice(0, 4)).toEqual(Array(4).fill("#362FA2")); expect(fills.slice(4)).toEqual(Array(4).fill("#0369A1"));
     // smallest bar width at 24px is still >= 1.5px (the reason for the micro mark)
     expect(3.4 * (24 / 32)).toBeGreaterThanOrEqual(1.5);
   });
@@ -81,7 +81,7 @@ describe("KiorexLogo geometry parity with the founder spec", () => {
     expect(bars).toEqual(tuples);
     expect(rects.slice(1).every((r) => r.getAttribute("fill") === "#F4F6FC")).toBe(true);
     const pl = svg.querySelector("polyline")!; expect(pl.getAttribute("points")).toBe(specPoints(C)); expect(pl.getAttribute("stroke-width")).toBe("3");
-    const stops = [...svg.querySelectorAll("stop")]; expect(stops.map((s) => s.getAttribute("stop-color"))).toEqual(["#3730A3", "#0369A1"]); expect(stops.map((s) => s.getAttribute("offset"))).toEqual(["0%", "100%"]);
+    const stops = [...svg.querySelectorAll("stop")]; expect(stops.map((s) => s.getAttribute("stop-color"))).toEqual(["#362FA2", "#0369A1"]); expect(stops.map((s) => s.getAttribute("offset"))).toEqual(["0%", "100%"]);
   });
 });
 
@@ -108,7 +108,7 @@ describe("theme", () => {
   it("light and dark colours follow the spec", () => {
     const l = mount(<KiorexLogo variant="full" theme="light" height={64} />); const dark = (() => { cleanup(); return mount(<KiorexLogo variant="full" theme="dark" height={64} />); })();
     const f = (s: SVGElement) => [...s.querySelectorAll("rect")].map((r) => r.getAttribute("fill"));
-    expect(new Set(f(l))).toEqual(new Set(["#3730A3", "#0369A1"]));
+    expect(new Set(f(l))).toEqual(new Set(["#362FA2", "#0369A1"]));
     expect(new Set(f(dark))).toEqual(new Set(["#6366F1", "#38BDF8"]));
     const t = dark.querySelector("text")!; expect(t.getAttribute("fill")).toBe("#F4F6FC"); expect(t.querySelector("tspan")!.getAttribute("fill")).toBe("#38BDF8");
     expect(dark.querySelector("polyline")!.getAttribute("stroke")).toBe("#E8735E");
@@ -116,19 +116,19 @@ describe("theme", () => {
   it("auto follows the .dark class, data-theme and prefers-color-scheme", async () => {
     const { container, rerender } = render(<KiorexLogo variant="mark" theme="auto" height={64} />);
     const first = () => container.querySelector("rect")!.getAttribute("fill");
-    expect(first()).toBe("#3730A3");
+    expect(first()).toBe("#362FA2");
     await act(async () => { document.documentElement.classList.add("dark"); });
     expect(first()).toBe("#6366F1");
     await act(async () => { document.documentElement.classList.remove("dark"); });
-    expect(first()).toBe("#3730A3");
+    expect(first()).toBe("#362FA2");
     await act(async () => { document.documentElement.dataset.theme = "dark"; });
     expect(first()).toBe("#6366F1");
     document.documentElement.removeAttribute("data-theme");
     const mm = mockMedia({ "(prefers-color-scheme: dark)": true });
     rerender(<KiorexLogo variant="mark" theme="auto" height={64} />); act(() => mm.fire());
     expect(first()).toBe("#6366F1");
-    rerender(<KiorexLogo variant="mark" theme="auto" followSystem={false} height={64} />); act(() => mm.fire()); expect(first()).toBe("#3730A3"); // app themes that ignore the OS setting
-    rerender(<KiorexLogo variant="mark" theme="light" height={64} />); expect(first()).toBe("#3730A3");
+    rerender(<KiorexLogo variant="mark" theme="auto" followSystem={false} height={64} />); act(() => mm.fire()); expect(first()).toBe("#362FA2"); // app themes that ignore the OS setting
+    rerender(<KiorexLogo variant="mark" theme="light" height={64} />); expect(first()).toBe("#362FA2");
   });
 });
 

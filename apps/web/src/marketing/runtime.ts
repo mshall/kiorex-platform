@@ -58,7 +58,7 @@ export function readPalette(el: Element): Palette {
   const css = getComputedStyle(el);
   const v = (n: string, f: Vec3) => parseColor(css.getPropertyValue(n), f);
   const paper = v("--kxm-paper", [244, 246, 252]);
-  return { a: v("--kxm-a", [55, 48, 163]), b: v("--kxm-b", [3, 105, 161]), c: v("--kxm-c", [232, 115, 94]), ink: v("--kxm-ink", [20, 20, 22]), paper, dark: paper[0] + paper[1] + paper[2] < 384 };
+  return { a: v("--kxm-a", [54, 47, 162]), b: v("--kxm-b", [3, 105, 161]), c: v("--kxm-c", [232, 115, 94]), ink: v("--kxm-ink", [20, 20, 22]), paper, dark: paper[0] + paper[1] + paper[2] < 384 };
 }
 
 /** Mounts a scene inside `host` once it is near the viewport. The host keeps its CSS poster until a first frame is drawn, and for good if the scene cannot run. */

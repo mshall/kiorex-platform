@@ -55,7 +55,7 @@ CREATE TABLE "TravelPortal" (
     "headlineAr" TEXT NOT NULL DEFAULT '',
     "aboutEn" TEXT NOT NULL DEFAULT '',
     "aboutAr" TEXT NOT NULL DEFAULT '',
-    "accent" TEXT NOT NULL DEFAULT '#3730a3',
+    "accent" TEXT NOT NULL DEFAULT '#362FA2',
     "updatedBy" TEXT NOT NULL,
     "updatedAt" TIMESTAMP(3) NOT NULL,
 

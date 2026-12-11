@@ -13,8 +13,8 @@ export interface Palette {
 }
 /** Kiorly patient brand (founder, 11 Dec 2026): violet primary. */
 const patientPrimary = {
-  light: { ink: "#6D28D9", onInk: "#FFFFFF", inkHover: "#5B21B6", soft: "#F3E8FF" },
-  dark: { ink: "#C084FC", onInk: "#141416", inkHover: "#D8B4FE" },
+  light: { ink: "#362FA2", onInk: "#FFFFFF", inkHover: "#2A2580", soft: "#EDECF8" },
+  dark: { ink: "#8B85F0", onInk: "#141416", inkHover: "#A29DF5" },
 };
 const build = (scheme: "light" | "dark"): Palette => {
   const c = colorsFor(scheme);

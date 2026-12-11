@@ -24,7 +24,7 @@ export function KiorexLogo({ variant = "full", theme = "light", size, height, co
   const label = title === undefined ? "KIOREX" : title;
   return (
     <svg xmlns="http://www.w3.org/2000/svg" viewBox={m.viewBox} width={+m.width.toFixed(2)} height={m.height} class={cls} style={style} role={label ? "img" : undefined} aria-label={label || undefined} aria-hidden={label ? undefined : true} focusable="false" data-kx-logo={m.mode}>
-      {m.gradient ? <defs><linearGradient id={gid} x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#3730A3" /><stop offset="100%" stop-color="#0369A1" /></linearGradient></defs> : null}
+      {m.gradient ? <defs><linearGradient id={gid} x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#362FA2" /><stop offset="100%" stop-color="#0369A1" /></linearGradient></defs> : null}
       {m.shapes.map((s, i) => draw(s, i, gid))}
     </svg>
   );
