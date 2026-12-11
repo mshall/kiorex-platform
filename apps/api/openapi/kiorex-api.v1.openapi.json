@@ -8341,6 +8341,34 @@
         ]
       }
     },
+    "/api/v1/identity/contexts": {
+      "get": {
+        "operationId": "RelationshipsController_contexts",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Organisations, facilities and branches the caller may choose to work in",
+        "tags": [
+          "identity"
+        ]
+      }
+    },
     "/api/v1/identity/notices/{id}/read": {
       "post": {
         "operationId": "RelationshipsController_read",
@@ -9844,6 +9872,890 @@
         },
         "tags": [
           "identity"
+        ]
+      }
+    },
+    "/api/v1/professional/me/home": {
+      "get": {
+        "operationId": "ProfessionalSelfController_home",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Professional home: relationships, upcoming commitments, tasks, money totals",
+        "tags": [
+          "professional"
+        ]
+      }
+    },
+    "/api/v1/professional/me/tasks": {
+      "get": {
+        "operationId": "ProfessionalSelfController_tasks",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Task inbox, derived from the source records",
+        "tags": [
+          "professional"
+        ]
+      }
+    },
+    "/api/v1/professional/me/surgeon": {
+      "get": {
+        "operationId": "ProfessionalSelfController_surgeon",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Surgeon workspace: sites, privileges, assigned cases, surgical reservations",
+        "tags": [
+          "professional"
+        ]
+      }
+    },
+    "/api/v1/professional/me/calendar": {
+      "get": {
+        "operationId": "ProfessionalSelfController_myCalendar",
+        "parameters": [
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Own calendar: commitments, working hours, free/busy and conflicts",
+        "tags": [
+          "professional"
+        ]
+      }
+    },
+    "/api/v1/professional/me/calendar/hours": {
+      "put": {
+        "operationId": "ProfessionalSelfController_hours",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkingHoursDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Replace working hours",
+        "tags": [
+          "professional"
+        ]
+      }
+    },
+    "/api/v1/professional/me/calendar/blocks": {
+      "post": {
+        "operationId": "ProfessionalSelfController_block",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BlockDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Block personal time (shown to others as busy only)",
+        "tags": [
+          "professional"
+        ]
+      }
+    },
+    "/api/v1/professional/me/calendar/blocks/{id}": {
+      "delete": {
+        "operationId": "ProfessionalSelfController_unblock",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Remove an own personal block",
+        "tags": [
+          "professional"
+        ]
+      }
+    },
+    "/api/v1/professional/me/finance": {
+      "get": {
+        "operationId": "ProfessionalSelfController_money",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Own professional money across organisations (never organisation revenue)",
+        "tags": [
+          "professional"
+        ]
+      }
+    },
+    "/api/v1/professional/me/profile": {
+      "get": {
+        "operationId": "ProfessionalSelfController_myProfile",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Own public profile settings",
+        "tags": [
+          "professional"
+        ]
+      },
+      "put": {
+        "operationId": "ProfessionalSelfController_saveProfile",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProfileDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Choose what the public profile shows and publish it",
+        "tags": [
+          "professional"
+        ]
+      }
+    },
+    "/api/v1/professional/organizations": {
+      "get": {
+        "operationId": "ProfessionalOrganizationController_mine",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Facilities this account may open",
+        "tags": [
+          "professional"
+        ]
+      }
+    },
+    "/api/v1/professional/organizations/{facilityRef}": {
+      "get": {
+        "operationId": "ProfessionalOrganizationController_organization",
+        "parameters": [
+          {
+            "name": "facilityRef",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Organization home",
+        "tags": [
+          "professional"
+        ]
+      }
+    },
+    "/api/v1/professional/organizations/{facilityRef}/finance": {
+      "get": {
+        "operationId": "ProfessionalOrganizationController_orgFinance",
+        "parameters": [
+          {
+            "name": "facilityRef",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "This organisation's professional payments (separate financial grant)",
+        "tags": [
+          "professional"
+        ]
+      }
+    },
+    "/api/v1/professional/organizations/{facilityRef}/practitioners/{practitionerId}/availability": {
+      "get": {
+        "operationId": "ProfessionalOrganizationController_availability",
+        "parameters": [
+          {
+            "name": "facilityRef",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "practitionerId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Free/busy of an affiliated practitioner: windows and status only",
+        "tags": [
+          "professional"
+        ]
+      }
+    },
+    "/api/v1/professional/organizations/{facilityRef}/holds": {
+      "post": {
+        "operationId": "ProfessionalOrganizationController_hold",
+        "parameters": [
+          {
+            "name": "facilityRef",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PractitionerHoldDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Atomic hold on an affiliated practitioner (idempotent per reference; same reference reschedules)",
+        "tags": [
+          "professional"
+        ]
+      }
+    },
+    "/api/v1/professional/organizations/{facilityRef}/holds/{reference}/confirm": {
+      "post": {
+        "operationId": "ProfessionalOrganizationController_confirm",
+        "parameters": [
+          {
+            "name": "facilityRef",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "reference",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Confirm a hold",
+        "tags": [
+          "professional"
+        ]
+      }
+    },
+    "/api/v1/professional/organizations/{facilityRef}/holds/{reference}": {
+      "delete": {
+        "operationId": "ProfessionalOrganizationController_cancel",
+        "parameters": [
+          {
+            "name": "facilityRef",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "reference",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Cancel a hold or commitment",
+        "tags": [
+          "professional"
+        ]
+      }
+    },
+    "/api/v1/professional/product/holds": {
+      "post": {
+        "operationId": "ProfessionalProductController_hold",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProductBookingDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Atomic hold; the same reference with new times reschedules",
+        "tags": [
+          "professional"
+        ]
+      }
+    },
+    "/api/v1/professional/product/records": {
+      "post": {
+        "operationId": "ProfessionalProductController_record",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProductBookingDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Report a booking already made (offline reconcile); a collision is flagged, never dropped",
+        "tags": [
+          "professional"
+        ]
+      }
+    },
+    "/api/v1/professional/product/holds/confirm": {
+      "post": {
+        "operationId": "ProfessionalProductController_confirm",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProductRefDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Confirm a hold",
+        "tags": [
+          "professional"
+        ]
+      }
+    },
+    "/api/v1/professional/product/holds/cancel": {
+      "post": {
+        "operationId": "ProfessionalProductController_cancel",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProductRefDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Cancel (safe to repeat)",
+        "tags": [
+          "professional"
+        ]
+      }
+    },
+    "/api/v1/professional/product/availability": {
+      "post": {
+        "operationId": "ProfessionalProductController_availability",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProductAvailabilityDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Free/busy of a linked practitioner: windows and status only",
+        "tags": [
+          "professional"
+        ]
+      }
+    },
+    "/api/v1/professional/public/practitioners": {
+      "get": {
+        "operationId": "ProfessionalPublicController_search",
+        "parameters": [
+          {
+            "name": "specialty",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Public directory: one result per verified practitioner",
+        "tags": [
+          "professional"
+        ]
+      }
+    },
+    "/api/v1/professional/public/practitioners/{id}": {
+      "get": {
+        "operationId": "ProfessionalPublicController_profile",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Public practitioner profile with source-attributed reviews",
+        "tags": [
+          "professional"
+        ]
+      }
+    },
+    "/api/v1/professional/ops/links": {
+      "post": {
+        "operationId": "ProfessionalOpsController_link",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LinkDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Confirm that a product record is this practitioner",
+        "tags": [
+          "professional"
+        ]
+      }
+    },
+    "/api/v1/professional/ops/links/{id}": {
+      "delete": {
+        "operationId": "ProfessionalOpsController_unlink",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Remove a link",
+        "tags": [
+          "professional"
+        ]
+      }
+    },
+    "/api/v1/professional/ops/finance-grants": {
+      "post": {
+        "operationId": "ProfessionalOpsController_grant",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FinanceGrantDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Grant or revoke sight of one organisation's professional payments",
+        "tags": [
+          "professional"
         ]
       }
     },
@@ -50183,890 +51095,6 @@
           "qualification"
         ]
       }
-    },
-    "/api/v1/professional/me/home": {
-      "get": {
-        "operationId": "ProfessionalSelfController_home",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": true
-                }
-              }
-            }
-          }
-        },
-        "summary": "Professional home: relationships, upcoming commitments, tasks, money totals",
-        "tags": [
-          "professional"
-        ]
-      }
-    },
-    "/api/v1/professional/me/tasks": {
-      "get": {
-        "operationId": "ProfessionalSelfController_tasks",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": true
-                }
-              }
-            }
-          }
-        },
-        "summary": "Task inbox, derived from the source records",
-        "tags": [
-          "professional"
-        ]
-      }
-    },
-    "/api/v1/professional/me/surgeon": {
-      "get": {
-        "operationId": "ProfessionalSelfController_surgeon",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": true
-                }
-              }
-            }
-          }
-        },
-        "summary": "Surgeon workspace: sites, privileges, assigned cases, surgical reservations",
-        "tags": [
-          "professional"
-        ]
-      }
-    },
-    "/api/v1/professional/me/calendar": {
-      "get": {
-        "operationId": "ProfessionalSelfController_myCalendar",
-        "parameters": [
-          {
-            "name": "from",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "to",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": true
-                }
-              }
-            }
-          }
-        },
-        "summary": "Own calendar: commitments, working hours, free/busy and conflicts",
-        "tags": [
-          "professional"
-        ]
-      }
-    },
-    "/api/v1/professional/me/calendar/hours": {
-      "put": {
-        "operationId": "ProfessionalSelfController_hours",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/WorkingHoursDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": true
-                }
-              }
-            }
-          }
-        },
-        "summary": "Replace working hours",
-        "tags": [
-          "professional"
-        ]
-      }
-    },
-    "/api/v1/professional/me/calendar/blocks": {
-      "post": {
-        "operationId": "ProfessionalSelfController_block",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/BlockDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": true
-                }
-              }
-            }
-          }
-        },
-        "summary": "Block personal time (shown to others as busy only)",
-        "tags": [
-          "professional"
-        ]
-      }
-    },
-    "/api/v1/professional/me/calendar/blocks/{id}": {
-      "delete": {
-        "operationId": "ProfessionalSelfController_unblock",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": true
-                }
-              }
-            }
-          }
-        },
-        "summary": "Remove an own personal block",
-        "tags": [
-          "professional"
-        ]
-      }
-    },
-    "/api/v1/professional/me/finance": {
-      "get": {
-        "operationId": "ProfessionalSelfController_money",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": true
-                }
-              }
-            }
-          }
-        },
-        "summary": "Own professional money across organisations (never organisation revenue)",
-        "tags": [
-          "professional"
-        ]
-      }
-    },
-    "/api/v1/professional/me/profile": {
-      "get": {
-        "operationId": "ProfessionalSelfController_myProfile",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": true
-                }
-              }
-            }
-          }
-        },
-        "summary": "Own public profile settings",
-        "tags": [
-          "professional"
-        ]
-      },
-      "put": {
-        "operationId": "ProfessionalSelfController_saveProfile",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ProfileDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": true
-                }
-              }
-            }
-          }
-        },
-        "summary": "Choose what the public profile shows and publish it",
-        "tags": [
-          "professional"
-        ]
-      }
-    },
-    "/api/v1/professional/organizations": {
-      "get": {
-        "operationId": "ProfessionalOrganizationController_mine",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": true
-                }
-              }
-            }
-          }
-        },
-        "summary": "Facilities this account may open",
-        "tags": [
-          "professional"
-        ]
-      }
-    },
-    "/api/v1/professional/organizations/{facilityRef}": {
-      "get": {
-        "operationId": "ProfessionalOrganizationController_organization",
-        "parameters": [
-          {
-            "name": "facilityRef",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": true
-                }
-              }
-            }
-          }
-        },
-        "summary": "Organization home",
-        "tags": [
-          "professional"
-        ]
-      }
-    },
-    "/api/v1/professional/organizations/{facilityRef}/finance": {
-      "get": {
-        "operationId": "ProfessionalOrganizationController_orgFinance",
-        "parameters": [
-          {
-            "name": "facilityRef",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": true
-                }
-              }
-            }
-          }
-        },
-        "summary": "This organisation's professional payments (separate financial grant)",
-        "tags": [
-          "professional"
-        ]
-      }
-    },
-    "/api/v1/professional/organizations/{facilityRef}/practitioners/{practitionerId}/availability": {
-      "get": {
-        "operationId": "ProfessionalOrganizationController_availability",
-        "parameters": [
-          {
-            "name": "facilityRef",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "practitionerId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "from",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "to",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": true
-                }
-              }
-            }
-          }
-        },
-        "summary": "Free/busy of an affiliated practitioner: windows and status only",
-        "tags": [
-          "professional"
-        ]
-      }
-    },
-    "/api/v1/professional/organizations/{facilityRef}/holds": {
-      "post": {
-        "operationId": "ProfessionalOrganizationController_hold",
-        "parameters": [
-          {
-            "name": "facilityRef",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PractitionerHoldDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": true
-                }
-              }
-            }
-          }
-        },
-        "summary": "Atomic hold on an affiliated practitioner (idempotent per reference; same reference reschedules)",
-        "tags": [
-          "professional"
-        ]
-      }
-    },
-    "/api/v1/professional/organizations/{facilityRef}/holds/{reference}/confirm": {
-      "post": {
-        "operationId": "ProfessionalOrganizationController_confirm",
-        "parameters": [
-          {
-            "name": "facilityRef",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "reference",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": true
-                }
-              }
-            }
-          }
-        },
-        "summary": "Confirm a hold",
-        "tags": [
-          "professional"
-        ]
-      }
-    },
-    "/api/v1/professional/organizations/{facilityRef}/holds/{reference}": {
-      "delete": {
-        "operationId": "ProfessionalOrganizationController_cancel",
-        "parameters": [
-          {
-            "name": "facilityRef",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "reference",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": true
-                }
-              }
-            }
-          }
-        },
-        "summary": "Cancel a hold or commitment",
-        "tags": [
-          "professional"
-        ]
-      }
-    },
-    "/api/v1/professional/product/holds": {
-      "post": {
-        "operationId": "ProfessionalProductController_hold",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ProductBookingDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": true
-                }
-              }
-            }
-          }
-        },
-        "summary": "Atomic hold; the same reference with new times reschedules",
-        "tags": [
-          "professional"
-        ]
-      }
-    },
-    "/api/v1/professional/product/records": {
-      "post": {
-        "operationId": "ProfessionalProductController_record",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ProductBookingDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": true
-                }
-              }
-            }
-          }
-        },
-        "summary": "Report a booking already made (offline reconcile); a collision is flagged, never dropped",
-        "tags": [
-          "professional"
-        ]
-      }
-    },
-    "/api/v1/professional/product/holds/confirm": {
-      "post": {
-        "operationId": "ProfessionalProductController_confirm",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ProductRefDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": true
-                }
-              }
-            }
-          }
-        },
-        "summary": "Confirm a hold",
-        "tags": [
-          "professional"
-        ]
-      }
-    },
-    "/api/v1/professional/product/holds/cancel": {
-      "post": {
-        "operationId": "ProfessionalProductController_cancel",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ProductRefDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": true
-                }
-              }
-            }
-          }
-        },
-        "summary": "Cancel (safe to repeat)",
-        "tags": [
-          "professional"
-        ]
-      }
-    },
-    "/api/v1/professional/product/availability": {
-      "post": {
-        "operationId": "ProfessionalProductController_availability",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ProductAvailabilityDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": true
-                }
-              }
-            }
-          }
-        },
-        "summary": "Free/busy of a linked practitioner: windows and status only",
-        "tags": [
-          "professional"
-        ]
-      }
-    },
-    "/api/v1/professional/public/practitioners": {
-      "get": {
-        "operationId": "ProfessionalPublicController_search",
-        "parameters": [
-          {
-            "name": "specialty",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "q",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": true
-                }
-              }
-            }
-          }
-        },
-        "summary": "Public directory: one result per verified practitioner",
-        "tags": [
-          "professional"
-        ]
-      }
-    },
-    "/api/v1/professional/public/practitioners/{id}": {
-      "get": {
-        "operationId": "ProfessionalPublicController_profile",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": true
-                }
-              }
-            }
-          }
-        },
-        "summary": "Public practitioner profile with source-attributed reviews",
-        "tags": [
-          "professional"
-        ]
-      }
-    },
-    "/api/v1/professional/ops/links": {
-      "post": {
-        "operationId": "ProfessionalOpsController_link",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/LinkDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": true
-                }
-              }
-            }
-          }
-        },
-        "summary": "Confirm that a product record is this practitioner",
-        "tags": [
-          "professional"
-        ]
-      }
-    },
-    "/api/v1/professional/ops/links/{id}": {
-      "delete": {
-        "operationId": "ProfessionalOpsController_unlink",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": true
-                }
-              }
-            }
-          }
-        },
-        "summary": "Remove a link",
-        "tags": [
-          "professional"
-        ]
-      }
-    },
-    "/api/v1/professional/ops/finance-grants": {
-      "post": {
-        "operationId": "ProfessionalOpsController_grant",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/FinanceGrantDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": true
-                }
-              }
-            }
-          }
-        },
-        "summary": "Grant or revoke sight of one organisation's professional payments",
-        "tags": [
-          "professional"
-        ]
-      }
     }
   },
   "info": {
@@ -56632,6 +56660,332 @@
           "localId",
           "market",
           "licences"
+        ]
+      },
+      "WorkingHourDto": {
+        "type": "object",
+        "properties": {
+          "facilityId": {
+            "type": "string"
+          },
+          "weekday": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 6
+          },
+          "startMinute": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1439
+          },
+          "endMinute": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 1440
+          },
+          "timezone": {
+            "type": "string",
+            "maxLength": 64
+          }
+        },
+        "required": [
+          "weekday",
+          "startMinute",
+          "endMinute",
+          "timezone"
+        ]
+      },
+      "WorkingHoursDto": {
+        "type": "object",
+        "properties": {
+          "hours": {
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkingHourDto"
+            }
+          }
+        },
+        "required": [
+          "hours"
+        ]
+      },
+      "BlockDto": {
+        "type": "object",
+        "properties": {
+          "startsAt": {
+            "type": "string"
+          },
+          "endsAt": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 120
+          }
+        },
+        "required": [
+          "startsAt",
+          "endsAt"
+        ]
+      },
+      "ProfileDto": {
+        "type": "object",
+        "properties": {
+          "published": {
+            "type": "boolean"
+          },
+          "bioEn": {
+            "type": "string",
+            "maxLength": 1500
+          },
+          "bioAr": {
+            "type": "string",
+            "maxLength": 1500
+          },
+          "languages": {
+            "maxItems": 10,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 20
+            }
+          },
+          "consultationTypes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "IN_CLINIC",
+                "ONLINE",
+                "HOME"
+              ]
+            }
+          },
+          "showAffiliations": {
+            "type": "boolean"
+          }
+        }
+      },
+      "PractitionerHoldDto": {
+        "type": "object",
+        "properties": {
+          "practitionerId": {
+            "type": "string"
+          },
+          "reference": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "APPOINTMENT",
+              "SURGERY",
+              "TELEMEDICINE",
+              "TRAVEL_CASE",
+              "NURSING",
+              "ON_CALL",
+              "EXTERNAL"
+            ]
+          },
+          "startsAt": {
+            "type": "string"
+          },
+          "endsAt": {
+            "type": "string"
+          },
+          "prepMin": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 480
+          },
+          "recoveryMin": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 480
+          },
+          "holdTtlSeconds": {
+            "type": "number",
+            "minimum": 60,
+            "maximum": 86400
+          }
+        },
+        "required": [
+          "practitionerId",
+          "reference",
+          "category",
+          "startsAt",
+          "endsAt"
+        ]
+      },
+      "ProductBookingDto": {
+        "type": "object",
+        "properties": {
+          "orgRef": {
+            "type": "string"
+          },
+          "practitionerRef": {
+            "type": "string"
+          },
+          "reference": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "CLINIC",
+              "DENTAL",
+              "HOSPITAL",
+              "NURSE",
+              "TELEMEDICINE",
+              "MEDICAL_TRAVEL"
+            ]
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "APPOINTMENT",
+              "SURGERY",
+              "TELEMEDICINE",
+              "TRAVEL_CASE",
+              "NURSING",
+              "ON_CALL",
+              "EXTERNAL"
+            ]
+          },
+          "startsAt": {
+            "type": "string"
+          },
+          "endsAt": {
+            "type": "string"
+          },
+          "prepMin": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 480
+          },
+          "recoveryMin": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 480
+          },
+          "holdTtlSeconds": {
+            "type": "number",
+            "minimum": 60,
+            "maximum": 86400
+          }
+        },
+        "required": [
+          "orgRef",
+          "practitionerRef",
+          "reference",
+          "source",
+          "category",
+          "startsAt",
+          "endsAt"
+        ]
+      },
+      "ProductRefDto": {
+        "type": "object",
+        "properties": {
+          "orgRef": {
+            "type": "string"
+          },
+          "reference": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "CLINIC",
+              "DENTAL",
+              "HOSPITAL",
+              "NURSE",
+              "TELEMEDICINE",
+              "MEDICAL_TRAVEL"
+            ]
+          }
+        },
+        "required": [
+          "orgRef",
+          "reference",
+          "source"
+        ]
+      },
+      "ProductAvailabilityDto": {
+        "type": "object",
+        "properties": {
+          "orgRef": {
+            "type": "string"
+          },
+          "practitionerRef": {
+            "type": "string"
+          },
+          "from": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "orgRef",
+          "practitionerRef",
+          "from",
+          "to"
+        ]
+      },
+      "LinkDto": {
+        "type": "object",
+        "properties": {
+          "practitionerId": {
+            "type": "string"
+          },
+          "product": {
+            "type": "string",
+            "enum": [
+              "KIOREX_PROVIDER",
+              "CLINIC",
+              "DENTAL",
+              "HOSPITAL",
+              "NURSE",
+              "TELEMEDICINE",
+              "MEDICAL_TRAVEL"
+            ]
+          },
+          "orgRef": {
+            "type": "string"
+          },
+          "externalRef": {
+            "type": "string"
+          },
+          "requiresSync": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "practitionerId",
+          "product",
+          "externalRef"
+        ]
+      },
+      "FinanceGrantDto": {
+        "type": "object",
+        "properties": {
+          "sub": {
+            "type": "string"
+          },
+          "orgRef": {
+            "type": "string"
+          },
+          "active": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "sub",
+          "orgRef",
+          "active"
         ]
       },
       "OpenCaseDto": {
@@ -72965,332 +73319,6 @@
           "level",
           "environment",
           "evidenceRef"
-        ]
-      },
-      "WorkingHourDto": {
-        "type": "object",
-        "properties": {
-          "facilityId": {
-            "type": "string"
-          },
-          "weekday": {
-            "type": "number",
-            "minimum": 0,
-            "maximum": 6
-          },
-          "startMinute": {
-            "type": "number",
-            "minimum": 0,
-            "maximum": 1439
-          },
-          "endMinute": {
-            "type": "number",
-            "minimum": 1,
-            "maximum": 1440
-          },
-          "timezone": {
-            "type": "string",
-            "maxLength": 64
-          }
-        },
-        "required": [
-          "weekday",
-          "startMinute",
-          "endMinute",
-          "timezone"
-        ]
-      },
-      "WorkingHoursDto": {
-        "type": "object",
-        "properties": {
-          "hours": {
-            "maxItems": 50,
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/WorkingHourDto"
-            }
-          }
-        },
-        "required": [
-          "hours"
-        ]
-      },
-      "BlockDto": {
-        "type": "object",
-        "properties": {
-          "startsAt": {
-            "type": "string"
-          },
-          "endsAt": {
-            "type": "string"
-          },
-          "title": {
-            "type": "string",
-            "maxLength": 120
-          }
-        },
-        "required": [
-          "startsAt",
-          "endsAt"
-        ]
-      },
-      "ProfileDto": {
-        "type": "object",
-        "properties": {
-          "published": {
-            "type": "boolean"
-          },
-          "bioEn": {
-            "type": "string",
-            "maxLength": 1500
-          },
-          "bioAr": {
-            "type": "string",
-            "maxLength": 1500
-          },
-          "languages": {
-            "maxItems": 10,
-            "type": "array",
-            "items": {
-              "type": "string",
-              "maxLength": 20
-            }
-          },
-          "consultationTypes": {
-            "type": "array",
-            "items": {
-              "type": "string",
-              "enum": [
-                "IN_CLINIC",
-                "ONLINE",
-                "HOME"
-              ]
-            }
-          },
-          "showAffiliations": {
-            "type": "boolean"
-          }
-        }
-      },
-      "PractitionerHoldDto": {
-        "type": "object",
-        "properties": {
-          "practitionerId": {
-            "type": "string"
-          },
-          "reference": {
-            "type": "string"
-          },
-          "category": {
-            "type": "string",
-            "enum": [
-              "APPOINTMENT",
-              "SURGERY",
-              "TELEMEDICINE",
-              "TRAVEL_CASE",
-              "NURSING",
-              "ON_CALL",
-              "EXTERNAL"
-            ]
-          },
-          "startsAt": {
-            "type": "string"
-          },
-          "endsAt": {
-            "type": "string"
-          },
-          "prepMin": {
-            "type": "number",
-            "minimum": 0,
-            "maximum": 480
-          },
-          "recoveryMin": {
-            "type": "number",
-            "minimum": 0,
-            "maximum": 480
-          },
-          "holdTtlSeconds": {
-            "type": "number",
-            "minimum": 60,
-            "maximum": 86400
-          }
-        },
-        "required": [
-          "practitionerId",
-          "reference",
-          "category",
-          "startsAt",
-          "endsAt"
-        ]
-      },
-      "ProductBookingDto": {
-        "type": "object",
-        "properties": {
-          "orgRef": {
-            "type": "string"
-          },
-          "practitionerRef": {
-            "type": "string"
-          },
-          "reference": {
-            "type": "string"
-          },
-          "source": {
-            "type": "string",
-            "enum": [
-              "CLINIC",
-              "DENTAL",
-              "HOSPITAL",
-              "NURSE",
-              "TELEMEDICINE",
-              "MEDICAL_TRAVEL"
-            ]
-          },
-          "category": {
-            "type": "string",
-            "enum": [
-              "APPOINTMENT",
-              "SURGERY",
-              "TELEMEDICINE",
-              "TRAVEL_CASE",
-              "NURSING",
-              "ON_CALL",
-              "EXTERNAL"
-            ]
-          },
-          "startsAt": {
-            "type": "string"
-          },
-          "endsAt": {
-            "type": "string"
-          },
-          "prepMin": {
-            "type": "number",
-            "minimum": 0,
-            "maximum": 480
-          },
-          "recoveryMin": {
-            "type": "number",
-            "minimum": 0,
-            "maximum": 480
-          },
-          "holdTtlSeconds": {
-            "type": "number",
-            "minimum": 60,
-            "maximum": 86400
-          }
-        },
-        "required": [
-          "orgRef",
-          "practitionerRef",
-          "reference",
-          "source",
-          "category",
-          "startsAt",
-          "endsAt"
-        ]
-      },
-      "ProductRefDto": {
-        "type": "object",
-        "properties": {
-          "orgRef": {
-            "type": "string"
-          },
-          "reference": {
-            "type": "string"
-          },
-          "source": {
-            "type": "string",
-            "enum": [
-              "CLINIC",
-              "DENTAL",
-              "HOSPITAL",
-              "NURSE",
-              "TELEMEDICINE",
-              "MEDICAL_TRAVEL"
-            ]
-          }
-        },
-        "required": [
-          "orgRef",
-          "reference",
-          "source"
-        ]
-      },
-      "ProductAvailabilityDto": {
-        "type": "object",
-        "properties": {
-          "orgRef": {
-            "type": "string"
-          },
-          "practitionerRef": {
-            "type": "string"
-          },
-          "from": {
-            "type": "string"
-          },
-          "to": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "orgRef",
-          "practitionerRef",
-          "from",
-          "to"
-        ]
-      },
-      "LinkDto": {
-        "type": "object",
-        "properties": {
-          "practitionerId": {
-            "type": "string"
-          },
-          "product": {
-            "type": "string",
-            "enum": [
-              "KIOREX_PROVIDER",
-              "CLINIC",
-              "DENTAL",
-              "HOSPITAL",
-              "NURSE",
-              "TELEMEDICINE",
-              "MEDICAL_TRAVEL"
-            ]
-          },
-          "orgRef": {
-            "type": "string"
-          },
-          "externalRef": {
-            "type": "string"
-          },
-          "requiresSync": {
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "practitionerId",
-          "product",
-          "externalRef"
-        ]
-      },
-      "FinanceGrantDto": {
-        "type": "object",
-        "properties": {
-          "sub": {
-            "type": "string"
-          },
-          "orgRef": {
-            "type": "string"
-          },
-          "active": {
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "sub",
-          "orgRef",
-          "active"
         ]
       }
     }

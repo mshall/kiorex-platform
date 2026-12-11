@@ -169,5 +169,7 @@
     "MAKER_CHECKER_SAME_PRINCIPAL": "A different person has to do this.",
     "STEP_UP_REQUIRED": "Sign in again with your second factor to continue.",
     "FORBIDDEN": "You are not allowed to do this."
-  }
+  },
+  "whereIWork": "Where I work",
+  "whereIWorkHint": "Pick an organisation, facility or branch to see its relationships. What you may do differs from place to place."
 }

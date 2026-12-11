@@ -3,6 +3,7 @@ import { Prisma } from '../prisma/generated/client';
 import type { AuthUser } from '../common/auth';
 import { badRequest, conflict, forbidden, notFound } from '../common/errors';
 import { PrismaService } from '../prisma/prisma.service';
+import { ProfessionalCalendarService } from '../professional/professional-public';
 import { blockingReasons, canChangeCredential, isValidCredential, type CredentialStatus } from './credential-rules';
 import { IdentitySupport, isOps, type Db, type Ref } from './identity-support.service';
 
@@ -20,7 +21,7 @@ export interface CredentialSubmission {
 
 @Injectable()
 export class CredentialsService {
-  constructor(private readonly prisma: PrismaService, private readonly support: IdentitySupport) {}
+  constructor(private readonly prisma: PrismaService, private readonly support: IdentitySupport, private readonly calendar: ProfessionalCalendarService) {}
 
   async submit(u: AuthUser, input: CredentialSubmission) {
     if (!isOps(u) && !(await this.support.controls(this.prisma, u.sub, input.subject))) throw forbidden('CREDENTIAL_NOT_YOURS', 'You can only submit credentials for yourself or an organisation you manage');
@@ -72,6 +73,9 @@ export class CredentialsService {
       if (!changed.count) throw conflict('CREDENTIAL_CHANGED', 'The credential changed since you read it');
       const losing = input.status === 'REVOKED' || input.status === 'SUSPENDED';
       const casesToReview = losing ? await this.affectedCases(tx, { kind: row.subjectKind, id: row.subjectId }) : [];
+      // Reservations already in a professional's calendar are listed too; nothing is cancelled for them.
+      const booked = losing && row.subjectKind === 'PRACTITIONER' ? (await this.calendar.entries(row.subjectId, now, new Date(now.getTime() + 365 * 86400_000))).filter((e) => e.source !== 'PERSONAL') : [];
+      await tx.identityReviewItem.createMany({ data: booked.map((e) => ({ kind: 'CREDENTIAL_LOST', refType: 'CALENDAR_ENTRY', refId: e.id, subjectKind: row.subjectKind, subjectId: row.subjectId, dedupeKey: `cred:${id}:${input.version + 1}:${e.id}` })), skipDuplicates: true });
       const subject = { kind: row.subjectKind, id: row.subjectId };
       await this.support.notify(tx, subject, `CREDENTIAL_${input.status}`, { type: 'CREDENTIAL', id }, `cred:${id}:${input.version + 1}`);
       await tx.identityReviewItem.createMany({ data: casesToReview.map((caseId) => ({ kind: 'CREDENTIAL_LOST', refType: 'SURGICAL_CASE', refId: caseId, subjectKind: row.subjectKind, subjectId: row.subjectId, dedupeKey: `cred:${id}:${input.version + 1}:${caseId}` })), skipDuplicates: true });

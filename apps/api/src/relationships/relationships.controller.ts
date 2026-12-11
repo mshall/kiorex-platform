@@ -84,6 +84,9 @@ export class RelationshipsController {
   @Get('me') @ApiOperation({ summary: 'Notices, open claims and claims waiting for the caller to confirm' }) @ApiOkResponse(OBJ)
   me(@CurrentUser() u: AuthUser) { return this.lifecycle.mine(u); }
 
+  @Get('contexts') @ApiOperation({ summary: 'Organisations, facilities and branches the caller may choose to work in' }) @ApiOkResponse(OBJ)
+  contexts(@CurrentUser() u: AuthUser) { return this.lifecycle.contexts(u); }
+
   @Post('notices/:id/read') @ApiOperation({ summary: 'Mark a notice as read' }) @ApiOkResponse(OBJ)
   read(@CurrentUser() u: AuthUser, @Param('id') id: string) { return this.lifecycle.markRead(u, id); }
 

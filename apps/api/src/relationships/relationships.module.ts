@@ -3,6 +3,7 @@ import { ControlPlaneModule } from '../control-plane/control-plane-public';
 import { ProviderRegistryModule } from '../provider-registry/provider-registry-public';
 import { OrganizationRegistryModule } from '../organization-registry/organization-registry-public';
 import { ProductAuthorizeController } from './product-authorize.controller';
+import { ProfessionalModule } from '../professional/professional-public';
 import { LifecycleService } from './lifecycle.service';
 import { ClaimsService } from './claims.service';
 import { CredentialsService } from './credentials.service';
@@ -12,7 +13,7 @@ import { RelationshipsService } from './relationships.service';
 
 /** OutboxModule and PrismaModule are global. */
 @Module({
-  imports: [ControlPlaneModule, ProviderRegistryModule, OrganizationRegistryModule],
+  imports: [ControlPlaneModule, ProviderRegistryModule, OrganizationRegistryModule, ProfessionalModule],
   controllers: [RelationshipsController, ProductAuthorizeController],
   providers: [IdentitySupport, RelationshipsService, CredentialsService, ClaimsService, LifecycleService],
   exports: [IdentitySupport, CredentialsService],
