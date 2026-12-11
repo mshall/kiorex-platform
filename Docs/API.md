@@ -216,7 +216,6 @@
 | DELETE | `/api/v1/dev/messaging/outbox` | DEV: clear the dev inbox |
 | POST | `/api/v1/dev/messaging/delivery-tick` | DEV: advance SENT -> DELIVERED for all mock messages |
 | POST | `/api/v1/dev/messaging/webhook-simulate` | DEV: deliver a SIGNED provider status webhook for a mock message (exercises the same verified path as the real provider) |
-| POST | `/api/v1/dev/messaging/samples` | DEV: send sample booking-confirmation / reminder / waitlist-offer / deposit-refund messages through the WhatsApp, SMS and email mocks |
 | POST | `/api/v1/dev/payments/synthetic/script` | DEV: the next outcomes of a synthetic provider account (ok, timeout, reject, unavailable, bad_request); auth=true makes the next checkout a 3DS challenge |
 | POST | `/api/v1/dev/payments/synthetic/state` | DEV: what the synthetic provider reports for a payment on a status inquiry (resolves an UNKNOWN attempt) |
 | GET | `/api/v1/dev/payments/synthetic/calls` | DEV: calls the synthetic provider received (operation, account, payment, amount), to prove no double charge |
@@ -224,6 +223,7 @@
 | POST | `/api/v1/dev/payments/saved-methods` | DEV: enrol an ORGANISATION saved method (SaaS renewal tests) on a SIMULATED provider account, bound to a merchant, with optional MIT consent |
 | GET | `/api/v1/dev/payments` | DEV: latest payment intents with refund state |
 | POST | `/api/v1/dev/payments/{id}/simulate` | DEV: simulate a signed PSP webhook (captured | failed | refund_settled) for a payment |
+| POST | `/api/v1/dev/messaging/samples` | DEV: send sample booking-confirmation / reminder / waitlist-offer / deposit-refund messages through the WhatsApp, SMS and email mocks |
 
 ## diagnostics
 
@@ -1079,15 +1079,6 @@
 | PATCH | `/api/v1/admin/kiorly-markets/{id}/second-approver` | Turn the optional second-approver rule on or off |
 | POST | `/api/v1/admin/kiorly-markets/{id}/change-requests/{requestId}/approve` |  |
 | POST | `/api/v1/admin/kiorly-markets/{id}/change-requests/{requestId}/reject` |  |
-| GET | `/api/v1/admin/resolution/cases` | Queue by deadline, only the lanes of the role (ORDINARY, CLINICAL_SAFETY, PRIVACY, SECURITY, IDENTITY, FINANCIAL) |
-| GET | `/api/v1/admin/resolution/cases/{id}` |  |
-| POST | `/api/v1/admin/resolution/cases/{id}/take` |  |
-| POST | `/api/v1/admin/resolution/cases/{id}/notes` |  |
-| POST | `/api/v1/admin/resolution/cases/{id}/evidence` |  |
-| POST | `/api/v1/admin/resolution/cases/{id}/propose` |  |
-| POST | `/api/v1/admin/resolution/cases/{id}/decision` | Second person approves or rejects (step-up) |
-| GET | `/api/v1/admin/resolution/care-loops` |  |
-| POST | `/api/v1/admin/resolution/care-loops/scan` |  |
 | GET | `/api/v1/admin/payments/control-plane` | The payment configuration in force, its version and source (ACTIVE, PROPOSED_DEFAULT or LAST_KNOWN_GOOD), deployed adapters and active kill switches |
 | POST | `/api/v1/admin/payments/control-plane/dry-run` | Validate a proposed document against the one in force: schema, lifecycle transitions, retirement obligations, and a routing simulation of recent payments. Writes nothing |
 | POST | `/api/v1/admin/payments/control-plane/proposals` | Maker: propose a new version (validated, then submitted for a second super admin) |
@@ -1147,6 +1138,15 @@
 | GET | `/api/v1/admin/payments/fraud/config` |  |
 | POST | `/api/v1/admin/payments/fraud/{id}/review` |  |
 | GET | `/api/v1/admin/payments/reports/rollup` | Payments rollup by organisation / psp / day / platform; json, CSV or PDF; AR or EN |
+| GET | `/api/v1/admin/resolution/cases` | Queue by deadline, only the lanes of the role (ORDINARY, CLINICAL_SAFETY, PRIVACY, SECURITY, IDENTITY, FINANCIAL) |
+| GET | `/api/v1/admin/resolution/cases/{id}` |  |
+| POST | `/api/v1/admin/resolution/cases/{id}/take` |  |
+| POST | `/api/v1/admin/resolution/cases/{id}/notes` |  |
+| POST | `/api/v1/admin/resolution/cases/{id}/evidence` |  |
+| POST | `/api/v1/admin/resolution/cases/{id}/propose` |  |
+| POST | `/api/v1/admin/resolution/cases/{id}/decision` | Second person approves or rejects (step-up) |
+| GET | `/api/v1/admin/resolution/care-loops` |  |
+| POST | `/api/v1/admin/resolution/care-loops/scan` |  |
 | GET | `/api/v1/admin/commissions/capabilities` |  |
 | GET | `/api/v1/admin/commissions/summary` |  |
 | GET | `/api/v1/admin/commissions/claims` |  |
@@ -1692,6 +1692,8 @@
 | POST | `/api/v1/revenue-assurance/cases/{caseId}` | Open the commercial face of a case |
 | GET | `/api/v1/revenue-assurance/cases/{caseId}/trace` | Drill-down: every figure of one case |
 | GET | `/api/v1/revenue-assurance/cases/{caseId}/summary` | Rule-based evidence summary |
+| GET | `/api/v1/revenue-assurance/cases/{caseId}/advisor` | Advisor: explanation and suggested authorised steps |
+| GET | `/api/v1/revenue-assurance/advisor/queue` | Advisor: prioritised review queue and recurring weaknesses |
 | POST | `/api/v1/revenue-assurance/cases/{caseId}/attribution` | Record acquisition attribution |
 | GET | `/api/v1/revenue-assurance/cases/{caseId}/attribution` | Attribution history |
 | POST | `/api/v1/revenue-assurance/cases/{caseId}/attribution/corrections` | Maker: request an attribution correction |
@@ -1718,6 +1720,8 @@
 | POST | `/api/v1/revenue-assurance/fees/{id}/adjustments/approve` | Checker: approve the adjustment |
 | GET | `/api/v1/revenue-assurance/statements` | Partner statements |
 | POST | `/api/v1/revenue-assurance/statements/{id}/decision` | Checker: approve and reconcile a statement |
+| GET | `/api/v1/revenue-assurance/direct-payments` | Payments patients made straight to partners |
+| POST | `/api/v1/revenue-assurance/direct-payments/{id}/decision` | Verify or reject a reported direct payment |
 | POST | `/api/v1/revenue-assurance/scan` | Run the deterministic detection rules |
 | GET | `/api/v1/revenue-assurance/alerts` | Exceptions with evidence |
 | POST | `/api/v1/revenue-assurance/alerts/{id}/investigation` | Open an investigation |
@@ -1737,8 +1741,10 @@
 | POST | `/api/v1/revenue-assurance/partner/cases/{caseId}/evidence` | Hospital or agency completion report |
 | POST | `/api/v1/revenue-assurance/partner/cases/{caseId}/attribution/corrections` | Partner requests an attribution correction |
 | POST | `/api/v1/revenue-assurance/partner/cases/{caseId}/existing-patient` | Existing-patient claim with minimum evidence |
+| POST | `/api/v1/revenue-assurance/partner/cases/{caseId}/direct-payments` | Report a payment the patient made to you |
 | POST | `/api/v1/revenue-assurance/partner/statements` | Submit a statement |
 | GET | `/api/v1/revenue-assurance/partner/{partyRef}/statements` | Own statements |
+| POST | `/api/v1/revenue-assurance/partner/{partyRef}/fees/{feeId}/checkout` | Pay an invoiced fee through Kiorly Pay |
 | POST | `/api/v1/revenue-assurance/partner/disputes` | Raise a dispute with evidence |
 | GET | `/api/v1/revenue-assurance/agency/{orgRef}/command-center` | Agency executive command center |
 | POST | `/api/v1/revenue-assurance/agency/{orgRef}/costs` | Record a private case cost |
@@ -1748,6 +1754,8 @@
 | POST | `/api/v1/revenue-assurance/agency/{orgRef}/twin` | Business twin simulation |
 | POST | `/api/v1/revenue-assurance/clinician/cases/{caseId}/evidence` | Assigned surgeon completion report |
 | POST | `/api/v1/revenue-assurance/my/cases/{caseId}/confirmation` | Optional patient confirmation |
+| GET | `/api/v1/revenue-assurance/my/cases/{caseId}/journey` | The patient own journey: package contents, travel and connected services |
+| POST | `/api/v1/revenue-assurance/my/cases/{caseId}/direct-payments/{id}/answer` | Confirm or deny a payment a partner says you made |
 | GET | `/api/v1/revenue-assurance/my/cases/{caseId}/payments` | The patient own payment record |
 
 ## surgical-care

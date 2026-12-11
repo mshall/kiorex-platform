@@ -96,6 +96,7 @@ const SurgicalOpsPage = lazy(() => import("@/pages/SurgicalOpsPage"));
 const SurgicalHospitalPortalPage = lazy(() => import("@/pages/SurgicalHospitalPortalPage"));
 const SurgicalTravelPortalPage = lazy(() => import("@/pages/SurgicalTravelPortalPage"));
 const SurgicalDiscoveryPage = lazy(() => import("@/pages/medical-travel/DiscoveryPage")); // Surgical V2 waves 2, 3, 5 (flags OFF)
+const RevenuePartnerPage = lazy(() => import("@/pages/RevenuePartnerPage"));
 const MedicalTravelPage = lazy(() => import("@/pages/medical-travel/PackagesPage"));
 const AgencyPortalPage = lazy(() => import("@/pages/medical-travel/AgencyPortalPage"));
 const MedicalTravelPortalPage = lazy(() => import("@/pages/medical-travel/PortalPage"));
@@ -200,6 +201,7 @@ export function AppRoutes() {
           <Route path="surgical-care/ops" element={guard(<SurgicalOpsPage />)} />
           <Route path="surgical-care/partners/hospital" element={guard(<SurgicalHospitalPortalPage />)} />
           <Route path="surgical-care/partners/travel" element={guard(<SurgicalTravelPortalPage />)} />
+          <Route path="surgical-care/partners/revenue" element={guard(<RevenuePartnerPage />)} />
           <Route path="surgical-care/discover" element={guard(<SurgicalDiscoveryPage />)} />
           <Route path="medical-travel" element={guard(<MedicalTravelPage />)} />
           <Route path="medical-travel/agency" element={guard(<AgencyPortalPage />)} />

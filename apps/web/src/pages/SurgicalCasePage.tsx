@@ -6,6 +6,7 @@ import { PageHeader, StatusBanner } from "@/components/kit";
 import { CardSkeleton } from "@/components/states";
 import { useSurgicalCaseWorkspace, useSurgicalPatientActions } from "@/api/surgicalCare";
 import { Button } from "@/components/ui/button";
+import { CaseValuePanel } from "./CaseValuePanel";
 
 const FLAG = "kiorex.surgical_care";
 
@@ -118,6 +119,7 @@ function CaseBody() {
           {act.complication.error ? <p role="alert" className="text-sm font-medium text-destructive">{t("surgical.complicationFailed")}</p> : null}
         </section>
       ) : null}
+      {patient && id ? <CaseValuePanel caseId={id} /> : null}
       <p className="text-xs text-muted-foreground">{t("surgical.quoteNotConsent")}</p>
     </div>
   );
