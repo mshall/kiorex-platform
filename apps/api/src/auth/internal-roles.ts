@@ -103,7 +103,7 @@ export const INTERNAL_ROLE_NAMES: readonly string[] = INTERNAL_ROLES.map((r) => 
 const BY_ROLE = new Map(INTERNAL_ROLES.map((r) => [r.role, r]));
 export const internalRole = (role: string): InternalRole | undefined => BY_ROLE.get(role);
 /** Kiorex department roles that are deny-by-default (Kiorly ones are handled with the Kiorly family). */
-export const KIOREX_SCOPED_ROLES: readonly string[] = INTERNAL_ROLES.filter((r) => r.brand === 'kiorex' && r.scoped).map((r) => r.role);
+export const KIORLY_SCOPED_ROLES: readonly string[] = INTERNAL_ROLES.filter((r) => r.brand === 'kiorex' && r.scoped).map((r) => r.role);
 export const KIORLY_DEPARTMENT_ROLES: readonly string[] = INTERNAL_ROLES.filter((r) => r.brand === 'kiorly' && r.role !== 'kiorly_ops' && r.role !== 'kiorly_admin').map((r) => r.role);
 /** Roles that keep plain `@Roles` behaviour (a token holding one of them is decided by `@Roles` OR by the allow-list of its scoped roles). */
 export const BROAD_ROLES: readonly string[] = INTERNAL_ROLES.filter((r) => !r.scoped).map((r) => r.role);
@@ -115,7 +115,7 @@ const ALLOW_BY_ROLE = new Map(INTERNAL_ROLES.map((r) => [r.role, new Set(r.allow
 /** True when one of the scoped roles of the token lists this route. */
 export const scopedAllows = (roles: readonly string[], routeKey: string | undefined): boolean =>
   !!routeKey && roles.some((r) => internalRole(r)?.scoped === true && ALLOW_BY_ROLE.get(r)!.has(routeKey));
-export const hasKiorexScopedRole = (roles: readonly string[]): boolean => roles.some((r) => KIOREX_SCOPED_ROLES.includes(r));
+export const hasKiorlyScopedRole = (roles: readonly string[]): boolean => roles.some((r) => KIORLY_SCOPED_ROLES.includes(r));
 export const hasBroadRole = (roles: readonly string[]): boolean => roles.some((r) => BROAD_ROLES.includes(r));
 
 /** Dashboards a token may open, per brand. super_admin: all of them, both brands. */

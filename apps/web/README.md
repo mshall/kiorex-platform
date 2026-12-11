@@ -1,4 +1,4 @@
-# @kiorex/web — Kiorex patient web (port 5180)
+# @kiorly/marketplace-web — Kiorex patient web (port 5180)
 
 React 19 + Vite 8 + TypeScript 6 + Tailwind 4 + shadcn/ui + TanStack Query + i18next (AR default, EN) + react-router. Auth: OIDC code + PKCE against Kiorex Passport (`oidc-client-ts`, client `kiorex-web`, redirect `/auth/callback`).
 

@@ -30,9 +30,9 @@ describe('E09 advice trusts Kiorex records only, never partner-declared verifica
   });
 
   it('Kiorex-held verification records are what move the advice (the only input that may)', () => {
-    const fromKiorex = adviceForConnection({ kind: 'PHARMACY', market: 'EG', readiness: {}, verification: { riskSignals: ['DUPLICATE_SUSPECTED'] } });
-    expect(fromKiorex.risk.reasons).toEqual(expect.arrayContaining(['FIXTURE_VERIFICATION']));
-    expect(fromKiorex.risk.forceManualReview).toBe(true);
+    const fromKiorly = adviceForConnection({ kind: 'PHARMACY', market: 'EG', readiness: {}, verification: { riskSignals: ['DUPLICATE_SUSPECTED'] } });
+    expect(fromKiorly.risk.reasons).toEqual(expect.arrayContaining(['FIXTURE_VERIFICATION']));
+    expect(fromKiorly.risk.forceManualReview).toBe(true);
   });
 
   it('partner readiness may still describe the organisation (type and operating mode)', () => {

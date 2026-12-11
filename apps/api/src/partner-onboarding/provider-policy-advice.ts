@@ -9,7 +9,7 @@
 import { providerOnboarding } from '@kiorex/engines';
 import type { ConnKind } from './steps';
 
-export type KiorexVerification = providerOnboarding.KiorexVerification;
+export type KiorlyVerification = providerOnboarding.KiorexVerification;
 export type ProviderPolicyAdvice = providerOnboarding.ProviderPolicyAdvice & { marketSupported: boolean };
 
 const VERTICAL: Record<ConnKind, providerOnboarding.VerticalKind> = { CLINIC: 'CLINIC', NURSE: 'NURSE', PHARMACY: 'PHARMACY', LAB: 'LAB', RADIOLOGY: 'RADIOLOGY', DENTAL: 'DENTAL' };
@@ -46,7 +46,7 @@ export function adviceForConnection(input: {
   /** Partner-supplied: describes the organisation only. Any verification or activation field in it is ignored. */
   readiness?: Record<string, unknown> | null;
   /** Kiorex-held verification record (never partner input). */
-  verification?: KiorexVerification | null;
+  verification?: KiorlyVerification | null;
 }): ProviderPolicyAdvice {
   const verticals = [VERTICAL[input.kind]];
   const market = (input.market ?? 'EG').toUpperCase().slice(0, 2) || 'EG';

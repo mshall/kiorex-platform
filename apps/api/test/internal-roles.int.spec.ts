@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 import { RequestMethod } from '@nestjs/common';
 import { ModulesContainer, Reflector } from '@nestjs/core';
 import { IS_PUBLIC } from '../src/common/auth';
-import { DASHBOARDS, INTERNAL_ROLES, KIOREX_SCOPED_ROLES, KIORLY_DEPARTMENT_ROLES, allowKey, dashboardsOf, roleMatrixTable } from '../src/auth/internal-roles';
+import { DASHBOARDS, INTERNAL_ROLES, KIORLY_SCOPED_ROLES, KIORLY_DEPARTMENT_ROLES, allowKey, dashboardsOf, roleMatrixTable } from '../src/auth/internal-roles';
 import { createCtx, TestCtx } from './harness';
 // The console's access table is plain TypeScript outside this package's rootDir: loaded at run time (same as ops-role-matrix.int.spec.ts).
 // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -74,7 +74,7 @@ describe('internal back-office role matrix', () => {
 
   it('GENERATED: every department role is DENY BY DEFAULT on the whole route table (403 FORBIDDEN_ROLE outside its allow-list)', async () => {
     const bad: string[] = [];
-    for (const role of [...KIOREX_SCOPED_ROLES, ...KIORLY_DEPARTMENT_ROLES]) {
+    for (const role of [...KIORLY_SCOPED_ROLES, ...KIORLY_DEPARTMENT_ROLES]) {
       const allow = new Set(INTERNAL_ROLES.find((r) => r.role === role)!.allow.map((a) => allowKey(a.m, a.path)));
       const h = await tok([role]);
       for (const r of table) {

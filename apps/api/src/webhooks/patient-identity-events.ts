@@ -16,7 +16,7 @@ export const PATIENT_IDENTITY_EVENT_TYPES: ReadonlySet<string> = new Set([
  * and contract-validated, nothing on Kiorex changes, for the reason given. A Kiorex account reaches a Clinic patient only through KiorlyPatientLink, and the Passport keeps
  * its own consented profile, so only events that change WHO a link points at or WHETHER data may flow need behaviour.
  */
-export const KIOREX_IDENTITY_DISPOSITION: Readonly<Record<string, { kiorex: 'ACTS' | 'ACK_ONLY'; why: string }>> = {
+export const KIORLY_IDENTITY_DISPOSITION: Readonly<Record<string, { kiorex: 'ACTS' | 'ACK_ONLY'; why: string }>> = {
   PatientIdentityMerged: { kiorex: 'ACTS', why: 'links of the merged patient follow the survivor; never across two Kiorex accounts (MERGE_REVIEW)' },
   PatientConsentRevoked: { kiorex: 'ACTS', why: 'MARKETPLACE_SHARING stops every relay of the link and the viewer tokens; RECORD_SHARE_<scope> purges the scope; radiology referrals are cancelled (G-P0-02)' },
   PatientConsentGranted: { kiorex: 'ACTS', why: 'MARKETPLACE_SHARING re-opens a CONSENT_REVOKED link only (never a review state); nothing purged comes back' },

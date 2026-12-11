@@ -375,4 +375,4 @@ export const PRODUCTS: Exclude<FlagProduct, 'all'>[] = ['kiorly-clinic', 'kiorex
 
 /** Keys evaluated by Kiorex's own modules (flag-OFF contract tests iterate over these). */
 /** Flags Kiorex itself enforces: its own product plus `dental.marketplace` (a `kiorly-dental` key in the contracts whose category switch lives in Kiorex search). */
-export const KIOREX_OWN_FLAGS = FLAG_CATALOGUE.filter((f) => f.product === 'kiorex' || f.key === 'dental.marketplace' || f.key === 'dental.patient_app').map((f) => f.key);
+export const KIORLY_OWN_FLAGS = FLAG_CATALOGUE.filter((f) => f.product === 'kiorex' || f.key === 'dental.marketplace' || f.key === 'dental.patient_app').map((f) => f.key);

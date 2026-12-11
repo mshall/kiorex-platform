@@ -9,11 +9,11 @@ export interface Readiness {
   crossBorder: { required: boolean; approved: boolean; invalid?: boolean };
   hostCellKnown: boolean; commercialConfigured: boolean; blockers: Array<{ code: string; message: string }>; canLaunch: boolean;
 }
-export interface KiorexState { known: boolean; live: boolean; state: string; flag: string | null }
+export interface KiorlyState { known: boolean; live: boolean; state: string; flag: string | null }
 export interface KiorlyMarket {
   id: string; code: string; nameEn: string; nameAr: string; status: MarketStatus; operationalStatus: Operational; operability: string; pausedUntil: string | null; launchedAt: string | null;
   dataRegion: string; hostCell: string; defaultCurrency: string; defaultTimezone: string; defaultLocale: string; defaultPhoneRegion: string;
-  crossBorderApprovalRef: string | null; crossBorderExpiresAt: string | null; requireSecondApprover: boolean; organizationCount: number | null; readiness: Readiness; kiorex: KiorexState; lastProvisionNote?: string | null;
+  crossBorderApprovalRef: string | null; crossBorderExpiresAt: string | null; requireSecondApprover: boolean; organizationCount: number | null; readiness: Readiness; kiorex: KiorlyState; lastProvisionNote?: string | null;
 }
 export interface MarketList { items: KiorlyMarket[]; canChange: boolean }
 export interface CountryDefaults { code: string; nameEn: string; nameAr: string; defaultCurrency: string; defaultTimezone: string; defaultLocale: string; defaultPhoneRegion: string; weekendDays: number[]; enabledLanguages: string[] }

@@ -79,7 +79,7 @@ export function guardianMayShare(dep: DependantLike | null | undefined, actorSub
 
 // ── per-provider pseudonym ───────────────────────────────────────────────────────────────────────────────────────
 /** HMAC(sub[+dependant], provider org and product): one stable value per (person, provider), different for every provider, so two providers cannot correlate the same patient. Key derived from FIELD_ENCRYPTION_KEY (stable across passport key rotation). */
-export function kiorexPatientRef(subjectSub: string, dependantId: string | null | undefined, providerOrgId: string, providerProduct: string): string {
+export function kiorlyPatientRef(subjectSub: string, dependantId: string | null | undefined, providerOrgId: string, providerProduct: string): string {
   return 'kxpr_' + createHmac('sha256', growthKey('passport-patient-ref')).update(`${providerProduct}|${providerOrgId}|${subjectSub}|${dependantId ?? ''}`).digest('base64url').slice(0, 32);
 }
 
