@@ -8,6 +8,8 @@ import { CardSkeleton } from "@/components/states";
 import { Button } from "@/components/ui/button";
 import { money, raPath, useRaGet, useRaPost, type RaAction, type RaCommandCenter, type RaOverview, type RaStatementRow } from "@/api/revenueAssurance";
 
+import { Intelligence, Twin } from "./RevenueAgencyIntelligence";
+
 const field = "rounded-md border border-input bg-background px-2 py-1 text-sm";
 const COST_KINDS = ["SURGEON", "HOSPITAL", "ACCOMMODATION", "TRANSPORT", "COORDINATOR_LABOUR", "MARKETING", "OTHER"];
 const NEXT: Record<string, string[]> = {
@@ -153,6 +155,8 @@ function Agency({ party, cases }: { party: string; cases: RaOverview["cases"] })
           ))}
         </section>
       ) : null}
+      {c ? <Intelligence data={c} /> : null}
+      <Twin party={party} />
       <section className="kx-card space-y-2 p-4 text-sm">
         <h2 className="text-lg font-semibold">{t("ra.actions")}</h2>
         <Button size="sm" variant="outline" disabled={refresh.isPending} onClick={() => refresh.mutate({})}>{t("ra.refresh")}</Button>

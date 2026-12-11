@@ -111,7 +111,8 @@
     "rules": "Rule-based explanation. It suggests; people decide.",
     "ai": "Wording by AI from rule-based facts. It suggests; people decide.",
     "completion": "Completion evidence",
-    "findings": "Findings"
+    "findings": "Findings",
+    "mock": "Mock wording (no model was called). It suggests; people decide."
    },
    "cmd": {
     "attribution": "Record attribution",
@@ -291,7 +292,8 @@
     "rules": "تفسير مبني على قواعد. يقترح والقرار للأشخاص.",
     "ai": "صياغة بالذكاء الاصطناعي لحقائق ناتجة عن القواعد. يقترح والقرار للأشخاص.",
     "completion": "إثبات إتمام الخدمة",
-    "findings": "الملاحظات"
+    "findings": "الملاحظات",
+    "mock": "صياغة تجريبية (لم يُستدع أي نموذج). يقترح والقرار للأشخاص."
    },
    "cmd": {
     "attribution": "تسجيل الإسناد",
