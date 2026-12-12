@@ -157,9 +157,16 @@ export class WaitlistService implements OnModuleInit, OnModuleDestroy {
     const startsAt = new Date(s.startsAt);
     if (await this.prisma.waitlistOffer.findUnique({ where: { entryId_startsAt: { entryId: e.id, startsAt } } })) return null; // never re-offer a slot the patient already saw
     const expiresAt = new Date(Math.min(Date.now() + cfg().waitlistOfferMinutes * 60_000, startsAt.getTime()));
-    const claimed = await this.prisma.waitlistEntry.updateMany({ where: { id: e.id, status: 'WAITING' }, data: { status: 'OFFERED' } });
-    if (!claimed.count) return null;
-    const o = await this.prisma.waitlistOffer.create({ data: { id: newId('kx_wo'), entryId: e.id, sub: e.sub, providerId: p.id, startsAt, endsAt: new Date(s.endsAt), expiresAt } });
+    // Slice C T06: the slot-level check in scan() is a read; two scans at once (two instances, a webhook and the timer) could both pass it and offer one slot to two patients.
+    // The authoritative check runs here under a per-slot lock, in the same transaction that claims the entry and creates the offer.
+    const o = await this.prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`waitlist-slot:${p.id}:${startsAt.toISOString()}`}))`;
+      if (await tx.waitlistOffer.findFirst({ where: { providerId: p.id, startsAt, status: 'OFFERED' }, select: { id: true } })) return null; // somebody else was offered this slot a moment ago
+      const claimed = await tx.waitlistEntry.updateMany({ where: { id: e.id, status: 'WAITING' }, data: { status: 'OFFERED' } });
+      if (!claimed.count) return null;
+      return tx.waitlistOffer.create({ data: { id: newId('kx_wo'), entryId: e.id, sub: e.sub, providerId: p.id, startsAt, endsAt: new Date(s.endsAt), expiresAt } });
+    });
+    if (!o) return null;
     await this.engagement.notify(e.sub, { kind: 'WAITLIST_OFFER', params: { doctor: p.nameAr ?? p.nameEn ?? '', time: startsAt.toISOString(), until: expiresAt.toISOString() }, dedupeKey: `WAITLIST_OFFER:${o.id}` });
     return o;
   }
@@ -170,15 +177,22 @@ export class WaitlistService implements OnModuleInit, OnModuleDestroy {
     if (o.status !== 'OFFERED') throw conflict('OFFER_NOT_OPEN', `Offer is ${o.status}`, { status: o.status });
     if (o.expiresAt < new Date()) { await this.scan(); throw new ApiError(410, 'OFFER_EXPIRED', 'This offer expired; the slot was offered onward'); }
     if (o.source === 'CLINIC') return this.acceptClinicOffer(o);
+    // Slice C T06: the offer is claimed BEFORE anything is asked of the Clinic. A double tap (or two devices) used to send several holds; the losers then failed with SLOT_TAKEN
+    // (the winner's own hold) and marked the offer EXPIRED and the entry WAITING behind the winner's booking. Now exactly one request owns the offer.
+    const claimed = await this.prisma.waitlistOffer.updateMany({ where: { id: o.id, status: 'OFFERED' }, data: { status: 'ACCEPTED', respondedAt: new Date() } });
+    if (!claimed.count) throw conflict('OFFER_NOT_OPEN', 'Offer is no longer open', { status: 'ACCEPTED' });
     try {
       const b = await this.booking.createIntent(sub, { providerId: o.providerId, typeId: o.entry.typeId, startsAt: o.startsAt.toISOString(), endsAt: o.endsAt.toISOString(), dependantId: o.entry.dependantId ?? undefined });
-      await this.prisma.waitlistOffer.update({ where: { id: o.id }, data: { status: 'ACCEPTED', bookingId: b.id, respondedAt: new Date() } });
+      await this.prisma.waitlistOffer.update({ where: { id: o.id }, data: { bookingId: b.id } });
       await this.prisma.waitlistEntry.update({ where: { id: o.entryId }, data: { status: 'BOOKED' } });
       return b;
     } catch (e) {
       if (e instanceof ApiError && e.code === 'SLOT_TAKEN') { // someone else got it: the offer is dead, the patient keeps waiting
-        await this.prisma.waitlistOffer.update({ where: { id: o.id }, data: { status: 'EXPIRED', respondedAt: new Date() } });
+        await this.prisma.waitlistOffer.updateMany({ where: { id: o.id, bookingId: null }, data: { status: 'EXPIRED', respondedAt: new Date() } });
         await this.prisma.waitlistEntry.updateMany({ where: { id: o.entryId, status: 'OFFERED' }, data: { status: 'WAITING' } });
+      } else {
+        // anything else (Clinic down, patient not ready): nothing was booked, so the patient may press Accept again while the offer lives
+        await this.prisma.waitlistOffer.updateMany({ where: { id: o.id, status: 'ACCEPTED', bookingId: null }, data: { status: 'OFFERED', respondedAt: null } });
       }
       throw e;
     }

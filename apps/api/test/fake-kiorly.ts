@@ -31,6 +31,8 @@ export class FakeKiorly {
   holdMode: Mode;
   /** GRW-P1-G: a hold on a slot (clinician + start) that is already held answers 409 SLOT_TAKEN with alternatives, like the Clinic's transactional hold. */
   exclusiveHolds = false;
+  /** Minutes the fake Clinic gives a hold (the real one: CLINIC_SLOT_HOLD_MINUTES, default 5, clamped 2 to 15). */
+  holdMinutes = 5;
   /** Rev 2.3 (contracts 1.5.0): '422-coverage' answers every HOME slot query with 422 OUT_OF_COVERAGE regardless of the provider's coverage list. */
   slotsMode: Mode;
   carePlanMode: undefined | '422-not-offered' | '403-plans-off';
@@ -77,7 +79,7 @@ export class FakeKiorly {
     this.plansPublic = { market: { code: 'EG', currency: 'EGP' }, plans: [] }; this.planWrites = []; this.publicPlanHits = 0; this.plansAdmin = { markets: [], plans: [] }; this.plansMode = undefined;
     this.slotsMode = undefined; this.carePlanMode = undefined; this.carePlanRequests.clear(); this.carePlanAvailabilityCalls = []; this.addresses.clear(); this.labStatusPushes = []; this.labStatusMode = undefined; this.labDocEvents = []; this.labEventMode = undefined; this.erxEvents = []; this.referralLinks.clear();
     this.promotionMode = undefined; this.promotionReservations.clear(); this.promotionReviews = [];
-    this.bookingMode = this.holdMode = this.getBookingMode = this.cancelMode = undefined; this.waitlistOfferMode = undefined; this.autoConfirm = true; this.exclusiveHolds = false; this.rejectReviews = []; this.depositRefundable = true; this.bad = 0;
+    this.bookingMode = this.holdMode = this.getBookingMode = this.cancelMode = undefined; this.waitlistOfferMode = undefined; this.autoConfirm = true; this.exclusiveHolds = false; this.holdMinutes = 5; this.rejectReviews = []; this.depositRefundable = true; this.bad = 0;
   }
   callsTo(method: string, pathPart: string) { return this.calls.filter((c) => c.method === method && c.path.includes(pathPart)); }
 
@@ -192,7 +194,7 @@ export class FakeKiorly {
         if (this.holdMode === '422-coverage' || (covered.length && !covered.includes(body.visitAddress.district))) return send(422, { statusCode: 422, code: 'OUT_OF_COVERAGE', message: 'District is not covered', district: body.visitAddress.district });
       }
       const id = `hold_${this.holds.size + 1}`;
-      const h = { id, ...body, expiresAt: new Date(Date.now() + 5 * 60_000).toISOString() };
+      const h = { id, ...body, expiresAt: new Date(Date.now() + this.holdMinutes * 60_000).toISOString() };
       this.holds.set(body.externalRef, h);
       return send(201, h);
     }
