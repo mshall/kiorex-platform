@@ -12,6 +12,8 @@ import dxAr from "@/i18n/diagnostics.ar.json";
 import dxEn from "@/i18n/diagnostics.en.json";
 import rxcAr from "@/i18n/rxChoice.ar.json";
 import rxcEn from "@/i18n/rxChoice.en.json";
+import rxwAr from "@/i18n/rxWallet.ar.json";
+import rxwEn from "@/i18n/rxWallet.en.json";
 import passportAr from "@/i18n/passport.ar.json";
 import passportEn from "@/i18n/passport.en.json";
 import loyaltyEn from "@/i18n/loyalty.en.json";
@@ -49,7 +51,7 @@ const src = path.resolve(__dirname, "..");
 const files = (d: string): string[] => readdirSync(d).flatMap((f) => { const p = path.join(d, f); return statSync(p).isDirectory() ? (f === "__tests__" || f === "mocks" || f === "test" ? [] : files(p)) : /\.(tsx?)$/.test(f) ? [p] : []; });
 
 describe("i18n", () => {
-  const A = new Set(flat({ ...ar, referral: referralAr, sponsored: sponsoredAr, continuity: continuityAr, care: careAr, corporate: corporateAr, loyalty: loyaltyAr, dx: dxAr, rxc: rxcAr, passport: passportAr, lp: lpAr, fb: fbAr, apply: applyAr, rel: relAr, careHub: careHubAr, pro: proAr, idn: idnAr, mt: mtAr, ra: raAr, entry: obAr.entry, welcome: obAr.welcome, home: { ...ar.home, ...obAr.home } }).map(base)); const E = new Set(flat({ ...en, referral: referralEn, sponsored: sponsoredEn, continuity: continuityEn, care: careEn, corporate: corporateEn, loyalty: loyaltyEn, dx: dxEn, rxc: rxcEn, passport: passportEn, lp: lpEn, fb: fbEn, apply: applyEn, rel: relEn, careHub: careHubEn, pro: proEn, idn: idnEn, mt: mtEn, ra: raEn, entry: obEn.entry, welcome: obEn.welcome, home: { ...en.home, ...obEn.home } }).map(base)); // GRW-P2-B3: namespace referral.* lives in its own files
+  const A = new Set(flat({ ...ar, referral: referralAr, sponsored: sponsoredAr, continuity: continuityAr, care: careAr, corporate: corporateAr, loyalty: loyaltyAr, dx: dxAr, rxc: rxcAr, rxw: rxwAr, passport: passportAr, lp: lpAr, fb: fbAr, apply: applyAr, rel: relAr, careHub: careHubAr, pro: proAr, idn: idnAr, mt: mtAr, ra: raAr, entry: obAr.entry, welcome: obAr.welcome, home: { ...ar.home, ...obAr.home } }).map(base)); const E = new Set(flat({ ...en, referral: referralEn, sponsored: sponsoredEn, continuity: continuityEn, care: careEn, corporate: corporateEn, loyalty: loyaltyEn, dx: dxEn, rxc: rxcEn, rxw: rxwEn, passport: passportEn, lp: lpEn, fb: fbEn, apply: applyEn, rel: relEn, careHub: careHubEn, pro: proEn, idn: idnEn, mt: mtEn, ra: raEn, entry: obEn.entry, welcome: obEn.welcome, home: { ...en.home, ...obEn.home } }).map(base)); // GRW-P2-B3: namespace referral.* lives in its own files
   it("ar and en have the same keys (plural suffixes aside)", () => {
     expect([...E].filter((k) => !A.has(k))).toEqual([]); expect([...A].filter((k) => !E.has(k))).toEqual([]);
   });
