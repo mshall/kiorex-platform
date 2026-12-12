@@ -25386,6 +25386,10 @@
         ],
         "responses": {
           "200": {
+            "schema": {
+              "type": "object",
+              "additionalProperties": true
+            },
             "description": "",
             "content": {
               "application/json": {
