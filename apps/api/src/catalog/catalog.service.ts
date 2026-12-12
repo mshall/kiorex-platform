@@ -48,6 +48,12 @@ export class CatalogService implements OnModuleInit, OnModuleDestroy {
   private slotCache = new Map<string, { at: number; slots: Slot[] }>();
   private timer?: NodeJS.Timeout;
   private warmTimer?: NodeJS.Timeout;
+  /** Slice C T05: told when a listing that was LIVE stops being LIVE (paused, suspended, delisted, restricted), so the bookings already made with it get a resolution. Hooks never fail the sync. */
+  private readonly supplyStopped: Array<(providerId: string, newStatus: string) => Promise<void>> = [];
+  onSupplyStopped(fn: (providerId: string, newStatus: string) => Promise<void>) { this.supplyStopped.push(fn); }
+  private async fireSupplyStopped(providerId: string, newStatus: string) {
+    for (const fn of this.supplyStopped) await fn(providerId, newStatus).catch((e) => this.log.warn(`supply-stopped hook failed for ${providerId}: ${(e as Error).message}`));
+  }
   constructor(private readonly prisma: PrismaService, private readonly kiorly: KiorlyClient, private readonly flags: FlagsService, private readonly markets: MarketService, private readonly policy: PolicyService, @Optional() private readonly availability?: AvailabilityService) {}
 
   onModuleInit() {
@@ -74,7 +80,7 @@ export class CatalogService implements OnModuleInit, OnModuleDestroy {
       for (const dto of data.items ?? []) {
         const row = mapProviderDto(dto);
         seen.push(row.id);
-        const existing = await this.prisma.provider.findUnique({ where: { id: row.id }, select: { sourceVersion: true, specialty: true, market: true } });
+        const existing = await this.prisma.provider.findUnique({ where: { id: row.id }, select: { sourceVersion: true, specialty: true, market: true, status: true } });
         // Founder decision A (27 Nov 2026): an organisation belongs to its country for life. A listing that arrives under another market than the one it was projected under is
         // refused (kept where it is) and audited; the market is never rewritten by a sync. A correction is the documented super-admin data fix.
         if (existing && 'market' in row && row.market && existing.market !== row.market) {
@@ -92,13 +98,19 @@ export class CatalogService implements OnModuleInit, OnModuleDestroy {
         await this.prisma.provider.upsert({ where: { id }, create: { id, raw, ...rest } as any, update: { raw, ...rest, syncedAt: new Date() } as any });
         this.invalidateSlots(row.clinicianId);
         upserted++;
+        const nowStatus = String((rest as { status?: string }).status ?? '');
+        if (existing?.status === 'LIVE' && nowStatus && nowStatus !== 'LIVE') await this.fireSupplyStopped(id, nowStatus);
         const u = new Date(row.sourceVersion);
         if (u > maxUpdated) maxUpdated = u;
       }
       if (page * (data.pageSize ?? 100) >= (data.total ?? 0) || !(data.items ?? []).length) break;
       page++;
     }
-    if (opts.full) await this.prisma.provider.updateMany({ where: { id: { notIn: seen }, status: { in: ['LIVE', 'PAUSED'] } }, data: { status: 'DELISTED' } });
+    if (opts.full) {
+      const gone = await this.prisma.provider.findMany({ where: { id: { notIn: seen }, status: { in: ['LIVE', 'PAUSED'] } }, select: { id: true, status: true } });
+      await this.prisma.provider.updateMany({ where: { id: { notIn: seen }, status: { in: ['LIVE', 'PAUSED'] } }, data: { status: 'DELISTED' } });
+      for (const g of gone) if (g.status === 'LIVE') await this.fireSupplyStopped(g.id, 'DELISTED');
+    }
     if (maxUpdated.getTime() > 0) await this.prisma.kvState.upsert({ where: { key: SYNC_CURSOR }, create: { key: SYNC_CURSOR, value: { updatedSince: new Date(maxUpdated.getTime() - 1000).toISOString() } }, update: { value: { updatedSince: new Date(maxUpdated.getTime() - 1000).toISOString() } } });
     return { upserted, skipped, refused, pages: page };
   }
