@@ -29,3 +29,15 @@ describe("public analytics loader (consent-gated)", () => {
     page(null); startAnalytics(window, document, () => consent(true)); expect(tags()).toEqual([]);
   });
 });
+
+describe("public analytics privacy configuration", () => {
+  it("configures page_location without query or fragment, no google signals and no ad personalisation", () => {
+    const w = page('{"ga4":"G-TEST0000"}');
+    window.history.replaceState({}, "", "/ar/eg/doctors/dermatology?q=%D8%AF&token=abc#frag");
+    startAnalytics(window, document, () => consent(true));
+    const cfg = (w.dataLayer as unknown[][]).find((a) => a[0] === "config")![2] as Record<string, unknown>;
+    expect(String(cfg.page_location)).not.toMatch(/[?#]/); expect(String(cfg.page_location)).toContain("/ar/eg/doctors/dermatology");
+    expect(cfg.allow_google_signals).toBe(false); expect(cfg.allow_ad_personalization_signals).toBe(false);
+    window.history.replaceState({}, "", "/");
+  });
+});

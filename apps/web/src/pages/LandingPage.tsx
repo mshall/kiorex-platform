@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
@@ -23,6 +23,7 @@ import { CareDirectory } from "@/components/landing/CareDirectory";
 import { Assistant, Ecosystem, Glance, HealthStory, HeroFigure, Overview, Surgical } from "@/components/landing/Chapters";
 import { Scene } from "@/components/landing/Scene";
 import { HeroSearch } from "@/components/landing/HeroSearch";
+import { HeroJourney, HeroNearby, useHomeVariant, useNearbySlots } from "@/components/landing/HeroVariants";
 import { useMarkets } from "@/api/services";
 import { useMarket } from "@/components/MarketSelector";
 import { useReveal } from "@/hooks/useReveal";
@@ -59,11 +60,17 @@ function Reveal({
   );
 }
 
-/** The licensed cell field where there is room and power for it; the page's own molecule everywhere else. */
-function HeroVisual() {
+/** The licensed cell field where there is room and power for it; the page's own molecule everywhere else. Variants B and C replace only this visual: the search column is identical in all three. */
+function HeroVisual({ live }: { live: boolean }) {
   const { t } = useTranslation();
+  const { variant, exposed } = useHomeVariant();
+  const nearby = useNearbySlots(variant === "C" && live);
+  const rendered: "A" | "B" | "C" = variant === "B" && live ? "B" : variant === "C" && live && nearby.items.length > 0 ? "C" : "A";
+  useEffect(() => { exposed(rendered); }, [rendered]); // eslint-disable-line react-hooks/exhaustive-deps
   const rich = typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(min-width: 1024px) and (prefers-reduced-motion: no-preference)").matches;
   const options = useMemo(() => ({ label: t("lp.hero.cellNote") }), [t]);
+  if (rendered === "B") return <HeroJourney />;
+  if (rendered === "C") return <HeroNearby items={nearby.items} />;
   // a fixed box: the molecule and the field that replaces it differ in height, and both exist for one frame as it mounts (layout shift 0.31 without it)
   return rich ? <div className="relative flex h-[28rem] min-w-0 flex-col justify-center overflow-hidden" data-testid="hero-visual"><Premium family="cell-core" options={options} className="absolute inset-0"><HeroFigure /></Premium></div> : <HeroFigure />;
 }
@@ -83,7 +90,7 @@ export default function LandingPage() {
       <section aria-labelledby="hero-title">
         <div className="grid items-center gap-6 pb-10 pt-3 lg:grid-cols-[1.15fr_0.85fr] lg:gap-10 lg:pb-16 lg:pt-8">
           <div className="min-w-0 space-y-5 sm:space-y-7">
-            <div className="kx-rise space-y-3 sm:space-y-5" style={{ ["--i" as string]: 0 }}>
+            <div className="kx-rise-soft space-y-3 sm:space-y-5" style={{ ["--i" as string]: 0 }}>
               {known && (
                 <p
                   className={cn(
@@ -105,11 +112,11 @@ export default function LandingPage() {
               <p className="max-w-xl text-base leading-relaxed text-muted-foreground sm:text-xl">{t("lp.hero.subtitle")}</p>
             </div>
 
-            <div className="kx-rise" style={{ ["--i" as string]: 1 }}>
+            <div className="kx-rise-soft" style={{ ["--i" as string]: 1 }}>
               <HeroSearch />
             </div>
 
-            <p className="kx-rise flex flex-wrap items-center gap-x-6 text-sm" style={{ ["--i" as string]: 2 }}>
+            <p className="kx-rise-soft flex flex-wrap items-center gap-x-6 text-sm" style={{ ["--i" as string]: 2 }}>
               <Link to="/join" className="inline-flex min-h-11 items-center gap-1.5 font-semibold text-primary underline underline-offset-4" data-testid="hero-join">
                 {t("lp.hero.joinUs")}
                 <ArrowRight className="rtl-flip h-4 w-4" aria-hidden="true" />
@@ -144,7 +151,7 @@ export default function LandingPage() {
             </ul>
           </div>
 
-          <HeroVisual />
+          <HeroVisual live={live} />
         </div>
       </section>
 

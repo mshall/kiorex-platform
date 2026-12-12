@@ -11,6 +11,7 @@ export interface SurfaceDef { key: string; label: string; tags: readonly string[
 
 export const SURFACES: readonly SurfaceDef[] = [
   { key: 'landing.home.hero_copy', label: 'Home page hero headline and sub-line', tags: ['marketing-copy'], units: ['VISITOR', 'SUB'], ssr: true, platforms: ['web'] },
+  { key: 'landing.home.hero_layout', label: 'Signed-out home hero visual: A illustration, B booking-to-follow-up example, C nearby appointments (search stays above the fold in all three)', tags: ['layout'], units: ['VISITOR'], ssr: false, platforms: ['web'] },
   { key: 'landing.provider.cta_label', label: 'Provider page booking button label', tags: ['marketing-copy', 'cta'], units: ['VISITOR', 'SUB'], ssr: true, platforms: ['web'] },
   { key: 'landing.search.empty_state', label: 'Search no-results suggestion copy', tags: ['marketing-copy'], units: ['VISITOR', 'SUB'], ssr: true, platforms: ['web'] },
   { key: 'signup.value_proposition', label: 'Sign-up page value proposition', tags: ['marketing-copy'], units: ['VISITOR', 'SUB'], ssr: false, platforms: ['web', 'ios', 'android'] },
