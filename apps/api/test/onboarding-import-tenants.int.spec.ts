@@ -5,8 +5,8 @@ import { MockImportTarget } from '../src/onboarding-import/adapters';
 describe('data import keeps organisations apart (T08, T11)', () => {
   let c: TestCtx; let ops: { Authorization: string }; let sa1: { Authorization: string }; let sa2: { Authorization: string };
   const B = '/api/v1/admin/onboarding/imports';
-  const post = (h: object, p: string, body?: object) => c.http().post(`${B}${p}`).set(h).send(body ?? {});
-  const get = (h: object, p = '') => c.http().get(`${B}${p}`).set(h);
+  const post = (h: { Authorization: string }, p: string, body?: object) => c.http().post(`${B}${p}`).set(h).send(body ?? {});
+  const get = (h: { Authorization: string }, p = '') => c.http().get(`${B}${p}`).set(h);
   // windows-1256 bytes for "عيادة" (clinic) and "منى" (a patient), the encoding legacy Arabic Excel exports use
   const cp1256 = (s: string) => Buffer.from([...s].map((ch) => ({ 'ع': 0xda, 'ي': 0xed, 'ا': 0xc7, 'د': 0xcf, 'ة': 0xc9, 'م': 0xe3, 'ن': 0xe4, 'ى': 0xec } as Record<string, number>)[ch] ?? ch.charCodeAt(0)));
   const csv = (tag: string) => Buffer.concat([Buffer.from('id,name,phone\n'), Buffer.from(`${tag}1,`), cp1256('منى'), Buffer.from(',01012345678\n'), Buffer.from(`${tag}2,`), cp1256('عيادة'), Buffer.from(',01123456789\n')]);
