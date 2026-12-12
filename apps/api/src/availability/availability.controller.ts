@@ -8,10 +8,10 @@ import { INTEREST_SERVICES } from './launch-interest';
 
 const OBJ = { schema: { type: 'object', additionalProperties: true } } as const;
 
-class DraftBody { @IsIn(['INTERNAL_TEST', 'INVESTOR_DEMO', 'PUBLIC_PRELAUNCH', 'LIVE']) mode!: string; @IsOptional() @IsString() @MaxLength(40) effectiveFrom?: string; @IsString() @MinLength(5) @MaxLength(500) note!: string }
-class NoteBody { @IsString() @MinLength(5) @MaxLength(500) note!: string }
+class AvailabilityDraftBody { @IsIn(['INTERNAL_TEST', 'INVESTOR_DEMO', 'PUBLIC_PRELAUNCH', 'LIVE']) mode!: string; @IsOptional() @IsString() @MaxLength(40) effectiveFrom?: string; @IsString() @MinLength(5) @MaxLength(500) note!: string }
+class AvailabilityNoteBody { @IsString() @MinLength(5) @MaxLength(500) note!: string }
 class RollbackBody { @IsInt() @Min(1) @Max(100000) toVersion!: number; @IsString() @MinLength(5) @MaxLength(500) note!: string }
-class DecideBody { @IsBoolean() approve!: boolean; @IsOptional() @IsString() @MaxLength(500) note?: string }
+class AvailabilityDecideBody { @IsBoolean() approve!: boolean; @IsOptional() @IsString() @MaxLength(500) note?: string }
 class InterestBody {
   @IsString() @MaxLength(2) market!: string;
   @IsOptional() @IsIn([...INTEREST_SERVICES]) service?: string;
@@ -21,7 +21,7 @@ class InterestBody {
   @IsBoolean() consent!: boolean;
   @IsOptional() @IsIn(['ar', 'en']) locale?: string;
 }
-class WithdrawBody { @IsString() @MinLength(16) @MaxLength(128) token!: string }
+class AvailabilityWithdrawBody { @IsString() @MinLength(16) @MaxLength(128) token!: string }
 
 /** Public: the single authoritative availability decision. No internal reason codes. */
 @ApiTags('availability')
@@ -41,7 +41,7 @@ export class AvailabilityPublicController {
 
   @Public() @Post('launch-interest/withdraw') @HttpCode(200) @ApiOkResponse(OBJ)
   @ApiOperation({ summary: 'Public: withdraw a launch-interest consent with the token returned at sign-up' })
-  withdraw(@Body() b: WithdrawBody) { return this.svc.withdrawInterest(b.token); }
+  withdraw(@Body() b: AvailabilityWithdrawBody) { return this.svc.withdrawInterest(b.token); }
 }
 
 /** Ops console: readiness view and the audited configuration. Operations read; only a super administrator changes. */
@@ -68,10 +68,10 @@ export class AvailabilityAdminController {
 
   @SuperAdminOnly() @Post(':market/drafts') @HttpCode(201) @ApiOkResponse(OBJ)
   @ApiOperation({ summary: 'Draft a mode change with an optional effective date. A different super administrator must approve it' })
-  draft(@CurrentUser() u: AuthUser, @Param('market') market: string, @Body() b: DraftBody) { return this.svc.createDraft(u.sub, market, b); }
+  draft(@CurrentUser() u: AuthUser, @Param('market') market: string, @Body() b: AvailabilityDraftBody) { return this.svc.createDraft(u.sub, market, b); }
 
   @SuperAdminOnly() @Post(':market/versions/:version/decision') @HttpCode(200) @ApiOkResponse(OBJ)
-  decide(@CurrentUser() u: AuthUser, @Param('market') market: string, @Param('version') version: string, @Body() b: DecideBody) { return this.svc.decideDraft(u.sub, market, Number(version), b.approve, b.note); }
+  decide(@CurrentUser() u: AuthUser, @Param('market') market: string, @Param('version') version: string, @Body() b: AvailabilityDecideBody) { return this.svc.decideDraft(u.sub, market, Number(version), b.approve, b.note); }
 
   @SuperAdminOnly() @Post(':market/rollback') @HttpCode(201) @ApiOkResponse(OBJ)
   @ApiOperation({ summary: 'Restore an earlier approved version as a new version. Narrowing applies at once; widening needs a second approver' })
@@ -79,9 +79,9 @@ export class AvailabilityAdminController {
 
   @SuperAdminOnly() @Post(':market/pause') @HttpCode(201) @ApiOkResponse(OBJ)
   @ApiOperation({ summary: 'Emergency pause: new orders stop at once; existing records, refunds, support and affected bookings stay reachable' })
-  pause(@CurrentUser() u: AuthUser, @Param('market') market: string, @Body() b: NoteBody) { return this.svc.pause(u.sub, market, b.note); }
+  pause(@CurrentUser() u: AuthUser, @Param('market') market: string, @Body() b: AvailabilityNoteBody) { return this.svc.pause(u.sub, market, b.note); }
 
   @SuperAdminOnly() @Post(':market/resume') @HttpCode(201) @ApiOkResponse(OBJ)
   @ApiOperation({ summary: 'Draft the end of a pause; a different super administrator approves it' })
-  resume(@CurrentUser() u: AuthUser, @Param('market') market: string, @Body() b: NoteBody) { return this.svc.resume(u.sub, market, b.note); }
+  resume(@CurrentUser() u: AuthUser, @Param('market') market: string, @Body() b: AvailabilityNoteBody) { return this.svc.resume(u.sub, market, b.note); }
 }

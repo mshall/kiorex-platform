@@ -40,6 +40,8 @@ function Actions({ def }: { def: InfoPageDef }) {
   const { status } = useAuth();
   const signedIn = status === "signedIn";
   const open = !def.soon && !!def.to && (!def.flag || on(def.flag));
+  // a trust page has one action: reach us (the contact page itself keeps its own)
+  if (def.trust) return <div className="flex flex-col gap-3 sm:flex-row"><Link to="/contact" className={buttonVariants({ size: "lg" })} data-testid="info-contact">{common.contact}</Link></div>;
   const primary = buttonVariants({ size: "lg" });
   const outline = buttonVariants({ size: "lg", variant: "outline" });
   // the search is public; every other destination is private, so a signed-out visitor goes through the entry page and comes back

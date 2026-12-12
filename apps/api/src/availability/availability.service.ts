@@ -51,6 +51,7 @@ export class AvailabilityService {
 
   /** The submission-time gate: the same decision, applied again when a patient tries to hold or confirm. Fails closed with a localisable code. */
   async assertBookingOpen(market: string, o: Omit<DecideOptions, 'forTransaction'> = {}): Promise<void> {
+    await this.flags.assertEnabled('kiorex.marketplace', { market: market.trim().toUpperCase() }); // a switched-off flag keeps its own contract (403 FEATURE_DISABLED {key, scope})
     const d = await this.decide(market, { ...o, forTransaction: false });
     if (!d.bookingOpen) throw forbidden(d.state === 'PAUSED' ? 'BOOKING_PAUSED' : 'BOOKING_NOT_OPEN', 'New bookings are not open for this market right now', { state: d.state, cta: d.cta });
   }

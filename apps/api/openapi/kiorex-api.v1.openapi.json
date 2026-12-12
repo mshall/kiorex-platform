@@ -21216,6 +21216,985 @@
         ]
       }
     },
+    "/api/v1/me/continuity/timeline": {
+      "get": {
+        "operationId": "ContinuityPatientController_timeline",
+        "parameters": [
+          {
+            "name": "dependantId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 64,
+              "type": "string"
+            }
+          },
+          {
+            "name": "grantId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 64,
+              "type": "string"
+            }
+          },
+          {
+            "name": "categories",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "One chronological view of the active person (self, dependant or delegated owner): source, status, version, time, next action (kiorex.continuity)",
+        "tags": [
+          "continuity"
+        ]
+      }
+    },
+    "/api/v1/me/continuity/delegations": {
+      "get": {
+        "operationId": "ContinuityPatientController_delegations",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "continuity"
+        ]
+      }
+    },
+    "/api/v1/me/continuity/delegations/{id}/scopes": {
+      "put": {
+        "operationId": "ContinuityPatientController_scopes",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ContinuityScopesBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "The owner sets which record categories a delegate may read; takes effect on the delegate's next request",
+        "tags": [
+          "continuity"
+        ]
+      }
+    },
+    "/api/v1/me/continuity/delegations/{id}": {
+      "delete": {
+        "operationId": "ContinuityPatientController_revoke",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Revoke at once (owner or member); the next protected request of the member is refused",
+        "tags": [
+          "continuity"
+        ]
+      }
+    },
+    "/api/v1/me/continuity/shares": {
+      "post": {
+        "operationId": "ContinuityPatientController_share",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ContinuityShareBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Share named records with a person or an organisation until an expiry (max 90 days)",
+        "tags": [
+          "continuity"
+        ]
+      },
+      "get": {
+        "operationId": "ContinuityPatientController_shares",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": true
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "continuity"
+        ]
+      }
+    },
+    "/api/v1/me/continuity/shares/{id}": {
+      "delete": {
+        "operationId": "ContinuityPatientController_unshare",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "continuity"
+        ]
+      }
+    },
+    "/api/v1/me/continuity/shared-with-me": {
+      "get": {
+        "operationId": "ContinuityPatientController_sharedWithMe",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": true
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "continuity"
+        ]
+      }
+    },
+    "/api/v1/me/continuity/shared-with-me/{id}": {
+      "get": {
+        "operationId": "ContinuityPatientController_viewShared",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "continuity"
+        ]
+      }
+    },
+    "/api/v1/me/continuity/access-history": {
+      "get": {
+        "operationId": "ContinuityPatientController_history",
+        "parameters": [
+          {
+            "name": "dependantId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 64,
+              "type": "string"
+            }
+          },
+          {
+            "name": "grantId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 64,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": true
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "Who looked at this person's records, in which role, allowed or refused",
+        "tags": [
+          "continuity"
+        ]
+      }
+    },
+    "/api/v1/me/continuity/recall-preferences": {
+      "get": {
+        "operationId": "ContinuityPatientController_prefs",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "continuity"
+        ]
+      },
+      "put": {
+        "operationId": "ContinuityPatientController_setPrefs",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ContinuityOptOutBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Opt out of (or back into) all reminders or one type; honoured before anything is queued",
+        "tags": [
+          "continuity"
+        ]
+      }
+    },
+    "/api/v1/me/continuity/recalls": {
+      "get": {
+        "operationId": "ContinuityPatientController_recallsList",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": true
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "continuity"
+        ]
+      }
+    },
+    "/api/v1/me/continuity/recalls/{id}/step": {
+      "post": {
+        "operationId": "ContinuityPatientController_step",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ContinuityPatientStepBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Decline, or mark done elsewhere: ends the reminders for this step",
+        "tags": [
+          "continuity"
+        ]
+      }
+    },
+    "/api/v1/admin/continuity/exceptions": {
+      "get": {
+        "operationId": "ContinuityOpsController_queue",
+        "parameters": [
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "ownerRole",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": true
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "Recoverable exception queue: missing events, unavailable partners, overdue handoffs, unreviewed or amended results. Ids and codes only.",
+        "tags": [
+          "ops"
+        ]
+      }
+    },
+    "/api/v1/admin/continuity/scan": {
+      "post": {
+        "operationId": "ContinuityOpsController_scan",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "ops"
+        ]
+      }
+    },
+    "/api/v1/admin/continuity/exceptions/{id}/claim": {
+      "post": {
+        "operationId": "ContinuityOpsController_claim",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "ops"
+        ]
+      }
+    },
+    "/api/v1/admin/continuity/exceptions/{id}/replay": {
+      "post": {
+        "operationId": "ContinuityOpsController_replay",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Safe replay of a failed patient notification (same message, same dedupe key, capped)",
+        "tags": [
+          "ops"
+        ]
+      }
+    },
+    "/api/v1/admin/continuity/exceptions/{id}/resolve": {
+      "post": {
+        "operationId": "ContinuityOpsController_resolve",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ContinuityResolveBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "ops"
+        ]
+      }
+    },
+    "/api/v1/admin/continuity/handoffs/{ref}/events": {
+      "post": {
+        "operationId": "ContinuityOpsController_event",
+        "parameters": [
+          {
+            "name": "ref",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ContinuityHandoffEventBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Record an event for the responsible team (accepted, doctor reviewed, follow-up done, partner unavailable). Idempotent per stage and version.",
+        "tags": [
+          "ops"
+        ]
+      }
+    },
+    "/api/v1/admin/continuity/completion": {
+      "get": {
+        "operationId": "ContinuityOpsController_completion",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Completion per required step, lab and imaging chains",
+        "tags": [
+          "ops"
+        ]
+      }
+    },
+    "/api/v1/admin/continuity/recall-instructions": {
+      "post": {
+        "operationId": "ContinuityOpsController_instruct",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ContinuityInstructBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Register a clinician-approved recall (repeat care, vaccination, follow-up); an approval reference is mandatory",
+        "tags": [
+          "ops"
+        ]
+      }
+    },
+    "/api/v1/admin/continuity/recalls/run": {
+      "post": {
+        "operationId": "ContinuityOpsController_runRecalls",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "ops"
+        ]
+      }
+    },
+    "/api/v1/me/notifications": {
+      "get": {
+        "operationId": "EngagementController_inbox",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/InboxItemDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "KXM-NT-01 in-app notification inbox",
+        "tags": [
+          "engagement"
+        ]
+      }
+    },
+    "/api/v1/me/notifications/{id}/read": {
+      "post": {
+        "operationId": "EngagementController_read",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OkDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "engagement"
+        ]
+      }
+    },
+    "/api/v1/me/notification-preferences": {
+      "get": {
+        "operationId": "EngagementController_prefs",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/NotificationPreferenceDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "KXM-NT-02 per-channel opt-out and quiet hours",
+        "tags": [
+          "engagement"
+        ]
+      }
+    },
+    "/api/v1/me/notification-preferences/{channel}": {
+      "put": {
+        "operationId": "EngagementController_setPref",
+        "parameters": [
+          {
+            "name": "channel",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PrefBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationPreferenceDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "engagement"
+        ]
+      }
+    },
+    "/api/v1/me/devices": {
+      "post": {
+        "operationId": "EngagementController_registerDevice",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeviceBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "KXM-NT push device registry: register or refresh this app instance's push token (idempotent on the token; never echoed back)",
+        "tags": [
+          "engagement"
+        ]
+      },
+      "get": {
+        "operationId": "EngagementController_listDevices",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DeviceDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "engagement"
+        ]
+      }
+    },
+    "/api/v1/me/devices/{id}": {
+      "delete": {
+        "operationId": "EngagementController_removeDevice",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OkDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "engagement"
+        ]
+      }
+    },
+    "/api/v1/dev/messaging/samples": {
+      "post": {
+        "operationId": "DevSamplesController_samples",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DevSamplesBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DevSamplesResultDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "DEV: send sample booking-confirmation / reminder / waitlist-offer / deposit-refund messages through the WhatsApp, SMS and email mocks",
+        "tags": [
+          "dev"
+        ]
+      }
+    },
     "/api/v1/me/addresses": {
       "get": {
         "operationId": "AddressController_list",
@@ -21830,242 +22809,6 @@
         "summary": "Sponsored listings (P3, flag kiorex.sponsored_listings). No sponsorship commercial terms exist yet (NEEDS_HUMAN): always empty, always labelled",
         "tags": [
           "catalog"
-        ]
-      }
-    },
-    "/api/v1/me/notifications": {
-      "get": {
-        "operationId": "EngagementController_inbox",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/InboxItemDto"
-                  }
-                }
-              }
-            }
-          }
-        },
-        "summary": "KXM-NT-01 in-app notification inbox",
-        "tags": [
-          "engagement"
-        ]
-      }
-    },
-    "/api/v1/me/notifications/{id}/read": {
-      "post": {
-        "operationId": "EngagementController_read",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/OkDto"
-                }
-              }
-            }
-          }
-        },
-        "tags": [
-          "engagement"
-        ]
-      }
-    },
-    "/api/v1/me/notification-preferences": {
-      "get": {
-        "operationId": "EngagementController_prefs",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/NotificationPreferenceDto"
-                  }
-                }
-              }
-            }
-          }
-        },
-        "summary": "KXM-NT-02 per-channel opt-out and quiet hours",
-        "tags": [
-          "engagement"
-        ]
-      }
-    },
-    "/api/v1/me/notification-preferences/{channel}": {
-      "put": {
-        "operationId": "EngagementController_setPref",
-        "parameters": [
-          {
-            "name": "channel",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PrefBody"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/NotificationPreferenceDto"
-                }
-              }
-            }
-          }
-        },
-        "tags": [
-          "engagement"
-        ]
-      }
-    },
-    "/api/v1/me/devices": {
-      "post": {
-        "operationId": "EngagementController_registerDevice",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/DeviceBody"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/DeviceDto"
-                }
-              }
-            }
-          }
-        },
-        "summary": "KXM-NT push device registry: register or refresh this app instance's push token (idempotent on the token; never echoed back)",
-        "tags": [
-          "engagement"
-        ]
-      },
-      "get": {
-        "operationId": "EngagementController_listDevices",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/DeviceDto"
-                  }
-                }
-              }
-            }
-          }
-        },
-        "tags": [
-          "engagement"
-        ]
-      }
-    },
-    "/api/v1/me/devices/{id}": {
-      "delete": {
-        "operationId": "EngagementController_removeDevice",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/OkDto"
-                }
-              }
-            }
-          }
-        },
-        "tags": [
-          "engagement"
-        ]
-      }
-    },
-    "/api/v1/dev/messaging/samples": {
-      "post": {
-        "operationId": "DevSamplesController_samples",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/DevSamplesBody"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/DevSamplesResultDto"
-                }
-              }
-            }
-          }
-        },
-        "summary": "DEV: send sample booking-confirmation / reminder / waitlist-offer / deposit-refund messages through the WhatsApp, SMS and email mocks",
-        "tags": [
-          "dev"
         ]
       }
     },
@@ -36357,7 +37100,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/WithdrawBody"
+                "$ref": "#/components/schemas/AvailabilityWithdrawBody"
               }
             }
           }
@@ -36503,7 +37246,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/DraftBody"
+                "$ref": "#/components/schemas/AvailabilityDraftBody"
               }
             }
           }
@@ -36553,7 +37296,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/DecideBody"
+                "$ref": "#/components/schemas/AvailabilityDecideBody"
               }
             }
           }
@@ -36636,7 +37379,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/NoteBody"
+                "$ref": "#/components/schemas/AvailabilityNoteBody"
               }
             }
           }
@@ -36678,7 +37421,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/NoteBody"
+                "$ref": "#/components/schemas/AvailabilityNoteBody"
               }
             }
           }
@@ -57834,15 +58577,11 @@
       "WithdrawBody": {
         "type": "object",
         "properties": {
-          "token": {
+          "dependantId": {
             "type": "string",
-            "minLength": 16,
-            "maxLength": 128
+            "maxLength": 64
           }
-        },
-        "required": [
-          "token"
-        ]
+        }
       },
       "RefDto": {
         "type": "object",
@@ -64103,6 +64842,385 @@
           "decision"
         ]
       },
+      "ContinuityScopesBody": {
+        "type": "object",
+        "properties": {
+          "scopes": {
+            "maxItems": 8,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "scopes"
+        ]
+      },
+      "ContinuityShareBody": {
+        "type": "object",
+        "properties": {
+          "dependantId": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "recipientKind": {
+            "type": "string",
+            "enum": [
+              "PERSON",
+              "ORGANISATION"
+            ]
+          },
+          "recipient": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "recordIds": {
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "days": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 90
+          },
+          "purpose": {
+            "type": "string",
+            "maxLength": 32
+          }
+        },
+        "required": [
+          "recipientKind",
+          "recipient",
+          "recordIds",
+          "days",
+          "purpose"
+        ]
+      },
+      "ContinuityOptOutBody": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "maxLength": 16
+          },
+          "optedOut": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "kind",
+          "optedOut"
+        ]
+      },
+      "ContinuityPatientStepBody": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string",
+            "maxLength": 24
+          }
+        },
+        "required": [
+          "state"
+        ]
+      },
+      "ContinuityResolveBody": {
+        "type": "object",
+        "properties": {
+          "resolution": {
+            "type": "string",
+            "maxLength": 40
+          }
+        },
+        "required": [
+          "resolution"
+        ]
+      },
+      "ContinuityHandoffEventBody": {
+        "type": "object",
+        "properties": {
+          "stage": {
+            "type": "string",
+            "enum": [
+              "ISSUED",
+              "ACCEPTED",
+              "SCHEDULED",
+              "ATTENDED",
+              "PROCESSED",
+              "RELEASED",
+              "PATIENT_NOTIFIED",
+              "DOCTOR_REVIEWED",
+              "FOLLOW_UP_DONE"
+            ]
+          },
+          "version": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 99
+          },
+          "eventId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9:_-]{3,80}$"
+          },
+          "failed": {
+            "type": "boolean"
+          },
+          "partnerUnavailable": {
+            "type": "boolean"
+          },
+          "at": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "stage"
+        ]
+      },
+      "ContinuityInstructBody": {
+        "type": "object",
+        "properties": {
+          "sub": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "dependantId": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "FOLLOW_UP",
+              "REPEAT_CARE",
+              "VACCINATION",
+              "MISSED_VISIT"
+            ]
+          },
+          "dueAt": {
+            "type": "string"
+          },
+          "approvalRef": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "sourceRef": {
+            "type": "string",
+            "maxLength": 80
+          }
+        },
+        "required": [
+          "sub",
+          "kind",
+          "dueAt",
+          "approvalRef"
+        ]
+      },
+      "InboxItemDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "description": "Notification kind, e.g. BOOKING_CONFIRMED, REMINDER_24H, WAITLIST_OFFER, FOLLOW_UP_DUE, RECORD_SHARED"
+          },
+          "bookingId": {
+            "type": "string",
+            "nullable": true
+          },
+          "body": {
+            "type": "string",
+            "description": "Rendered in the patient locale"
+          },
+          "readAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "bookingId",
+          "body",
+          "readAt",
+          "createdAt",
+          "id"
+        ]
+      },
+      "NotificationPreferenceDto": {
+        "type": "object",
+        "properties": {
+          "channel": {
+            "type": "string",
+            "enum": [
+              "WHATSAPP",
+              "PUSH",
+              "SMS",
+              "EMAIL"
+            ]
+          },
+          "quietStart": {
+            "type": "number",
+            "nullable": true,
+            "description": "Local quiet-hours start (0-23)"
+          },
+          "quietEnd": {
+            "type": "number",
+            "nullable": true
+          },
+          "sub": {
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "channel",
+          "quietStart",
+          "quietEnd",
+          "sub",
+          "enabled"
+        ]
+      },
+      "PrefBody": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "quietStart": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 23
+          },
+          "quietEnd": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 23
+          }
+        }
+      },
+      "DeviceBody": {
+        "type": "object",
+        "properties": {
+          "platform": {
+            "type": "string",
+            "enum": [
+              "IOS",
+              "ANDROID",
+              "WEB"
+            ]
+          },
+          "token": {
+            "type": "string",
+            "minLength": 16,
+            "maxLength": 4096
+          },
+          "appVersion": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "locale": {
+            "type": "string",
+            "enum": [
+              "ar",
+              "en"
+            ]
+          }
+        },
+        "required": [
+          "platform",
+          "token"
+        ]
+      },
+      "DeviceDto": {
+        "type": "object",
+        "properties": {
+          "platform": {
+            "type": "string",
+            "enum": [
+              "IOS",
+              "ANDROID",
+              "WEB"
+            ]
+          },
+          "appVersion": {
+            "type": "string",
+            "nullable": true
+          },
+          "locale": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lastSeenAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "platform",
+          "appVersion",
+          "locale",
+          "createdAt",
+          "lastSeenAt",
+          "id"
+        ]
+      },
+      "DevSamplesBody": {
+        "type": "object",
+        "properties": {
+          "phone": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "email": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "locale": {
+            "type": "string",
+            "enum": [
+              "ar",
+              "en"
+            ]
+          }
+        }
+      },
+      "DevSamplesResultDto": {
+        "type": "object",
+        "properties": {
+          "sent": {
+            "type": "number"
+          },
+          "templates": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "sent",
+          "templates"
+        ]
+      },
       "AddressDto": {
         "type": "object",
         "properties": {
@@ -65151,208 +66269,6 @@
           "label"
         ]
       },
-      "InboxItemDto": {
-        "type": "object",
-        "properties": {
-          "kind": {
-            "type": "string",
-            "description": "Notification kind, e.g. BOOKING_CONFIRMED, REMINDER_24H, WAITLIST_OFFER, FOLLOW_UP_DUE, RECORD_SHARED"
-          },
-          "bookingId": {
-            "type": "string",
-            "nullable": true
-          },
-          "body": {
-            "type": "string",
-            "description": "Rendered in the patient locale"
-          },
-          "readAt": {
-            "type": "string",
-            "nullable": true,
-            "format": "date-time"
-          },
-          "createdAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "id": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "kind",
-          "bookingId",
-          "body",
-          "readAt",
-          "createdAt",
-          "id"
-        ]
-      },
-      "NotificationPreferenceDto": {
-        "type": "object",
-        "properties": {
-          "channel": {
-            "type": "string",
-            "enum": [
-              "WHATSAPP",
-              "PUSH",
-              "SMS",
-              "EMAIL"
-            ]
-          },
-          "quietStart": {
-            "type": "number",
-            "nullable": true,
-            "description": "Local quiet-hours start (0-23)"
-          },
-          "quietEnd": {
-            "type": "number",
-            "nullable": true
-          },
-          "sub": {
-            "type": "string"
-          },
-          "enabled": {
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "channel",
-          "quietStart",
-          "quietEnd",
-          "sub",
-          "enabled"
-        ]
-      },
-      "PrefBody": {
-        "type": "object",
-        "properties": {
-          "enabled": {
-            "type": "boolean"
-          },
-          "quietStart": {
-            "type": "number",
-            "minimum": 0,
-            "maximum": 23
-          },
-          "quietEnd": {
-            "type": "number",
-            "minimum": 0,
-            "maximum": 23
-          }
-        }
-      },
-      "DeviceBody": {
-        "type": "object",
-        "properties": {
-          "platform": {
-            "type": "string",
-            "enum": [
-              "IOS",
-              "ANDROID",
-              "WEB"
-            ]
-          },
-          "token": {
-            "type": "string",
-            "minLength": 16,
-            "maxLength": 4096
-          },
-          "appVersion": {
-            "type": "string",
-            "maxLength": 40
-          },
-          "locale": {
-            "type": "string",
-            "enum": [
-              "ar",
-              "en"
-            ]
-          }
-        },
-        "required": [
-          "platform",
-          "token"
-        ]
-      },
-      "DeviceDto": {
-        "type": "object",
-        "properties": {
-          "platform": {
-            "type": "string",
-            "enum": [
-              "IOS",
-              "ANDROID",
-              "WEB"
-            ]
-          },
-          "appVersion": {
-            "type": "string",
-            "nullable": true
-          },
-          "locale": {
-            "type": "string",
-            "nullable": true
-          },
-          "createdAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "lastSeenAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "id": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "platform",
-          "appVersion",
-          "locale",
-          "createdAt",
-          "lastSeenAt",
-          "id"
-        ]
-      },
-      "DevSamplesBody": {
-        "type": "object",
-        "properties": {
-          "phone": {
-            "type": "string",
-            "maxLength": 64
-          },
-          "email": {
-            "type": "string",
-            "maxLength": 120
-          },
-          "locale": {
-            "type": "string",
-            "enum": [
-              "ar",
-              "en"
-            ]
-          }
-        }
-      },
-      "DevSamplesResultDto": {
-        "type": "object",
-        "properties": {
-          "sent": {
-            "type": "number"
-          },
-          "templates": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          }
-        },
-        "required": [
-          "sent",
-          "templates"
-        ]
-      },
       "PatientPayConfirmBody": {
         "type": "object",
         "properties": {
@@ -65634,28 +66550,62 @@
       "DraftBody": {
         "type": "object",
         "properties": {
-          "mode": {
+          "market": {
             "type": "string",
-            "enum": [
-              "INTERNAL_TEST",
-              "INVESTOR_DEMO",
-              "PUBLIC_PRELAUNCH",
-              "LIVE"
-            ]
+            "maxLength": 2
+          },
+          "service": {
+            "type": "string"
+          },
+          "bookingSource": {
+            "type": "string"
+          },
+          "visitKind": {
+            "type": "string"
+          },
+          "scope": {
+            "type": "string"
+          },
+          "scopeRef": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "percentBps": {
+            "type": "number",
+            "minimum": 0
+          },
+          "capMinor": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0
+          },
+          "requiresPackageCap": {
+            "type": "boolean"
+          },
+          "eligibilityNote": {
+            "type": "string",
+            "maxLength": 500
           },
           "effectiveFrom": {
             "type": "string",
             "maxLength": 40
           },
-          "note": {
+          "effectiveTo": {
             "type": "string",
-            "minLength": 5,
-            "maxLength": 500
+            "nullable": true,
+            "maxLength": 40
+          },
+          "ruleKey": {
+            "type": "string",
+            "maxLength": 200
           }
         },
         "required": [
-          "mode",
-          "note"
+          "service",
+          "bookingSource",
+          "visitKind",
+          "percentBps",
+          "eligibilityNote"
         ]
       },
       "MarketplaceCommissionDecideBody": {
@@ -71849,23 +72799,59 @@
           "consent"
         ]
       },
-      "DecideBody": {
+      "AvailabilityWithdrawBody": {
         "type": "object",
         "properties": {
-          "decision": {
+          "token": {
             "type": "string",
-            "enum": [
-              "APPROVED",
-              "REJECTED"
-            ]
-          },
-          "note": {
-            "type": "string",
-            "maxLength": 300
+            "minLength": 16,
+            "maxLength": 128
           }
         },
         "required": [
-          "decision"
+          "token"
+        ]
+      },
+      "AvailabilityDraftBody": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "INTERNAL_TEST",
+              "INVESTOR_DEMO",
+              "PUBLIC_PRELAUNCH",
+              "LIVE"
+            ]
+          },
+          "effectiveFrom": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "note": {
+            "type": "string",
+            "minLength": 5,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "mode",
+          "note"
+        ]
+      },
+      "AvailabilityDecideBody": {
+        "type": "object",
+        "properties": {
+          "approve": {
+            "type": "boolean"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "approve"
         ]
       },
       "RollbackBody": {
@@ -71887,14 +72873,18 @@
           "note"
         ]
       },
-      "NoteBody": {
+      "AvailabilityNoteBody": {
         "type": "object",
         "properties": {
           "note": {
             "type": "string",
+            "minLength": 5,
             "maxLength": 500
           }
-        }
+        },
+        "required": [
+          "note"
+        ]
       },
       "WhatsappInboundBody": {
         "type": "object",
@@ -74519,6 +75509,15 @@
           "amountMinor"
         ]
       },
+      "NoteBody": {
+        "type": "object",
+        "properties": {
+          "note": {
+            "type": "string",
+            "maxLength": 500
+          }
+        }
+      },
       "SweepSafetyDto": {
         "type": "object",
         "properties": {
@@ -75021,6 +76020,25 @@
             "maxLength": 60
           }
         }
+      },
+      "DecideBody": {
+        "type": "object",
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "APPROVED",
+              "REJECTED"
+            ]
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 300
+          }
+        },
+        "required": [
+          "decision"
+        ]
       },
       "GoodwillBody": {
         "type": "object",

@@ -321,7 +321,9 @@ export class CatalogService implements OnModuleInit, OnModuleDestroy {
     if (q.market !== undefined && !/^[A-Z]{2}$/.test(wanted)) throw badRequest('INVALID_MARKET', 'market must be a two-letter country code');
     // Depth Master 04: ONE decision (market flag, policy mode and pause, marketplace readiness) answers whether this market is open. A closed market returns no providers and no count; the client shows one notice and one action.
     const availability = await this.availability?.publicDecision(wanted);
-    if (!live.length || !live.includes(wanted) || availability?.state === 'PRELAUNCH') return { items: [], total: 0, page, pageSize, sort: q.sort ?? 'earliest', specialties: [], marketsLive: live, ...(availability ? { availability } : {}) };
+    const marketplaceFlag = await this.flags.isEnabled('kiorex.marketplace', { market: 'EG' });
+    // kiorex.marketplace OFF alone keeps providers browsable (clinic phone, no slots, not bookable): only a closed market or a prelaunch/paused policy hides them.
+    if (!live.length || !live.includes(wanted) || (availability?.state === 'PRELAUNCH' && marketplaceFlag)) return { items: [], total: 0, page, pageSize, sort: q.sort ?? 'earliest', specialties: [], marketsLive: live, ...(availability ? { availability } : {}) };
     const where: Prisma.Sql[] = [Prisma.sql`p.status = 'LIVE'`, Prisma.sql`p.market = ${wanted}`]; // never another country's providers
     // ── Rev 2.3 (KXMDS01/02): care type, visit location, district. Disabled categories are never shown; an explicit request for one is 403 FEATURE_DISABLED.
     let careType: CareType | undefined;
@@ -411,7 +413,7 @@ export class CatalogService implements OnModuleInit, OnModuleDestroy {
     let total = Number(totalRow[0]?.c ?? 0);
     const visible = rows;
 
-    const marketplaceOn = (await this.flags.isEnabled('kiorex.marketplace', { market: 'EG' })) && (availability ? availability.bookingOpen : true); // an emergency pause keeps providers browsable but never bookable
+    const marketplaceOn = marketplaceFlag && (availability ? availability.bookingOpen : true); // an emergency pause keeps providers browsable but never bookable
     const items = await mapLimit(visible, 8, async (r) => {
       const loc: ServiceLocation = location ?? (r.serviceLocations.includes('IN_CLINIC') || !r.serviceLocations.length ? 'IN_CLINIC' : 'HOME');
       const { typeId, fee } = this.typeFor(r, loc);

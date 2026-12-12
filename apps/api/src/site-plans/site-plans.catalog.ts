@@ -8,6 +8,8 @@
  * A public field is whitelisted here, never "everything the source has": unknown entitlement keys are dropped, cohort prices are dropped, nothing internal leaves.
  */
 
+import { ASSISTANTS, BRANCHES, CLINICIANS, plural } from './plural';
+
 export type L10n<T = string> = { en: T; ar: T };
 export const MODULES = ['clinic', 'pharmacy', 'lab'] as const;
 export type ModuleId = (typeof MODULES)[number];
@@ -69,9 +71,9 @@ const F: Array<[string, L10n]> = [
   ['dedicated_support', { en: 'Dedicated support', ar: 'دعم مخصص' }],
 ];
 const LIMITS: Array<[string, (n: number) => L10n]> = [
-  ['max_clinicians', (n) => (n < 0 ? { en: 'Unlimited clinicians', ar: 'عدد غير محدود من الأطباء' } : { en: `Up to ${n} clinicians`, ar: `حتى ${n} من الأطباء` })],
-  ['max_branches', (n) => (n < 0 ? { en: 'Unlimited branches', ar: 'عدد غير محدود من الفروع' } : { en: n === 1 ? '1 branch' : `Up to ${n} branches`, ar: n === 1 ? 'فرع واحد' : `حتى ${n} فروع` })],
-  ['max_assistant_seats', (n) => (n < 0 ? { en: 'Unlimited assistant seats', ar: 'مقاعد مساعدين غير محدودة' } : { en: `Up to ${n} assistant seats`, ar: `حتى ${n} من المساعدين` })],
+  ['max_clinicians', (n) => (n < 0 ? { en: 'Unlimited clinicians', ar: 'عدد غير محدود من الأطباء' } : { en: plural(n, CLINICIANS.en, 'en'), ar: plural(n, CLINICIANS.ar, 'ar') })],
+  ['max_branches', (n) => (n < 0 ? { en: 'Unlimited branches', ar: 'عدد غير محدود من الفروع' } : { en: plural(n, BRANCHES.en, 'en'), ar: plural(n, BRANCHES.ar, 'ar') })],
+  ['max_assistant_seats', (n) => (n < 0 ? { en: 'Unlimited assistant seats', ar: 'مقاعد مساعدين غير محدودة' } : { en: plural(n, ASSISTANTS.en, 'en'), ar: plural(n, ASSISTANTS.ar, 'ar') })],
 ];
 
 interface ClinicPublicPlan { key?: unknown; nameEn?: unknown; nameAr?: unknown; sortOrder?: unknown; entitlements?: unknown; prices?: unknown }
@@ -129,16 +131,16 @@ const ll = (en: string[], ar: string[]): L10n<string[]> => ({ en, ar });
  * Defaults = what the products' own edition definitions say today (Pharmacy `kernel-adapter/local/local-kernel.ts`, Lab `kernel-adapter/local-kernel.ts`):
  * names are the edition names, the lines are the capabilities and limits in code. Lab has NO decided limits (NEEDS_HUMAN LG-SUB-6), so it lists none. No prices.
  */
-/** Egypt launch draft packaging (copy only — amounts live in product PlanPrice / editions). Visibility: Basic+Advanced draft; Chain kept for groups. */
+/** Egypt launch packaging (copy only — amounts live in product PlanPrice / editions). Visibility: Basic+Advanced draft; Chain kept for groups. */
 export const DEFAULT_CONTENT: ContentConfig = {
   pharmacy: { plans: [
-    { id: 'basic', visible: true, name: l('Basic', 'أساسي'), summary: l('Per-branch pharmacy operations (draft catalog).', 'تشغيل صيدلية لكل فرع (مسودة كتالوج).'), limits: ll(['1 branch'], ['فرع واحد']), features: ll(['Dispensing and stock', 'Kiorly order fulfilment when linked'], ['الصرف والمخزون', 'تنفيذ طلبات كيورلي عند الربط']) },
-    { id: 'advanced', visible: true, name: l('Advanced', 'متقدم'), summary: l('Purchasing and forecasting for a busy pharmacy (draft).', 'مشتريات وتوقعات لصيدلية نشطة (مسودة).'), limits: ll(['1 branch'], ['فرع واحد']), features: ll(['Everything in Basic', 'Purchasing', 'Stock forecasting', 'Insurer claims as an add-on'], ['كل ما في الأساسي', 'المشتريات', 'توقع المخزون', 'مطالبات شركات التأمين كإضافة']) },
+    { id: 'basic', visible: true, name: l('Basic', 'أساسي'), summary: l('Per-branch pharmacy operations.', 'تشغيل صيدلية لكل فرع.'), limits: ll(['1 branch'], ['فرع واحد']), features: ll(['Dispensing and stock', 'Kiorly order fulfilment when linked'], ['الصرف والمخزون', 'تنفيذ طلبات كيورلي عند الربط']) },
+    { id: 'advanced', visible: true, name: l('Advanced', 'متقدم'), summary: l('Purchasing and forecasting for a busy pharmacy.', 'مشتريات وتوقعات لصيدلية نشطة.'), limits: ll(['1 branch'], ['فرع واحد']), features: ll(['Everything in Basic', 'Purchasing', 'Stock forecasting', 'Insurer claims as an add-on'], ['كل ما في الأساسي', 'المشتريات', 'توقع المخزون', 'مطالبات شركات التأمين كإضافة']) },
     { id: 'chain', visible: true, name: l('Chain', 'سلسلة'), summary: l('For pharmacy groups with several branches.', 'لمجموعات الصيدليات متعددة الفروع.'), limits: ll(['Unlimited users', 'Unlimited branches'], ['مستخدمون غير محدودين', 'فروع غير محدودة']), features: ll(['Everything in Advanced', 'Stock transfers between branches', 'Central price book', 'Insurer claims included'], ['كل ما في المتقدم', 'تحويلات المخزون بين الفروع', 'قائمة أسعار مركزية', 'مطالبات التأمين مشمولة']) },
   ] },
   lab: { plans: [
-    { id: 'basic', visible: true, name: l('Basic', 'أساسي'), summary: l('Per-branch lab operations (draft catalog).', 'تشغيل معمل لكل فرع (مسودة كتالوج).'), limits: ll(['1 branch'], ['فرع واحد']), features: ll(['Receive Kiorly bookings', 'Core LIS workflow'], ['استقبال حجوزات كيورلي', 'سير عمل LIS الأساسي']) },
-    { id: 'advanced', visible: true, name: l('Advanced', 'متقدم'), summary: l('Analyzer interfaces and home collection (draft).', 'ربط الأجهزة والسحب المنزلي (مسودة).'), limits: ll(['1 branch'], ['فرع واحد']), features: ll(['Everything in Basic', 'Analyzer interfaces', 'Home sample collection', 'Referral labs'], ['كل ما في الأساسي', 'ربط أجهزة التحليل', 'سحب العينات من المنزل', 'معامل الإحالة']) },
+    { id: 'basic', visible: true, name: l('Basic', 'أساسي'), summary: l('Per-branch lab operations.', 'تشغيل معمل لكل فرع.'), limits: ll(['1 branch'], ['فرع واحد']), features: ll(['Receive Kiorly bookings', 'Core LIS workflow'], ['استقبال حجوزات كيورلي', 'سير عمل LIS الأساسي']) },
+    { id: 'advanced', visible: true, name: l('Advanced', 'متقدم'), summary: l('Analyzer interfaces and home collection.', 'ربط الأجهزة والسحب المنزلي.'), limits: ll(['1 branch'], ['فرع واحد']), features: ll(['Everything in Basic', 'Analyzer interfaces', 'Home sample collection', 'Referral labs'], ['كل ما في الأساسي', 'ربط أجهزة التحليل', 'سحب العينات من المنزل', 'معامل الإحالة']) },
     { id: 'chain', visible: true, name: l('Chain', 'سلسلة'), summary: l('For lab groups with several branches.', 'لمجموعات المعامل متعددة الفروع.'), limits: ll([], []), features: ll(['Everything in Advanced', 'Several branches'], ['كل ما في المتقدم', 'فروع متعددة']) },
   ] },
 };

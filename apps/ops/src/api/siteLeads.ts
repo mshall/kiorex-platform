@@ -13,7 +13,7 @@ export interface LeadConfig {
 }
 export interface LeadSettings { version: number; updatedAt: string | null; updatedBy: string | null; isDefault: boolean; config: LeadConfig; requirable: string[] }
 export interface LeadSummaryRow {
-  id: string; ref: string; status: SiteLeadStatus; mode: "STANDALONE" | "CONNECTED"; providerType: string; legalName: string; tradeName: string | null; contactName: string | null; phoneMasked: string | null; hasEmail: boolean;
+  id: string; ref: string; status: SiteLeadStatus; intent: "JOIN" | "DEMO"; mode: "STANDALONE" | "CONNECTED"; providerType: string; legalName: string; tradeName: string | null; contactName: string | null; phoneMasked: string | null; hasEmail: boolean;
   market: string; governorate: string | null; city: string | null; modules: string[]; locale: string; ownerSub: string | null; ownerName: string | null; tags: string[]; isTest: boolean; duplicateOfId: string | null; createdAt: string; updatedAt: string;
   assignedVia: "ROUND_ROBIN" | "HUMAN" | null; routingFlag: "NO_ELIGIBLE_OWNER" | null; lastTouchedAt: string | null; remindedAt: string | null; escalatedAt: string | null; sla: LeadSla;
 }
@@ -27,7 +27,7 @@ export interface LeadDetail extends LeadSummaryRow {
   sourceEnv: string | null; lostReason: string | null; duplicates: Array<{ id: string; ref: string; status: string; legalName: string; createdAt: string }>; events: LeadEventRow[]; allowedTransitions: SiteLeadStatus[];
   onboardingRequest: { id: string; status: string; kind: string | null; assigneeSub: string | null; assigneeName: string | null } | null; onboardingDraftOn: string[];
 }
-export interface LeadFilters { sla?: string; status?: string; type?: string; mode?: string; market?: string; from?: string; to?: string; q?: string; owner?: string; test?: string; duplicates?: string; page?: number; pageSize?: number }
+export interface LeadFilters { intent?: string; sla?: string; status?: string; type?: string; mode?: string; market?: string; from?: string; to?: string; q?: string; owner?: string; test?: string; duplicates?: string; page?: number; pageSize?: number }
 
 const B = "/admin/leads";
 export const leadQs = (f: LeadFilters) => { const p = new URLSearchParams(); for (const [k, v] of Object.entries(f)) if (v !== undefined && v !== "" && v !== null) p.set(k, String(v)); const s = p.toString(); return s ? `?${s}` : ""; };

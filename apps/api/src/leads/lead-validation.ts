@@ -1,19 +1,19 @@
 /** Strict validation of a public join request against the effective configuration. Pure functions: no I/O, no logging of values. */
 import { createHash } from 'node:crypto';
-import { LEAD_LOCALES, LEAD_MODES, LICENCE_FIELDS, typeSpec, type LeadConfig, type LeadMode, type RequirableField } from './lead-config';
+import { LEAD_INTENTS, LEAD_LOCALES, LEAD_MODES, LICENCE_FIELDS, typeSpec, type LeadConfig, type LeadIntent, type LeadMode, type RequirableField } from './lead-config';
 
 export type FieldCode = 'required' | 'invalid' | 'too_long' | 'too_short' | 'not_allowed' | 'too_many';
 export type FieldErrors = Record<string, FieldCode>;
 
 export interface ParsedLead {
-  mode: LeadMode; providerType: string; legalName: string; tradeName?: string; contactName: string; contactRole?: string; phone: string; email?: string;
+  intent: LeadIntent; mode: LeadMode; providerType: string; legalName: string; tradeName?: string; contactName: string; contactRole?: string; phone: string; email?: string;
   market: string; governorate?: string; city?: string; branches?: number; staffCount?: number; specialties: string[]; services?: string; currentSoftware?: string;
   licences: Partial<Record<(typeof LICENCE_FIELDS)[number], string>>; modules: string[]; goLive?: string; locale: 'ar' | 'en'; contactChannel?: string; contactTime?: string; note?: string;
   extra: Record<string, string | number | boolean>; consentTextVersion: string; sourceEnv?: string; honeypot: boolean;
 }
 
 export const BODY_FIELDS = [
-  'source', 'env', 'mode', 'providerType', 'legalName', 'tradeName', 'contactName', 'contactRole', 'phone', 'email', 'market', 'governorate', 'city', 'branches', 'staffCount',
+  'source', 'env', 'intent', 'mode', 'providerType', 'legalName', 'tradeName', 'contactName', 'contactRole', 'phone', 'email', 'market', 'governorate', 'city', 'branches', 'staffCount',
   'specialties', 'services', 'currentSoftware', 'licences', 'modules', 'goLive', 'locale', 'contactChannel', 'contactTime', 'note', 'answers', 'consent', 'website', 'submittedAt',
 ] as const;
 export const LIMITS = { legalName: 120, tradeName: 120, contactName: 100, contactRole: 80, email: 254, city: 80, services: 300, currentSoftware: 80, licence: 40, note: 1000, specialties: 12 } as const;
@@ -71,7 +71,12 @@ export function parseSubmission(body: unknown, cfg: LeadConfig): { errors: Field
   if (Object.keys(errors).length) return { errors };
   const honeypot = typeof body.website === 'string' && body.website.trim() !== '';
 
-  const mode = body.mode as LeadMode;
+  // A short demo inquiry (intent DEMO) is not a registration: no facility name, no licences, no mode choice, none of the configured mandatory fields. It never reaches onboarding until a person converts it.
+  const intent = (body.intent ?? 'JOIN') as LeadIntent;
+  if (!(LEAD_INTENTS as readonly unknown[]).includes(intent)) errors.intent = 'invalid';
+  const demo = intent === 'DEMO';
+  if (demo && body.licences !== undefined && body.licences !== null) errors.licences = 'not_allowed';
+  const mode = (demo && (body.mode === undefined || body.mode === null || body.mode === '') ? 'STANDALONE' : body.mode) as LeadMode;
   if (!(LEAD_MODES as readonly unknown[]).includes(mode)) errors.mode = body.mode ? 'invalid' : 'required';
   const types = active(cfg.providerTypes);
   const providerType = typeof body.providerType === 'string' ? body.providerType : '';
@@ -80,7 +85,7 @@ export function parseSubmission(body: unknown, cfg: LeadConfig): { errors: Field
   const applies = (f: RequirableField) => !TYPE_SCOPED.has(f) || spec.fields.includes(f);
   const need = (f: RequirableField) => cfg.requiredFields.includes(f) && applies(f);
 
-  const legalName = clean(body.legalName, LIMITS.legalName, errors, 'legalName'); if (!legalName && !errors.legalName) errors.legalName = 'required';
+  let legalName = clean(body.legalName, LIMITS.legalName, errors, 'legalName'); if (!legalName && !errors.legalName && !demo) errors.legalName = 'required'; if (demo && !legalName && !errors.legalName) legalName = '';
   const tradeName = applies('tradeName') ? clean(body.tradeName, LIMITS.tradeName, errors, 'tradeName') : undefined;
   const contactName = clean(body.contactName, LIMITS.contactName, errors, 'contactName'); if (!contactName && !errors.contactName) errors.contactName = 'required';
   const contactRole = clean(body.contactRole, LIMITS.contactRole, errors, 'contactRole');
@@ -179,16 +184,16 @@ export function parseSubmission(body: unknown, cfg: LeadConfig): { errors: Field
     specialties: specialties.length > 0, services: !!services, currentSoftware: !!currentSoftware, modules: modules.length > 0, goLive: !!goLive, contactChannel: !!contactChannel,
     contactTime: !!contactTime, note: !!note, facilityLicence: !!licences.facilityLicence, professionalLicence: !!licences.professionalLicence, commercialRegister: !!licences.commercialRegister, taxCard: !!licences.taxCard,
   };
-  for (const f of cfg.requiredFields as RequirableField[]) {
+  for (const f of demo ? [] : (cfg.requiredFields as RequirableField[])) {
     const isGov = f === 'governorate'; if (isGov && !(market && market.governorates.some((g) => g.active))) continue; // nothing to pick in this market
     if (need(f) && !present[f] && !errors[f]) errors[f] = 'required';
   }
 
-  if (Object.keys(errors).length || !market || !phone || !legalName || !contactName) return { errors };
+  if (Object.keys(errors).length || !market || !phone || legalName === undefined || !contactName) return { errors };
   return {
     errors,
     value: {
-      mode, providerType, legalName, ...(tradeName ? { tradeName } : {}), contactName, ...(contactRole ? { contactRole } : {}), phone, ...(email ? { email } : {}), market: market.key,
+      intent, mode, providerType, legalName, ...(tradeName ? { tradeName } : {}), contactName, ...(contactRole ? { contactRole } : {}), phone, ...(email ? { email } : {}), market: market.key,
       ...(governorate ? { governorate } : {}), ...(city ? { city } : {}), ...(branches !== undefined ? { branches } : {}), ...(staffCount !== undefined ? { staffCount } : {}), specialties,
       ...(services ? { services } : {}), ...(currentSoftware ? { currentSoftware } : {}), licences, modules, ...(goLive ? { goLive } : {}), locale, ...(contactChannel ? { contactChannel } : {}),
       ...(contactTime ? { contactTime } : {}), ...(note ? { note } : {}), extra, consentTextVersion, ...(sourceEnv ? { sourceEnv } : {}), honeypot,
@@ -207,5 +212,5 @@ export function payloadHashOf(v: ParsedLead): string {
 export function looksLikeTest(v: ParsedLead, cfg: LeadConfig): boolean {
   const domain = v.email?.split('@')[1]?.toLowerCase();
   if (domain && cfg.testMarkers.emailDomains.some((d) => domain === d || domain.endsWith(`.${d}`))) return true;
-  return cfg.testMarkers.namePrefixes.some((p) => v.legalName.toLowerCase().startsWith(p.toLowerCase()));
+  return cfg.testMarkers.namePrefixes.some((p) => (v.legalName || v.contactName).toLowerCase().startsWith(p.toLowerCase()));
 }

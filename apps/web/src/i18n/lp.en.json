@@ -36,12 +36,34 @@
     "searchPlaceholder": "Doctor, specialty or service",
     "anyArea": "All areas",
     "figureNote": "Illustration of a person, not anatomy or your data.",
-    "cellNote": "Moving cell structure. Press and hold to add colour."
+    "cellNote": "Moving cell structure. Press and hold to add colour.",
+    "journey": {
+      "example": "Example of a care journey",
+      "book": {
+        "title": "Book your visit",
+        "body": "Choose the doctor and time, and see the fee before you confirm."
+      },
+      "rx": {
+        "title": "Your prescription in your account",
+        "body": "What the doctor prescribes appears for you, and you choose the pharmacy."
+      },
+      "result": {
+        "title": "Follow your test result",
+        "body": "The result appears once the lab publishes it."
+      },
+      "follow": {
+        "title": "Follow-up visit",
+        "body": "A reminder for the follow-up your doctor set. The decision is yours."
+      }
+    },
+    "nearby": {
+      "title": "Next available appointments"
+    }
   },
   "claims": {
     "kicker": "Built for trust",
     "title": "What Kiorly promises every patient",
-    "lead": "Healthcare booking should feel calm and clear. Kiorly shows who is verified, when they are free, and what the visit costs — before you commit.",
+    "lead": "Book your appointment easily and know the details in advance. Kiorly shows who is verified, when they are free, and what the visit costs — before you commit.",
     "verified": {
       "title": "Verified, not just listed",
       "body": "Only providers that completed Kiorly verification can be booked — so you are not guessing from a random directory."
@@ -128,7 +150,7 @@
   "trust": {
     "eyebrow": "Trust is built in",
     "title": "Verified providers. Your data, your choice.",
-    "lead": "Healthcare booking should feel safe — from the first search to the day of the visit. Kiorly is designed so privacy and verification are defaults, not afterthoughts.",
+    "lead": "Book with confidence — from the first search to the day of the visit. Privacy and verification are part of Kiorly from the start, not an add-on.",
     "verified": {
       "title": "Verified providers",
       "body": "A provider is bookable only after Kiorly has verified it."
@@ -198,7 +220,6 @@
   "footer": {
     "legal": "Legal",
     "prefs": "Privacy and message choices",
-    "terms": "Terms of use and privacy policy: published at launch, after legal review.",
     "providers": "For business",
     "product": "Kiorly",
     "emergency": "In an emergency call 123.",
@@ -217,7 +238,14 @@
       "family": "Family care",
       "help": "Help",
       "about": "About Kiorly",
-      "contact": "Contact"
+      "contact": "Contact",
+      "privacy": "Privacy",
+      "terms": "Terms of use",
+      "support": "Support",
+      "complaints": "Complaints",
+      "refunds": "Refunds",
+      "data-access": "See your data",
+      "status": "Service status"
     }
   },
   "scene": {
@@ -370,7 +398,7 @@
     "title": "Everything you track, in one calm view",
     "lead": "Activity, sleep, your heart rate, reminders and updates from your care team, brought together in one place.",
     "demo": "Example figures only",
-    "disclaimer": "These figures are invented to show the layout. They are not your data, a measurement or medical advice.",
+    "disclaimer": "Sample data to show how it works. It is not your data, a measurement or medical advice.",
     "fallback": {
       "steps": {
         "label": "Steps today (example)",

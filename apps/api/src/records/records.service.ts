@@ -517,6 +517,8 @@ export class RecordsService implements OnModuleInit {
     // a late or replayed release of a version the lab already revoked must not bring it back; only a NEWER version (a correction) does
     const was = await this.prisma.sharedRecord.findUnique({ where: { sub_kind_sourceRef: { sub: target.sub, kind: 'LAB_RESULT', sourceRef: i.reportId } } });
     if (was?.verifyStatus === 'WITHDRAWN' && (was.reportVersion ?? 0) >= i.reportVersion) return 'IGNORED';
+    // out-of-order delivery: a delayed OLDER version must never overwrite a newer one the patient already has (Depth Master T10); an equal version is an idempotent replay and falls through
+    if (was && (was.reportVersion ?? 0) > i.reportVersion) return 'IGNORED';
     const { rec, isNew } = await this.upsertRecord({ ...target, clinicId: i.labId }, 'LAB_RESULT', i.reportId, { title: 'Lab report', payload: { reportId: i.reportId, orderId: i.orderId, labId: i.labId, reportVersion: i.reportVersion, secureLink: i.secureLink }, signedAt: new Date(i.signedAt), verifyStatus: 'VERIFIED', reportVersion: i.reportVersion });
     if (rec.status !== 'ACTIVE') return 'IGNORED';
     await this.engagement.notify(target.sub, { kind: 'LAB_RESULT_RELEASED', dedupeKey: `LAB_RESULT_RELEASED:${rec.id}:${i.reportVersion}` });

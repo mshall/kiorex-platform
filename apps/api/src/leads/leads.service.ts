@@ -9,7 +9,7 @@ import { OPS_ROLES, type AuthUser } from '../common/auth';
 import { maskRecipient } from '../messaging/messaging-public';
 import { PrismaService } from '../prisma/prisma.service';
 import { LeadConfigService } from './lead-config.service';
-import { LEAD_STATUSES, LEAD_TRANSITIONS, LICENCE_FIELDS, REQUIRABLE_FIELDS, TYPE_FIELDS, type LeadConfig, type LeadStatus } from './lead-config';
+import { LEAD_INTENTS, LEAD_STATUSES, LEAD_TRANSITIONS, LICENCE_FIELDS, REQUIRABLE_FIELDS, TYPE_FIELDS, type LeadConfig, type LeadStatus } from './lead-config';
 import { toCsv } from './lead-csv';
 import { LeadNotifier } from './lead-notifier';
 import { LeadOnboardingService } from './lead-onboarding.service';
@@ -30,7 +30,7 @@ let limiter: RateLimiter = new SlidingWindowLimiter();
 export const resetLeadSubmissionLimits = async () => { await limiter.reset(); };
 
 type Row = NonNullable<Awaited<ReturnType<PrismaService['lead']['findUnique']>>>;
-interface Filters { status?: string; type?: string; market?: string; mode?: string; from?: string; to?: string; q?: string; owner?: string; test?: string; duplicates?: string; sla?: string; page?: string; pageSize?: string }
+interface Filters { intent?: string; status?: string; type?: string; market?: string; mode?: string; from?: string; to?: string; q?: string; owner?: string; test?: string; duplicates?: string; sla?: string; page?: string; pageSize?: string }
 
 /** Plain text and licence numbers never reach a log line: only ids and counts. */
 @Injectable()
@@ -96,7 +96,7 @@ export class LeadsService implements OnModuleInit, OnModuleDestroy {
       try {
         created = await this.prisma.lead.create({
           data: {
-            id: newId('ld'), ref: newRef(), mode: value.mode, providerType: value.providerType, legalName: value.legalName, tradeName: value.tradeName ?? null,
+            id: newId('ld'), ref: newRef(), intent: value.intent, mode: value.mode, providerType: value.providerType, legalName: value.legalName, tradeName: value.tradeName ?? null,
             contactNameEnc: encryptField(value.contactName), contactRole: value.contactRole ?? null, phoneEnc: encryptField(value.phone), phoneHash,
             emailEnc: value.email ? encryptField(value.email) : null, emailHash, country: value.market, governorate: value.governorate ?? null, city: value.city ?? null, market: value.market,
             branches: value.branches ?? null, staffCount: value.staffCount ?? null, specialties: value.specialties, services: value.services ?? null, currentSoftware: value.currentSoftware ?? null,
@@ -116,7 +116,7 @@ export class LeadsService implements OnModuleInit, OnModuleDestroy {
       }
     }
     if (!created) throw new ApiError(503, 'TRY_AGAIN', 'Please try again');
-    await this.prisma.leadEvent.create({ data: { id: newId('le'), leadId: created.id, kind: 'CREATED', actor: 'public', data: { mode: value.mode, providerType: value.providerType, locale: value.locale, test, duplicateOf: dupOf?.id ?? null } as never } });
+    await this.prisma.leadEvent.create({ data: { id: newId('le'), leadId: created.id, kind: 'CREATED', actor: 'public', data: { intent: value.intent, mode: value.mode, providerType: value.providerType, locale: value.locale, test, duplicateOf: dupOf?.id ?? null } as never } });
     if (dupOf) await this.prisma.leadEvent.create({ data: { id: newId('le'), leadId: dupOf.id, kind: 'DUPLICATE', actor: 'system', data: { newLeadId: created.id, newRef: created.ref } as never } });
     try { await this.routing.assignNew(created.id); } catch (e) { this.log.warn(`routing failed lead=${created.id}: ${(e as Error).message}`); } // round-robin owner (never throws; off or nobody eligible = unassigned, flagged when nobody was eligible)
     if (!test || process.env.LEADS_NOTIFY_TEST === 'true') void this.notifier.onNewLead({ id: created.id, ref: created.ref, providerType: value.providerType, mode: value.mode, locale: value.locale, email: value.email }, config);
@@ -143,7 +143,7 @@ export class LeadsService implements OnModuleInit, OnModuleDestroy {
     const phone = this.dec(r.phoneEnc);
     return {
       assignedVia: r.assignedVia, routingFlag: r.routingFlag, lastTouchedAt: r.lastTouchedAt, remindedAt: r.remindedAt, escalatedAt: r.escalatedAt, sla: this.slaView(r, c),
-      id: r.id, ref: r.ref, status: r.status, mode: r.mode, providerType: r.providerType, legalName: r.legalName, tradeName: r.tradeName, contactName: this.dec(r.contactNameEnc),
+      id: r.id, ref: r.ref, status: r.status, intent: r.intent, mode: r.mode, providerType: r.providerType, legalName: r.legalName, tradeName: r.tradeName, contactName: this.dec(r.contactNameEnc),
       phoneMasked: phone ? maskRecipient('SMS', phone) : null, hasEmail: !!r.emailEnc, market: r.market, governorate: r.governorate, city: r.city, modules: r.modules, locale: r.locale,
       ownerSub: r.ownerSub, ownerName: r.ownerName, tags: r.tags, isTest: r.isTest, duplicateOfId: r.duplicateOfId, createdAt: r.createdAt, updatedAt: r.updatedAt,
     };
@@ -154,6 +154,7 @@ export class LeadsService implements OnModuleInit, OnModuleDestroy {
     if (f.status) { if (!(LEAD_STATUSES as readonly string[]).includes(f.status)) throw badRequest('INVALID_STATUS', 'Unknown status'); w.status = f.status; }
     if (f.type) w.providerType = f.type;
     if (f.market) w.market = f.market.toUpperCase();
+    if (f.intent) { if (!(LEAD_INTENTS as readonly string[]).includes(f.intent)) throw badRequest('INVALID_INTENT', 'Unknown intent'); w.intent = f.intent; }
     if (f.mode) { if (!['STANDALONE', 'CONNECTED'].includes(f.mode)) throw badRequest('INVALID_MODE', 'Unknown mode'); w.mode = f.mode; }
     if (f.owner) w.ownerSub = f.owner === 'none' ? null : f.owner;
     if (f.test === 'only') w.isTest = true; else if (f.test === 'exclude') w.isTest = false;
@@ -239,10 +240,16 @@ export class LeadsService implements OnModuleInit, OnModuleDestroy {
     return rows.map((r) => ({ sub: r.sub, name: r.name ?? r.sub, roles: r.roles }));
   }
 
-  async update(u: AuthUser, id: string, b: { status?: string; lostReason?: string | null; ownerSub?: string | null; isTest?: boolean; addTags?: string[]; removeTags?: string[] }) {
+  async update(u: AuthUser, id: string, b: { intent?: string; status?: string; lostReason?: string | null; ownerSub?: string | null; isTest?: boolean; addTags?: string[]; removeTags?: string[] }) {
     const r = await this.row(id); const conf = await this.config.current();
     const data: Record<string, unknown> = {}; const events: Array<{ kind: string; data: Record<string, unknown> }> = [];
+    if (b.intent !== undefined && b.intent !== r.intent) {
+      // the only move is DEMO -> JOIN, by a person, once the contact agrees to register the facility; it is recorded, and never undone silently
+      if (!(r.intent === 'DEMO' && b.intent === 'JOIN')) throw conflict('INVALID_INTENT_CHANGE', 'Only a demo inquiry can be converted to a join request', { from: r.intent, to: b.intent });
+      data.intent = 'JOIN'; events.push({ kind: 'CONVERTED', data: { from: 'DEMO', to: 'JOIN' } });
+    }
     if (b.status !== undefined && b.status !== r.status) {
+      if (r.intent === 'DEMO' && data.intent === undefined && ['ONBOARDING', 'WON'].includes(b.status)) throw conflict('DEMO_INQUIRY_NOT_CONVERTED', 'A demo inquiry must be converted to a join request before onboarding', { from: r.status, to: b.status });
       if (!(LEAD_STATUSES as readonly string[]).includes(b.status)) throw badRequest('INVALID_STATUS', 'Unknown status');
       if (!LEAD_TRANSITIONS[r.status as LeadStatus]?.includes(b.status as LeadStatus)) throw conflict('INVALID_TRANSITION', `A request that is ${r.status} cannot become ${b.status}`, { from: r.status, to: b.status, allowed: LEAD_TRANSITIONS[r.status as LeadStatus] });
       data.status = b.status;
@@ -299,8 +306,8 @@ export class LeadsService implements OnModuleInit, OnModuleDestroy {
   async exportCsv(u: AuthUser, f: Filters) {
     const rows = await this.prisma.lead.findMany({ where: this.where(f) as never, orderBy: { createdAt: 'desc' }, take: MAX_EXPORT + 1 });
     const truncated = rows.length > MAX_EXPORT; const list = rows.slice(0, MAX_EXPORT);
-    const headers = ['reference', 'created_at', 'status', 'mode', 'provider_type', 'legal_name', 'trade_name', 'contact_name', 'contact_role', 'phone', 'email', 'market', 'governorate', 'city', 'branches', 'staff_count', 'specialties', 'services', 'current_software', 'facility_licence', 'professional_licence', 'commercial_register', 'tax_card', 'modules', 'go_live', 'language', 'contact_channel', 'contact_time', 'note', 'owner', 'tags', 'test', 'duplicate_of', 'answers'];
-    const body = list.map((r) => { const l = this.licences(r); return [r.ref, r.createdAt, r.status, r.mode, r.providerType, r.legalName, r.tradeName, this.dec(r.contactNameEnc), r.contactRole, this.dec(r.phoneEnc), this.dec(r.emailEnc), r.market, r.governorate, r.city, r.branches, r.staffCount, r.specialties, r.services, r.currentSoftware, ...LICENCE_FIELDS.map((k) => l[k]), r.modules, r.goLive, r.locale, r.contactChannel, r.contactTime, this.dec(r.noteEnc), r.ownerName, r.tags, r.isTest, r.duplicateOfId, JSON.stringify(r.extra)]; });
+    const headers = ['reference', 'created_at', 'status', 'intent', 'mode', 'provider_type', 'legal_name', 'trade_name', 'contact_name', 'contact_role', 'phone', 'email', 'market', 'governorate', 'city', 'branches', 'staff_count', 'specialties', 'services', 'current_software', 'facility_licence', 'professional_licence', 'commercial_register', 'tax_card', 'modules', 'go_live', 'language', 'contact_channel', 'contact_time', 'note', 'owner', 'tags', 'test', 'duplicate_of', 'answers'];
+    const body = list.map((r) => { const l = this.licences(r); return [r.ref, r.createdAt, r.status, r.intent, r.mode, r.providerType, r.legalName, r.tradeName, this.dec(r.contactNameEnc), r.contactRole, this.dec(r.phoneEnc), this.dec(r.emailEnc), r.market, r.governorate, r.city, r.branches, r.staffCount, r.specialties, r.services, r.currentSoftware, ...LICENCE_FIELDS.map((k) => l[k]), r.modules, r.goLive, r.locale, r.contactChannel, r.contactTime, this.dec(r.noteEnc), r.ownerName, r.tags, r.isTest, r.duplicateOfId, JSON.stringify(r.extra)]; });
     await this.prisma.auditLog.create({ data: { actor: u.sub, action: 'lead.exported', resource: 'Lead', metadata: { rows: list.length, truncated, filters: Object.fromEntries(Object.entries(f).filter(([k, v]) => v && k !== 'q')) } as never } });
     return { csv: toCsv(headers, body), rows: list.length, truncated };
   }

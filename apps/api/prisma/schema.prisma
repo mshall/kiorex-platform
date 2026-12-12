@@ -4283,6 +4283,7 @@ model Lead {
   ref                String                 @unique // KL-XXXXXXXX, shown to the applicant
   status             String                 @default("NEW") // NEW | CONTACTED | QUALIFIED | ONBOARDING | WON | LOST
   mode               String // STANDALONE | CONNECTED
+  intent             String                 @default("JOIN") // JOIN (full request) | DEMO (short demo inquiry: no facility, no licence; cannot enter onboarding until converted by a human)
   providerType       String
   legalName          String
   tradeName          String?
@@ -4335,6 +4336,7 @@ model Lead {
   @@index([providerType])
   @@index([market])
   @@index([mode])
+  @@index([intent])
   @@index([ownerSub])
   @@index([phoneHash])
   @@index([emailHash])
@@ -5364,6 +5366,8 @@ model CareFamilyGrant {
   memberSub         String
   memberPhoneMasked String
   scope             String // VIEW | VIEW_AND_PAY
+  /// Depth Master 06.05: which record categories the member may read (timeline categories). Empty = the N04 default (visits, care plans, follow-ups, receipts); results, imaging and prescriptions need an explicit scope.
+  scopes            String[]  @default([])
   status            String    @default("PENDING") // PENDING | ACTIVE | REVOKED
   expiresAt         DateTime
   acceptedAt        DateTime?
@@ -7827,6 +7831,116 @@ model TravelCoordination {
   @@index([tripId])
   @@index([providerOrgRef, status])
   @@index([patientSub])
+}
+
+// ───────────────────────── continuity (Depth Master 06.04-06.08, kiorex.continuity) ─────────────────────────
+// Ids, closed codes and timestamps only: no clinical content, no names, no phone numbers.
+
+/// A patient (or guardian) lets ONE person or ONE organisation read NAMED records until an expiry. Never inferred from a phone match.
+model RecordShareGrant {
+  id            String    @id // kx_rs_<id>
+  ownerSub      String
+  /// personRef of the records' owner: sub:<sub> or dep:<dependantId>.
+  person        String
+  recipientKind String // PERSON | ORGANISATION
+  recipientRef  String // the recipient's account sub, or the provider organisation id
+  recordIds     String[]
+  purpose       String // CONTINUITY_OF_CARE | SECOND_OPINION | OTHER_AGREED
+  createdAt     DateTime  @default(now())
+  expiresAt     DateTime
+  revokedAt     DateTime?
+
+  @@index([ownerSub, revokedAt])
+  @@index([recipientKind, recipientRef, revokedAt])
+}
+
+/// Append-only access history: who looked at (or was refused) what, and when. Opaque ids only.
+model RecordAccessEvent {
+  id        String   @id // kx_ra_<id>
+  ownerSub  String
+  person    String
+  actorSub  String
+  actorRole String // SELF | GUARDIAN | DELEGATE | SHARE_RECIPIENT
+  grantId   String?
+  action    String // VIEW_TIMELINE | VIEW_RECORD | SHARE_CREATED | SHARE_REVOKED | GRANT_CREATED | GRANT_REVOKED
+  outcome   String // ALLOWED | DENIED
+  code      String?
+  recordId  String?
+  at        DateTime @default(now())
+
+  @@index([ownerSub, person, at])
+  @@index([actorSub, at])
+}
+
+/// Referral-chain events that no other table carries (accepted, doctor review, follow-up done, patient notified) and any event a partner reports.
+model HandoffEventLog {
+  id                 String   @id // kx_he_<id>
+  ref                String // lab:<labOrderId> | img:<referralId>
+  eventId            String
+  stage              String
+  version            Int?
+  at                 DateTime
+  failed             Boolean  @default(false)
+  partnerUnavailable Boolean  @default(false)
+  source             String // OPS | PARTNER | SYSTEM
+  recordedBy         String?
+  createdAt          DateTime @default(now())
+
+  @@unique([ref, eventId])
+  @@index([ref, at])
+}
+
+/// The recoverable exception queue: missing events, unavailable partners, overdue handoffs, unreviewed or amended results. One row per (ref, kind, stage, version).
+model ContinuityException {
+  id          String    @id // kx_cx_<id>
+  key         String    @unique
+  ref         String
+  kind        String
+  ownerRole   String
+  severity    String
+  stage       String
+  version     Int?
+  status      String    @default("OPEN") // OPEN | CLAIMED | RESOLVED
+  dueAt       DateTime
+  firstSeenAt DateTime  @default(now())
+  lastSeenAt  DateTime  @default(now())
+  claimedBy   String?
+  resolvedAt  DateTime?
+  resolvedBy  String?
+  resolution  String? // closed code: SOURCE_RECOVERED | REPLAYED | MANUAL_REVIEW_RECORDED | NOT_NEEDED
+  replays     Int       @default(0)
+
+  @@index([status, ownerRole, dueAt])
+  @@index([ref])
+}
+
+/// One recall step (follow-up, repeat care, vaccination, missed visit) and how often it was tried. The message itself goes through the single messaging path.
+model RecallItem {
+  id               String    @id // kx_rc_<id>
+  sub              String
+  dependantId      String?
+  kind             String // FOLLOW_UP | REPEAT_CARE | VACCINATION | MISSED_VISIT
+  sourceRef        String
+  dueAt            DateTime
+  providerApproved Boolean   @default(false)
+  approvalRef      String? // the clinician instruction this recall rests on (REPEAT_CARE, VACCINATION)
+  stepState        String    @default("OPEN") // OPEN | BOOKED | ATTENDED | DECLINED | DONE_ELSEWHERE | CANCELLED
+  attempts         Int       @default(0)
+  lastAttemptAt    DateTime?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  @@unique([sub, kind, sourceRef])
+  @@index([stepState, dueAt])
+}
+
+/// The patient's own opt-out: kind = ALL or one recall kind. A row means opted out; deleting it opts back in. Honoured before anything is queued.
+model RecallOptOut {
+  sub       String
+  kind      String
+  createdAt DateTime @default(now())
+
+  @@id([sub, kind])
 }
 
 // ───────────────────────── availability policy + launch interest (Depth Master 04, 05) ─────────────────────────

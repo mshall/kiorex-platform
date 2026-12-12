@@ -63,6 +63,7 @@ export class LeadOnboardingService {
    * Never called for a LOST lead. Creates nothing but the draft row, its trail event and its audit line.
    */
   async ensureForLead(actor: { sub: string; name?: string | null } | null, lead: LeadRow): Promise<{ request: Req; created: boolean }> {
+    if ((lead as { intent?: string }).intent === 'DEMO') throw conflict('DEMO_INQUIRY_NOT_CONVERTED', 'A demo inquiry has no facility to onboard until it is converted to a join request');
     if (!draftStatuses().includes(lead.status as never)) throw conflict('LEAD_NOT_READY', `An onboarding request is created when a join request is ${draftStatuses().join(' or ')}`, { status: lead.status });
     const existing = await this.prisma.leadOnboardingRequest.findUnique({ where: { leadId: lead.id } });
     if (existing) return { request: existing, created: false };
