@@ -48,7 +48,7 @@ variable "tags" {
   default     = {}
 }
 
-# GRW-P1-E: public SEO site role. OFF by default so existing plans do not change. The site role is the SAME Kiorly API image (SITE_ROLE=all|site):
+# GRW-P1-E: public SEO site role. OFF by default so existing plans do not change. The site role is the SAME Kiorex API image (SITE_ROLE=all|site):
 # by default it shares the API origin, and a later split into its own service only sets site_origin_domain.
 variable "site_enabled" {
   description = "Route the public SSR namespaces (/ar/*, /en/*, /robots.txt, /sitemap.xml, /sitemaps/*, /.well-known/*, /_p/*, legacy /doctors/*) to the site role."

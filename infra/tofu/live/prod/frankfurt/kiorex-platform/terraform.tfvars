@@ -51,7 +51,7 @@ scheduled_jobs = {
   outbox-sweep  = { schedule = "rate(1 minute)", path = "/api/v1/internal/jobs/outbox-sweep" }
   hold-expiry   = { schedule = "rate(1 minute)", path = "/api/v1/internal/jobs/hold-expiry" }
   flag-snapshot = { schedule = "rate(5 minutes)", path = "/api/v1/internal/jobs/flag-snapshot-refresh" }
-  # Money paths stay DISABLED until the founder marks the Kiorly Pay gate satisfied (ADR-024).
+  # Money paths stay DISABLED until the founder marks the Kiorex Pay gate satisfied (ADR-024).
   settlement-run = { schedule = "cron(0 3 * * ? *)", path = "/api/v1/internal/jobs/settlement-run", timezone = "Africa/Cairo", enabled = false }
   reconciliation = { schedule = "cron(30 4 * * ? *)", path = "/api/v1/internal/jobs/reconciliation", timezone = "Africa/Cairo", enabled = false }
 }
@@ -67,7 +67,7 @@ placeholder_secrets = [
   "openai-eu",
 ]
 
-# --- Rev 2.3 / KX-23: Kiorly consumes SAFETY_ALERT_RAISED (KX-09) -> Kiorly ops safety console (backlog item 7; nothing applied) ---
+# --- Rev 2.3 / KX-23: Kiorex consumes SAFETY_ALERT_RAISED (KX-09) -> Kiorex ops safety console (backlog item 7; nothing applied) ---
 # Alarms only: end-to-end latency (event occurredAt -> ops notified) must stay <= 60 s, and any consume failure (outbox DEAD) pages.
 # They read the platform API's structured logs (see modules/aws/safety-alerts/main.tf for the log contract) and stay OK until the
 # platform emits those events (KXMOP12). Safety on-call rota is NEEDS_HUMAN.

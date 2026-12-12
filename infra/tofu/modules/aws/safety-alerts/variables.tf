@@ -4,7 +4,7 @@ variable "name" {
 }
 
 variable "role" {
-  description = "producer = the product that raises and delivers safety alerts (Kiorly Clinic / Nurse edition); consumer = a product that receives SAFETY_ALERT_RAISED over the outbox (Kiorly ops console)."
+  description = "producer = the product that raises and delivers safety alerts (Kiorly Clinic / Nurse edition); consumer = a product that receives SAFETY_ALERT_RAISED over the outbox (Kiorex ops console)."
   type        = string
   validation {
     condition     = contains(["producer", "consumer"], var.role)

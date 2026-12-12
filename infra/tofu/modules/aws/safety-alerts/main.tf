@@ -15,7 +15,7 @@
 data "aws_caller_identity" "current" {}
 
 locals {
-  namespace = "Kiorly/SafetyAlerts/${var.name}"
+  namespace = "Kiorex/SafetyAlerts/${var.name}"
   producer  = var.role == "producer"
 
   # logical metric => filter pattern (+ optional value extractor)
@@ -95,7 +95,7 @@ resource "aws_cloudwatch_log_metric_filter" "this" {
 # 1. Latency SLA: any single delivery slower than the SLA (stop-ship in staging drills; page in prod).
 resource "aws_cloudwatch_metric_alarm" "latency" {
   alarm_name          = "${var.name}-safety-alert-latency-over-sla"
-  alarm_description   = "Safety alert ${local.producer ? "delivery" : "end-to-end (raised -> Kiorly ops notified)"} took more than ${var.latency_threshold_ms / 1000} s (KX-09 / KX-23). Page the safety on-call; see README on-call notes."
+  alarm_description   = "Safety alert ${local.producer ? "delivery" : "end-to-end (raised -> Kiorex ops notified)"} took more than ${var.latency_threshold_ms / 1000} s (KX-09 / KX-23). Page the safety on-call; see README on-call notes."
   namespace           = local.namespace
   metric_name         = "SafetyAlertLatencyMs"
   statistic           = "Maximum"

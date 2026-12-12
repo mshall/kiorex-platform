@@ -84,13 +84,13 @@ variable "enable_email" {
 }
 
 variable "enable_opensearch" {
-  description = "OpenSearch domain (Kiorly search, from M9). Disabled by default."
+  description = "OpenSearch domain (Kiorex search, from M9). Disabled by default."
   type        = bool
   default     = false
 }
 
 variable "enable_redis" {
-  description = "ElastiCache Redis (Kiorly slot cache). Disabled by default."
+  description = "ElastiCache Redis (Kiorex slot cache). Disabled by default."
   type        = bool
   default     = false
 }
@@ -323,7 +323,7 @@ variable "budget_usd" {
 
 # --- Safety-alert delivery alarms ------------------------------------------------------------------------------
 variable "safety_alerts" {
-  description = "Safety-alert delivery alarms (KX-09: delivered <= 60 s, on-call alarm if undelivered). role = producer (Kiorly Clinic / Nurse) or consumer (Kiorly ops). Reads structured JSON application logs, so it is provider-mode agnostic. alarm_emails / alarm_webhook_urls = dedicated safety on-call rota (NEEDS_HUMAN)."
+  description = "Safety-alert delivery alarms (KX-09: delivered <= 60 s, on-call alarm if undelivered). role = producer (Kiorly Clinic / Nurse) or consumer (Kiorex ops). Reads structured JSON application logs, so it is provider-mode agnostic. alarm_emails / alarm_webhook_urls = dedicated safety on-call rota (NEEDS_HUMAN)."
   type = object({
     enabled              = optional(bool, false)
     role                 = optional(string, "producer")

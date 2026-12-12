@@ -9,11 +9,11 @@
 #   "growth fraud shadow"                                                         (reserved) fraud scoring in shadow produced a HIGH band; informational
 
 locals {
-  namespace = "Kiorly/Growth/${var.name}"
+  namespace = "Kiorex/Growth/${var.name}"
   filters = {
     LedgerInvariant      = { pattern = "?\"LOYALTY_NEGATIVE_BALANCE\" ?\"LOYALTY_CONVERT_LOT_MISMATCH\" ?\"is append-only\"", threshold = 0, period = 60, desc = "A growth ledger invariant tripped in the database (a write that would break a balance or edit history was refused). Money or points paths: look at the audit log and the failing request id." }
     PromotionReserveBusy = { pattern = "\"PROMOTION_RESERVE_BUSY\"", threshold = var.promotion_busy_threshold, period = 300, desc = "The sponsored-promotion reserve queue answered busy more than the threshold in 5 minutes: a promotion is being hammered or the database is slow. Bookings fall back to no discount; nothing is lost." }
-    RevenueFactFailed    = { pattern = "?\"revenue fact not recorded\" ?\"revenue confirmation for\"", threshold = 4, period = 300, desc = "Commission charge facts could not be stored: Kiorly revenue figures would be short until the webhook is replayed." }
+    RevenueFactFailed    = { pattern = "?\"revenue fact not recorded\" ?\"revenue confirmation for\"", threshold = 4, period = 300, desc = "Commission charge facts could not be stored: Kiorex revenue figures would be short until the webhook is replayed." }
     CdnPurgeFailed       = { pattern = "?\"CDN purge NOT_CONFIGURED\" ?\"CDN purge FAILED\"", threshold = 0, period = 300, desc = "A page purge did not reach the CDN: public pages can stay stale up to their TTL. Expected while the real adapter is not configured (go-live item), then a page." }
   }
   actions = compact([var.alerts_topic_arn])
