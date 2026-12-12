@@ -13,9 +13,9 @@ describe("first render of the home hero", () => {
     expect(landing).toMatch(/kx-rise-soft space-y-3 sm:space-y-5/);
     expect(landing).not.toMatch(/className="kx-rise"[^>]*>\s*<HeroSearch/);
   });
-  it("reduced motion removes every entrance animation and every scroll-reveal hiding", () => {
+  it("reduced motion removes every entrance animation and the scroll reveal never hides content", () => {
     expect(css).toMatch(/prefers-reduced-motion: reduce\) \{\s*\.kx-rise, \.kx-rise-soft/);
-    expect(css).toMatch(/\.kx-reveal \{ opacity: 1 !important;/);
+    const reveal = /^\.kx-reveal \{[^}]*\}/m.exec(css)![0]; expect(reveal).not.toMatch(/opacity/); // scroll reveal only moves content; it never hides it
   });
   it("the search sits in the first column in every variant: the variant only replaces the visual", () => {
     const gridStart = landing.indexOf("lg:grid-cols-[1.15fr_0.85fr]");
