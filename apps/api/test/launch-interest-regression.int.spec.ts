@@ -26,9 +26,12 @@ describe('launch notification regression (T18)', () => {
     const first = await post(ok).expect(201);
     const again = await post({ ...ok, contact: '+20 101 234 5678' }).expect(201);
     const retry = await post({ ...ok, contact: '٠١٠١٢٣٤٥٦٧٨' }).expect(201);
-    expect(again.body).toEqual(first.body);
-    expect(retry.body).toEqual(first.body);
-    expect(Object.keys(first.body).sort()).toEqual(['status', 'withdrawToken']);
+    for (const r of [again, retry]) { expect(Object.keys(r.body).sort()).toEqual(['status', 'withdrawToken']); expect(r.body.status).toBe(first.body.status); expect(r.body.withdrawToken).not.toBe(first.body.withdrawToken); }
+    await c.http().post('/api/v1/launch-interest/withdraw').send({ token: again.body.withdrawToken }).expect(200);
+    expect((await c.prisma.launchInterest.findFirstOrThrow({})).withdrawnAt).toBeNull(); // the decoy token withdrew nothing
+    await c.http().post('/api/v1/launch-interest/withdraw').send({ token: first.body.withdrawToken }).expect(200);
+    expect((await c.prisma.launchInterest.findFirstOrThrow({})).withdrawnAt).not.toBeNull();
+    await post(ok).expect(201); // fresh consent reactivates
     expect(await c.prisma.launchInterest.count()).toBe(1);
   });
 
