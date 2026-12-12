@@ -81,5 +81,14 @@
     "organic": "Ordered by your \"Sort by\" choice. Default: earliest appointment, then verified rating. Ads appear separately, labelled \"Sponsored\", and never change the order of results.",
     "sponsoredSection": "Sponsored"
   },
-  "paused": "New bookings are paused for now. You can still browse doctors, and your existing bookings and records are unchanged."
+  "paused": "New bookings are paused for now. You can still browse doctors, and your existing bookings and records are unchanged.",
+  "governorate": "Governorate",
+  "subSpecialty": "Sub-specialty",
+  "subSpecialtyHint": "e.g. retina",
+  "minFee": "Minimum fee (EGP)",
+  "gov": {
+    "Cairo": "Cairo",
+    "Giza": "Giza",
+    "Alexandria": "Alexandria"
+  }
 }
