@@ -18,6 +18,8 @@ import {
 import { CardSkeleton, EmptyState, ErrorState } from "@/components/states";
 import { kindIcon, ReadOnlyBanner } from "@/components/VaultBits";
 import { PrescriptionCard } from "@/components/PrescriptionCard";
+import { RxWallet } from "@/components/RxWallet";
+import { rxWalletEnabled } from "@/lib/rxWallet";
 import { track } from "@/lib/analytics";
 import { formatBytes, formatDate } from "@/lib/format";
 import { PageHeader } from "@/components/kit";
@@ -128,6 +130,11 @@ function RecordsTab({ readOnly }: { readOnly: boolean }) {
 }
 
 function PrescriptionsTab() {
+  if (rxWalletEnabled(import.meta.env as Record<string, string | undefined>)) return <RxWallet />;
+  return <LegacyPrescriptionsTab />;
+}
+
+function LegacyPrescriptionsTab() {
   const { t } = useTranslation();
   const q = usePrescriptions();
   return q.isLoading ? <CardSkeleton rows={2} /> : q.error ? <ErrorState error={q.error} onRetry={() => void q.refetch()} /> : q.data!.length === 0 ? (

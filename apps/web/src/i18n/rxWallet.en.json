@@ -1,0 +1,116 @@
+{
+  "title": "My prescriptions",
+  "intro": "Your digital prescriptions from clinics that use Kiorly.",
+  "tabs": {
+    "all": "My prescriptions",
+    "active": "Active",
+    "history": "History"
+  },
+  "empty": {
+    "title": "No prescriptions here",
+    "hint": "When a clinic issues a prescription it appears here."
+  },
+  "loading": "Loading your prescriptions…",
+  "error": "We could not load your prescriptions. Nothing has changed. Try again.",
+  "retry": "Try again",
+  "noClaim": "A digital signature on this prescription is a technical record. It does not mean the prescription is approved by any government or accepted by every pharmacy.",
+  "status": {
+    "PENDING_SIGNATURE": "Pending signature",
+    "SIGNED": "Digitally signed",
+    "REQUIRES_AUTHORISATION": "Requires additional authorisation",
+    "ELIGIBLE": "Eligible for dispensing",
+    "IN_PROGRESS": "Being prepared by a pharmacy",
+    "PARTIALLY_DISPENSED": "Partially dispensed",
+    "FULLY_DISPENSED": "Fully dispensed",
+    "EXPIRED": "Expired",
+    "REVOKED": "Revoked",
+    "REPLACED": "Replaced by a newer one",
+    "UNKNOWN": "Status could not be confirmed"
+  },
+  "statusHint": {
+    "PENDING_SIGNATURE": "Your doctor has not signed it yet. It cannot be used at a pharmacy.",
+    "SIGNED": "Signed by your doctor. Checks with the pharmacy are not complete yet, so we cannot say it can be dispensed.",
+    "REQUIRES_AUTHORISATION": "A pharmacy or rule needs something more before it can be dispensed. Open the details.",
+    "ELIGIBLE": "All checks we can see are clear. The pharmacy still makes the final decision.",
+    "IN_PROGRESS": "A pharmacy is working on it.",
+    "PARTIALLY_DISPENSED": "Part of it has been dispensed. Open the details to see what is left.",
+    "FULLY_DISPENSED": "Everything on it has been dispensed.",
+    "EXPIRED": "The validity period has ended. Ask your clinic if you still need it.",
+    "REVOKED": "Your clinic withdrew it. Do not use it.",
+    "REPLACED": "Your clinic replaced it. Use the newer one.",
+    "UNKNOWN": "We do not know the current status. Do not assume it can be used. Ask your clinic or pharmacy."
+  },
+  "signedOn": "Signed {{date}}",
+  "expiresOn": "Valid until {{date}}",
+  "actions": {
+    "view": "View",
+    "download": "Download",
+    "showQr": "Show verification QR",
+    "share": "Share",
+    "findPharmacy": "Find an eligible pharmacy",
+    "refill": "Request a refill",
+    "schedule": "Medication schedule",
+    "history": "Medication history"
+  },
+  "download": {
+    "unavailable": "A downloadable file is not available for this prescription yet.",
+    "failed": "The download did not work. Nothing was shared."
+  },
+  "qr": {
+    "title": "Verification QR",
+    "hint": "Show this to your pharmacist. It lets them check the prescription.",
+    "limited": "The QR confirms authenticity only. It does not guarantee a pharmacy will accept or dispense it.",
+    "close": "Close",
+    "notUsable": "A QR is not available because this prescription cannot be used.",
+    "loading": "Preparing the QR…"
+  },
+  "share": {
+    "title": "Share this prescription",
+    "body": "Anyone who receives this link can check that the prescription is authentic. They see limited details only. They cannot see your full record.",
+    "confirm": "Share the link",
+    "copy": "Copy link",
+    "copied": "Link copied",
+    "cancel": "Cancel",
+    "none": "There is no link to share for this prescription."
+  },
+  "pharm": {
+    "title": "Pharmacies that can receive this prescription",
+    "privacy": "We only show whether a pharmacy can supply it. Stock counts, prices and other customers' details are never shown.",
+    "AVAILABLE": "Available",
+    "PARTIAL": "Partly available",
+    "UNAVAILABLE": "Not available",
+    "UNKNOWN": "Availability not confirmed",
+    "pickup": "Pickup",
+    "delivery": "Delivery",
+    "empty": "No connected pharmacy can receive it right now.",
+    "notUsable": "This prescription cannot be sent to a pharmacy."
+  },
+  "refill": {
+    "requestable": "You may ask your clinic for a refill. Your doctor decides. Nothing is renewed automatically.",
+    "notAvailable": "A refill is not available for this prescription.",
+    "unknown": "We could not check refill availability.",
+    "send": "Send refill request",
+    "sent": "Your refill request was sent to your clinic. It is not approved yet.",
+    "failed": "The request did not go through. Try again."
+  },
+  "schedule": {
+    "title": "Medication schedule",
+    "note": "This follows the instructions your clinician wrote. A reminder never changes your dose. Do not change how you take a medicine without asking your clinician.",
+    "empty": "No schedule has been set for this prescription.",
+    "loading": "Loading your schedule…"
+  },
+  "hist": {
+    "title": "Medication history",
+    "note": "These four lists come from different sources. They are kept separate on purpose and are never combined.",
+    "empty": "Nothing in this list.",
+    "unclassified": "Source not stated",
+    "PRESCRIBED": "Prescribed by a clinician",
+    "DISPENSED": "Dispensed by a pharmacy",
+    "PATIENT_REPORTED": "Reported by you",
+    "CLINICIAN_CONFIRMED": "Confirmed by a clinician",
+    "PRESCRIBED_hint": "What a clinician wrote on a prescription.",
+    "DISPENSED_hint": "What a pharmacy recorded as handed over.",
+    "PATIENT_REPORTED_hint": "What you told us you take. Not checked by a clinician.",
+    "CLINICIAN_CONFIRMED_hint": "A clinician reviewed this with you."
+  }
+}
