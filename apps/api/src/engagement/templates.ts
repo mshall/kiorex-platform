@@ -8,7 +8,7 @@ import type { MessageClass } from './message-class';
 export type BaseNotifyKind = 'BOOKING_CONFIRMED' | 'BOOKING_PENDING_CLINIC' | 'BOOKING_CHANGED' | 'BOOKING_CANCELLED' | 'BOOKING_CANCELLED_BY_CLINIC' | 'REMINDER_24H' | 'REMINDER_2H' | 'REVIEW_INVITATION' | 'DEPOSIT_REFUNDED' | 'BOOKING_EXPIRED'
   | 'HOME_VISIT_ASSIGNED' | 'HOME_VISIT_EN_ROUTE' | 'HOME_VISIT_ABORTED' | 'HOME_VISIT_FAMILY_INVITE' | 'HOME_VISIT_FAMILY_UPDATE' | 'CARE_PLAN_CONFIRMED'
   | 'WAITLIST_OFFER' | 'FOLLOW_UP_DUE' | 'RECORD_SHARED' | 'PHARMACY_ORDER_READY' | 'PHARMACY_ORDER_OUT_FOR_DELIVERY' | 'PHARMACY_ORDER_PARTIAL_REFUND' | 'PHARMACY_ORDER_DISPENSED' | 'PHARMACY_ORDER_REJECTED' | 'LAB_BOOKING_CONFIRMED' | 'LAB_RESULT_RELEASED' | 'LAB_REPORT_WITHDRAWN' | 'LAB_ORDER_ISSUED' | 'IMAGING_REFERRAL_RECEIVED' | 'IMAGING_BOOKING_CANCELLED' | 'IMAGING_REPORT_RELEASED' | 'TELE_SESSION_READY' | 'OPS_LEAD_ALERT'
-  | 'RX_CANCELLED' | 'RX_SUPERSEDED' | 'RX_PHARMACY_CHOSEN' | 'RX_PHARMACY_CHANGED';
+  | 'RX_CANCELLED' | 'RX_SUPERSEDED' | 'RX_PHARMACY_CHOSEN' | 'RX_PHARMACY_CHANGED' | 'RECALL_REPEAT_CARE' | 'RECALL_VACCINATION' | 'RECALL_MISSED_VISIT';
 /** Base kinds plus the lifecycle kinds of templates.growth.ts (GRW-P2-E, merged by the engagement owner). */
 export type NotifyKind = BaseNotifyKind | GrowthKind;
 
@@ -57,11 +57,15 @@ const BASE_TEMPLATES: Record<BaseNotifyKind, Template> = {
   RX_SUPERSEDED: { templateId: 'TODO_NEEDS_HUMAN_rx_superseded', reminder: false, bypassQuiet: true, en: 'Your clinic replaced a record in your Kiorly vault with a newer one. Do not use the old one. Open Kiorly for details.', ar: 'قامت عيادتك باستبدال سجل في خزنتك في كيورلي بسجل أحدث. لا تستخدم القديم. افتح كيورلي للتفاصيل.' },
   RX_PHARMACY_CHOSEN: { templateId: 'TODO_NEEDS_HUMAN_rx_pharmacy_chosen', reminder: false, en: 'Your clinic record will be sent to {pharmacy}. You can change the pharmacy in Kiorly until something is handed over.', ar: 'سيتم إرسال سجل عيادتك إلى {pharmacy}. يمكنك تغيير الصيدلية من كيورلي قبل تسليم أي شيء.' },
   RX_PHARMACY_CHANGED: { templateId: 'TODO_NEEDS_HUMAN_rx_pharmacy_changed', reminder: false, en: 'You changed the pharmacy for your clinic record to {pharmacy}. The previous pharmacy was told to stop.', ar: 'غيّرت الصيدلية لسجل عيادتك إلى {pharmacy}. تم إخطار الصيدلية السابقة بالتوقف.' },
+  // Depth Master 06.08: generic on purpose (no condition, test, medicine, vaccine or facility name: the text can show on a lock screen). Reminder purpose: REMINDERS consent, quiet hours and opt-out apply. Copy is a draft for AR/EN review.
+  RECALL_REPEAT_CARE: { templateId: 'TODO_NEEDS_HUMAN_recall_repeat_care', reminder: true, copyReview: 'PENDING', en: 'You have a care step due from your provider. Open Kiorly to see it.', ar: 'عندك خطوة رعاية مطلوبة من مقدم الخدمة. افتح كيورلي لتشوفها.' },
+  RECALL_VACCINATION: { templateId: 'TODO_NEEDS_HUMAN_recall_vaccination', reminder: true, copyReview: 'PENDING', en: 'You have a reminder due. Open Kiorly to see it.', ar: 'عندك تذكير مستحق. افتح كيورلي لتشوفه.' },
+  RECALL_MISSED_VISIT: { templateId: 'TODO_NEEDS_HUMAN_recall_missed_visit', reminder: true, copyReview: 'PENDING', en: 'We missed you at your visit. Open Kiorly to book a new time. You can turn these reminders off in the app.', ar: 'فاتك ميعادك. افتح كيورلي واحجز ميعاد جديد. تقدر توقف التذكيرات دي من التطبيق.' },
   DEPOSIT_REFUNDED: { templateId: 'TODO_NEEDS_HUMAN_deposit_refunded', reminder: false, en: 'Your deposit was refunded.', ar: 'تم رد العربون.' },
 };
 
 /** The class of a template (AD-6): explicit when declared; otherwise marketing -> MARKETING, everything else shipped before the lifecycle package is a TRANSACTIONAL service message except the clinical ones named here. */
-const CLINICAL_KINDS: ReadonlySet<string> = new Set(['LAB_RESULT_RELEASED', 'LAB_REPORT_WITHDRAWN', 'LAB_ORDER_ISSUED', 'IMAGING_REFERRAL_RECEIVED', 'IMAGING_BOOKING_CANCELLED', 'IMAGING_REPORT_RELEASED', 'HOME_VISIT_ABORTED', 'RECORD_SHARED', 'FOLLOW_UP_DUE', 'RX_CANCELLED', 'RX_SUPERSEDED', 'RX_PHARMACY_CHOSEN', 'RX_PHARMACY_CHANGED']);
+const CLINICAL_KINDS: ReadonlySet<string> = new Set(['LAB_RESULT_RELEASED', 'LAB_REPORT_WITHDRAWN', 'LAB_ORDER_ISSUED', 'IMAGING_REFERRAL_RECEIVED', 'IMAGING_BOOKING_CANCELLED', 'IMAGING_REPORT_RELEASED', 'HOME_VISIT_ABORTED', 'RECORD_SHARED', 'FOLLOW_UP_DUE', 'RX_CANCELLED', 'RX_SUPERSEDED', 'RX_PHARMACY_CHOSEN', 'RX_PHARMACY_CHANGED', 'RECALL_REPEAT_CARE', 'RECALL_VACCINATION', 'RECALL_MISSED_VISIT']);
 export const TEMPLATES: Record<NotifyKind, Template> = { ...BASE_TEMPLATES, ...GROWTH_TEMPLATES };
 export function messageClassOf(kind: string): MessageClass {
   const t = (TEMPLATES as Record<string, Template | undefined>)[kind];
