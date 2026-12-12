@@ -50,7 +50,7 @@ test.describe("T01 search availability (real browser)", () => {
     await page.getByTestId("prelaunch-consent").check();
     await page.getByTestId("prelaunch-submit").click();
     await expect(page.getByTestId("prelaunch-done")).toBeVisible();
-    expect(bodies).toEqual([{ market: "EG", service: "any", kind: "LAUNCH", contact: "01012345678", consent: true, locale: "ar" }]);
+    expect(bodies).toEqual([{ market: "EG", service: "any", kind: "LAUNCH", contact: "01012345678", consent: true, marketingConsent: false, locale: "ar" }]);
     // nothing the visitor typed is in an analytics or growth request URL
     expect(seen.filter((s) => /analytics|growth/.test(s) && s.includes("%D8%AF%D9%83")).length).toBe(0);
   });
