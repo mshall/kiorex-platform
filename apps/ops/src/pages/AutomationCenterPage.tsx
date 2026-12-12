@@ -22,7 +22,7 @@ export default function AutomationCenterPage() {
   const [tenant, setTenant] = useState("platform"); const org = useAutoOrg(tenant); const execs = useAutoExecs(tenant);
   const review = useAutoReview(), move = useAutoMove(), start = useAutoStart(), approve = useAutoApprove(), sw = useAutoSwitch();
   const [title, setTitle] = useState(""); const s = status.data;
-  const done = (r: unknown, ok: string) => { const g = gateMsg(r); g ? toast.error(g) : toast.success(ok); };
+  const done = (r: unknown, ok: string) => { const g = gateMsg(r); if (g) toast.error(g); else toast.success(ok); };
   return (
     <div>
       <PageHeader title={t("wfa.title")} hint={t("wfa.hint")} />
