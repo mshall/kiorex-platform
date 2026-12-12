@@ -88,6 +88,8 @@ export class BookingController {
 
   @Get('bookings') list(@CurrentUser() u: AuthUser, @Query('status') status?: string) { return this.svc.list(u.sub, status); }
   @ApiOkResponse({ type: BookingDto })
+  @Get('bookings/:id/queue-estimate') @ApiOperation({ summary: 'Slice C (CM12): my queue position and wait range on the day of the visit; { available:false, reason } when off, not today or the clinic cannot say. Anonymous, never other patients.' })
+  queueEstimate(@CurrentUser() u: AuthUser, @Param('id') id: string) { return this.svc.queueEstimate(u.sub, id); }
   @Get('bookings/:id') get(@CurrentUser() u: AuthUser, @Param('id') id: string) { return this.svc.get(u.sub, id); }
   @ApiOkResponse({ description: 'iCalendar (text/calendar)', schema: { type: 'string' } })
   @Get('bookings/:id/calendar.ics') @Header('content-type', 'text/calendar; charset=utf-8') @ApiOperation({ summary: 'KXM-BK-09 add to calendar' })
