@@ -12,7 +12,6 @@ import en from "./content.en.json";
 import ar from "./content.ar.json";
 import { INFO_PAGES, infoPage, type InfoPageDef } from "./pages";
 import { EXTRAS } from "./extras";
-import { HelpAssistant } from "@/features/help-assistant/HelpAssistant";
 
 interface Copy { title: string; lead: string; points: { t: string; b: string }[]; steps: string[]; note: string }
 
@@ -115,7 +114,6 @@ export default function InfoPage({ slug }: { slug: string }) {
       )}
 
       {Extra && <Extra />}
-      {slug === "help" && <HelpAssistant />}
 
       <aside className="space-y-1 rounded-2xl border border-warning/35 bg-warning-soft p-5">
         <h2 className="font-semibold">{common.good}</h2>
