@@ -75,6 +75,7 @@ export class BookingService implements OnModuleInit, OnModuleDestroy {
   }
 
   onModuleInit() {
+    this.catalog.onSupplyStopped((id, status) => this.resolveSupplyStopped(id, status).then(() => undefined));
     this.outbox.register('pay.deposit_captured', (e) => this.onDepositCaptured(e.payload));
     this.outbox.register('pay.review_resolved', (e) => this.onReviewResolved(e.payload)); // KXMPAY07 ops decision -> booking deposit status
     this.patients.registerExport('bookings', async (sub) => (await this.prisma.bookingIntent.findMany({ where: { sub } })).map((b) => ({ id: b.id, status: b.status, startsAt: b.startsAt, providerId: b.providerId, depositStatus: b.depositStatus })));
@@ -135,6 +136,7 @@ export class BookingService implements OnModuleInit, OnModuleDestroy {
     const raw: any = p?.raw ?? {};
     const timeline = (await this.prisma.bookingEvent.findMany({ where: { bookingId: b.id, kind: 'STATE' }, orderBy: { createdAt: 'asc' } })).map((e) => ({ status: e.toStatus, at: e.createdAt }));
     const pay = b.depositStatus !== 'NONE' ? await this.pay.intentForBooking(b.id) : null;
+    const disruption = ['PENDING_CLINIC', 'CONFIRMED'].includes(b.status) && b.startsAt > new Date() ? await this.disruptionOf(b.id) : null;
     return {
       id: b.id, status: b.status, providerId: b.providerId, clinicId: b.clinicId, typeId: b.typeId, startsAt: b.startsAt, endsAt: b.endsAt, dependantId: b.dependantId, channel: b.channel,
       holdExpiresAt: b.status === 'HELD' ? b.holdExpiresAt : null, confirmationDueAt: b.confirmationDueAt, cancelledBy: b.cancelledBy, cancellationReason: b.cancellationReason, failureCode: b.failureCode,
@@ -143,7 +145,7 @@ export class BookingService implements OnModuleInit, OnModuleDestroy {
       doctor: p ? { nameEn: p.nameEn, nameAr: p.nameAr, specialty: p.specialty } : null,
       clinic: raw.clinic ? { nameEn: raw.clinic.nameEn, nameAr: raw.clinic.nameAr, addressEn: raw.clinic.addressEn, addressAr: raw.clinic.addressAr, phone: raw.clinic.phone, latitude: raw.clinic.latitude, longitude: raw.clinic.longitude } : null,
       cancellationPolicy: raw.provider?.cancellationPolicy ?? null,
-      timeline, createdAt: b.createdAt,
+      timeline, createdAt: b.createdAt, disruption,
       serviceLocation: b.serviceLocation, careType: b.careType, visitDistrict: b.visitDistrict, feeMinor: b.feeMinor,
       home: b.serviceLocation === 'HOME' ? await this.presentHome(b, p) : null,
       telehealth: presentTelehealth((b.telehealth as TeleBlock | null) ?? null, b),
@@ -742,10 +744,40 @@ export class BookingService implements OnModuleInit, OnModuleDestroy {
     if (p.outcome === 'REFUNDED') await this.engagement.notify(b.sub, { kind: 'DEPOSIT_REFUNDED', bookingId: b.id, dedupeKey: `deposit-refunded-review:${b.id}` }).catch(() => undefined);
   }
 
+  /**
+   * Slice C T05: a doctor or clinic that was LIVE stopped being bookable (paused, suspended, delisted, restricted). New supply stops at once (hold/confirm already refuse a non-LIVE listing).
+   * Bookings that already exist are NOT cancelled behind the patient's back: the Clinic owns the appointment. Each one gets ONE traceable DISRUPTION event and ONE notice (deduplicated per booking)
+   * naming the patient's options (new time or doctor, or cancel with the deposit refunded), and an unconfirmed hold is released. A later patient cancellation of such a booking is refunded: the cause is the provider.
+   */
+  async resolveSupplyStopped(providerId: string, newStatus: string): Promise<{ affected: number; released: number }> {
+    const now = new Date();
+    const rows = await this.prisma.bookingIntent.findMany({ where: { providerId, startsAt: { gt: now }, status: { in: ['HELD', 'PENDING_CLINIC', 'CONFIRMED'] } }, take: 2000 });
+    const prov = await this.prisma.provider.findUnique({ where: { id: providerId } });
+    let affected = 0, released = 0;
+    for (const b of rows) {
+      if (b.status === 'HELD') {
+        if (b.holdId) await this.kiorly.releaseHold(b.clinicId, b.holdId).catch(() => undefined);
+        await this.move(b, 'EXPIRED', { failureCode: 'PROVIDER_UNAVAILABLE' });
+        released++;
+        continue;
+      }
+      if (await this.disruptionOf(b.id)) continue; // already told
+      await this.ev(b.id, 'DISRUPTION', { reason: 'PROVIDER_' + newStatus, options: ['RESCHEDULE', 'CANCEL_WITH_REFUND'], depositStatus: b.depositStatus, at: now.toISOString() });
+      await this.engagement.notify(b.sub, { kind: 'PROVIDER_UNAVAILABLE', bookingId: b.id, params: this.doctorParams(prov, b), dedupeKey: `provider-unavailable:${b.id}` }).catch(() => undefined);
+      await this.prisma.auditLog.create({ data: { actor: 'system', action: 'booking.provider_disruption', resource: 'BookingIntent', resourceId: b.id, metadata: { providerId, newStatus } } }).catch(() => undefined);
+      affected++;
+    }
+    return { affected, released };
+  }
+  private async disruptionOf(bookingId: string): Promise<{ reason: string; options: string[]; at: string } | null> {
+    const e = await this.prisma.bookingEvent.findFirst({ where: { bookingId, kind: 'DISRUPTION' }, orderBy: { createdAt: 'desc' } });
+    return e ? (e.detail as { reason: string; options: string[]; at: string }) : null;
+  }
+
   /** PAY-02: refund automatically when depositRefundable=true; clinic/system cancellations always refund. Absent flag → ask Kiorly, else ops review (NEEDS_HUMAN policy). */
   private async settleDepositOnCancel(b: BookingIntent, type: string, meta: Record<string, any>) {
     if (b.depositStatus === 'NONE') return;
-    let refundable: boolean | null | undefined = type === 'CANCELLED_BY_CLINIC' ? true : meta.depositRefundable;
+    let refundable: boolean | null | undefined = type === 'CANCELLED_BY_CLINIC' || (await this.disruptionOf(b.id)) ? true : meta.depositRefundable; // a provider-caused disruption (T05) is always refundable
     if (refundable === undefined || refundable === null) {
       try { refundable = (await this.kiorly.getBooking(b.id, b.clinicId)).data?.depositRefundable; } catch { /* fall through */ }
     }

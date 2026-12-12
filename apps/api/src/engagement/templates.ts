@@ -5,7 +5,7 @@
 import { GROWTH_TEMPLATES, type GrowthKind } from './templates.growth';
 import type { MessageClass } from './message-class';
 
-export type BaseNotifyKind = 'BOOKING_CONFIRMED' | 'BOOKING_PENDING_CLINIC' | 'BOOKING_CHANGED' | 'BOOKING_CANCELLED' | 'BOOKING_CANCELLED_BY_CLINIC' | 'REMINDER_24H' | 'REMINDER_2H' | 'REVIEW_INVITATION' | 'DEPOSIT_REFUNDED' | 'BOOKING_EXPIRED'
+export type BaseNotifyKind = 'BOOKING_CONFIRMED' | 'BOOKING_PENDING_CLINIC' | 'BOOKING_CHANGED' | 'BOOKING_CANCELLED' | 'BOOKING_CANCELLED_BY_CLINIC' | 'REMINDER_24H' | 'REMINDER_2H' | 'REVIEW_INVITATION' | 'DEPOSIT_REFUNDED' | 'BOOKING_EXPIRED' | 'PROVIDER_UNAVAILABLE'
   | 'HOME_VISIT_ASSIGNED' | 'HOME_VISIT_EN_ROUTE' | 'HOME_VISIT_ABORTED' | 'HOME_VISIT_FAMILY_INVITE' | 'HOME_VISIT_FAMILY_UPDATE' | 'CARE_PLAN_CONFIRMED'
   | 'WAITLIST_OFFER' | 'FOLLOW_UP_DUE' | 'RECORD_SHARED' | 'PHARMACY_ORDER_READY' | 'PHARMACY_ORDER_OUT_FOR_DELIVERY' | 'PHARMACY_ORDER_PARTIAL_REFUND' | 'PHARMACY_ORDER_DISPENSED' | 'PHARMACY_ORDER_REJECTED' | 'LAB_BOOKING_CONFIRMED' | 'LAB_RESULT_RELEASED' | 'LAB_REPORT_WITHDRAWN' | 'LAB_ORDER_ISSUED' | 'IMAGING_REFERRAL_RECEIVED' | 'IMAGING_BOOKING_CANCELLED' | 'IMAGING_REPORT_RELEASED' | 'TELE_SESSION_READY' | 'OPS_LEAD_ALERT'
   | 'RX_CANCELLED' | 'RX_SUPERSEDED' | 'RX_PHARMACY_CHOSEN' | 'RX_PHARMACY_CHANGED';
@@ -21,6 +21,7 @@ const BASE_TEMPLATES: Record<BaseNotifyKind, Template> = {
   BOOKING_CHANGED: { templateId: 'TODO_NEEDS_HUMAN_booking_changed', reminder: false, en: 'Your visit with {doctor} moved to {time}.', ar: 'تم تغيير موعدك مع {doctor} إلى {time}.' },
   BOOKING_CANCELLED: { templateId: 'TODO_NEEDS_HUMAN_booking_cancelled', reminder: false, en: 'Your visit with {doctor} was cancelled.', ar: 'تم إلغاء زيارتك مع {doctor}.' },
   BOOKING_CANCELLED_BY_CLINIC: { templateId: 'TODO_NEEDS_HUMAN_booking_cancelled_clinic', reminder: false, bypassQuiet: true, en: 'The clinic cancelled your visit with {doctor}. Any deposit is refunded automatically. Alternatives: {alternatives}', ar: 'ألغت العيادة زيارتك مع {doctor}. يُرد أي عربون تلقائيًا. بدائل: {alternatives}' },
+  PROVIDER_UNAVAILABLE: { templateId: 'TODO_NEEDS_HUMAN_provider_unavailable', reminder: false, bypassQuiet: true, en: 'Your appointment with {doctor} on {time} may not go ahead as planned. Open Kiorly to pick a new time with the same clinic or another doctor, or cancel with your deposit refunded.', ar: 'ممكن موعدك مع {doctor} يوم {time} ما يتمش زي ما اتفقنا. افتح كيورلي واختار معاد جديد أو دكتور تاني، أو الغي الحجز وهنرجعلك العربون.' },
   BOOKING_EXPIRED: { templateId: 'TODO_NEEDS_HUMAN_booking_expired', reminder: false, en: 'Your booking request with {doctor} expired.', ar: 'انتهت صلاحية طلب الحجز مع {doctor}.' },
   REMINDER_24H: { templateId: 'TODO_NEEDS_HUMAN_reminder_24h', reminder: true, en: 'Reminder: visit with {doctor} tomorrow at {time}.', ar: 'تذكير: زيارتك مع {doctor} غدًا في {time}.' },
   REMINDER_2H: { templateId: 'TODO_NEEDS_HUMAN_reminder_2h', reminder: true, en: 'Reminder: visit with {doctor} in 2 hours ({time}).', ar: 'تذكير: زيارتك مع {doctor} بعد ساعتين ({time}).' },

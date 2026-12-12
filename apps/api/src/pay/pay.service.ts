@@ -426,9 +426,12 @@ export class PayService implements OnModuleInit, OnModuleDestroy {
     const postSponsored = p.sponsoredMinor > 0 && postToPay; const postCorporate = p.corporateMinor > 0 && postToPay;
     let claimedNow = false;
     await this.prisma.$transaction(async (tx) => {
-      const claimed = await tx.paymentIntent.updateMany({ where: { id: p.id, status: { in: ['CREATED', 'FAILED', 'AUTHORIZED'] } }, data: { status: 'CAPTURED', capturedAt: new Date(ev.occurredAt), feeMinor: fee, ...(card ? { cardBrand: card.brand ?? null, cardLast4: card.last4 ?? null, threeDsStatus: card.threeDs ?? null, ...(fpOk ? { cardFingerprint: card.fingerprint } : {}) } : {}) } });
+      const claimed = await tx.paymentIntent.updateMany({ where: { id: p.id, status: { in: ['CREATED', 'FAILED', 'AUTHORIZED', 'VOIDED'] } }, data: { status: 'CAPTURED', capturedAt: new Date(ev.occurredAt), feeMinor: fee, ...(card ? { cardBrand: card.brand ?? null, cardLast4: card.last4 ?? null, threeDsStatus: card.threeDs ?? null, ...(fpOk ? { cardFingerprint: card.fingerprint } : {}) } : {}) } });
       if (!claimed.count) return;
       claimedNow = true;
+      // Slice C T04: the PSP says the money moved after we had voided or failed the payment locally (a void that lost the race with the capture). The money is real, so it is recorded, never dropped;
+      // the booking side then keeps or refunds it (a dead booking is refunded automatically), and ops can see it.
+      if (p.status === 'VOIDED' || p.status === 'FAILED') await tx.auditLog.create({ data: { actor: 'psp', action: p.status === 'VOIDED' ? 'pay.capture_after_void' : 'pay.capture_after_failed', resource: 'PaymentIntent', resourceId: p.id, metadata: { event: ev.eventId } } });
       await this.queueProductEvent(tx, p.id, p.status);
       if (p.payLinkToken) await tx.payLink.updateMany({ where: { token: p.payLinkToken }, data: { status: 'PAID' } }); // a real PSP capture (not only the sandbox page) closes the link
       await this.postLedger(tx, { key: `capture:${p.id}`, kind: 'CAPTURE', postings: captureIn(bookFor(p.operatingModel, p.clinicId, p.merchantId), p.amountMinor), bookingId: p.bookingId, paymentId: p.id, clinicId: p.clinicId }); // WS2: the payment's operating-model book (MARKETPLACE = the accounts used before)
