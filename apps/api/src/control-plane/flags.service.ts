@@ -131,7 +131,7 @@ export class FlagsService implements OnModuleInit, OnModuleDestroy {
   /** OFF contract: 403 FEATURE_DISABLED {key, scope} (KX-08 §08). Never used for reads of existing data. */
   async assertEnabled(key: string, ctx: EvalContext = {}): Promise<void> {
     const r = await this.evaluate(key, ctx);
-    if (!r.effective) throw forbidden('FEATURE_DISABLED', 'Feature temporarily unavailable', { key, scope: r.scope ?? 'GLOBAL', reason: r.reason, ...(r.blockedBy ? { blockedBy: r.blockedBy } : {}) });
+    if (!r.effective) throw forbidden('FEATURE_DISABLED', 'Feature temporarily unavailable', { key: canonicalFlagKey(key), scope: r.scope ?? 'GLOBAL', reason: r.reason, ...(r.blockedBy ? { blockedBy: r.blockedBy } : {}) });
   }
 
   async currentVersion(): Promise<number> {

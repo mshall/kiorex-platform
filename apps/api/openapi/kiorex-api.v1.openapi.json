@@ -21584,7 +21584,7 @@
             }
           }
         },
-        "summary": "One chronological view of the active person (self, dependant or delegated owner): source, status, version, time, next action (kiorex.continuity)",
+        "summary": "One chronological view of the active person (self, dependant or delegated owner): source, status, version, time, next action (kiorly.continuity)",
         "tags": [
           "continuity"
         ]
