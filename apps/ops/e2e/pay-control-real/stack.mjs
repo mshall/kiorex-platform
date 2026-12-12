@@ -65,7 +65,7 @@ if (cmd === "issuer") {
     // unpacked into a private overlay next to the compiled API (Node resolves it first), so the shared install is never touched.
     const deps = JSON.parse(readFileSync(path.join(apiDir, "package.json"), "utf8")).dependencies;
     for (const [name, spec] of Object.entries(deps)) {
-      if (!name.startsWith("@kiorex/") || !String(spec).startsWith("file:")) continue;
+      if (!name.startsWith("@kiorly/") || !String(spec).startsWith("file:")) continue;
       const dest = path.join(STATE, "node_modules", name); rmSync(dest, { recursive: true, force: true }); mkdirSync(dest, { recursive: true });
       execFileSync("tar", ["-xzf", path.resolve(apiDir, String(spec).slice(5)), "-C", dest, "--strip-components=1"]);
     }
