@@ -487,3 +487,6 @@ html.kx-from-prerender .kx-page { animation: none; }
   .kc-enter .kc-list > * { animation-name: kx-lift !important; }
   .kc-enter .kc-chip { animation: none !important; }
 }
+/* Brand primary (#4F46E5) is a fill colour: as text on the dark surfaces it measures 2.6 to 2.9 : 1. Links and labels that use text-primary take a lighter indigo in dark (8.2 : 1 on the card surface, WCAG 2.2 AA needs 4.5). */
+:root[data-theme="dark"] .text-primary, .dark .text-primary { color: #A5B4FC; }
+@media (prefers-color-scheme: dark) { :root[data-theme="auto"] .text-primary { color: #A5B4FC; } }
