@@ -18,4 +18,6 @@ Measurements, medicines, onboarding and an assistant are not part of it.
 
 ## Specialties
 
-Off. The deploy builds with no specialty modules because there is no server-side authorization for them yet.
+kx-test builds only: the brain module is on (`VITE_HEALTH_TWIN_SPECIALTIES=brain` in `scripts/build-kx-test-web.sh`, founder
+approval 12 Dec 2026). It shows generic reference anatomy with no patient data and no study. Every other module is off because
+there is no server-side authorization for them yet. No other deploy sets the variable.
