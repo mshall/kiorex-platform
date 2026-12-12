@@ -95,7 +95,7 @@ describe("PassportPage", () => {
     mount(); renderApp(<PassportPage />, { lang: "ar" });
     await screen.findByTestId("pp-grant");
     expect(document.documentElement.dir).toBe("rtl");
-    expect(screen.getByRole("heading", { name: "جواز الصحة" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "جوازك الصحي" })).toBeInTheDocument();
     expect(await violations()).toEqual([]);
   });
 });

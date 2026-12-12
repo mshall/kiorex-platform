@@ -14,6 +14,7 @@ import { LandingTouch } from "@/components/consent/LandingTouch";
 const ConsentBanner = lazy(() => import("@/components/consent/ConsentBanner").then((m) => ({ default: m.ConsentBanner }))); // shown after the page, never part of the first paint
 import { GrowthPageViews } from "@/components/growth/GrowthPageViews";
 import { DeployVersionBanner } from "@/components/DeployVersionBanner";
+import { DeploymentModeBanner } from "@/components/DeploymentModeBanner";
 
 // every page is its own chunk (3 Dec 2026, phone LCP): the first screen downloads only its own page, not the landing, home and search pages as well
 const LandingPage = lazy(() => import("@/pages/LandingPage"));
@@ -248,6 +249,13 @@ export function AppRoutes() {
           <Route path="help" element={<InfoPage slug="help" />} />
           <Route path="about" element={<InfoPage slug="about" />} />
           <Route path="contact" element={<InfoPage slug="contact" />} />
+          <Route path="privacy" element={<InfoPage slug="privacy" />} />
+          <Route path="terms" element={<InfoPage slug="terms" />} />
+          <Route path="support" element={<InfoPage slug="support" />} />
+          <Route path="complaints" element={<InfoPage slug="complaints" />} />
+          <Route path="refunds" element={<InfoPage slug="refunds" />} />
+          <Route path="data-access" element={<InfoPage slug="data-access" />} />
+          <Route path="status" element={<InfoPage slug="status" />} />
           <Route path="*" element={<NotFoundPage />} />
         </Route>
       </Routes>
@@ -265,6 +273,7 @@ export default function App() {
           <PatientProvider>
             <>
               <LangBrowserRouter>
+                <DeploymentModeBanner />
                 <AppRoutes />
                 <DeployVersionBanner />
                 <ConsentBanner />

@@ -1,9 +1,9 @@
 // The patient information pages. One entry here plus its words in content.{en,ar}.json is a page: no new component.
 // `flag` decides "open" from the control plane, fail closed. `to` is where an open page continues; without it the page offers an account.
-import { Activity, CircleHelp, CreditCard, FlaskConical, HeartPulse, IdCard, Info, LayoutGrid, Mail, MessageCircle, Pill, ScanLine, ShieldCheck, Smartphone, Stethoscope, Building2, Plane, Users, Video, ListTree, PersonStanding, type LucideIcon } from "lucide-react";
+import { FileText, FolderLock, LifeBuoy, Lock, MessageSquareWarning, Signal, Undo2, Activity, CircleHelp, CreditCard, FlaskConical, HeartPulse, IdCard, Info, LayoutGrid, Mail, MessageCircle, Pill, ScanLine, ShieldCheck, Smartphone, Stethoscope, Building2, Plane, Users, Video, ListTree, PersonStanding, type LucideIcon } from "lucide-react";
 import { SurgicalIcon, ToothIcon } from "@/components/icons/care";
 
-export interface InfoPageDef { slug: string; icon: LucideIcon | typeof ToothIcon; flag?: string; to?: string; soon?: boolean; related: string[] }
+export interface InfoPageDef { slug: string; icon: LucideIcon | typeof ToothIcon; flag?: string; to?: string; soon?: boolean; /** a trust or policy page: one action only (contact), no sign-up prompt */ trust?: boolean; related: string[] }
 
 export const INFO_PAGES: readonly InfoPageDef[] = [
   { slug: "discover", icon: LayoutGrid, related: [] },
@@ -29,6 +29,14 @@ export const INFO_PAGES: readonly InfoPageDef[] = [
   { slug: "help", icon: CircleHelp, to: "/help/cases", related: ["contact"] },
   { slug: "about", icon: Info, related: ["contact", "download"] },
   { slug: "contact", icon: Mail, related: ["help", "about"] },
+  // trust pages: honest structure, no approved legal text is invented (see content.*.json). Linked from the footer.
+  { slug: "privacy", icon: Lock, trust: true, related: ["data-access", "terms"] },
+  { slug: "terms", icon: FileText, trust: true, related: ["privacy", "refunds"] },
+  { slug: "support", icon: LifeBuoy, trust: true, related: ["complaints", "status", "contact"] },
+  { slug: "complaints", icon: MessageSquareWarning, trust: true, related: ["support", "refunds"] },
+  { slug: "refunds", icon: Undo2, trust: true, related: ["terms", "complaints"] },
+  { slug: "data-access", icon: FolderLock, trust: true, related: ["privacy", "support"] },
+  { slug: "status", icon: Signal, trust: true, related: ["support", "contact"] },
 ];
 
 export type InfoSlug = (typeof INFO_PAGES)[number]["slug"];

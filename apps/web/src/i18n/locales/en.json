@@ -542,7 +542,7 @@
     "label": "Country",
     "soon": "coming soon",
     "notLive": "Kiorly is not live in {{country}} yet. You can browse, but booking is paused until it launches.",
-    "noneLive": "Kiorly is not live in any market yet."
+    "noneLive": "Be the first to know when Kiorly launches in your area."
   },
   "mock": {
     "label": "Test mode.",
