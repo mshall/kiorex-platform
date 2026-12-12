@@ -71,7 +71,7 @@ export class LeadsAdminController {
   async detail(@CurrentUser() u: AuthUser, @Param('id') id: string) { await this.svc.registerStaff(u); return this.svc.detail(u, id); }
 
   @Patch(':id') @ApiOkResponse(OBJ) @ApiOperation({ summary: 'OP: change status (allowed transitions only), lost reason, owner, tags; isTest is super admin only' })
-  patch(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body() b: { status?: string; lostReason?: string | null; ownerSub?: string | null; isTest?: boolean; addTags?: string[]; removeTags?: string[] }) { return this.svc.update(u, id, b ?? {}); }
+  patch(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body() b: { intent?: string; status?: string; lostReason?: string | null; ownerSub?: string | null; isTest?: boolean; addTags?: string[]; removeTags?: string[] }) { return this.svc.update(u, id, b ?? {}); }
 
   @Post(':id/notes') @HttpCode(200) @ApiOkResponse(OBJ) @ApiOperation({ summary: 'OP: add an internal note' })
   note(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body() b: { text?: string }) { return this.svc.addNote(u, id, b?.text ?? ''); }
