@@ -39,6 +39,18 @@ describe('availability decision (T01)', () => {
     expect((await c.http().get('/api/v1/markets').expect(200)).body.find((m: { code: string }) => m.code === 'EG').availability).toMatchObject({ state: 'LIVE', bookingOpen: true });
   });
 
+  it('launch sender: refused while the market is closed; dry run counts; marketing reaches only people with the separate consent; the notice is sent once through the hub', async () => {
+    const reg = (contact: string, marketingConsent?: boolean) => c.http().post('/api/v1/launch-interest').send({ market: 'EG', service: 'doctors', contact, consent: true, ...(marketingConsent ? { marketingConsent } : {}) }).expect(201);
+    await reg('01012345678'); await reg('01112345678', true);
+    const post = (body: object) => c.http().post('/api/v1/admin/availability/EG/launch-notices').set(admin).send(body);
+    expect((await post({ dryRun: true }).expect(200)).body).toMatchObject({ dryRun: true, wouldSend: 2, wording: 'PROPOSED' });
+    expect((await post({ dryRun: true, messageClass: 'MARKETING' }).expect(200)).body).toMatchObject({ wouldSend: 1 }); // only the person who ticked the separate marketing consent
+    expect((await post({ dryRun: false }).expect(200)).body).toMatchObject({ dryRun: false, sent: 2, failed: 0 });
+    expect((await post({ dryRun: false }).expect(200)).body).toMatchObject({ sent: 0 }); // once, never again
+    await c.flags.revokeGate('t', 'market.eg.live', 'test');
+    await post({ dryRun: true }).expect(409); // never before the market is open
+  });
+
   it('policy: a draft needs a different approver, takes effect on its date, and a rollback is a new version; the market flag can never be overridden into open', async () => {
     const r0 = (await c.http().get('/api/v1/admin/availability/EG').set(admin).expect(200)).body;
     expect(r0.decision.reasons).toEqual([]);

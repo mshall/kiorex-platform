@@ -37732,6 +37732,48 @@
         ]
       }
     },
+    "/api/v1/admin/availability/{market}/launch-notices": {
+      "post": {
+        "operationId": "AvailabilityAdminController_launchNotices",
+        "parameters": [
+          {
+            "name": "market",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LaunchNoticeBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Send the one-off launch notice to the people who asked (dryRun by default; only when the market is LIVE; transactional unless MARKETING, which reaches only people with the separate marketing consent). Wording is PROPOSED.",
+        "tags": [
+          "ops"
+        ]
+      }
+    },
     "/api/v1/admin/availability/{market}/pause": {
       "post": {
         "operationId": "AvailabilityAdminController_pause",
@@ -73247,6 +73289,9 @@
           "consent": {
             "type": "boolean"
           },
+          "marketingConsent": {
+            "type": "boolean"
+          },
           "locale": {
             "type": "string",
             "enum": [
@@ -73334,6 +73379,34 @@
           "toVersion",
           "note"
         ]
+      },
+      "LaunchNoticeBody": {
+        "type": "object",
+        "properties": {
+          "service": {
+            "type": "string",
+            "enum": [
+              "any",
+              "doctors",
+              "physiotherapy",
+              "home_nursing",
+              "dental",
+              "lab",
+              "imaging",
+              "pharmacy"
+            ]
+          },
+          "dryRun": {
+            "type": "boolean"
+          },
+          "messageClass": {
+            "type": "string",
+            "enum": [
+              "TRANSACTIONAL",
+              "MARKETING"
+            ]
+          }
+        }
       },
       "AvailabilityNoteBody": {
         "type": "object",

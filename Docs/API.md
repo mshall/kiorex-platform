@@ -1335,6 +1335,7 @@
 | POST | `/api/v1/admin/availability/{market}/drafts` | Draft a mode change with an optional effective date. A different super administrator must approve it |
 | POST | `/api/v1/admin/availability/{market}/versions/{version}/decision` |  |
 | POST | `/api/v1/admin/availability/{market}/rollback` | Restore an earlier approved version as a new version. Narrowing applies at once; widening needs a second approver |
+| POST | `/api/v1/admin/availability/{market}/launch-notices` | Send the one-off launch notice to the people who asked (dryRun by default; only when the market is LIVE; transactional unless MARKETING, which reaches only people with the separate marketing consent). Wording is PROPOSED. |
 | POST | `/api/v1/admin/availability/{market}/pause` | Emergency pause: new orders stop at once; existing records, refunds, support and affected bookings stay reachable |
 | POST | `/api/v1/admin/availability/{market}/resume` | Draft the end of a pause; a different super administrator approves it |
 | GET | `/api/v1/admin/partners` | OP: partner registrations (Kiorly Pharmacy / Lab); secrets masked |
