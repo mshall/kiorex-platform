@@ -210,6 +210,8 @@ export function parseSubmission(body: unknown, cfg: LeadConfig): { errors: Field
 /** Stable hash of what the applicant submitted (idempotency: same key + same payload = same answer; same key + different payload = conflict). */
 export function payloadHashOf(v: ParsedLead): string {
   const { honeypot: _h, sourceEnv: _s, ...rest } = v;
+  // two tabs that chose the same thing carry different expiry times: the expiry is not part of what was asked, so it is not part of the idempotency hash
+  if (rest.commercial) { const { expiresAt: _e, ...c } = rest.commercial; (rest as Record<string, unknown>).commercial = c; }
   const canon = (x: unknown): unknown => Array.isArray(x) ? x.map(canon) : isObj(x) ? Object.fromEntries(Object.keys(x).sort().map((k) => [k, canon(x[k])])) : x;
   return createHash('sha256').update(JSON.stringify(canon(rest))).digest('hex');
 }

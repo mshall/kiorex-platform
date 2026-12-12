@@ -55,6 +55,12 @@ describe('lead intake with a commercial selection (T17)', () => {
     await expect(h.svc.submit(body(chosen({ cadence: 'monthly' })), { idempotencyKey: 'key-00000002', ip: '1.1.1.1' })).rejects.toMatchObject({ code: 'IDEMPOTENCY_KEY_REUSED' });
     expect(h.leads).toHaveLength(1);
   });
+  it('the same choice made in a second tab (a later expiry) is the same request: one lead', async () => {
+    const h = harness();
+    const a = await h.svc.submit(body(chosen()), { idempotencyKey: 'key-00000004', ip: '1.1.1.1' });
+    const b = await h.svc.submit(body(chosen({ expiresAt: new Date(Date.now() + CATALOG_TTL_MS - 1000).toISOString() })), { idempotencyKey: 'key-00000004', ip: '1.1.1.1' });
+    expect(b.reference).toBe(a.reference); expect(h.leads).toHaveLength(1);
+  });
   it('a price that changed after the visitor chose is refused with 409 and nothing is stored, audited or counted', async () => {
     const h = harness(); const stale = chosen(); catalog = mk('799');
     await expect(h.svc.submit(body(stale), { idempotencyKey: 'key-00000003', ip: '1.1.1.1' })).rejects.toMatchObject({ status: 409, code: 'CATALOG_STALE' });
