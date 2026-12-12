@@ -31,6 +31,14 @@ describe('availability decision (T01)', () => {
     await c.http().post('/api/v1/bookings').set(patient).send({ providerId: pid, typeId: 'typ_1', ...futureSlot(72) }).expect(403);
   });
 
+  it('the decision is fed by category, supply and district: a category with no live provider, or an uncovered home district, closes with its own state and action', async () => {
+    const q = async (qs: string) => (await c.http().get(`/api/v1/availability/decision?market=EG&${qs}`).expect(200)).body;
+    expect(await q('careType=PHYSIOTHERAPY')).toMatchObject({ state: expect.stringMatching(/CATEGORY_UNAVAILABLE/), bookingOpen: false, cta: 'ALTERNATIVE' });
+    expect(await q('careType=DOCTORS')).toMatchObject({ state: 'LIVE', bookingOpen: true }); // the seeded doctor is a live provider
+    expect(await q('careType=DOCTORS&district=Nowhere')).toMatchObject({ state: 'UNSUPPORTED_AREA', cta: 'COVERAGE_REQUEST', bookingOpen: false });
+    expect((await c.http().get('/api/v1/markets').expect(200)).body.find((m: { code: string }) => m.code === 'EG').availability).toMatchObject({ state: 'LIVE', bookingOpen: true });
+  });
+
   it('policy: a draft needs a different approver, takes effect on its date, and a rollback is a new version; the market flag can never be overridden into open', async () => {
     const r0 = (await c.http().get('/api/v1/admin/availability/EG').set(admin).expect(200)).body;
     expect(r0.decision.reasons).toEqual([]);

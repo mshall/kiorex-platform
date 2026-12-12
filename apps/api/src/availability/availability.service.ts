@@ -7,11 +7,17 @@ import { addressHash, ipHashOf, randomToken } from '../common/privacy-hash';
 import { PrismaService } from '../prisma/prisma.service';
 import { FlagsService } from '../control-plane/control-plane-public';
 import { MarketService } from '../market/market-public';
-import { decideAvailability, defaultMode, publicDecision, type AvailabilityDecision, type AvailabilityMode } from './availability.decision';
+import { decideAvailability, defaultMode, publicDecision, type AvailabilityDecision, type AvailabilityMode, type DecisionInput } from './availability.decision';
 import { assertCanApprove, buildPause, buildResume, buildRollback, inForce, PolicyError, upcoming, validateDraft, type NewVersion, type PolicyVersion } from './availability.policy';
 import { CONSENT_TEXT_VERSION, cleanInterest, InterestError, type InterestInput } from './launch-interest';
 
-export interface DecideOptions { careTypeEnabled?: boolean; districtCovered?: boolean; userEligible?: boolean; forTransaction?: boolean; at?: Date }
+type DecisionInputFacts = DecisionInput;
+export interface DecideOptions {
+  careTypeEnabled?: boolean; districtCovered?: boolean; userEligible?: boolean; forTransaction?: boolean; at?: Date;
+  /** Raw facts the service resolves itself, so every channel feeds the same inputs: care type code, home district, and whether a deposit is required. */
+  careType?: string; district?: string; depositRequired?: boolean;
+}
+const CARE_FLAG: Record<string, string> = { PHYSIOTHERAPY: 'kiorex.category.physiotherapy', HOME_NURSING: 'kiorex.category.nursing' };
 
 const rethrow = (e: unknown): never => {
   if (e instanceof PolicyError) throw badRequest(e.code, e.message);
@@ -42,7 +48,23 @@ export class AvailabilityService {
       this.markets.isLive(cc).catch(() => undefined),
       this.flags.isEnabled('kiorex.marketplace', { market: cc }).catch(() => undefined),
     ]);
-    return decideAvailability({ mode: policy?.mode ?? defaultMode(marketLive), paused: !!policy?.paused, marketLive, marketplaceEnabled, careTypeEnabled: o.careTypeEnabled, districtCovered: o.districtCovered, userEligible: o.userEligible, forTransaction: o.forTransaction });
+    const facts = await this.facts(cc, o);
+    return decideAvailability({ mode: policy?.mode ?? defaultMode(marketLive), paused: !!policy?.paused, marketLive, marketplaceEnabled, userEligible: o.userEligible, forTransaction: o.forTransaction, ...facts });
+  }
+
+  /** Care category, supply, district coverage and payment readiness: resolved here so search, booking, mobile, SEO and provider channels all feed the same inputs. Only asked when the caller names them. */
+  private async facts(cc: string, o: DecideOptions): Promise<Pick<DecisionInputFacts, 'careTypeEnabled' | 'inventoryAvailable' | 'districtCovered' | 'paymentsReady'>> {
+    const key = o.careType ? CARE_FLAG[o.careType] : undefined;
+    const careTypeEnabled = o.careTypeEnabled ?? (key ? await this.flags.isEnabled(key, { market: cc }).catch(() => undefined) : o.careType ? true : undefined);
+    let inventoryAvailable: boolean | undefined;
+    let districtCovered = o.districtCovered;
+    if (o.careType) {
+      const where = { status: 'LIVE', market: cc, careType: o.careType } as const;
+      inventoryAvailable = (await this.prisma.provider.count({ where, take: 1 } as never).catch(() => 1)) > 0;
+      if (o.district && districtCovered === undefined) districtCovered = (await this.prisma.provider.count({ where: { ...where, serviceLocations: { has: 'HOME' }, coverageDistricts: { has: o.district } } }).catch(() => 1)) > 0;
+    }
+    const paymentsReady = o.depositRequired ? await this.flags.isEnabled('kiorex.pay_deposits', { market: cc }).catch(() => undefined) : undefined;
+    return { careTypeEnabled, inventoryAvailable, districtCovered, paymentsReady };
   }
 
   async publicDecision(market: string, o: DecideOptions = {}) {

@@ -22814,6 +22814,14 @@
             }
           },
           {
+            "name": "subSpecialty",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "name": "careType",
             "required": false,
             "in": "query",
@@ -22867,6 +22875,28 @@
           }
         },
         "summary": "KXM-DS-01..04/06 search; emergency keywords return 123 guidance and no results",
+        "tags": [
+          "catalog"
+        ]
+      }
+    },
+    "/api/v1/search/providers/query": {
+      "post": {
+        "operationId": "CatalogController_searchPrivate",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchResultDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Same as GET search/providers with the filters in the body (private search terms stay out of URLs and access logs)",
         "tags": [
           "catalog"
         ]
@@ -37362,7 +37392,24 @@
     "/api/v1/availability/decision": {
       "get": {
         "operationId": "AvailabilityPublicController_decision",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "careType",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "district",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "",
@@ -55126,6 +55173,11 @@
           "flag": {
             "type": "string",
             "example": "market.eg.live"
+          },
+          "availability": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "The one availability decision (state, bookingOpen, notice, cta, indexable); every channel reads this next to the gate state"
           },
           "state": {
             "type": "string",
