@@ -16,6 +16,13 @@ import { CareTypeTabs } from "@/components/CareTypeTabs";
 import { useHomeDistricts } from "@/api/home";
 import { EmergencyBanner } from "@/components/EmergencyBanner";
 import { SlotTakenDialog } from "@/components/SlotTakenDialog";
+import { IntentChips, SpecialtyClarify } from "@/components/search/IntentChips";
+import { PrelaunchPanel } from "@/components/search/PrelaunchPanel";
+import { SearchEmpty, ServiceRedirect } from "@/components/search/SearchStateViews";
+import { useMarketLive } from "@/hooks/useMarketAvailability";
+import { useOnline } from "@/hooks/useOnline";
+import { resolveSearchView } from "@/lib/availability";
+import { ASK_OPTIONS, chipsFromParams, removeChip } from "@/lib/searchIntent";
 import { useStartBooking } from "@/hooks/useStartBooking";
 import { isEmergencyQuery } from "@/lib/emergency";
 import { activeFilterCount, parseSearch, toQuery } from "@/lib/searchParams";
@@ -34,10 +41,20 @@ export default function ResultsPage() {
   const params = parseSearch(sp);
   const localEmergency = !!params.q && isEmergencyQuery(params.q);
   const needsDistrict = params.serviceLocation === "HOME" && !params.district; // the API answers 400 DISTRICT_REQUIRED for a home search without a district
-  const { data, isLoading, isFetching, error, refetch } = useSearchDoctors(params, !localEmergency && !needsDistrict);
+  const { live: marketLive, pending: marketPending } = useMarketLive();
+  const online = useOnline();
+  const closedKnown = marketLive === false; // the market list already says the market is not open: no search is run
+  const { data, isLoading, isFetching, error, refetch } = useSearchDoctors(params, !localEmergency && !needsDistrict && !closedKnown && !marketPending && !params.svc);
   const emergency = localEmergency || !!data?.emergency;
   const specialties = useSpecialties();
-  const sponsored = useSponsored(!localEmergency);
+  const sponsored = useSponsored(!localEmergency && !closedKnown && !params.svc);
+  // ONE decision drives the headline, the count, the filters, the cards and the action (Depth Master 03/04/05).
+  const view = resolveSearchView({
+    marketLive: marketPending ? undefined : marketLive, noMarketLive: !!data?.noMarketLive || data?.availability?.state === "PRELAUNCH", service: params.svc, needsDistrict, loading: isLoading || marketPending, online, failed: !!error, hasData: !!data,
+    total: data?.total ?? 0, itemHasSlot: (data?.items ?? []).map((i) => (i.nextSlots?.length ?? 0) > 0 || i.bookable === false), homeSearchWithDistrict: params.serviceLocation === "HOME" && !!params.district,
+    specialtyUnavailable: !!params.specialty && !!specialties.data && !specialties.data.some((s) => s.code === params.specialty),
+  });
+  const paused = data?.availability?.state === "PAUSED";
   const booking = useStartBooking();
   const apply = (p: SearchParams) => setSp(toQuery(p), { replace: false });
 
@@ -46,14 +63,30 @@ export default function ResultsPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data]);
 
-  const [view, setView] = useState<View>("list");
+  const [view_, setView] = useState<View>("list");
   const pageSize = data?.pageSize ?? 20;
   const pages = data ? Math.max(1, Math.ceil(data.total / pageSize)) : 1;
 
+  const chips = chipsFromParams(params);
+
+  // A closed market: ONE prelaunch panel and nothing else (no search box, filters, count, cards or booking promise). The global strip above is the only other mention.
+  if (view.kind === "closed_market") {
+    return (
+      <div className="space-y-5">
+        <meta name="referrer" content="same-origin" />
+        <PageHeader title={t("results.title")} hint={t("sr.subtitleClosed")} />
+        <PrelaunchPanel service={params.svc === "imaging" ? "imaging" : params.svc ?? (params.careType === "PHYSIOTHERAPY" ? "physiotherapy" : params.careType === "HOME_NURSING" ? "home_nursing" : "any")} />
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-5">
-      <PageHeader title={t("results.title")} hint={t("results.subtitle")} />
+      <meta name="referrer" content="same-origin" /> {/* the typed request never leaves the site in a Referer header */}
+      <PageHeader title={t("results.title")} hint={marketLive === undefined && !data ? undefined : view.bookingPromise ? t("sr.subtitleOpen") : undefined} />
       <SearchBar initialQ={params.q ?? ""} key={params.q ?? ""} />
+      <IntentChips chips={chips} onRemove={(c) => apply(removeChip(params, c))} />
+      {params.ask && <SpecialtyClarify options={ASK_OPTIONS[params.ask]} onPick={(code) => apply({ ...params, ask: undefined, specialty: code, page: 1 })} />}
       {/* one filter row: what kind of care, then where (the "at home" switch is a different kind of filter, so it sits after a divider) */}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 max-sm:-mx-4 max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:px-4 max-sm:pb-1 max-sm:[mask-image:linear-gradient(to_right,transparent,#000_16px,#000_calc(100%-32px),transparent)]" data-testid="search-filters">
         <CareTypeTabs className="max-sm:flex-nowrap" active={params.careType} onPick={(c) => apply({ ...params, careType: c, serviceLocation: c === "HOME_NURSING" ? "HOME" : undefined, page: 1 })} />
@@ -62,16 +95,16 @@ export default function ResultsPage() {
       </div>
       <SpecialtyChips active={params.specialty} onPick={(code) => apply({ ...params, specialty: code, page: 1 })} />
 
-      {data?.noMarketLive && <div role="status" className="rounded-xl border border-warning/50 bg-warning-soft p-4 text-sm text-warning" data-testid="no-market-live">{t("market.noneLive")}</div>}
-      {emergency ? <EmergencyBanner /> : (
+      {paused && <div role="status" className="rounded-xl border border-warning/50 bg-warning-soft p-4 text-sm text-warning" data-testid="booking-paused">{t("sr.paused")}</div>}
+      {view.kind === "service_redirect" && params.svc ? <ServiceRedirect service={params.svc} /> : emergency ? <EmergencyBanner /> : (
         <>
           <div className="sticky top-16 z-30 -mx-4 border-b bg-background/85 px-4 py-2.5 backdrop-blur-md md:mx-0 md:rounded-xl md:border md:bg-card/85 md:px-3" data-testid="results-toolbar">
             <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-              <p className="text-sm font-medium" aria-live="polite" data-testid="result-count">{data && !needsDistrict ? t("results.count", { count: data.total }) : " "}{isFetching && !isLoading && <span className="ms-2 inline-block h-2 w-2 animate-pulse rounded-full bg-pulse align-middle" aria-hidden="true" />}</p>
+              <p className="text-sm font-medium" aria-live="polite" data-testid="result-count">{view.showCount && data ? t("results.count", { count: data.total }) : " "}{isFetching && !isLoading && <span className="ms-2 inline-block h-2 w-2 animate-pulse rounded-full bg-pulse align-middle" aria-hidden="true" />}</p>
               <div className="flex flex-wrap items-center gap-2">
                 <div role="radiogroup" aria-label={t("results.view")} className="inline-flex rounded-xl border bg-card p-0.5" data-testid="view-toggle">
                   {([["list", List, "results.viewList"], ["map", MapIcon, "results.viewMap"]] as const).map(([v, Icon, k]) => (
-                    <button key={v} type="button" role="radio" aria-checked={view === v} onClick={() => setView(v)} className={cn("inline-flex min-h-10 items-center gap-1.5 rounded-[10px] px-3 text-sm font-medium transition-colors", view === v ? "bg-primary text-primary-foreground shadow-xs" : "text-muted-foreground hover:text-foreground")}>
+                    <button key={v} type="button" role="radio" aria-checked={view_ === v} onClick={() => setView(v)} className={cn("inline-flex min-h-10 items-center gap-1.5 rounded-[10px] px-3 text-sm font-medium transition-colors", view_ === v ? "bg-primary text-primary-foreground shadow-xs" : "text-muted-foreground hover:text-foreground")}>
                       <Icon className="h-4 w-4" aria-hidden="true" />{t(k)}
                     </button>
                   ))}
@@ -83,25 +116,25 @@ export default function ResultsPage() {
                 <FiltersSheet value={params} onApply={apply} activeCount={activeFilterCount(params)} />
               </div>
             </div>
+            <p className="mt-1.5 text-xs text-muted-foreground" data-testid="ranking-note">{t("sr.ranking.organic")}</p>
           </div>
 
-          {view === "map" && data && <ResultsMap items={data.items} params={params} apply={apply} />}
+          {view_ === "map" && data && <ResultsMap items={data.items} params={params} apply={apply} />}
 
           {sponsored.data && sponsored.data.items.length > 0 && (
-            <section aria-label={sponsored.data.label} className="space-y-3" data-testid="sponsored-section">
+            <section aria-label={t("sr.ranking.sponsoredSection")} className="space-y-3" data-testid="sponsored-section">
               {sponsored.data.items.map((i) => <DoctorCard key={`s-${i.id}`} doctor={{ ...mapSearchItem(i), sponsored: true }} specialties={specialties.data} onPickSlot={(doc, slot) => booking.start(doc.id, slot)} />)}
             </section>
           )}
-          {needsDistrict ? <EmptyState title={t("hv.pickDistrictTitle")} hint={t("hv.pickDistrictHint")} /> : isLoading ? <CardSkeleton /> : error ? <ErrorState error={error} onRetry={() => void refetch()} /> : data && data.items.length === 0 ? (
-            <EmptyState
-              title={data.noMarketLive ? t("results.emptyNoMarketTitle") : params.serviceLocation === "HOME" && params.district ? t("hv.outOfCoverageTitle") : t("results.emptyTitle")}
-              hint={data.noMarketLive ? t("results.emptyNoMarketHint") : params.serviceLocation === "HOME" && params.district ? t("hv.outOfCoverageBody") : t("results.emptyHint")}
-              action={data.noMarketLive ? undefined : <Button variant="outline" onClick={() => apply({ sort: params.sort })}>{t("filters.reset")}</Button>}
-            />
+          {view.kind === "pick_district" ? <EmptyState title={t("hv.pickDistrictTitle")} hint={t("hv.pickDistrictHint")} /> : view.kind === "loading" ? <CardSkeleton /> : view.kind === "error" || view.kind === "offline" ? <ErrorState error={error} onRetry={() => void refetch()} /> : view.kind === "unsupported_area" || view.kind === "unavailable_specialty" || view.kind === "no_match" ? (
+            <SearchEmpty kind={view.kind} params={params} apply={apply} />
           ) : (
-            <div className={isFetching ? "space-y-4 opacity-70 transition-opacity" : "space-y-4"} data-testid="results-list" aria-busy={isFetching}>
-              {data?.items.map((d) => <DoctorCard key={d.id} doctor={d} specialties={specialties.data} onPickSlot={(doc, slot) => booking.start(doc.id, slot)} />)}
-            </div>
+            <>
+              {view.kind === "full_schedule" && <SearchEmpty kind="full_schedule" params={params} apply={apply} />}
+              <div className={isFetching ? "space-y-4 opacity-70 transition-opacity" : "space-y-4"} data-testid="results-list" aria-busy={isFetching}>
+                {data?.items.map((d) => <DoctorCard key={d.id} doctor={d} specialties={specialties.data} onPickSlot={(doc, slot) => booking.start(doc.id, slot)} />)}
+              </div>
+            </>
           )}
 
           {data && pages > 1 && (

@@ -216,6 +216,9 @@ jobs:
       - name: checkout script integrity (Kiorly Pay threat 5) - production build, strict CSP, injected scripts blocked (e2e/csp)
         run: VITE_OIDC_AUTHORITY=http://localhost:4978 npm run build && npx playwright test -c playwright.csp.config.ts
         working-directory: kiorex-platform/apps/web
+      - name: search availability, intent chips and empty states (T01; private vite server, API answered at the network layer)
+        run: npx playwright test -c playwright.search.config.ts
+        working-directory: kiorex-platform/apps/web
       - name: build the widget bundles the hermetic API serves
         run: npm run build -w apps/widget
         working-directory: kiorex-platform

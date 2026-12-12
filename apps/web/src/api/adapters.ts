@@ -2,7 +2,7 @@
 // Money on the wire is minor units (piastres); the UI works in whole EGP. Only the two fields the contract leaves as free-form
 // `object` (clinic, cancellationPolicy) are read through `Loose`.
 import type { components } from "./schema";
-import type { ServiceLocation, DoctorProfile, DoctorSummary, Slot, Specialty, VisitType } from "./types";
+import type { ServiceLocation, DoctorProfile, DoctorSummary, SearchResponse, Slot, Specialty, VisitType } from "./types";
 
 type S = components["schemas"];
 type Loose = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -26,7 +26,7 @@ export function mapSearchItem(i: Pick<S["SearchItemDto"], "id"> & Partial<S["Sea
 }
 
 export function mapSearch(r: S["SearchResultDto"]) {
-  return { items: r.items.map(mapSearchItem), total: r.total, page: r.page, pageSize: r.pageSize, emergency: !!r.emergency, noMarketLive: Array.isArray(r.marketsLive) && r.marketsLive.length === 0 };
+  return { items: r.items.map(mapSearchItem), total: r.total, page: r.page, pageSize: r.pageSize, emergency: !!r.emergency, noMarketLive: Array.isArray(r.marketsLive) && r.marketsLive.length === 0, availability: (r as { availability?: SearchResponse["availability"] }).availability };
 }
 
 export function mapProfile(p: S["ProviderProfileDto"]): DoctorProfile {

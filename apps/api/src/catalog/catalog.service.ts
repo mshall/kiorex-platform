@@ -1,7 +1,8 @@
-import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
+import { Injectable, Logger, OnModuleDestroy, OnModuleInit, Optional } from '@nestjs/common';
 import { Prisma, Provider } from '../prisma/generated/client';
 import { cfg } from '../common/config';
 import { ApiError, badRequest, conflict, notFound, unavailable } from '../common/errors';
+import { AvailabilityService } from '../availability/availability-public';
 import { FlagsService } from '../control-plane/control-plane-public';
 import { KiorlyClient, KiorlyHttpError, KiorlyTransientError } from '../kiorly/kiorly-public';
 import { MarketService } from '../market/market-public';
@@ -53,7 +54,7 @@ export class CatalogService implements OnModuleInit, OnModuleDestroy {
   private async fireSupplyStopped(providerId: string, newStatus: string) {
     for (const fn of this.supplyStopped) await fn(providerId, newStatus).catch((e) => this.log.warn(`supply-stopped hook failed for ${providerId}: ${(e as Error).message}`));
   }
-  constructor(private readonly prisma: PrismaService, private readonly kiorly: KiorlyClient, private readonly flags: FlagsService, private readonly markets: MarketService, private readonly policy: PolicyService) {}
+  constructor(private readonly prisma: PrismaService, private readonly kiorly: KiorlyClient, private readonly flags: FlagsService, private readonly markets: MarketService, private readonly policy: PolicyService, @Optional() private readonly availability?: AvailabilityService) {}
 
   onModuleInit() {
     if (!cfg().jobsEnabled) return;
@@ -330,7 +331,11 @@ export class CatalogService implements OnModuleInit, OnModuleDestroy {
     const live = await this.markets.liveMarkets(); // market.<cc>.live gate: non-live countries are hidden from search
     const wanted = (q.market ?? cfg().defaultMarket ?? 'EG').toString().trim().toUpperCase();
     if (q.market !== undefined && !/^[A-Z]{2}$/.test(wanted)) throw badRequest('INVALID_MARKET', 'market must be a two-letter country code');
-    if (!live.length || !live.includes(wanted)) return { items: [], total: 0, page, pageSize, sort: q.sort ?? 'earliest', specialties: [], marketsLive: live };
+    // Depth Master 04: ONE decision (market flag, policy mode and pause, marketplace readiness) answers whether this market is open. A closed market returns no providers and no count; the client shows one notice and one action.
+    const availability = await this.availability?.publicDecision(wanted);
+    const marketplaceFlag = await this.flags.isEnabled('kiorex.marketplace', { market: 'EG' });
+    // kiorex.marketplace OFF alone keeps providers browsable (clinic phone, no slots, not bookable): only a closed market or a prelaunch/paused policy hides them.
+    if (!live.length || !live.includes(wanted) || (availability?.state === 'PRELAUNCH' && marketplaceFlag)) return { items: [], total: 0, page, pageSize, sort: q.sort ?? 'earliest', specialties: [], marketsLive: live, ...(availability ? { availability } : {}) };
     const where: Prisma.Sql[] = [Prisma.sql`p.status = 'LIVE'`, Prisma.sql`p.market = ${wanted}`]; // never another country's providers
     // ── Rev 2.3 (KXMDS01/02): care type, visit location, district. Disabled categories are never shown; an explicit request for one is 403 FEATURE_DISABLED.
     let careType: CareType | undefined;
@@ -420,7 +425,7 @@ export class CatalogService implements OnModuleInit, OnModuleDestroy {
     let total = Number(totalRow[0]?.c ?? 0);
     const visible = rows;
 
-    const marketplaceOn = await this.flags.isEnabled('kiorex.marketplace', { market: 'EG' });
+    const marketplaceOn = marketplaceFlag && (availability ? availability.bookingOpen : true); // an emergency pause keeps providers browsable but never bookable
     const items = await mapLimit(visible, 8, async (r) => {
       const loc: ServiceLocation = location ?? (r.serviceLocations.includes('IN_CLINIC') || !r.serviceLocations.length ? 'IN_CLINIC' : 'HOME');
       const { typeId, fee } = this.typeFor(r, loc);
@@ -459,7 +464,7 @@ export class CatalogService implements OnModuleInit, OnModuleDestroy {
       out = out.slice((page - 1) * pageSize, page * pageSize);
     }
     await this.track('results_viewed', { code: q.q ? 'keyword' : 'browse', specialtyCode: specialty ?? mapped[0], careType, serviceLocation: location, district });
-    return { items: out, total, page, pageSize, sort, specialties: mapped.map((c) => ({ code: c, ...SPECIALTY_LABELS[c] })) };
+    return { items: out, total, page, pageSize, sort, specialties: mapped.map((c) => ({ code: c, ...SPECIALTY_LABELS[c] })), ...(availability ? { availability } : {}) };
   }
 
   async specialties(market?: string) {

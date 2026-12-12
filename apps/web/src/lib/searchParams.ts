@@ -9,6 +9,7 @@ export function parseSearch(sp: URLSearchParams): SearchParams {
     sort: sort ?? "earliest", maxFee: n("maxFee"), minRating: n("minRating"), acceptsDeposit: sp.get("acceptsDeposit") === "true" || undefined,
     availableWithinDays: n("availableWithinDays"), page: n("page") ?? 1,
     careType: (sp.get("careType") as SearchParams["careType"]) ?? undefined, serviceLocation: (sp.get("serviceLocation") as SearchParams["serviceLocation"]) ?? undefined, district: sp.get("district") ?? undefined, lat: n("lat"), lng: n("lng"),
+    svc: (["lab", "imaging", "pharmacy"] as const).find((v) => v === sp.get("svc")), ins: sp.get("ins") === "1" || undefined, open: sp.get("open") === "1" || undefined, ask: (["brain", "spine"] as const).find((v) => v === sp.get("ask")),
   };
 }
 
@@ -16,7 +17,7 @@ export function toQuery(p: SearchParams): URLSearchParams {
   const sp = new URLSearchParams();
   for (const [k, v] of Object.entries(p)) {
     if (v === undefined || v === "" || v === false || (k === "page" && v === 1) || (k === "sort" && v === "earliest")) continue;
-    sp.set(k, String(v));
+    sp.set(k, k === "ins" || k === "open" ? "1" : String(v));
   }
   return sp;
 }

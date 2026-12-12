@@ -1,5 +1,5 @@
 import { lazy, Suspense } from "react";
-import { Route, Routes } from "react-router-dom";
+import { Navigate, Route, Routes } from "react-router-dom";
 import { LangBrowserRouter } from "@/i18n/LangRouter";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 const Toaster = lazy(() => import("@/components/ui/sonner").then((m) => ({ default: m.Toaster }))); // nothing toasts before the first paint
@@ -127,6 +127,12 @@ function Root() {
 
 const guard = (el: React.JSX.Element) => <RequireAuth>{el}</RequireAuth>;
 
+/** /passport is the protected screen. A signed-out visitor is sent to the ONE public explanation (/health-passport), whose button goes through sign-in and returns here: no context-free login wall, no second explanation page. */
+function PassportRoute() {
+  const { status } = useAuth();
+  return status === "signedOut" ? <Navigate to="/health-passport" replace /> : guard(<PassportPage />);
+}
+
 /** A service address shared by the public page and the app screen: a signed-out visitor reads about the service, a signed-in one uses it. */
 function PublicOr({ slug, children }: { slug: string; children: React.JSX.Element }) {
   const { status } = useAuth();
@@ -188,7 +194,7 @@ export function AppRoutes() {
           <Route path="telemedicine/:id" element={guard(<TeleSessionPage />)} />
           <Route path="telemedicine/:id/room" element={guard(<TeleRoomPage />)} />
           <Route path="account" element={guard(<AccountPage />)} />
-          <Route path="passport" element={guard(<PassportPage />)} />
+          <Route path="passport" element={<PassportRoute />} />
           <Route path="notifications" element={guard(<NotificationsPage />)} />
           <Route path="preferences" element={<PreferencesPage />} />
           <Route path=":cc/preferences" element={<PreferencesPage />} />

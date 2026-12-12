@@ -78,6 +78,14 @@
 | GET | `/api/v1/auth/me` |  |
 | POST | `/api/v1/auth/backchannel-logout` |  |
 
+## availability
+
+| Method | Path | Summary |
+|---|---|---|
+| GET | `/api/v1/availability/decision` | The one availability decision for a market (a market): state, bookingOpen, whether a provider count may be shown, the one public notice and the one local action |
+| POST | `/api/v1/launch-interest` | Public: ask to be told once at launch (or to have a district covered). Explicit consent, a closed vocabulary, no medical data; idempotent; 429 RATE_LIMITED |
+| POST | `/api/v1/launch-interest/withdraw` | Public: withdraw a launch-interest consent with the token returned at sign-up |
+
 ## booking
 
 | Method | Path | Summary |
@@ -1320,6 +1328,14 @@
 | POST | `/api/v1/admin/reference-catalogues/{kind}/imports` | Start an import: source, as-of date, licence and licence evidence are required before a file can be added |
 | POST | `/api/v1/admin/reference-catalogues/{kind}/restore` | Rollback by publishing a previous snapshot: creates a NEW import (maker-checker) that republishes the catalogue as it was at toSnapshotSeq. Nothing is deleted |
 | PATCH | `/api/v1/admin/reference-catalogues/{kind}` | Super admin: switch export on or off for a catalogue, with a reason (a record of the licence or counsel decision); audited |
+| GET | `/api/v1/admin/availability/{market}` | Readiness view: the decision with its internal reason codes, the version in force, the next scheduled change and the full version history |
+| GET | `/api/v1/admin/availability/{market}/preview` | Preview the decision at a moment (approved versions only), e.g. to check a scheduled change before it takes effect |
+| GET | `/api/v1/admin/availability/{market}/interest` | How many people are waiting, per service and district (counts only) |
+| POST | `/api/v1/admin/availability/{market}/drafts` | Draft a mode change with an optional effective date. A different super administrator must approve it |
+| POST | `/api/v1/admin/availability/{market}/versions/{version}/decision` |  |
+| POST | `/api/v1/admin/availability/{market}/rollback` | Restore an earlier approved version as a new version. Narrowing applies at once; widening needs a second approver |
+| POST | `/api/v1/admin/availability/{market}/pause` | Emergency pause: new orders stop at once; existing records, refunds, support and affected bookings stay reachable |
+| POST | `/api/v1/admin/availability/{market}/resume` | Draft the end of a pause; a different super administrator approves it |
 | GET | `/api/v1/admin/partners` | OP: partner registrations (Kiorly Pharmacy / Lab); secrets masked |
 | POST | `/api/v1/admin/partners/{kind}` | OP: register a partner (pharmacy|lab) |
 | PUT | `/api/v1/admin/partners/{kind}/{id}` | OP: update base URL / keys / active of a partner registration |

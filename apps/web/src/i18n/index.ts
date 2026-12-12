@@ -43,6 +43,8 @@ import proAr from "./pro.ar.json";
 import proEn from "./pro.en.json";
 import idnAr from "./identity.ar.json";
 import idnEn from "./identity.en.json";
+import srAr from "./searchDepth.ar.json";
+import srEn from "./searchDepth.en.json";
 import { initialLang, storeLang, toRouteLang } from "./langRoute";
 
 export const SUPPORTED = ["ar", "en"] as const;
@@ -60,7 +62,7 @@ export const setDocumentDirection = (language: string) => {
 void i18n
   .use(initReactI18next)
   .init({
-    resources: { ar: { translation: { ...ar, referral: referralAr, sponsored: sponsoredAr, continuity: continuityAr, care: careAr, corporate: corporateAr, loyalty: loyaltyAr, dx: dxAr, rxc: rxcAr, rxw: rxwAr, passport: passportAr, lp: lpAr, fb: fbAr, apply: applyAr, rel: relAr, careHub: careHubAr, pro: proAr, idn: idnAr, mt: { ...mtAr, error: { ...mtAr.error, ...idnAr.errors } }, ra: raAr, entry: obAr.entry, welcome: obAr.welcome, home: { ...ar.home, ...obAr.home } } }, en: { translation: { ...en, referral: referralEn, sponsored: sponsoredEn, continuity: continuityEn, care: careEn, corporate: corporateEn, loyalty: loyaltyEn, dx: dxEn, rxc: rxcEn, rxw: rxwEn, passport: passportEn, lp: lpEn, fb: fbEn, apply: applyEn, rel: relEn, careHub: careHubEn, pro: proEn, idn: idnEn, mt: { ...mtEn, error: { ...mtEn.error, ...idnEn.errors } }, ra: raEn, entry: obEn.entry, welcome: obEn.welcome, home: { ...en.home, ...obEn.home } } } }, // GRW-P2-B3: namespace referral.* in its own files
+    resources: { ar: { translation: { ...ar, sr: srAr, referral: referralAr, sponsored: sponsoredAr, continuity: continuityAr, care: careAr, corporate: corporateAr, loyalty: loyaltyAr, dx: dxAr, rxc: rxcAr, rxw: rxwAr, passport: passportAr, lp: lpAr, fb: fbAr, apply: applyAr, rel: relAr, careHub: careHubAr, pro: proAr, idn: idnAr, mt: { ...mtAr, error: { ...mtAr.error, ...idnAr.errors } }, ra: raAr, entry: obAr.entry, welcome: obAr.welcome, home: { ...ar.home, ...obAr.home } } }, en: { translation: { ...en, sr: srEn, referral: referralEn, sponsored: sponsoredEn, continuity: continuityEn, care: careEn, corporate: corporateEn, loyalty: loyaltyEn, dx: dxEn, rxc: rxcEn, rxw: rxwEn, passport: passportEn, lp: lpEn, fb: fbEn, apply: applyEn, rel: relEn, careHub: careHubEn, pro: proEn, idn: idnEn, mt: { ...mtEn, error: { ...mtEn.error, ...idnEn.errors } }, ra: raEn, entry: obEn.entry, welcome: obEn.welcome, home: { ...en.home, ...obEn.home } } } }, // GRW-P2-B3: namespace referral.* in its own files
     lng: initialLang(),
     fallbackLng: "ar",
     supportedLngs: SUPPORTED as unknown as string[],

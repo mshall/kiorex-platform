@@ -40,13 +40,15 @@ export interface Booking {
   timeline: { status: BookingStatus; at: string; note: string | null }[]; reviewable: boolean; reviewed: boolean;
   serviceLocation: ServiceLocation; careType: CareType | null; visitDistrict: string | null; home: HomeBooking | null; telehealth: Telehealth | null;
 }
-export interface SearchResponse { items: DoctorSummary[]; total: number; page: number; pageSize: number; emergency: boolean; noMarketLive?: boolean }
+export interface SearchResponse { items: DoctorSummary[]; total: number; page: number; pageSize: number; emergency: boolean; noMarketLive?: boolean; /** The single availability decision the server made for this search. */ availability?: { state: string; bookingOpen: boolean; showProviderCount: boolean; publicNotice: string | null; cta: string } }
 
 export interface SearchParams {
   q?: string; specialty?: string; area?: string; gender?: "F" | "M" | ""; language?: string;
   sort?: "earliest" | "distance" | "rating" | "fee"; maxFee?: number; minRating?: number;
   acceptsDeposit?: boolean; availableWithinDays?: number; page?: number;
   careType?: CareType; serviceLocation?: ServiceLocation; district?: string;
+  /** Page-only intent flags (never sent to the search API): the vertical the request is about, an unverified insurance wish, an opening-hours wish. Closed vocabulary, never free text. */
+  svc?: "lab" | "imaging" | "pharmacy"; ins?: boolean; open?: boolean; ask?: "brain" | "spine";
   /** "Near me": the patient's position (sent with sort=distance; never stored or logged by the web app). */
   lat?: number; lng?: number;
 }

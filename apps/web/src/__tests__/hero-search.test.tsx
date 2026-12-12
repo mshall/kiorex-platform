@@ -15,7 +15,14 @@ describe("hero care search", () => {
     const value = area.options[1]!.value;
     fireEvent.change(area, { target: { value } });
     fireEvent.click(screen.getByTestId("hero-find-care"));
-    expect(screen.getByTestId("where").textContent).toBe(`/search?${new URLSearchParams({ q: "skin", area: value })}`);
+    // an understood word ("skin") becomes a visible, editable specialty filter instead of free text; the area is carried as chosen
+    expect(screen.getByTestId("where").textContent).toBe(`/search?${new URLSearchParams({ area: value, specialty: "dermatology" })}`);
+  });
+  it("keeps words it does not understand as the plain text query", () => {
+    mount();
+    fireEvent.change(screen.getByTestId("hero-search-input"), { target: { value: "Dr Mahmoud Samir" } });
+    fireEvent.click(screen.getByTestId("hero-find-care"));
+    expect(screen.getByTestId("where").textContent).toBe(`/search?${new URLSearchParams({ q: "Dr Mahmoud Samir" })}`);
   });
   it("opens the plain search when nothing is typed", () => {
     mount();

@@ -16,12 +16,12 @@ test("launch-locked verticals show 'awaiting approval' (Arabic), never a crash, 
   const locked = page.getByTestId("feature-unavailable").first();
   await expect(locked).toBeVisible();
   await expect(locked).toHaveAttribute("data-awaiting", "true");
-  await expect(locked).toContainText("بانتظار الاعتماد");
+  await expect(locked).toContainText("قريبًا");
   await expect(page.getByTestId("my-orders-link")).toBeVisible();
   await page.goto("/lab");
-  await expect(page.getByTestId("feature-unavailable").first()).toContainText("بانتظار الاعتماد");
+  await expect(page.getByTestId("feature-unavailable").first()).toContainText("قريبًا");
   await page.goto("/telemedicine");
-  await expect(page.getByTestId("feature-unavailable").first()).toContainText("بانتظار الاعتماد");
+  await expect(page.getByTestId("feature-unavailable").first()).toContainText("قريبًا");
   await page.goto("/pharmacy/orders");
   await expect(page.getByTestId("error-state")).toHaveCount(0);
 });
