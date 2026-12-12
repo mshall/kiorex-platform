@@ -12,12 +12,12 @@ const OBJ = { schema: { type: 'object', additionalProperties: true } } as const;
 const LIST = { schema: { type: 'array', items: { type: 'object', additionalProperties: true } } } as const;
 const OPS = ['ops_admin', 'super_admin'];
 
-export class ActingQuery {
+export class ContinuityActingQuery {
   @IsOptional() @IsString() @MaxLength(64) dependantId?: string;
   @IsOptional() @IsString() @MaxLength(64) grantId?: string;
 }
-export class ScopesBody { @IsArray() @ArrayMaxSize(8) @IsString({ each: true }) scopes!: string[] }
-export class ShareBody {
+export class ContinuityScopesBody { @IsArray() @ArrayMaxSize(8) @IsString({ each: true }) scopes!: string[] }
+export class ContinuityShareBody {
   @IsOptional() @IsString() @MaxLength(64) dependantId?: string;
   @IsIn(['PERSON', 'ORGANISATION']) recipientKind!: 'PERSON' | 'ORGANISATION';
   @IsString() @MaxLength(64) recipient!: string;
@@ -25,9 +25,9 @@ export class ShareBody {
   @IsInt() @Min(1) @Max(90) days!: number;
   @IsString() @MaxLength(32) purpose!: string;
 }
-export class OptOutBody { @IsString() @MaxLength(16) kind!: string; @IsBoolean() optedOut!: boolean }
-export class PatientStepBody { @IsString() @MaxLength(24) state!: string }
-export class HandoffEventBody {
+export class ContinuityOptOutBody { @IsString() @MaxLength(16) kind!: string; @IsBoolean() optedOut!: boolean }
+export class ContinuityPatientStepBody { @IsString() @MaxLength(24) state!: string }
+export class ContinuityHandoffEventBody {
   @IsIn(STAGES as unknown as string[]) stage!: string;
   @IsOptional() @IsInt() @Min(1) @Max(99) version?: number;
   @IsOptional() @IsString() @Matches(/^[A-Za-z0-9:_-]{3,80}$/) eventId?: string;
@@ -35,8 +35,8 @@ export class HandoffEventBody {
   @IsOptional() @IsBoolean() partnerUnavailable?: boolean;
   @IsOptional() @IsISO8601() at?: string;
 }
-export class ResolveBody { @IsString() @MaxLength(40) resolution!: string }
-export class InstructBody {
+export class ContinuityResolveBody { @IsString() @MaxLength(40) resolution!: string }
+export class ContinuityInstructBody {
   @IsString() @MaxLength(80) sub!: string;
   @IsOptional() @IsString() @MaxLength(64) dependantId?: string;
   @IsIn(RECALL_KINDS as unknown as string[]) kind!: string;
@@ -51,29 +51,29 @@ export class ContinuityPatientController {
   constructor(private readonly svc: ContinuityService, private readonly recalls: RecallService) {}
 
   @Get('timeline') @ApiOkResponse(OBJ) @ApiOperation({ summary: 'One chronological view of the active person (self, dependant or delegated owner): source, status, version, time, next action (kiorex.continuity)' })
-  timeline(@CurrentUser() u: AuthUser, @Query() q: ActingQuery, @Query('categories') categories?: string) { return this.svc.timeline(u.sub, { ...q, categories: categories ? categories.split(',').slice(0, 8) : undefined }); }
+  timeline(@CurrentUser() u: AuthUser, @Query() q: ContinuityActingQuery, @Query('categories') categories?: string) { return this.svc.timeline(u.sub, { ...q, categories: categories ? categories.split(',').slice(0, 8) : undefined }); }
 
   @Get('delegations') @ApiOkResponse(OBJ) delegations(@CurrentUser() u: AuthUser) { return this.svc.delegations(u.sub); }
   @Put('delegations/:id/scopes') @ApiOkResponse(OBJ) @ApiOperation({ summary: 'The owner sets which record categories a delegate may read; takes effect on the delegate\'s next request' })
-  scopes(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body() b: ScopesBody) { return this.svc.setScopes(u.sub, id, b.scopes); }
+  scopes(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body() b: ContinuityScopesBody) { return this.svc.setScopes(u.sub, id, b.scopes); }
   @Delete('delegations/:id') @ApiOkResponse(OBJ) @ApiOperation({ summary: 'Revoke at once (owner or member); the next protected request of the member is refused' })
   revoke(@CurrentUser() u: AuthUser, @Param('id') id: string) { return this.svc.revokeDelegation(u.sub, id); }
 
   @Post('shares') @HttpCode(201) @ApiOkResponse(OBJ) @ApiOperation({ summary: 'Share named records with a person or an organisation until an expiry (max 90 days)' })
-  share(@CurrentUser() u: AuthUser, @Body() b: ShareBody) { return this.svc.createShare(u.sub, { dependantId: b.dependantId, recipientKind: b.recipientKind, recipient: b.recipient, recordIds: b.recordIds, days: b.days, purpose: b.purpose }); }
+  share(@CurrentUser() u: AuthUser, @Body() b: ContinuityShareBody) { return this.svc.createShare(u.sub, { dependantId: b.dependantId, recipientKind: b.recipientKind, recipient: b.recipient, recordIds: b.recordIds, days: b.days, purpose: b.purpose }); }
   @Get('shares') @ApiOkResponse(LIST) shares(@CurrentUser() u: AuthUser) { return this.svc.shares(u.sub); }
   @Delete('shares/:id') @ApiOkResponse(OBJ) unshare(@CurrentUser() u: AuthUser, @Param('id') id: string) { return this.svc.revokeShare(u.sub, id); }
   @Get('shared-with-me') @ApiOkResponse(LIST) sharedWithMe(@CurrentUser() u: AuthUser) { return this.svc.sharedWithMe(u.sub); }
   @Get('shared-with-me/:id') @ApiOkResponse(OBJ) viewShared(@CurrentUser() u: AuthUser, @Param('id') id: string) { return this.svc.viewShared(u.sub, id); }
   @Get('access-history') @ApiOkResponse(LIST) @ApiOperation({ summary: 'Who looked at this person\'s records, in which role, allowed or refused' })
-  history(@CurrentUser() u: AuthUser, @Query() q: ActingQuery) { return this.svc.accessHistory(u.sub, q); }
+  history(@CurrentUser() u: AuthUser, @Query() q: ContinuityActingQuery) { return this.svc.accessHistory(u.sub, q); }
 
   @Get('recall-preferences') @ApiOkResponse(OBJ) prefs(@CurrentUser() u: AuthUser) { return this.recalls.prefs(u.sub); }
   @Put('recall-preferences') @ApiOkResponse(OBJ) @ApiOperation({ summary: 'Opt out of (or back into) all reminders or one type; honoured before anything is queued' })
-  setPrefs(@CurrentUser() u: AuthUser, @Body() b: OptOutBody) { return this.recalls.setOptOut(u.sub, b.kind, b.optedOut); }
+  setPrefs(@CurrentUser() u: AuthUser, @Body() b: ContinuityOptOutBody) { return this.recalls.setOptOut(u.sub, b.kind, b.optedOut); }
   @Get('recalls') @ApiOkResponse(LIST) recallsList(@CurrentUser() u: AuthUser) { return this.recalls.mine(u.sub); }
   @Post('recalls/:id/step') @HttpCode(200) @ApiOkResponse(OBJ) @ApiOperation({ summary: 'Decline, or mark done elsewhere: ends the reminders for this step' })
-  step(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body() b: PatientStepBody) { return this.recalls.patientStep(u.sub, id, b.state); }
+  step(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body() b: ContinuityPatientStepBody) { return this.recalls.patientStep(u.sub, id, b.state); }
 }
 
 @ApiTags('ops')
@@ -88,12 +88,12 @@ export class ContinuityOpsController {
   @Post('exceptions/:id/claim') @HttpCode(200) @ApiOkResponse(OBJ) claim(@CurrentUser() u: AuthUser, @Param('id') id: string) { return this.handoffs.claim(u.sub, id); }
   @Post('exceptions/:id/replay') @HttpCode(200) @ApiOkResponse(OBJ) @ApiOperation({ summary: 'Safe replay of a failed patient notification (same message, same dedupe key, capped)' })
   replay(@CurrentUser() u: AuthUser, @Param('id') id: string) { return this.handoffs.replay(u.sub, id); }
-  @Post('exceptions/:id/resolve') @HttpCode(200) @ApiOkResponse(OBJ) resolve(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body() b: ResolveBody) { return this.handoffs.resolve(u.sub, id, b.resolution); }
+  @Post('exceptions/:id/resolve') @HttpCode(200) @ApiOkResponse(OBJ) resolve(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body() b: ContinuityResolveBody) { return this.handoffs.resolve(u.sub, id, b.resolution); }
   @Post('handoffs/:ref/events') @HttpCode(200) @ApiOkResponse(OBJ) @ApiOperation({ summary: 'Record an event for the responsible team (accepted, doctor reviewed, follow-up done, partner unavailable). Idempotent per stage and version.' })
-  event(@CurrentUser() u: AuthUser, @Param('ref') ref: string, @Body() b: HandoffEventBody) { return this.handoffs.recordEvent(u.sub, ref, b); }
+  event(@CurrentUser() u: AuthUser, @Param('ref') ref: string, @Body() b: ContinuityHandoffEventBody) { return this.handoffs.recordEvent(u.sub, ref, b); }
   @Get('completion') @ApiOkResponse(OBJ) @ApiOperation({ summary: 'Completion per required step, lab and imaging chains' })
   completion() { return this.handoffs.completion(); }
   @Post('recall-instructions') @ApiOkResponse(OBJ) @ApiOperation({ summary: 'Register a clinician-approved recall (repeat care, vaccination, follow-up); an approval reference is mandatory' })
-  instruct(@CurrentUser() u: AuthUser, @Body() b: InstructBody) { return this.recalls.instruct(u.sub, b); }
+  instruct(@CurrentUser() u: AuthUser, @Body() b: ContinuityInstructBody) { return this.recalls.instruct(u.sub, b); }
   @Post('recalls/run') @HttpCode(200) @ApiOkResponse(OBJ) runRecalls() { return this.recalls.run(); }
 }

@@ -108,6 +108,8 @@ describe('flag-OFF contract per Kiorly flag', () => {
     // V4.2 patient experience: launch-locked, OFF
     'kiorex.resolution_center': () => c.http().get('/api/v1/me/resolution/cases').set(auth),
     'kiorex.patient_care_hub': () => c.http().get('/api/v1/me/care/loops').set(auth),
+    // Depth Master 06.04-06.08: launch-locked, OFF
+    'kiorex.continuity': () => c.http().get('/api/v1/me/continuity/timeline').set(auth),
     // Professional operating system (identity waves 4 and 5)
     'kiorex.professional_workspace': () => c.http().get('/api/v1/professional/me/home').set(auth),
     'kiorex.professional_profiles': async () => { await recordGate('kiorex.professional_workspace'); return c.http().get('/api/v1/professional/public/practitioners'); },

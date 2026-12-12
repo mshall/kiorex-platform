@@ -21306,7 +21306,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/ScopesBody"
+                "$ref": "#/components/schemas/ContinuityScopesBody"
               }
             }
           }
@@ -21371,7 +21371,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/ShareBody"
+                "$ref": "#/components/schemas/ContinuityShareBody"
               }
             }
           }
@@ -21579,7 +21579,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/OptOutBody"
+                "$ref": "#/components/schemas/ContinuityOptOutBody"
               }
             }
           }
@@ -21646,7 +21646,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/PatientStepBody"
+                "$ref": "#/components/schemas/ContinuityPatientStepBody"
               }
             }
           }
@@ -21816,7 +21816,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/ResolveBody"
+                "$ref": "#/components/schemas/ContinuityResolveBody"
               }
             }
           }
@@ -21857,7 +21857,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/HandoffEventBody"
+                "$ref": "#/components/schemas/ContinuityHandoffEventBody"
               }
             }
           }
@@ -21913,7 +21913,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/InstructBody"
+                "$ref": "#/components/schemas/ContinuityInstructBody"
               }
             }
           }
@@ -64432,7 +64432,7 @@
           "decision"
         ]
       },
-      "ScopesBody": {
+      "ContinuityScopesBody": {
         "type": "object",
         "properties": {
           "scopes": {
@@ -64447,7 +64447,7 @@
           "scopes"
         ]
       },
-      "ShareBody": {
+      "ContinuityShareBody": {
         "type": "object",
         "properties": {
           "dependantId": {
@@ -64490,7 +64490,7 @@
           "purpose"
         ]
       },
-      "OptOutBody": {
+      "ContinuityOptOutBody": {
         "type": "object",
         "properties": {
           "kind": {
@@ -64506,7 +64506,7 @@
           "optedOut"
         ]
       },
-      "PatientStepBody": {
+      "ContinuityPatientStepBody": {
         "type": "object",
         "properties": {
           "state": {
@@ -64518,22 +64518,19 @@
           "state"
         ]
       },
-      "ResolveBody": {
+      "ContinuityResolveBody": {
         "type": "object",
         "properties": {
           "resolution": {
             "type": "string",
-            "enum": [
-              "RESTORED",
-              "KEPT_HIDDEN"
-            ]
+            "maxLength": 40
           }
         },
         "required": [
           "resolution"
         ]
       },
-      "HandoffEventBody": {
+      "ContinuityHandoffEventBody": {
         "type": "object",
         "properties": {
           "stage": {
@@ -64573,7 +64570,7 @@
           "stage"
         ]
       },
-      "InstructBody": {
+      "ContinuityInstructBody": {
         "type": "object",
         "properties": {
           "sub": {
@@ -70546,6 +70543,21 @@
           "id",
           "reviewId",
           "reason"
+        ]
+      },
+      "ResolveBody": {
+        "type": "object",
+        "properties": {
+          "resolution": {
+            "type": "string",
+            "enum": [
+              "RESTORED",
+              "KEPT_HIDDEN"
+            ]
+          }
+        },
+        "required": [
+          "resolution"
         ]
       },
       "OpsOkDto": {
