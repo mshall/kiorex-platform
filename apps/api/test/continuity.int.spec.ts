@@ -235,6 +235,21 @@ describe('continuity: timeline, delegation, sharing, handoff exceptions, recall'
         expect((await c.prisma.continuityException.findFirstOrThrow({})).resolution).toBe('SOURCE_RECOVERED');
       });
 
+      it('native events (contracts 1.87.0): the Clinic ResultReviewed closes the review for its own order only; another clinic, a repeat and the Lab-less recall are handled', async () => {
+        await seed({ notify: 'SENT' });
+        await handoffs.scan(new Date(T0.getTime() + 100 * H));
+        expect(await open()).toHaveLength(1);
+        const reviewed = (clinicId: string, eventId: string, extra: object = {}) => c.webhook('ResultReviewed', { referralRef: 'lab:lo_1', version: 1, clinicId, reviewedAt: new Date(T0.getTime() + 101 * H).toISOString(), reviewedBy: { id: 'doc_1', team: 'ORDERING' }, outcomeCode: 'NO_ACTION', ...extra }, { eventId, aggregateId: 'lab:lo_1', aggregateType: 'Referral' });
+        expect((await reviewed('clinic_other', 'rr_other')).body.status).toBe('IGNORED'); // a clinic cannot review another clinic's order
+        expect(await open()).toHaveLength(1);
+        expect((await reviewed('clinic_a', 'rr_1')).body.status).toBe('APPLIED');
+        expect((await reviewed('clinic_a', 'rr_1')).body.status).toBe('DUPLICATE'); // same event id
+        expect((await reviewed('clinic_a', 'rr_2', { referralRef: 'lab:unknown' })).body.status).toBe('IGNORED');
+        await handoffs.scan(new Date(T0.getTime() + 102 * H));
+        expect(await open()).toHaveLength(0);
+        expect((await c.prisma.handoffEventLog.findMany({ where: { ref: 'lab:lo_1', stage: 'DOCTOR_REVIEWED' } })).map((e) => e.eventId)).toEqual(['rr_1']);
+      });
+
       it('an amended result reopens the review obligation for the new version', async () => {
         const r = await seed({ notify: 'SENT' });
         await handoffs.scan(new Date(T0.getTime() + 20 * H));
@@ -275,6 +290,24 @@ describe('continuity: timeline, delegation, sharing, handoff exceptions, recall'
         await c.http().post('/api/v1/admin/continuity/handoffs/lab:lo_1/events').set(await c.as('sub_mum')).send({ stage: 'DOCTOR_REVIEWED' }).expect(403);
         await c.http().post('/api/v1/admin/continuity/handoffs/bad-ref/events').set(await ops()).send({ stage: 'DOCTOR_REVIEWED' }).expect(400);
       });
+    });
+  });
+
+  describe('recall instruction from the Clinic (contracts 1.87.0)', () => {
+    const instruct = (eventId: string, o: object = {}) => c.webhook('RecallInstructionIssued', { approvalRef: 'CLN-FU-enc_77', clinicId: 'clinic_a', patientRef: 'pat_mum', kind: 'FOLLOW_UP', dueAt: new Date(Date.now() + 14 * 86_400_000).toISOString(), issuedAt: new Date().toISOString(), ...o }, { eventId, aggregateId: 'CLN-FU-enc_77', aggregateType: 'Recall' });
+    it('a linked patient gets one clinician-approved recall item; an unlinked patient, a bad kind and the gate-closed case create nothing', async () => {
+      await c.prisma.kiorlyPatientLink.create({ data: { sub: 'sub_mum', clinicId: 'clinic_a', kiorlyPatientId: 'pat_mum', evidence: 'PHONE' } });
+      expect((await instruct('ri_1', { patientRef: 'pat_unknown' })).body.status).toBe('IGNORED');
+      expect((await instruct('ri_2', { kind: 'MISSED_VISIT' })).body.status).toBe('IGNORED'); // not a clinician recall kind
+      expect(await c.prisma.recallItem.count()).toBe(0);
+      expect((await instruct('ri_3')).body.status).toBe('APPLIED');
+      await instruct('ri_4'); // the same approval again is the same item
+      const items = await c.prisma.recallItem.findMany({});
+      expect(items).toHaveLength(1);
+      expect(items[0]).toMatchObject({ sub: 'sub_mum', kind: 'FOLLOW_UP', providerApproved: true, approvalRef: 'CLN-FU-enc_77' });
+      await c.prisma.flagGateEvidence.deleteMany({}); c.flags.invalidate();
+      expect((await instruct('ri_5', { approvalRef: 'CLN-FU-enc_88' })).body.status).toBe('IGNORED'); // gate closed: acknowledged, nothing created
+      expect(await c.prisma.recallItem.count()).toBe(1);
     });
   });
 
