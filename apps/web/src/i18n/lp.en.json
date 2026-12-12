@@ -36,7 +36,29 @@
     "searchPlaceholder": "Doctor, specialty or service",
     "anyArea": "All areas",
     "figureNote": "Illustration of a person, not anatomy or your data.",
-    "cellNote": "Moving cell structure. Press and hold to add colour."
+    "cellNote": "Moving cell structure. Press and hold to add colour.",
+    "journey": {
+      "example": "Example of a care journey",
+      "book": {
+        "title": "Book your visit",
+        "body": "Choose the doctor and time, and see the fee before you confirm."
+      },
+      "rx": {
+        "title": "Your prescription in your account",
+        "body": "What the doctor prescribes appears for you, and you choose the pharmacy."
+      },
+      "result": {
+        "title": "Follow your test result",
+        "body": "The result appears once the lab publishes it."
+      },
+      "follow": {
+        "title": "Follow-up visit",
+        "body": "A reminder for the follow-up your doctor set. The decision is yours."
+      }
+    },
+    "nearby": {
+      "title": "Next available appointments"
+    }
   },
   "claims": {
     "kicker": "Built for trust",
