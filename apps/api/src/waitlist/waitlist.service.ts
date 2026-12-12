@@ -68,6 +68,7 @@ export class WaitlistService implements OnModuleInit, OnModuleDestroy {
       if (!ob || ob.sub !== sub) throw notFound('BOOKING_NOT_FOUND', 'Booking not found');
       if (ob.status !== 'CONFIRMED' || ob.startsAt <= new Date()) throw conflict('BOOKING_NOT_CHANGEABLE', `Booking is ${ob.status}`);
       if (ob.providerId !== p.id || ob.typeId !== i.typeId) throw badRequest('SWAP_MISMATCH', 'An earlier slot can only be waited for with the same doctor and visit type');
+      if (i.dependantId === undefined) i = { ...i, dependantId: ob.dependantId ?? undefined }; // the entry is for whoever the booking is for
       if ((i.dependantId ?? null) !== (ob.dependantId ?? null)) throw badRequest('SWAP_MISMATCH', 'The waiting entry must be for the same patient as the booking');
       swap = { id: ob.id, startsAt: ob.startsAt };
     }
