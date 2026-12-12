@@ -193,7 +193,7 @@
     "approvedOn": "تاريخ الاعتماد",
     "documentUrl": "رابط المستند",
     "gateRecord": "تسجيل الدليل",
-    "gateRecorded": "تم تسجيل دليل البوابة",
+    "stepUp": "أكّد تسجيل دخولك بالمصادقة الثنائية ثم أعد التغيير.", "gateRecorded": "تم تسجيل دليل البوابة",
     "gateRevoke": "سحب",
     "gateCurrent": "البوابة {{id}} اعتمدها {{approver}}",
     "approvals": "قائمة الموافقات",

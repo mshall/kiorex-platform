@@ -193,7 +193,7 @@
     "approvedOn": "Approved on",
     "documentUrl": "Document link",
     "gateRecord": "Record evidence",
-    "gateRecorded": "Gate evidence recorded",
+    "stepUp": "Confirm your sign-in with MFA, then repeat the change.", "gateRecorded": "Gate evidence recorded",
     "gateRevoke": "Revoke",
     "gateCurrent": "Gate {{id}} approved by {{approver}}",
     "approvals": "Approval queue",

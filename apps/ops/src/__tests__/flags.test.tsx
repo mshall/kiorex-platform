@@ -34,6 +34,17 @@ describe("Feature flags page (KXMOP07–11)", () => {
     // child of marketplace stays OFF when its parent is OFF (dependency)
   });
 
+  it("a toggle refused with STEP_UP_REQUIRED keeps the dialog open and changes nothing", async () => {
+    server.use(http.put("*/api/v1/admin/flags/kiorex.reviews/values", () => HttpResponse.json({ code: "STEP_UP_REQUIRED", message: "x" }, { status: 401 })));
+    await open();
+    await userEvent.click(screen.getByTestId("toggle-kiorex.reviews"));
+    await userEvent.type(await screen.findByLabelText(/Reason/), "Moderation backlog");
+    await userEvent.type(screen.getByLabelText(/Ticket/), "OPS-1");
+    await userEvent.click(screen.getByTestId("toggle-submit"));
+    await waitFor(() => expect(screen.getByTestId("toggle-submit")).toBeEnabled());
+    expect(screen.getByTestId("toggle-dialog")).toBeInTheDocument(); // not applied: the operator confirms MFA and repeats the change
+  });
+
   it("money-path global OFF becomes a two-person approval request", async () => {
     await open();
     await userEvent.click(screen.getByTestId("toggle-kiorex.pay_deposits"));
