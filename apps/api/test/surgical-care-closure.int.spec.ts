@@ -331,6 +331,28 @@ describe('surgical-care closure (D1–D5)', () => {
       expect(again.status).toBe(409);
     });
 
+    it('decline authority is derived like acceptance; a declined quote is final, idempotent, audited once, and an accepted quote cannot be declined', async () => {
+      await assignAll(); await assess();
+      const q = (await issue()).body;
+      expect((await post(p2, `/quotations/${q.quotationId}/decline`)).status).toBe(404);
+      expect((await post(guardian, `/quotations/${q.quotationId}/decline`)).status).toBe(404);
+      expect((await post(ops, `/quotations/${q.quotationId}/decline`)).status).toBe(403);
+      expect((await post(co1, `/quotations/${q.quotationId}/decline`)).status).toBe(403);
+      expect((await c.prisma.surgicalQuotation.findUniqueOrThrow({ where: { quotationId: q.quotationId } })).status).toBe('ISSUED');
+      const rs = await Promise.all(Array.from({ length: 4 }, () => post(p1, `/quotations/${q.quotationId}/decline`)));
+      expect(rs.every((r) => [200, 201].includes(r.status) && r.body.status === 'DECLINED')).toBe(true);
+      expect(await c.prisma.auditLog.count({ where: { action: 'surgical.quotation_declined', resourceId: q.quotationId } })).toBe(1);
+      const accept = await post(p1, `/quotations/${q.quotationId}/accept`, {});
+      expect(accept.status).toBeGreaterThanOrEqual(400);
+      expect((await c.prisma.surgicalQuotation.findUniqueOrThrow({ where: { quotationId: q.quotationId } })).status).toBe('DECLINED');
+      // a coordinator may issue a new revision; the patient can then accept it and can no longer decline it
+      const q2 = (await issue()).body;
+      await post(p1, `/quotations/${q2.quotationId}/accept`, {}).expect(201);
+      const late = await post(p1, `/quotations/${q2.quotationId}/decline`);
+      expect(late.status).toBe(409);
+      expect((await c.prisma.surgicalQuotation.findUniqueOrThrow({ where: { quotationId: q2.quotationId } })).status).toBe('ACCEPTED');
+    });
+
     it('an expired quote cannot be accepted (server clock), is marked EXPIRED once, and expire is idempotent', async () => {
       await assignAll(); await assess();
       const q = (await issue({ validUntil: new Date(Date.now() + 1_500).toISOString() })).body;
