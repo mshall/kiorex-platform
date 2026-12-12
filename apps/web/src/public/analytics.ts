@@ -1,4 +1,5 @@
 import { CONSENT_CHANGED_EVENT, readConsent, type StoredConsent } from "@/lib/consent";
+import { scrubUrl } from "@/lib/marketing-events";
 
 /**
  * Consent-gated analytics for the server-rendered public pages (Marketing SEO settings, section ANALYTICS). The server writes the ids as inert JSON
@@ -26,7 +27,12 @@ export function load(ids: AnalyticsIds, w: W = window as W, doc: Document = docu
   const gtag = (...args: unknown[]) => { w.dataLayer!.push(args); };
   gtag("consent", "default", { ad_storage: "denied", ad_user_data: "denied", ad_personalization: "denied", analytics_storage: "granted" });
   const add = (src: string) => { const s = doc.createElement("script"); s.async = true; s.src = src; doc.head.appendChild(s); };
-  if (ids.ga4) { gtag("js", new Date()); gtag("config", ids.ga4, { send_page_view: true }); add(`https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(ids.ga4)}`); }
+  if (ids.ga4) { gtag("js", new Date()); gtag("config", ids.ga4, {
+      send_page_view: true,
+      // page_location carries origin and path only (no query string, no fragment, identifier-like segments masked); the referrer likewise. No signals, no ad personalisation.
+      page_location: scrubUrl(w.location?.href ?? ""), page_referrer: doc.referrer ? scrubUrl(doc.referrer) : undefined,
+      allow_google_signals: false, allow_ad_personalization_signals: false,
+    }); add(`https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(ids.ga4)}`); }
   if (ids.gtm) { w.dataLayer.push({ "gtm.start": Date.now(), event: "gtm.js" }); add(`https://www.googletagmanager.com/gtm.js?id=${encodeURIComponent(ids.gtm)}`); }
 }
 

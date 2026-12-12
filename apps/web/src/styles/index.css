@@ -168,6 +168,11 @@
   animation-delay: calc(var(--i, 0) * 70ms);
 }
 
+/* Essential content (the heading, the care search and the join links) never starts transparent: it only slides a few pixels, so it is readable and operable on the first frame, and stays so if the animation never runs. */
+@utility kx-rise-soft {
+  animation: kx-rise-soft 320ms var(--kx-ease-decelerate) both;
+}
+
 @utility kx-divider-v {
   @apply w-px self-stretch bg-border;
 }
@@ -192,6 +197,7 @@
 }
 /* Entrances move content (transform) and never fade it: a search box, a button or a dashboard row is fully visible and operable on the first paint, even when the animation is slow, delayed or never runs. */
 @keyframes kx-rise { from { transform: translateY(14px); } to { transform: none; } }
+@keyframes kx-rise-soft { from { transform: translateY(8px); } to { transform: none; } }
 @keyframes kx-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 @keyframes kx-pop { 0% { transform: scale(.6); opacity: 0; } 60% { transform: scale(1.06); opacity: 1; } 100% { transform: scale(1); } }
 @keyframes kx-float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
@@ -200,7 +206,7 @@
 .kx-pop { animation: kx-pop 520ms var(--kx-ease-spring) both; animation-delay: var(--kx-delay, 0ms); }
 .kx-float { animation: kx-float 6s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) {
-  .kx-rise, .kx-pop, .kx-float { animation: none !important; opacity: 1 !important; transform: none !important; }
+  .kx-rise, .kx-rise-soft, .kx-pop, .kx-float { animation: none !important; opacity: 1 !important; transform: none !important; }
   .kx-draw { animation: none !important; stroke-dashoffset: 0 !important; }
   .kx-slot:hover:not(:disabled) { transform: none; }
 }

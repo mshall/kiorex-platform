@@ -7,9 +7,11 @@ export function useReveal<T extends Element>(rootMargin = "0px 0px -8% 0px") {
   useEffect(() => {
     const el = ref.current;
     if (seen || !el) return;
-    const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { setSeen(true); io.disconnect(); } }, { rootMargin, threshold: 0.05 });
+    // fail-safe: if the observer never reports (hidden tab, throttled device, a failed animation frame), nothing already on screen may stay hidden
+    const safety = setTimeout(() => { if (el.getBoundingClientRect().top < window.innerHeight) setSeen(true); }, 2500);
+    const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { setSeen(true); io.disconnect(); clearTimeout(safety); } }, { rootMargin, threshold: 0.05 });
     io.observe(el);
-    return () => io.disconnect();
+    return () => { io.disconnect(); clearTimeout(safety); };
   }, [seen, rootMargin]);
   return [ref, seen] as const;
 }
