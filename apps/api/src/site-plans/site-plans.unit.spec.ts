@@ -3,6 +3,27 @@ import { plansPublicCors, plansPublicOrigins, siteFlagsCors } from './site-plans
 
 const ent = (o: Record<string, unknown>) => Object.entries(o).map(([key, value]) => ({ key, value }));
 
+describe('Arabic and English plural limits (CLDR categories: zero, one, two, few, many, other)', () => {
+  const limitsFor = (n: number, key: string) => mapClinicPlans({ market: { code: 'EG', currency: 'EGP' }, plans: [{ key: 'PRO', nameEn: 'Pro', nameAr: 'برو', entitlements: ent({ [key]: n }) }] }).plans[0]!.limits;
+  it('clinicians: 0, 1, 2, 3, 5, 10, 11, 100', () => {
+    expect([0, 1, 2, 3, 5, 10, 11, 100].map((n) => limitsFor(n, 'max_clinicians').ar[0])).toEqual(['بدون أطباء', 'طبيب واحد', 'طبيبان', 'حتى 3 أطباء', 'حتى 5 أطباء', 'حتى 10 أطباء', 'حتى 11 طبيبًا', 'حتى 100 طبيب']);
+    expect([1, 2, 5].map((n) => limitsFor(n, 'max_clinicians').en[0])).toEqual(['1 clinician', 'Up to 2 clinicians', 'Up to 5 clinicians']);
+  });
+  it('assistants: the founder table says مساعدان for 2', () => {
+    expect([0, 1, 2, 3, 5, 10, 11, 100].map((n) => limitsFor(n, 'max_assistant_seats').ar[0])).toEqual(['بدون مساعدين', 'مساعد واحد', 'مساعدان', 'حتى 3 مساعدين', 'حتى 5 مساعدين', 'حتى 10 مساعدين', 'حتى 11 مساعدًا', 'حتى 100 مساعد']);
+    expect([1, 2].map((n) => limitsFor(n, 'max_assistant_seats').en[0])).toEqual(['1 assistant seat', 'Up to 2 assistant seats']);
+  });
+  it('branches: the founder table says حتى فرعين for 2', () => {
+    expect([0, 1, 2, 3, 5, 10, 11, 100].map((n) => limitsFor(n, 'max_branches').ar[0])).toEqual(['بدون فروع', 'فرع واحد', 'حتى فرعين', 'حتى 3 فروع', 'حتى 5 فروع', 'حتى 10 فروع', 'حتى 11 فرعًا', 'حتى 100 فرع']);
+    expect([1, 2, 5].map((n) => limitsFor(n, 'max_branches').en[0])).toEqual(['1 branch', 'Up to 2 branches', 'Up to 5 branches']);
+  });
+  it('the old awkward wording never appears, and unlimited keeps its own text', () => {
+    for (const k of ['max_clinicians', 'max_branches', 'max_assistant_seats']) for (const n of [1, 2, 5]) expect(limitsFor(n, k).ar.join()).not.toMatch(/من الأطباء|من المساعدين|حتى \d+ فروع \d|حتى 1 |حتى 2 من/);
+    expect(limitsFor(-1, 'max_clinicians').ar[0]).toBe('عدد غير محدود من الأطباء');
+  });
+  it('the public defaults carry no editorial marker', () => { expect(JSON.stringify(DEFAULT_CONTENT)).not.toMatch(/draft|مسودة/i); });
+});
+
 describe('site plans catalogue', () => {
   it('maps limits (including unlimited) and only allow-listed true features, in a fixed order', () => {
     const r = mapClinicPlans({ market: { code: 'eg', currency: 'egp' }, plans: [{ key: 'CLINIC', nameEn: 'Clinic', nameAr: 'عيادة', sortOrder: 30, entitlements: ent({ max_clinicians: -1, max_branches: 25, max_assistant_seats: 30, ai_scribe: true, mod_clinical: true, unknown_thing: true, eta_receipts: true }), prices: [] }] });

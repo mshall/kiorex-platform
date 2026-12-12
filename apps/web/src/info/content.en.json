@@ -13,7 +13,8 @@
   "who": "Who is responsible",
   "providers": "For business",
   "helpCase": "Open a help case",
-  "privacy": "Privacy choices"
+  "privacy": "Privacy choices",
+  "contact": "Contact us"
  },
  "pages": {
   "discover": {
@@ -476,6 +477,146 @@
    ],
    "steps": [],
    "note": "Chest pain, difficulty breathing, sudden weakness or heavy bleeding need urgent care. Call 123 in Egypt."
+  },
+  "privacy": {
+   "title": "Privacy",
+   "lead": "What we do with your data today, without legal wording that has not been approved.",
+   "points": [
+    {
+     "t": "You are in control",
+     "b": "You choose what is shared from your medical record and with whom, and you can stop sharing at any time from the privacy and message choices."
+    },
+    {
+     "t": "Your phone number",
+     "b": "We use it to sign you in with a one-time code. There is no password."
+    },
+    {
+     "t": "What we do not ask",
+     "b": "We do not ask for medical details by email or social media."
+    }
+   ],
+   "steps": [],
+   "note": "The full official privacy policy is not published yet. We will publish it here as soon as it is approved."
+  },
+  "terms": {
+   "title": "Terms of use",
+   "lead": "What using Kiorly means today.",
+   "points": [
+    {
+     "t": "Early pilot",
+     "b": "The service is in an early pilot and availability is limited by area."
+    },
+    {
+     "t": "Who provides the service",
+     "b": "Kiorly lists providers and organises the booking. The care itself is given by the provider named on their page."
+    },
+    {
+     "t": "Before you commit",
+     "b": "You see the booking details and the cost before you confirm."
+    }
+   ],
+   "steps": [],
+   "note": "The full official terms of use are not published yet. We will publish them here as soon as they are approved."
+  },
+  "support": {
+   "title": "Support",
+   "lead": "How to reach the Kiorly team.",
+   "points": [
+    {
+     "t": "From your account",
+     "b": "Sign in and open a help case so we can see the booking or order concerned."
+    },
+    {
+     "t": "In an emergency",
+     "b": "In an emergency call 123. Do not wait for a reply from Kiorly."
+    },
+    {
+     "t": "Support hours",
+     "b": "Support hours and response times are not announced yet, so we state no figure."
+    }
+   ],
+   "steps": [],
+   "note": "A written support policy is not published yet."
+  },
+  "complaints": {
+   "title": "Complaints",
+   "lead": "If you are not satisfied with a service or a reply, tell us.",
+   "points": [
+    {
+     "t": "How to complain",
+     "b": "Sign in and open a help case. Say what happened and which booking or order it concerns."
+    },
+    {
+     "t": "What happens next",
+     "b": "The Kiorly team reads the complaint and replies inside the same case."
+    },
+    {
+     "t": "Handling time",
+     "b": "The time to handle complaints is not set yet and we will not promise one before it is."
+    }
+   ],
+   "steps": [],
+   "note": "A written complaints procedure is not published yet."
+  },
+  "refunds": {
+   "title": "Refunds",
+   "lead": "What you can know about money paid.",
+   "points": [
+    {
+     "t": "Payment status",
+     "b": "Each booking shows its payment status clearly."
+    },
+    {
+     "t": "A question about an amount",
+     "b": "Open a help case on the booking concerned and ask."
+    },
+    {
+     "t": "Payment by service",
+     "b": "Online payment is not available for every service or country."
+    }
+   ],
+   "steps": [],
+   "note": "The official refund policy is not published yet. We will publish it here before any new payment."
+  },
+  "data-access": {
+   "title": "See your data",
+   "lead": "How to see and control your data.",
+   "points": [
+    {
+     "t": "Your medical record",
+     "b": "View, download and delete your records from your medical record page."
+    },
+    {
+     "t": "Sharing",
+     "b": "Stop sharing your records with any clinic at any time."
+    },
+    {
+     "t": "Another request",
+     "b": "For any other request about your data, open a help case."
+    }
+   ],
+   "steps": [],
+   "note": "A written data request procedure is not published yet."
+  },
+  "status": {
+   "title": "Service status",
+   "lead": "What you can know about availability.",
+   "points": [
+    {
+     "t": "No public status page yet",
+     "b": "We show no availability figure we have not measured."
+    },
+    {
+     "t": "If you cannot book or sign in",
+     "b": "Open a help case and we will look into it."
+    },
+    {
+     "t": "Availability by area",
+     "b": "Booking availability differs from one area to another."
+    }
+   ],
+   "steps": [],
+   "note": "A public status page is not published yet."
   }
  },
  "extras": {

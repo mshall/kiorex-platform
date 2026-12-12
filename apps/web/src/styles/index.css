@@ -190,11 +190,12 @@
   /* Numerals stay tabular in data surfaces */
   table, .kx-label-num { font-variant-numeric: tabular-nums; }
 }
-@keyframes kx-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+/* Entrances move content (transform) and never fade it: a search box, a button or a dashboard row is fully visible and operable on the first paint, even when the animation is slow, delayed or never runs. */
+@keyframes kx-rise { from { transform: translateY(14px); } to { transform: none; } }
 @keyframes kx-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 @keyframes kx-pop { 0% { transform: scale(.6); opacity: 0; } 60% { transform: scale(1.06); opacity: 1; } 100% { transform: scale(1); } }
 @keyframes kx-float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
-@keyframes kx-sheet-up { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes kx-sheet-up { from { transform: translateY(24px); } to { transform: none; } }
 .kx-draw { stroke-dasharray: 1; stroke-dashoffset: 1; animation: kx-draw var(--kx-draw-ms, 900ms) var(--kx-ease-standard) both; animation-delay: var(--kx-delay, 0ms); }
 .kx-pop { animation: kx-pop 520ms var(--kx-ease-spring) both; animation-delay: var(--kx-delay, 0ms); }
 .kx-float { animation: kx-float 6s ease-in-out infinite; }
@@ -203,7 +204,7 @@
   .kx-draw { animation: none !important; stroke-dashoffset: 0 !important; }
   .kx-slot:hover:not(:disabled) { transform: none; }
 }
-@keyframes kx-page-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes kx-page-in { from { transform: translateY(6px); } to { transform: none; } }
 /* a prerendered first screen paints at once, and the live page that replaces it must not fade in over it (main.tsx) */
 html.kx-from-prerender .kx-page { animation: none; }
 
@@ -221,9 +222,9 @@ html.kx-from-prerender .kx-page { animation: none; }
 /* ───────── Landing redesign (28 Nov 2026) ───────── */
 /* Bottom sheet entrance (consent banner): transform + opacity only, off for reduced motion */
 .kx-sheet-up { animation: kx-sheet-up var(--kx-dur-slow) var(--kx-ease-decelerate) both; animation-delay: 400ms; }
-/* Scroll reveal: content is visible without JS/IO; the hook adds data-in. Reduced motion: always visible. */
-.kx-reveal { opacity: 0; transform: translateY(18px); transition: opacity 600ms var(--kx-ease-decelerate), transform 600ms var(--kx-ease-decelerate); transition-delay: calc(var(--i, 0) * 80ms); }
-.kx-reveal[data-in='true'] { opacity: 1; transform: none; }
+/* Scroll reveal: content is fully visible without JS or IntersectionObserver and when the observer never fires; the hook only removes a small offset. Reduced motion: no offset. */
+.kx-reveal { transform: translateY(18px); transition: transform 600ms var(--kx-ease-decelerate); transition-delay: calc(var(--i, 0) * 80ms); }
+.kx-reveal[data-in='true'] { transform: none; }
 /* Logo idle motion: after the pulse has drawn once the bars breathe very slightly (staggered, 4 groups). */
 @keyframes kx-bar-breathe { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(0.9); } }
 .kx-logo-live rect { transform-box: fill-box; transform-origin: center; animation: kx-bar-breathe 4.8s ease-in-out infinite; animation-delay: 1.8s; }
@@ -235,7 +236,7 @@ html.kx-from-prerender .kx-page { animation: none; }
 @keyframes kx-slot-pick { 0%, 55% { background: hsl(var(--card)); color: hsl(var(--foreground)); } 65%, 100% { background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); } }
 .kx-slot-demo { animation: kx-slot-pick 7s ease-in-out 2.4s infinite; }
 @media (prefers-reduced-motion: reduce) {
-  .kx-reveal { opacity: 1 !important; transform: none !important; transition: none !important; }
+  .kx-reveal { transform: none !important; transition: none !important; }
   .kx-logo-live rect, .kx-orb, .kx-slot-demo { animation: none !important; }
 }
 .kx-phone { box-shadow: 0 0 0 1px hsl(var(--border)), 0 30px 60px -20px hsl(var(--primary) / 0.35), 0 10px 24px -12px hsl(var(--foreground) / 0.25); }
@@ -471,3 +472,12 @@ html.kx-from-prerender .kx-page { animation: none; }
 .kx-lp .kxm-backdrop { position: absolute; min-height: 0; z-index: 0; }
 .kx-lp .kc-board { padding: 0; margin: 0; list-style: none; }
 .kx-lp [id] { scroll-margin-top: 7rem; }
+
+/* The vendored card kit (src/brand/cards, generated: not edited here) fades rows and chips in from opacity 0 with a delay, so a dashboard row can look washed out
+   for a moment, or stay so when the animation fails. Here the same entrance only lifts the content; clinical and money cards already skip it (kc-static). */
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes kx-lift { from { transform: translateY(12px); } }
+  .kc-enter { animation-name: kx-lift !important; }
+  .kc-enter .kc-list > * { animation-name: kx-lift !important; }
+  .kc-enter .kc-chip { animation: none !important; }
+}

@@ -1178,7 +1178,7 @@
     "endedOn": "Ended {{date}}",
     "rewardRule": "Rewards can only be used on Kiorly bookings. They cannot be withdrawn, sent to someone else or exchanged for cash.",
     "terms": "Terms",
-    "termsPlaceholder": "The referral terms are being finalised and will appear here before this feature opens.",
+    "termsPlaceholder": "The referral program terms are not published yet. They will appear here before this feature opens.",
     "kind": {
       "REFERRER": "Friend completed a visit",
       "REFEREE": "Welcome reward",

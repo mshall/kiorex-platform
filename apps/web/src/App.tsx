@@ -249,6 +249,13 @@ export function AppRoutes() {
           <Route path="help" element={<InfoPage slug="help" />} />
           <Route path="about" element={<InfoPage slug="about" />} />
           <Route path="contact" element={<InfoPage slug="contact" />} />
+          <Route path="privacy" element={<InfoPage slug="privacy" />} />
+          <Route path="terms" element={<InfoPage slug="terms" />} />
+          <Route path="support" element={<InfoPage slug="support" />} />
+          <Route path="complaints" element={<InfoPage slug="complaints" />} />
+          <Route path="refunds" element={<InfoPage slug="refunds" />} />
+          <Route path="data-access" element={<InfoPage slug="data-access" />} />
+          <Route path="status" element={<InfoPage slug="status" />} />
           <Route path="*" element={<NotFoundPage />} />
         </Route>
       </Routes>
