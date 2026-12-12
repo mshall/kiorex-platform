@@ -7,6 +7,7 @@ import { FixtureAssistantModel } from './model/fixture.model';
 import { FallbackChain } from './model/fallback.chain';
 import { MockAssistantModel } from './model/mock.model';
 import { OpenAiCompatAssistantModel } from './model/openai-compat.model';
+import { isIsolatedMode } from '../../common/deployment-mode';
 
 /**
  * Chooses the model chain for a turn. DEFAULT AND CI: the mock rules model. `fixture` replays a recorded JSONL. `real` is used ONLY when ALL of these hold: the policy says real, the locked flag
@@ -26,6 +27,8 @@ export class AssistantModelFactory {
   async get(policy: AssistantPolicy, market: string): Promise<FallbackChain> {
     let mode = policy.model.mode;
     if (this.override) return this.chain('override', [this.override]);
+    // Section 04: an investor-demo or internal-test deployment never makes a paid or external model call, whatever the policy says.
+    if (mode === 'real' && isIsolatedMode()) { this.log.warn('isolated deployment mode: using the mock model'); mode = 'mock'; }
     if (mode === 'real') {
       const flagOn = (await this.flags.evaluate(ASSISTANT_FLAG.REAL_MODEL, { market })).effective;
       const base = process.env.ASSISTANT_BASE_URL; const model = process.env.ASSISTANT_MODEL; const key = process.env.ASSISTANT_API_KEY;
