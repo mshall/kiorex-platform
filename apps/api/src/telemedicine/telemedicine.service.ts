@@ -16,7 +16,7 @@ const TOKEN_TTL_S = 3600;
 /**
  * Telemedicine orchestration (KX-03 §08, launch-locked kiorex.telemedicine): matching + video session orchestration only.
  * The clinical record stays in Kiorly Clinic: this module stores session metadata (times, status) and nothing clinical.
- * Video is NOT hosted by Kiorex: VIDEO_MODE=clinic-p2p means the Clinic owns the call (its own P2P WebRTC); Kiorex stores the booking's
+ * Video is NOT hosted by Kiorly: VIDEO_MODE=clinic-p2p means the Clinic owns the call (its own P2P WebRTC); Kiorly stores the booking's
  * `telehealth` block (session id + patient join URL, see booking/telehealth.ts) and shows "Join video visit". VIDEO_MODE=mock (dev) keeps the
  * Kiorex-owned fake session path below so local dev and e2e work end to end; it is dormant (409 CLINIC_OWNS_CALL) in clinic-p2p mode.
  */
@@ -100,7 +100,7 @@ export class TelemedicineService {
     return { session: this.present(await this.mark(s, 'patient')), video: token };
   }
 
-  /** Kiorly Clinic (product-key HMAC) joins by Kiorex booking id (= Kiorly externalReference). */
+  /** Kiorly Clinic (product-key HMAC) joins by Kiorly booking id (= Kiorly externalReference). */
   async clinicianJoin(bookingId: string) {
     this.assertKiorexOwned();
     const s = await this.prisma.teleSession.findUnique({ where: { bookingId } });

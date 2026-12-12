@@ -81,7 +81,7 @@ data "aws_route53_zone" "this" {
 # secrets (+ customer-managed KMS keys)
 # ---------------------------------------------------------------------------------------------------------
 locals {
-  # ADR-040 front door: shared signing secret for "Talk to us" leads. Same value in Kiorex (verifier) and in every product (signer).
+  # ADR-040 front door: shared signing secret for "Talk to us" leads. Same value in Kiorly (verifier) and in every product (signer).
   is_kiorex_platform = var.product == "kiorex-platform"
   lead_secret_name   = "/${var.product}/${var.env}/${local.is_kiorex_platform ? "partner-lead-signing" : "kiorex-lead-signing"}"
   lead_secret_env    = local.is_kiorex_platform ? "PARTNER_LEAD_SIGNING_SECRET" : "KIOREX_LEAD_SIGNING_SECRET"
@@ -351,7 +351,7 @@ module "growth_alarms" {
 
 # ---------------------------------------------------------------------------------------------------------
 # safety-alert delivery alarms (KX-09 SAFETY_ALERT_RAISED <= 60 s, KX-23 stop-ship). Off by default.
-# producer = Kiorly Clinic / Nurse edition; consumer = Kiorex (only if it consumes SAFETY_ALERT_RAISED).
+# producer = Kiorly Clinic / Nurse edition; consumer = Kiorly (only if it consumes SAFETY_ALERT_RAISED).
 # ---------------------------------------------------------------------------------------------------------
 module "safety_alerts" {
   count  = var.safety_alerts.enabled ? 1 : 0

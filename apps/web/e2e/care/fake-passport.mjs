@@ -1,4 +1,4 @@
-// Minimal fake Kiorex Passport (OIDC) for the private "care" browser stack. TEST ONLY: one key generated at start, never persisted; signs in whoever the
+// Minimal fake Kiorly Passport (OIDC) for the private "care" browser stack. TEST ONLY: one key generated at start, never persisted; signs in whoever the
 // `login_hint` names (default the seeded test patient) without a code. Discovery, JWKS, /auth (redirect back with a code), /token (PKCE checked), /session/end.
 //   node e2e/care/fake-passport.mjs <port>
 import { createServer } from "node:http";

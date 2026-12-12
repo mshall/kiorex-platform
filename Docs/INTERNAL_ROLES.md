@@ -1,6 +1,6 @@
 # Internal back-office roles and dashboards
 
-Founder request, 3 Dec 2026: every internal department of Kiorex and Kiorly has its own least-privilege role and its own dashboard as the landing page of the ops console (`admin.<env>.kiorex.com` for the Kiorex marketplace, `admin.<env>.kiorly.com` for the Kiorly products).
+Founder request, 3 Dec 2026: every internal department of Kiorly and Kiorly has its own least-privilege role and its own dashboard as the landing page of the ops console (`admin.<env>.kiorex.com` for the Kiorly marketplace, `admin.<env>.kiorly.com` for the Kiorly products).
 
 **Source of truth:** `apps/api/src/auth/internal-roles.ts`. The console table `apps/ops/src/lib/roleAccess.ts` mirrors it, and `apps/api/test/internal-roles.int.spec.ts` fails when either table or this document drifts.
 
@@ -37,7 +37,7 @@ Regenerate it with `npx tsx -e "import('./src/auth/internal-roles.ts').then(m=>c
 ## Rules
 
 - **Deny by default.** The new department roles (`marketing`, `sales`, `legal`, `hr` and every `kiorly_*` role) reach only the routes in their allow-list. Their allow-list replaces `@Roles` for them, exactly like the Kiorly roles of ADR-062. A new route is closed to them until someone lists it, and the generated test sweeps the whole route table.
-- **Brands never mix.** `kiorly_*` roles are the Kiorly family: a token that holds one of them together with any Kiorex role is refused everywhere (`FORBIDDEN_MIXED_ROLES`).
+- **Brands never mix.** `kiorly_*` roles are the Kiorly family: a token that holds one of them together with any Kiorly role is refused everywhere (`FORBIDDEN_MIXED_ROLES`).
 - **Existing roles unchanged.** `super_admin`, `ops_admin`, `finance`, `support` and `growth_admin` keep their `@Roles` behaviour.
 - **Dashboards.** `GET /api/v1/admin/internal/dashboards/:key?brand=` returns aggregates only: counts, sums and references. No dashboard returns a patient identifier. Every view is audited (`internal.dashboard_viewed`) and therefore sealed in the audit chain. A source that does not exist yet (support tickets, a DPA register, content, SEO settings until they ship) is shown as **not built**, never as zero.
 - **Step-up.** HR offboarding, access-review attestation and the legal seal verification need a fresh Passport MFA step-up: `acr=urn:kiorex:acr:mfa` and `auth_time` no older than 5 minutes. Without it the API answers `401 STEP_UP_REQUIRED`, and the console sends the person back through Passport sign-in with TOTP.

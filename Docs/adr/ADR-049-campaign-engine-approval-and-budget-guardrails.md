@@ -3,7 +3,7 @@
 - Status: **PROPOSED** (not signed). Package GRW-P2-A.
 
 ## Context
-Marketing campaigns need budgets, approval and attribution, but Kiorex must not spend on ad platforms from code in this phase, and a runaway budget is a money risk.
+Marketing campaigns need budgets, approval and attribution, but Kiorly must not spend on ad platforms from code in this phase, and a runaway budget is a money risk.
 
 ## Decision
 - A campaign is a governed record with a state machine (`CAMPAIGN_TRANSITIONS`), a monthly ceiling, a daily cap and a budget; spending is **recorded** (manual or adapter-written `GrowthSpend` through the existing maker-checker path), never executed: **no direct ad-platform spend** is implemented.

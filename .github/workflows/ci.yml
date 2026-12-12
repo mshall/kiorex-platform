@@ -47,7 +47,7 @@ jobs:
       - name: contract tests (consumer expectations + flag snapshot + webhook signature)
         run: NODE_OPTIONS=--experimental-vm-modules npx jest --selectProjects integration --runInBand --testPathPatterns "control-plane|webhooks|booking"
         working-directory: kiorex-platform/apps/api
-      - name: flag-OFF contract tests (every Kiorex flag)
+      - name: flag-OFF contract tests (every Kiorly flag)
         run: npm run test:flag-off -w apps/api
         working-directory: kiorex-platform
       - name: OpenAPI is current

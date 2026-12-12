@@ -1,6 +1,6 @@
 // Hermetic stack for the widget Playwright suite (GRW-P1-G). Runs from apps/api (see playwright.config.ts):
-//   :4393  the REAL Kiorex API (AppModule: embed host, SDK, session, config, booking, Postgres limiter) on its OWN throw-away database, fake Kiorly in-process
-//   :4394  a stand-in for Kiorex Passport (discovery, /auth with a phone + one-time-code form, PKCE /token) minting API-valid tokens
+//   :4393  the REAL Kiorly API (AppModule: embed host, SDK, session, config, booking, Postgres limiter) on its OWN throw-away database, fake Kiorly in-process
+//   :4394  a stand-in for Kiorly Passport (discovery, /auth with a phone + one-time-code form, PKCE /token) minting API-valid tokens
 //   :4392  "provider sites": host.html (SDK), iframe.html (plain iframe), attacker.html; reachable as http://localhost:4392 (allow-listed) and http://127.0.0.1:4392 (NOT allow-listed)
 // Never uses 3000/5173/5175/3020/5190/5191 or any port of the shared dev stack.
 import { execSync } from 'node:child_process';

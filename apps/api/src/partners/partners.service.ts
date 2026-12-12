@@ -65,8 +65,8 @@ export class PartnerRegistry {
   }
 
   /**
-   * Where and how Kiorex signs a webhook TO a partner (eRx relay): the registration's host, client key (X-Kiorly-Client-Key: the partner selects its tenant and secret from it) and
-   * per-partner webhook secret, which is the same secret the partner uses to sign its events to Kiorex. Never returns env defaults for a registration that does not exist: a relay
+   * Where and how Kiorly signs a webhook TO a partner (eRx relay): the registration's host, client key (X-Kiorly-Client-Key: the partner selects its tenant and secret from it) and
+   * per-partner webhook secret, which is the same secret the partner uses to sign its events to Kiorly. Never returns env defaults for a registration that does not exist: a relay
    * only ever talks to a registration it was bound to. `active` is reported (a paused partner still receives lifecycle events about prescriptions it already holds).
    */
   async webhookTarget(kind: PartnerKind, registrationId: string): Promise<{ baseUrl: string; clientKey: string; webhookSecret: string; active: boolean } | null> {

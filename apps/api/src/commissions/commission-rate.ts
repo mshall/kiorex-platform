@@ -231,7 +231,7 @@ export interface RateSnapshot { source: RateSource; policyId: string | null; ver
 export const snapshotOf = (r: EffectiveRate): RateSnapshot | null => (r.state === 'SET' && r.spec && r.source ? { source: r.source, policyId: r.policyId, version: r.version, effectiveFrom: r.effectiveFrom ? r.effectiveFrom.toISOString() : null, spec: r.spec } : null);
 
 /**
- * Kiorex's fee on a pharmacy order or lab booking at release (the marketplace take, netted from the payout: no collection run).
+ * Kiorly's fee on a pharmacy order or lab booking at release (the marketplace take, netted from the payout: no collection run).
  * The snapshot taken at creation decides (percent or flat, floor and cap); without one the legacy take rate applies (0 while unset: nothing is invented).
  */
 export function orderFeeMinor(goodsMinor: number, snapshot: unknown, legacyBps: number): number {

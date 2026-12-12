@@ -13,15 +13,15 @@ import { KIORLY_DEPARTMENT_ROLES, scopedAllows } from './internal-roles';
  *
  * Never allowed to these roles, on purpose: orders, finance, reconciliation, payments, messaging, integrations, flags, operations, outbox, bookings, moderation,
  * growth, anything with patient identifiers, the commission maker-checker flow (propose AND approve: super_admin only), Kiorly market launch and every price approval
- * (super_admin). The same sign-in must never hold both Kiorex and Kiorly roles: such a token is refused everywhere (`FORBIDDEN_MIXED_ROLES`).
+ * (super_admin). The same sign-in must never hold both Kiorly and Kiorly roles: such a token is refused everywhere (`FORBIDDEN_MIXED_ROLES`).
  */
 export const KIORLY_OPS_ROLE = 'kiorly_ops';
 export const KIORLY_ADMIN_ROLE = 'kiorly_admin';
-/** ADR-062 roles plus the Kiorly department roles of the internal back office (auth/internal-roles.ts): all of them are the Kiorly family and never mix with Kiorex roles. */
+/** ADR-062 roles plus the Kiorly department roles of the internal back office (auth/internal-roles.ts): all of them are the Kiorly family and never mix with Kiorly roles. */
 export const KIORLY_ROLES: readonly string[] = [KIORLY_OPS_ROLE, KIORLY_ADMIN_ROLE, ...KIORLY_DEPARTMENT_ROLES];
 export const isKiorlyRole = (r: string): boolean => KIORLY_ROLES.includes(r);
 export const hasKiorlyRole = (roles: readonly string[]): boolean => roles.some(isKiorlyRole);
-/** A token that mixes a Kiorly role with any other role (a Kiorex role, `patient`, ...) is a configuration error and is refused. */
+/** A token that mixes a Kiorly role with any other role (a Kiorly role, `patient`, ...) is a configuration error and is refused. */
 export const hasMixedRoles = (roles: readonly string[]): boolean => hasKiorlyRole(roles) && roles.some((r) => !isKiorlyRole(r));
 
 export type KiorlyLevel = 'ops' | 'admin';

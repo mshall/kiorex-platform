@@ -27,7 +27,7 @@ const FINAL = new Set(['DISPENSED', 'PARTIALLY_FULFILLED', 'PARTIAL_REVIEW', 'RE
 const IN_FLIGHT = ['PAID', 'SUBMITTED', 'READY', 'OUT_FOR_DELIVERY'];
 
 /**
- * Pharmacy orders (KX-03 §08, launch-locked kiorex.pharmacy_orders). Kiorex owns search, cart, order intent, delivery choice and
+ * Pharmacy orders (KX-03 §08, launch-locked kiorex.pharmacy_orders). Kiorly owns search, cart, order intent, delivery choice and
  * payment; Kiorly Pharmacy owns Rx validation, stock reservation, dispensing and pharmacist sign-off. Controlled medicines are
  * never orderable (KPRX05). The marketplace take rate is a NEEDS_HUMAN config (PHARMACY_TAKE_RATE_BPS), 0 while unset.
  */

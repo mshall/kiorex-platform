@@ -72,7 +72,7 @@ export class ControlPlaneController {
     return snap.body;
   }
 
-  // ── Kiorex clients: effective flags for UI gating ──
+  // ── Kiorly clients: effective flags for UI gating ──
   @ApiOkResponse({ type: EffectiveFlagsDto })
   @Public() @Get('flags/effective')
   @ApiOperation({ summary: 'Effective state of every Kiorly flag (for web/mobile to hide entry points)' })
