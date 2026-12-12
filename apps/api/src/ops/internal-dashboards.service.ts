@@ -19,7 +19,7 @@ const DAY = 86_400_000;
 const ago = (days: number) => new Date(Date.now() - days * DAY);
 const tone = (n: number, warnAt = 1, dangerAt = Infinity): Figure['tone'] => (n >= dangerAt ? 'danger' : n >= warnAt ? 'warn' : 'ok');
 const KIORLY_PRODUCT = { startsWith: 'kiorly' };
-const STAFF_ROLES_OF = (brand: Brand) => INTERNAL_ROLES.filter((r) => r.brand === brand && r.role !== 'super_admin').map((r) => r.role);
+const STAFF_ROLES_OF = (brand: Brand) => INTERNAL_ROLES.filter((r) => r.brand === brand && r.role !== 'super_admin' && r.role !== 'business_super_admin').map((r) => r.role);
 const REVIEW_DUE_DAYS = 90;
 /** Egypt PDPL / health-data obligations tracked manually until a compliance register exists (legal dashboard). */
 const REG_CHECKLIST = ['pdpl_registration', 'dpo_appointed', 'cross_border_transfer', 'breach_notification_72h', 'health_data_licence', 'records_retention', 'dpa_with_partners', 'consent_texts_versioned'];
@@ -253,7 +253,7 @@ export class InternalDashboardsService {
     const valid = STAFF_ROLES_OF(b);
     if (!roles.length || roles.some((r) => !valid.includes(r))) throw badRequest('ROLE_INVALID', `roles must be ${b} internal roles`, { allowed: valid });
     // HR never grants super admin, and a super admin is the only one who may grant another HR role (no self-propagation of HR).
-    if (roles.some((r) => r === 'hr' || r === 'kiorly_hr') && !u.roles.includes('super_admin')) throw forbidden('FORBIDDEN_GRANT', 'Only a super admin grants an HR role');
+    if (roles.some((r) => r === 'hr' || r === 'kiorly_hr') && !u.roles.includes('super_admin') && !u.roles.includes('business_super_admin')) throw forbidden('FORBIDDEN_GRANT', 'Only a super admin grants an HR role');
     const department = String(body?.department ?? internalRole(roles[0])!.department);
     try {
       const row = await this.prisma.internalStaffMember.create({ data: { brand: b, department, displayName, workEmail, roles, passportSub: body?.passportSub?.trim() || null, onboardedBy: u.sub } });

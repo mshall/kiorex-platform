@@ -188,6 +188,17 @@ export class FlagsService implements OnModuleInit, OnModuleDestroy {
     return d;
   }
 
+  /** Product of a flag definition (console ownership, auth/internal-roles flagOwner). */
+  async productOf(key: string): Promise<string> { return (await this.def(key)).product; }
+  async productOfRequest(id: string): Promise<string> {
+    const r = await this.prisma.flagChangeRequest.findUnique({ where: { id }, select: { flagKey: true } });
+    if (!r) throw notFound('REQUEST_NOT_FOUND', 'Unknown change request');
+    return this.productOf(r.flagKey);
+  }
+  async ownerMap(): Promise<Map<string, string>> {
+    return new Map((await this.prisma.flagDefinition.findMany({ select: { key: true, product: true } })).map((d) => [d.key, d.product]));
+  }
+
   async setValue(actor: string, i: SetValueInput): Promise<{ status: 'APPLIED' | 'PENDING_APPROVAL'; requestId?: string; version?: number }> {
     const d = await this.def(i.key);
     const scopeId = i.scope === 'GLOBAL' ? '' : (i.scopeId ?? '').trim();
@@ -276,8 +287,9 @@ export class FlagsService implements OnModuleInit, OnModuleDestroy {
   }
 
   /** One human action for a gate shared by several flags (e.g. GHV1 unlocks clinic.home_visits and kiorex.home_visits): still one audited evidence row per flag. */
-  async recordGateForAll(actor: string, gateId: string, g: { approver: string; approvedOn: Date; documentUrl: string }) {
-    const defs = await this.prisma.flagDefinition.findMany({ where: { launchLocked: true, gateIds: { has: baseGateId(gateId) } } });
+  async recordGateForAll(actor: string, gateId: string, g: { approver: string; approvedOn: Date; documentUrl: string }, owner?: (product: string) => boolean) {
+    const all = await this.prisma.flagDefinition.findMany({ where: { launchLocked: true, gateIds: { has: baseGateId(gateId) } } });
+    const defs = owner ? all.filter((d) => owner(d.product)) : all; // a console records evidence only for the flags it owns (a gate shared by both consoles needs both super admins)
     if (!defs.length) throw notFound('GATE_NOT_FOUND', `No launch-locked flag lists gate ${gateId}`);
     let version = 0;
     for (const d of defs) version = (await this.recordGate(actor, d.key, { ...g, gateId })).version;
