@@ -2,7 +2,7 @@ import { Body, Controller, Get, Header, Headers, HttpCode, Param, Post, Put, Que
 import { ApiCreatedResponse, ApiHeader, ApiOkResponse, ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { IsBoolean, IsDateString, IsIn, IsOptional, IsString, IsUrl, MaxLength } from 'class-validator';
 import type { Response } from 'express';
-import { AuthUser, CurrentUser, OpsOnly, Public, SuperAdminOnly } from '../common/auth';
+import { AuthUser, CurrentUser, OpsOnly, Public, StepUp, SuperAdminOnly } from '../common/auth';
 import { badRequest, forbidden } from '../common/errors';
 import { FLAG_CATALOGUE, KIORLY_OWN_FLAGS } from './flag-catalogue';
 import { FlagGuard } from './flag.guard';
@@ -103,7 +103,7 @@ export class ControlPlaneController {
 
   @ApiOkResponse({ type: SetFlagResultDto })
 
-  @SuperAdminOnly() @Put('admin/flags/:key/values')
+  @SuperAdminOnly() @StepUp() @Put('admin/flags/:key/values')
   @ApiOperation({ summary: 'Toggle OFF/ON at global/market/org scope; reason+ticket required; optional expiry/schedule; two-person rule for money-path (OP-08/10)' })
   set(@CurrentUser() u: AuthUser, @Param('key') key: string, @Body() b: SetFlagBody) {
     return this.flags.setValue(u.sub, { key, scope: b.scope, scopeId: b.scopeId, value: b.value, reason: b.reason, ticket: b.ticket, expiresAt: b.expiresAt ? new Date(b.expiresAt) : null, startsAt: b.startsAt ? new Date(b.startsAt) : null, emergency: b.emergency });
@@ -111,7 +111,7 @@ export class ControlPlaneController {
 
   @ApiOkResponse({ type: VersionDto })
 
-  @SuperAdminOnly() @Put('admin/flags/:key/gate')
+  @SuperAdminOnly() @StepUp() @Put('admin/flags/:key/gate')
   @ApiOperation({ summary: 'Record launch gate evidence (OP-09). STOP flag: only a human may call this.' })
   gate(@CurrentUser() u: AuthUser, @Param('key') key: string, @Body() b: GateBody) {
     return this.flags.recordGate(u.sub, key, { ...b, approvedOn: new Date(b.approvedOn) });
@@ -127,7 +127,7 @@ export class ControlPlaneController {
 
   @ApiOkResponse({ type: GateRecordedDto })
 
-  @SuperAdminOnly() @Put('admin/gates/:gateId')
+  @SuperAdminOnly() @StepUp() @Put('admin/gates/:gateId')
   @ApiOperation({ summary: 'Record ONE gate for every launch-locked flag that lists it (e.g. GHV1 -> clinic.home_visits + kiorex.home_visits). STOP action: only a human calls this; one audited evidence row per flag.' })
   gateAll(@CurrentUser() u: AuthUser, @Param('gateId') gateId: string, @Body() b: GateAllBody) {
     return this.flags.recordGateForAll(u.sub, gateId, { ...b, approvedOn: new Date(b.approvedOn) });
@@ -135,14 +135,14 @@ export class ControlPlaneController {
 
   @ApiOkResponse({ type: VersionDto })
 
-  @SuperAdminOnly() @Post('admin/flags/:key/gate/revoke') @HttpCode(200)
+  @SuperAdminOnly() @StepUp() @Post('admin/flags/:key/gate/revoke') @HttpCode(200)
   revokeGate(@CurrentUser() u: AuthUser, @Param('key') key: string, @Body() b: ReasonBody) {
     return this.flags.revokeGate(u.sub, key, b.reason, b.gateId);
   }
 
   @ApiOkResponse({ type: FlagDefinitionDto })
 
-  @SuperAdminOnly() @Post('admin/flags/definitions')
+  @SuperAdminOnly() @StepUp() @Post('admin/flags/definitions')
   @ApiOperation({ summary: 'Register a flag definition (e.g. market.<cc>.live). Safety controls are refused (ADR-025).' })
   define(@CurrentUser() u: AuthUser, @Body() b: DefinitionBody) {
     return this.flags.registerDefinition(u.sub, { ...b, dependsOn: b.dependsOn ?? [], whenOff: b.whenOff ?? '', launchLocked: b.class === 'LAUNCH_LOCKED' });
@@ -155,17 +155,17 @@ export class ControlPlaneController {
     return this.flags.listRequests(status);
   }
   @ApiOkResponse({ type: RequestDecisionDto })
-  @SuperAdminOnly() @Post('admin/flags/requests/:id/approve') @HttpCode(200)
+  @SuperAdminOnly() @StepUp() @Post('admin/flags/requests/:id/approve') @HttpCode(200)
   approve(@CurrentUser() u: AuthUser, @Param('id') id: string) {
     return this.flags.approveRequest(u.sub, id);
   }
   @ApiOkResponse({ type: RequestDecisionDto })
-  @SuperAdminOnly() @Post('admin/flags/requests/:id/reject') @HttpCode(200)
+  @SuperAdminOnly() @StepUp() @Post('admin/flags/requests/:id/reject') @HttpCode(200)
   reject(@CurrentUser() u: AuthUser, @Param('id') id: string) {
     return this.flags.rejectRequest(u.sub, id);
   }
   @ApiOkResponse({ type: RequestDecisionDto })
-  @SuperAdminOnly() @Post('admin/flags/requests/:id/review') @HttpCode(200)
+  @SuperAdminOnly() @StepUp() @Post('admin/flags/requests/:id/review') @HttpCode(200)
   review(@CurrentUser() u: AuthUser, @Param('id') id: string) {
     return this.flags.reviewEmergency(u.sub, id);
   }
@@ -199,7 +199,7 @@ export class ControlPlaneController {
 
   @ApiOkResponse({ type: ProductRegistrationDto })
 
-  @SuperAdminOnly() @Put('admin/flags/products/:product')
+  @SuperAdminOnly() @StepUp() @Put('admin/flags/products/:product')
   async product(@Param('product') product: string, @Body() b: ProductBody) {
     const data: Record<string, unknown> = {};
     if (b.webhookUrl !== undefined) data.webhookUrl = b.webhookUrl;
@@ -209,7 +209,7 @@ export class ControlPlaneController {
 
   @ApiOkResponse({ type: SweepResultDto })
 
-  @SuperAdminOnly() @Post('admin/flags/sweep') @HttpCode(200)
+  @SuperAdminOnly() @StepUp() @Post('admin/flags/sweep') @HttpCode(200)
   sweep() {
     return this.flags.sweep();
   }

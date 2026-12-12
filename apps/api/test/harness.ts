@@ -32,7 +32,7 @@ export interface TestCtx {
   http: () => ReturnType<typeof request>;
   token(o?: { sub?: string; roles?: string[]; sid?: string; phone?: string; name?: string; aud?: string; iss?: string; email?: string; emailVerified?: boolean; claims?: Record<string, unknown> }): Promise<string>;
   logoutToken(o: { sub?: string; sid?: string; event?: string }): Promise<string>;
-  as(sub: string, o?: { sid?: string; roles?: string[]; phone?: string; email?: string; emailVerified?: boolean }): Promise<{ Authorization: string }>;
+  as(sub: string, o?: { sid?: string; roles?: string[]; phone?: string; email?: string; emailVerified?: boolean; noStepUp?: boolean }): Promise<{ Authorization: string }>;
   webhook(type: string, data: Record<string, unknown>, o?: { aggregateId?: string; eventId?: string; aggregateType?: string; badSig?: boolean }): Promise<request.Response>;
   get<T>(c: new (...a: any[]) => T): T;
   reset(): Promise<void>;
@@ -110,9 +110,9 @@ export async function createCtx(opts: { devMarketGate?: boolean } = {}): Promise
   const ctx: TestCtx = {
     app, prisma, flags, kiorly,
     http: () => request(app.getHttpServer()),
-    token: (o = {}) => sign({ kx_roles: o.roles ?? ['patient'], phone_number: o.phone ?? '+201000000001', name: o.name ?? 'Amira Samy', locale: 'ar', ...(o.sid ? { sid: o.sid } : {}), ...(o.email ? { email: o.email, email_verified: o.emailVerified === true } : {}), ...(o.claims ?? {}) }, { aud: o.aud, iss: o.iss, sub: o.sub ?? 'sub_amira' }),
+    token: (o = {}) => sign({ kx_roles: o.roles ?? ['patient'], phone_number: o.phone ?? '+201000000001', name: o.name ?? 'Amira Samy', locale: 'ar', ...(o.sid ? { sid: o.sid } : {}), ...(o.email ? { email: o.email, email_verified: o.emailVerified === true } : {}), ...(o.roles?.includes('super_admin') && !o.claims?.acr && !o.claims?.noStepUp ? { acr: 'urn:kiorex:acr:mfa', amr: ['otp', 'totp', 'mfa'], auth_time: Math.floor(Date.now() / 1000) } : {}), ...(o.claims ?? {}) }, { aud: o.aud, iss: o.iss, sub: o.sub ?? 'sub_amira' }),
     logoutToken: (o) => sign({ events: { 'http://schemas.openid.net/event/backchannel-logout': {} }, ...(o.event ? { event: o.event } : {}), ...(o.sid ? { sid: o.sid } : {}) }, { aud: 'kiorex-api', sub: o.sub }),
-    as: async (sub, o = {}) => ({ Authorization: `Bearer ${await ctx.token({ sub, sid: o.sid, roles: o.roles, phone: o.phone, email: o.email, emailVerified: o.emailVerified })}` }),
+    as: async (sub, o = {}) => ({ Authorization: `Bearer ${await ctx.token({ sub, sid: o.sid, roles: o.roles, phone: o.phone, email: o.email, emailVerified: o.emailVerified, claims: o.noStepUp ? { noStepUp: true } : undefined })}` }),
     webhook: async (type, data, o = {}) => {
       const body = JSON.stringify({ eventId: o.eventId ?? `ev_${Math.random().toString(36).slice(2)}`, type, aggregateType: o.aggregateType ?? 'Appointment', aggregateId: o.aggregateId ?? 'apt_1', target: 'KIOREX', occurredAt: new Date().toISOString(), data });
       const s = signWebhook({ secret: o.badSig ? 'wrong' : KIORLY_WEBHOOK_SECRET, body, eventType: type });

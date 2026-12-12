@@ -31,7 +31,17 @@ export function StateBadge({ state }: { state: FlagRow["state"] }) {
 
 const errMsg = (e: unknown, fallback: string) => (e instanceof ApiError ? `${e.code}: ${e.message}` : fallback);
 
+/** Flag changes need a fresh MFA step-up (401 STEP_UP_REQUIRED): ask for it and let the operator retry, instead of showing a raw error. */
+function useFlagError() {
+  const { t } = useTranslation(); const { stepUp } = useAuth();
+  return (e: unknown) => {
+    if (e instanceof ApiError && e.code === "STEP_UP_REQUIRED") { toast.message(t("flags.stepUp")); void stepUp?.("/flags"); return; }
+    toast.error(errMsg(e, t("states.errorTitle")));
+  };
+}
+
 function ToggleDialog({ flag, market, onClose }: { flag: FlagRow | null; market: string; onClose: () => void }) {
+  const onErr = useFlagError();
   const { t } = useTranslation();
   const set = useSetFlag();
   const showMarkets = shouldShowMarketSelector(useMarketList().data);
@@ -46,7 +56,7 @@ function ToggleDialog({ flag, market, onClose }: { flag: FlagRow | null; market:
     e.preventDefault();
     set.mutate({ key: flag.key, body: { scope: scope as "GLOBAL", ...(scope !== "GLOBAL" ? { scopeId } : {}), value, reason: reason.trim(), ticket: ticket.trim(), expiresAt: localToIso(expires), startsAt: localToIso(starts), ...(twoPerson && emergency ? { emergency: true } : {}) } }, {
       onSuccess: (r) => { toast.success(r.status === "PENDING_APPROVAL" ? t("flags.pendingApproval") : t("flags.applied")); onClose(); },
-      onError: (er) => toast.error(errMsg(er, t("states.errorTitle"))),
+      onError: (er) => onErr(er),
     });
   };
   return (
@@ -79,6 +89,7 @@ function ToggleDialog({ flag, market, onClose }: { flag: FlagRow | null; market:
 }
 
 function GateDialog({ flag, onClose }: { flag: FlagRow | null; onClose: () => void }) {
+  const onErr = useFlagError();
   const { t } = useTranslation();
   const rec = useRecordGate(); const rev = useRevokeGate();
   const [f, setF] = useState({ gateId: "", approver: "", approvedOn: "", documentUrl: "" });
@@ -86,7 +97,7 @@ function GateDialog({ flag, onClose }: { flag: FlagRow | null; onClose: () => vo
   const submit = (e: FormEvent) => {
     e.preventDefault();
     rec.mutate({ key: flag.key, body: { gateId: f.gateId.trim(), approver: f.approver.trim(), approvedOn: new Date(f.approvedOn).toISOString(), documentUrl: f.documentUrl.trim() } }, {
-      onSuccess: () => { toast.success(t("flags.gateRecorded")); onClose(); }, onError: (er) => toast.error(errMsg(er, t("states.errorTitle"))),
+      onSuccess: () => { toast.success(t("flags.gateRecorded")); onClose(); }, onError: (er) => onErr(er),
     });
   };
   const ok = f.gateId.trim() && f.approver.trim() && f.approvedOn && /^https?:\/\//i.test(f.documentUrl);
@@ -151,9 +162,10 @@ function FlagsTab({ canAct }: { canAct: boolean }) {
 }
 
 function ApprovalsTab({ canAct }: { canAct: boolean }) {
+  const onErr = useFlagError();
   const { t, i18n } = useTranslation();
   const r = useFlagRequests(); const decide = useDecideRequest();
-  const act = (id: string, action: "approve" | "reject" | "review") => decide.mutate({ id, action }, { onSuccess: () => toast.success(t("flags.done")), onError: (e) => toast.error(errMsg(e, t("states.errorTitle"))) });
+  const act = (id: string, action: "approve" | "reject" | "review") => decide.mutate({ id, action }, { onSuccess: () => toast.success(t("flags.done")), onError: (e) => onErr(e) });
   if (r.isLoading) return <CardSkeleton rows={1} />;
   if (r.error) return <ErrorState error={r.error} onRetry={() => void r.refetch()} />;
   return (
@@ -213,6 +225,7 @@ function PropagationTab() {
 }
 
 function GatesTab({ canAct }: { canAct: boolean }) {
+  const onErr = useFlagError();
   const { t, i18n } = useTranslation();
   const board = useGateBoard();
   const rec = useRecordGateAll();
@@ -233,7 +246,7 @@ function GatesTab({ canAct }: { canAct: boolean }) {
       {gate && (
         <Dialog open onOpenChange={(o) => !o && setGate(null)}>
           <DialogContent data-testid="gate-all-dialog">
-            <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); rec.mutate({ gateId: gate, body: { approver: f.approver.trim(), approvedOn: new Date(f.approvedOn).toISOString(), documentUrl: f.documentUrl.trim() } }, { onSuccess: () => { toast.success(t("flags.gateRecorded")); setGate(null); }, onError: (er) => toast.error(errMsg(er, t("states.errorTitle"))) }); }}>
+            <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); rec.mutate({ gateId: gate, body: { approver: f.approver.trim(), approvedOn: new Date(f.approvedOn).toISOString(), documentUrl: f.documentUrl.trim() } }, { onSuccess: () => { toast.success(t("flags.gateRecorded")); setGate(null); }, onError: (er) => onErr(er) }); }}>
               <DialogHeader><DialogTitle>{t("flags.gateTitle")} <code className="text-sm">{gate}</code></DialogTitle><DialogDescription>{t("flags.gateHint")}</DialogDescription></DialogHeader>
               <div className="space-y-1"><Label htmlFor="ga-ap">{t("flags.approver")} *</Label><Input id="ga-ap" value={f.approver} onChange={(e) => setF({ ...f, approver: e.target.value })} required /></div>
               <div className="space-y-1"><Label htmlFor="ga-on">{t("flags.approvedOn")} *</Label><Input id="ga-on" type="date" value={f.approvedOn} onChange={(e) => setF({ ...f, approvedOn: e.target.value })} required /></div>

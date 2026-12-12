@@ -20,7 +20,7 @@ describe('universal identity: indexes, duplicates, merge/unmerge, migration', ()
     process.env.KX_IDENTITY_MIGRATION_APPLY_ENABLED = 'true';
     a = await mfa('steward_a', ['super_admin']); b = await mfa('steward_b', ['super_admin']);
     orgSteward = await mfa('steward_org', ['identity_org_steward']); providerSteward = await mfa('steward_prov', ['identity_provider_steward']);
-    opsAdmin = await mfa('ops1', ['ops_admin']); noMfa = await c.as('steward_c', { roles: ['super_admin'] });
+    opsAdmin = await mfa('ops1', ['ops_admin']); noMfa = await c.as('steward_c', { roles: ['super_admin'], noStepUp: true });
   });
 
   const org = (n: string, over: Record<string, unknown> = {}) => ({ market: 'EG', classifications: ['MEDICAL_TOURISM_COMPANY'], legalName: `Synthetic Travel ${n}`, legalNameAr: `شركة تجريبية ${n}`, registrationAuthority: 'SYN', registrationNumber: n, ...over });

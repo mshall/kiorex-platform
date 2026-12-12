@@ -12,6 +12,7 @@ describe('Kiorly Pay Control Center API', () => {
   afterAll(async () => { delete process.env.KX_PAY_ORCHESTRATION; delete process.env.KX_TEST_SYNTH_KEY; await c.close(); });
   beforeEach(async () => { await c.reset(); SyntheticPspAdapter.reset(); c.get(GrowthConfigService).invalidate(); });
   const as = (sub: string, role: string) => c.as(sub, { roles: [role] });
+  const asNoMfa = (sub: string, role: string) => c.as(sub, { roles: [role], noStepUp: true });
 
   it('summary, transactions, detail and lists are aggregates or masked rows; finance reads money detail, ops reads summary only; credentials show state, never a value', async () => {
     const d = baseDoc(); d.routing.rules = [{ id: 'synth_first', match: {}, order: ['acct_synth_eg'] }]; d.providerAccounts[1].secretRefs = { apiKey: 'env:KX_TEST_SYNTH_KEY', webhook: 'env:KX_TEST_MISSING_KEY' };
@@ -40,7 +41,7 @@ describe('Kiorly Pay Control Center API', () => {
     // control plane: finance may read; only ops and super admin may stop an account; proposals need a step-up super admin
     await c.http().get(`${B}/control-plane`).set(fin).expect(200);
     await c.http().post(`${B}/control-plane/kill-switches`).set(fin).send({ target: 'acct_synth_eg', reason: 'finance cannot stop providers' }).expect(403);
-    await c.http().post(`${B}/control-plane/proposals`).set(await as('sa_1', 'super_admin')).send({ doc: d, reason: 'no step-up on this token' }).expect(401);
+    await c.http().post(`${B}/control-plane/proposals`).set(await asNoMfa('sa_1', 'super_admin')).send({ doc: d, reason: 'no step-up on this token' }).expect(401);
     await c.http().post(`${B}/control-plane/proposals`).set(await stepUp(c, 'sa_1', ['super_admin'])).send({ doc: d, reason: 'step-up present, valid proposal' }).expect(201);
     const cred = (await c.http().get(`${B}/control-plane/accounts/acct_synth_eg/credentials`).set(fin).expect(200)).body;
     expect(cred.credentials).toEqual([expect.objectContaining({ name: 'apiKey', ref: 'env:KX_TEST_SYNTH_KEY', store: 'env', state: 'SET', resolved: true }), expect.objectContaining({ name: 'webhook', state: 'MISSING', resolved: false })]);
