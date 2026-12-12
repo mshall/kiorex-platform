@@ -477,3 +477,7 @@ html.kx-from-prerender .kx-page { animation: none; }
 .kx-lp .kxm-backdrop { position: absolute; min-height: 0; z-index: 0; }
 .kx-lp .kc-board { padding: 0; margin: 0; list-style: none; }
 .kx-lp [id] { scroll-margin-top: 7rem; }
+
+/* Brand primary (#4F46E5) is a fill colour: as text on the dark surfaces it measures 2.6 to 2.9 : 1. Links and labels that use text-primary take a lighter indigo in dark (8.2 : 1 on the card surface, WCAG 2.2 AA needs 4.5). */
+:root[data-theme="dark"] .text-primary, .dark .text-primary { color: #A5B4FC; }
+@media (prefers-color-scheme: dark) { :root[data-theme="auto"] .text-primary { color: #A5B4FC; } }
