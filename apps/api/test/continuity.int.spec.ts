@@ -265,7 +265,7 @@ describe('continuity: timeline, delegation, sharing, handoff exceptions, recall'
     it('the patient opt-out is honoured before anything is queued, and opting back in resumes', async () => {
       const a = await c.as('sub_mum');
       await c.http().put(`${api}/recall-preferences`).set(a).send({ kind: 'ALL', optedOut: true }).expect(200);
-      expect((await recalls.run(T)).OPTED_OUT).toBe(1);
+      expect(((await recalls.run(T)) as Record<string, number>).OPTED_OUT).toBe(1);
       expect(await msgs()).toHaveLength(0);
       await c.http().put(`${api}/recall-preferences`).set(a).send({ kind: 'ALL', optedOut: false }).expect(200);
       await recalls.run(T);
