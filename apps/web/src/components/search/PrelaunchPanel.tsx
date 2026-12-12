@@ -5,6 +5,7 @@ import { BellRing } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { pushMarketingEvent } from "@/lib/marketing-events";
 import { useLaunchInterest } from "@/api/services";
 import { regionName, useMarket } from "@/components/MarketSelector";
 import { StateArt } from "@/components/kit";
@@ -25,7 +26,7 @@ export function PrelaunchPanel({ service = "any", kind = "LAUNCH", district }: {
     e.preventDefault();
     setInvalid(false);
     if (!consent || !contact.trim()) { setInvalid(true); return; }
-    m.mutate({ market, service, district, kind, contact: contact.trim(), consent: true, locale: i18n.language.startsWith("ar") ? "ar" : "en" }, { onError: (err) => { if ((err as Error).message === "400") setInvalid(true); } });
+    m.mutate({ market, service, district, kind, contact: contact.trim(), consent: true, locale: i18n.language.startsWith("ar") ? "ar" : "en" }, { onSuccess: () => pushMarketingEvent("waitlist_optin", { surface: "search", platform: "web", locale: i18n.language.startsWith("ar") ? "ar" : "en" }), onError: (err) => { if ((err as Error).message === "400") setInvalid(true); } });
   };
   return (
     <section className="kx-card flex flex-col items-center gap-4 px-6 py-10 text-center" aria-labelledby={`${id}-t`} data-testid="prelaunch-panel">
