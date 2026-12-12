@@ -1,4 +1,5 @@
 import { pushMarketingEvent } from "@/lib/marketing-events";
+import { sessionChannel } from "@/lib/provider-links";
 import { useEffect, useMemo } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -78,7 +79,7 @@ function HeroVisual({ live }: { live: boolean }) {
 
 /** Kiorex signed-out landing — patient-first redesign (Dec 2026). Proof points only: no testimonials, prices, doctor names or invented numbers (pilot). */
 export default function LandingPage() {
-  useEffect(() => { pushMarketingEvent("home_viewed", { surface: "home", platform: "web", locale: document.documentElement.lang.startsWith("ar") ? "ar" : "en" }); }, []);
+  useEffect(() => { pushMarketingEvent("home_viewed", { surface: "home", platform: "web", channel: sessionChannel(), locale: document.documentElement.lang.startsWith("ar") ? "ar" : "en" }); }, []);
   const { t, i18n } = useTranslation();
   const market = useMarket();
   const markets = useMarkets();
