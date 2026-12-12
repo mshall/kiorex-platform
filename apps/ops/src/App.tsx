@@ -19,6 +19,7 @@ const RoleHomePage = lazy(() => import("@/pages/RoleHomePage"));
 const NoAccessPage = lazy(() => import("@/pages/NoAccessPage"));
 const MessagingPage = lazy(() => import("@/pages/MessagingPage"));
 const IntegrationsCenterPage = lazy(() => import("@/pages/IntegrationsCenterPage"));
+const AutomationCenterPage = lazy(() => import("@/pages/AutomationCenterPage"));
 const FeesPage = lazy(() => import("@/pages/FeesPage"));
 const PolicyPage = lazy(() => import("@/pages/PolicyPage"));
 const OrdersPage = lazy(() => import("@/pages/OrdersPage"));
@@ -162,6 +163,7 @@ export function AppRoutes() {
           <Route path="liquidity" element={<LiquidityPage />} />
           <Route path="messaging" element={<MessagingPage />} />
           <Route path="integrations" element={<IntegrationsCenterPage />} />
+          <Route path="automation" element={<AutomationCenterPage />} />
           <Route path="orders" element={<OrdersPage />} />
           <Route path="fees" element={<FeesPage />} />
           <Route path="policy" element={<PolicyPage />} />

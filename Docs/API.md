@@ -1993,3 +1993,18 @@
 | GET | `/api/v1/widget/v1/config` | GRW-P1-G widget data: clinic, bookable doctors with visit types and fees (IN_CLINIC only), specialties. Needs X-KX-Widget |
 | GET | `/api/v1/widget/v1/ops/audit` | GRW-P1-G ops-visible audit: refused origins, invalid tokens and allow-list changes (AuditLog resource WidgetRegistration) |
 | GET | `/api/v1/widget/v1/ops/registrations` | GRW-P1-G widget registrations (verified origins per clinic, synced from PROVIDER_PROFILE_UPDATED) |
+
+## workflow automation
+
+| Method | Path | Summary |
+|---|---|---|
+| GET | `/api/v1/admin/automation/status` | Runtime status: flag state, kill switches, registered actions, tax boundary label |
+| GET | `/api/v1/admin/automation/templates` | Studio: template catalogue with lifecycle, required reviews and counts |
+| POST | `/api/v1/admin/automation/templates/{key}/review` | Studio: record a review (the author cannot review) |
+| POST | `/api/v1/admin/automation/templates/{key}/move` | Studio: move a template through its lifecycle (guarded transitions, dry run for TESTED) |
+| GET | `/api/v1/admin/automation/platform-center` | Platform Automation Center: aggregate counts and rates per workflow version, no execution data |
+| GET | `/api/v1/admin/automation/org-center` | Organization Automation Center for one tenant |
+| GET | `/api/v1/admin/automation/executions` | Executions of one tenant |
+| POST | `/api/v1/admin/automation/executions` | Start a workflow (flag-gated; dry run available) |
+| POST | `/api/v1/admin/automation/executions/{id}/approve` | Approve the exact parameters of a waiting execution (not the starter) |
+| POST | `/api/v1/admin/automation/switches` | Kill switch: pause or resume globally, per tenant or per workflow |
