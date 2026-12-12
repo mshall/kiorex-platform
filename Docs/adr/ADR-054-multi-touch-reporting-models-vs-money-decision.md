@@ -2,7 +2,7 @@
 
 **Status: Proposed, unsigned (draft of 25 Nov 2026, wave 9 lane A4).** Package GRW-P3-B (built locally, W7 lane A2). Founder signature needed: nothing here binds anything until it is signed. Counsel or finance needed: None beyond ADR-042; the money decision itself is unchanged.
 
-**Context.** Marketing wants to see credit shared across touches (linear, time decay, position based, data driven). The commission decision of ADR-042 must stay a single deterministic, reproducible, provider-verifiable function; a model that re-distributes credit must never decide whether Kiorex charges a fee.
+**Context.** Marketing wants to see credit shared across touches (linear, time decay, position based, data driven). The commission decision of ADR-042 must stay a single deterministic, reproducible, provider-verifiable function; a model that re-distributes credit must never decide whether Kiorly charges a fee.
 
 **Decision.**
 1. **Two separate things.** The *decision* (`decide.ts`, ADR-042) produces `PROVIDER_LED`, `MARKETPLACE` or `UNATTRIBUTED` and drives commission. The *reporting models* (`attribution-models/`) only produce shares of credit for analysis and write their own tables (`GrowthAttributionModelResult`, `GrowthPathSnapshot`). They never read or write a decision, a charge or a policy; a test asserts the decision rows are byte-identical after a run.

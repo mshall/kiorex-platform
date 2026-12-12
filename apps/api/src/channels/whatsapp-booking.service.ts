@@ -94,7 +94,7 @@ export class WhatsAppBookingService implements OnModuleInit {
     // 2) flag OFF (kiorex.whatsapp_booking, market scope): reply with the app link only
     const market = profile?.market ?? 'EG';
     if (!(await this.flags.isEnabled('kiorex.whatsapp_booking', { market })) || !(await this.marketLive(market))) return this.reply(conv, 'app_link', copy.appLink(lang));
-    // 4) identity: booking needs an existing Kiorex profile (consent + identity live in the app)
+    // 4) identity: booking needs an existing Kiorly profile (consent + identity live in the app)
     if (!profile) return this.reply(conv, 'not_registered', copy.notRegistered(lang));
     if (CANCEL.has(text)) { await this.releaseHeld(profile.sub, ctx); await this.save(conv, 'IDLE', {}); return this.reply(conv, 'cancelled', copy.cancelled(lang), profile.sub); }
 

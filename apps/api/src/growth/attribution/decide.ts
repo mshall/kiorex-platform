@@ -138,6 +138,6 @@ export function decide(booking: DecisionBooking, touches: readonly DecisionTouch
   // 4. any marketplace touch (search, SEO, campaign, direct, WhatsApp)
   const marketplace = latest(eligible.filter((t) => classify(t, booking, policy) !== 'PROVIDER'));
   if (marketplace) return done('MARKETPLACE', 'MARKETPLACE_TOUCH', marketplace);
-  // 5. nothing: still chargeable like today (the booking came through Kiorex with no provider evidence)
+  // 5. nothing: still chargeable like today (the booking came through Kiorly with no provider evidence)
   return done('UNATTRIBUTED', 'NO_PROVIDER_EVIDENCE', null);
 }

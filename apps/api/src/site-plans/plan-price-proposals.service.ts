@@ -9,7 +9,7 @@ import { ProductPlansClient, type ProductKind, type ProductPlansOverview } from 
 import { SitePlansService } from './site-plans.service';
 
 const EDITION_ORDER: Record<string, number> = { LITE: 10, PRO: 20, CHAIN: 30 };
-/** Who may preview and propose a price: Kiorex ops, marketing (draft), a super admin, and the Kiorly-only roles (ADR-062). */
+/** Who may preview and propose a price: Kiorly ops, marketing (draft), a super admin, and the Kiorly-only roles (ADR-062). */
 const ROLES_PROPOSE = ['ops_admin', 'super_admin', 'kiorly_ops', 'kiorly_admin', 'marketing', 'kiorly_marketing'];
 /**
  * Who may approve/publish: super_admin always, plus ops/marketing when they hold the explicit

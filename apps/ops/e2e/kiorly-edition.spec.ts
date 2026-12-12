@@ -28,7 +28,7 @@ test.describe("Kiorly admin (admin.<env>.kiorly.com): same console, Kiorly editi
     for (const name of ["Providers", "Orders", "Fee statements", "Partner leads", "Feature flags"]) await expect(nav.getByRole("link", { name })).toBeVisible();
     for (const name of ["Booking timeline", "Moderation", "Safety console", "Held deposits", "Growth analytics"]) await expect(nav.getByRole("link", { name })).toHaveCount(0);
     await expect(page.getByTestId("growth-nav")).toHaveCount(0);
-    // no Kiorex logo on a Kiorly surface
+    // no Kiorly logo on a Kiorly surface
     await expect(page.locator('svg[aria-label="KIOREX"], [title="KIOREX"]')).toHaveCount(0);
   });
 

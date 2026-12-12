@@ -6,14 +6,14 @@ Platform architecture and conventions.
 
 ## Contents
 
-1. Kiorex API architecture
+1. Kiorly API architecture
 2. @kiorly/contracts distribution (20 Nov 2026)
-3. Kiorex design system (patient web + ops console)
+3. Kiorly design system (patient web + ops console)
 4. Dependency and toolchain upgrade (20 Nov 2026)
 
 ---
 
-## Kiorex API architecture
+## Kiorly API architecture
 
 _Former file: `Docs/ARCHITECTURE.md`_
 
@@ -53,7 +53,7 @@ Modules never share DBs with other products; Kiorly is the only system of record
 
 Outbound messages go through `NotificationService` from `@kiorly/contracts/notify` (contracts 1.7.0), never straight to the messaging hub. `engagement` owns the templates and the preference store; `messaging` owns the channel adapters (`HubChannelAdapter`, `InboxChannelAdapter`) over `MessagingHub` (MessageLog, mock/real, vendor mapping). The layer applies consent, opt-out, quiet hours, the PHI-free guard and per-channel rendering (ar/en); status webhooks use the shared normalized status. The in-app inbox is the `Message` table (channel `INAPP`). See [PROVIDERS.md section 7](PROVIDERS.md) and `kiorly-contracts/docs/NOTIFICATION_LAYER.md`.
 
-### Money (Kiorex Pay ledger only; three ledgers never commingled)
+### Money (Kiorly Pay ledger only; three ledgers never commingled)
 
 Integer minor units. Every money path = idempotency key + outbox event + ledger entry + reconciliation + property tests.
 Accounts: `PSP_CLEARING`, `HELD:<clinic>`, `PAYABLE:<clinic>`, `REFUND_PAYABLE`, `PSP_FEES`, `MARKETPLACE_FEES` (vertical take; partner sub-accounts `ph:<id>` / `lab:<id>` reuse HELD/PAYABLE). DB enforces single-sided entries and a deferred
@@ -62,12 +62,12 @@ balanced-transaction trigger. Capture → HELD; COMPLETED/NO_SHOW → PAYABLE (r
 
 ### Booking consistency
 
-Hold → confirm with `Idempotency-Key = Kiorex booking id`. Timeout/5xx ⇒ intent stays `HELD` with `callState=UNCERTAIN`; the next step is
+Hold → confirm with `Idempotency-Key = Kiorly booking id`. Timeout/5xx ⇒ intent stays `HELD` with `callState=UNCERTAIN`; the next step is
 `GET /bookings/:ref` (never a new key); nightly job re-reads non-terminal intents idle > 24 h. Circuit open ⇒ new holds for that clinic return 503.
 
 ### Feature flags
 
-Registry in this API; Kiorex modules evaluate locally (`FlagsService`, cache ≤ 1 s) via `@RequiresFlag` → `403 FEATURE_DISABLED {key, scope}`.
+Registry in this API; Kiorly modules evaluate locally (`FlagsService`, cache ≤ 1 s) via `@RequiresFlag` → `403 FEATURE_DISABLED {key, scope}`.
 Evaluation = `@kiorly/contracts` `evaluateFlag` (any-OFF-wins, gate evidence, dependencies). Snapshot: `GET /control/v1/flags/snapshot?product=`
 (HMAC product key, ETag, signed with `signSnapshot`); `flag.changed` push via outbox, Kiorly webhook signature scheme.
 
@@ -110,7 +110,7 @@ Same recipe, second package: repo `kiorly-pay-contract` (sibling of `kiorly-cont
 
 ---
 
-## Kiorex design system (patient web + ops console)
+## Kiorly design system (patient web + ops console)
 
 _Former file: `Docs/ARCHITECTURE.md`_
 
@@ -182,7 +182,7 @@ Button variants: `default` (indigo), `secondary` (ocean), `outline`, `ghost`, `d
 * Every data view has **loading** (skeleton or pulse loader), **empty** (explains and offers the next action), **error** (retry) states.
 * **Flag OFF** (KX-08 §08): a 403 `FEATURE_DISABLED {key, scope}` or `flags/effective.enabled=false` shows "Temporarily unavailable / غير متاح مؤقتًا"; data is never hidden and existing appointments remain viewable.
 * Errors are red, never coral. Emergency guidance is a red-bordered alert with a `tel:123` button and no booking path.
-* Voice (KX-14): plain, confident, proof-based ("only verified doctors; reviews only from completed visits; the fee upfront"). **No fictional testimonials or invented statistics.** Arabic copy is written natively, not translated word for word. Sign-in is branded "Kiorex Passport".
+* Voice (KX-14): plain, confident, proof-based ("only verified doctors; reviews only from completed visits; the fee upfront"). **No fictional testimonials or invented statistics.** Arabic copy is written natively, not translated word for word. Sign-in is branded "Kiorly Passport".
 
 ### 7. Accessibility
 

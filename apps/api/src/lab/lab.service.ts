@@ -24,7 +24,7 @@ export interface LabBookInput { labId: string; partnerId?: string; testCodes: st
 const FINAL = new Set(['RESULT_RELEASED', 'REJECTED', 'CANCELLED']);
 
 /**
- * Lab bookings (KX-03 §08, launch-locked kiorex.lab_bookings). Kiorex owns catalogue search, booking, home-collection slot and
+ * Lab bookings (KX-03 §08, launch-locked kiorex.lab_bookings). Kiorly owns catalogue search, booking, home-collection slot and
  * payment; Kiorly Lab owns accession, collection, QC and result release. Results arrive as LabResultReleased and land in the
  * patient vault as a signed secure link only (KLCRIT03). Take rate: NEEDS_HUMAN config LAB_TAKE_RATE_BPS (0 while unset).
  */
@@ -85,7 +85,7 @@ export class LabService implements OnModuleInit {
     return this.partner(() => this.client.quote({ labId, testCodes, collectionType }, reg?.id ?? null));
   }
 
-  /** `via.origin` is set by trusted server code only (a partner-signed storefront route); the patient body never carries it. Default MARKETPLACE = found and booked on Kiorex. */
+  /** `via.origin` is set by trusted server code only (a partner-signed storefront route); the patient body never carries it. Default MARKETPLACE = found and booked on Kiorly. */
   async book(sub: string, i: LabBookInput, via: { continuityId?: string | null; origin?: LabOrigin } = {}) {
     const origin: LabOrigin = isLabOrigin(via.origin) ? via.origin : 'MARKETPLACE';
     if (!i.testCodes?.length || new Set(i.testCodes).size !== i.testCodes.length || i.testCodes.length > 20) throw badRequest('INVALID_TESTS', '1-20 distinct test codes');
@@ -252,7 +252,7 @@ export class LabService implements OnModuleInit {
     return 'IGNORED';
   }
 
-  /** LabResultReleased: vault entry (secure link only) + release the held payment minus Kiorex's take. Walk-in results (no Kiorex booking) still reach a consenting vault. */
+  /** LabResultReleased: vault entry (secure link only) + release the held payment minus Kiorly's take. Walk-in results (no Kiorly booking) still reach a consenting vault. */
   async onResultReleased(d: { reportId: string; orderId: string; labId: string; patientRef: string; reportVersion: number; signedAt: string; secureLink: string; channels?: string[] }, ctx: { registrationId?: string | null } = {}): Promise<'APPLIED' | 'IGNORED' | 'UNMAPPED_PATIENT'> {
     const b = await this.prisma.labBooking.findFirst({ where: { OR: [{ partnerOrderId: d.orderId }, { id: d.orderId }] } });
     if (b && (await this.foreign(b, ctx, 'LabResultReleased'))) return 'IGNORED';

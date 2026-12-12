@@ -1,5 +1,5 @@
 /**
- * Console edition. The same Ops console is served on two host families (ADR-059): the Kiorex super admin (`admin.<env>.kiorex.com`, registry service `kiorex.admin`)
+ * Console edition. The same Ops console is served on two host families (ADR-059): the Kiorly super admin (`admin.<env>.kiorex.com`, registry service `kiorex.admin`)
  * and the Kiorly admin (`admin.<env>.kiorly.com`, `kiorly.admin`). Same code, same Passport client (`kiorex-ops`, one more redirect URI registered), same API, same role gate:
  * only the BRAND and the SET OF VIEWS differ. The edition is never a permission: the API enforces roles, and a hidden view is simply not offered or routed.
  *
@@ -25,7 +25,7 @@ if (typeof document !== "undefined") { document.documentElement.dataset.edition 
 /**
  * Views of the Kiorly admin: what concerns the provider products (clinics, pharmacies, labs): the provider directory, onboarding and leads, orders, fees,
  * commissions and commission policy, finance and payment operations, messaging, integrations, feature flags, operations and the outbox. Patient-side views
- * (bookings, moderation, liquidity, safety, held deposits, home-visit gate, market policy, growth and acquisition) stay in the Kiorex super admin.
+ * (bookings, moderation, liquidity, safety, held deposits, home-visit gate, market policy, growth and acquisition) stay in the Kiorly super admin.
  */
 export const KIORLY_ROUTES = [
   "/seo",

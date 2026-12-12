@@ -3,12 +3,12 @@
  * ONE table for the guard, the dashboards API, the console (apps/ops/src/lib/roleAccess.ts mirrors it) and the role-matrix test (test/internal-roles.int.spec.ts),
  * so they cannot drift: the test fails when the console table, the snapshot in Docs/INTERNAL_ROLES.md or the live route table disagree with this file.
  *
- *   brand    kiorex = the Kiorex marketplace back office (admin.<env>.kiorex.com); kiorly = the Kiorly products back office (admin.<env>.kiorly.com)
+ *   brand    kiorex = the Kiorly marketplace back office (admin.<env>.kiorex.com); kiorly = the Kiorly products back office (admin.<env>.kiorly.com)
  *   scoped   DENY BY DEFAULT: the token reaches only the routes listed in `allow` (the list REPLACES `@Roles` for it, like the Kiorly roles of ADR-062).
  *            Roles that existed before this table (super_admin, ops_admin, finance, support, growth_admin) keep their `@Roles` behaviour and are not scoped.
  *   dashboards  what the role may open under GET admin/internal/dashboards/:key (the service checks it; super_admin opens all of them for both brands).
  *
- * Kiorly roles never mix with Kiorex roles in one sign-in (FORBIDDEN_MIXED_ROLES, ADR-062), so every kiorly_* department role belongs to the Kiorly family.
+ * Kiorly roles never mix with Kiorly roles in one sign-in (FORBIDDEN_MIXED_ROLES, ADR-062), so every kiorly_* department role belongs to the Kiorly family.
  * No dashboard returns patient identifiers; support lookups are masked and audited, and every dashboard view is audited.
  */
 export type Brand = 'kiorex' | 'kiorly';
@@ -72,7 +72,7 @@ const IDENTITY_STEWARD: readonly AllowRoute[] = [
 const ALL_DASHBOARDS = DASHBOARDS;
 
 export const INTERNAL_ROLES: readonly InternalRole[] = [
-  // ── Kiorex marketplace ──
+  // ── Kiorly marketplace ──
   { role: 'super_admin', brand: 'kiorex', department: 'super', scoped: false, dashboards: ALL_DASHBOARDS, allow: [] },
   { role: 'ops_admin', brand: 'kiorex', department: 'operations', scoped: false, dashboards: ['operations'], allow: [] },
   { role: 'finance', brand: 'kiorex', department: 'finance', scoped: false, dashboards: ['finance'], stepUp: true, allow: [] },
@@ -97,12 +97,12 @@ export const INTERNAL_ROLES: readonly InternalRole[] = [
   { role: 'kiorly_hr', brand: 'kiorly', department: 'hr', scoped: true, dashboards: ['hr', 'access-review'], stepUp: true, allow: [...BASE, ...STAFF] },
   { role: 'kiorly_support', brand: 'kiorly', department: 'support', scoped: true, dashboards: ['support'], allow: [...BASE, ...LOOKUP] },
 ];
-// Kiorex support reaches the masked lookup through @Roles on the route (support is not scoped).
+// Kiorly support reaches the masked lookup through @Roles on the route (support is not scoped).
 
 export const INTERNAL_ROLE_NAMES: readonly string[] = INTERNAL_ROLES.map((r) => r.role);
 const BY_ROLE = new Map(INTERNAL_ROLES.map((r) => [r.role, r]));
 export const internalRole = (role: string): InternalRole | undefined => BY_ROLE.get(role);
-/** Kiorex department roles that are deny-by-default (Kiorly ones are handled with the Kiorly family). */
+/** Kiorly department roles that are deny-by-default (Kiorly ones are handled with the Kiorly family). */
 export const KIORLY_SCOPED_ROLES: readonly string[] = INTERNAL_ROLES.filter((r) => r.brand === 'kiorex' && r.scoped).map((r) => r.role);
 export const KIORLY_DEPARTMENT_ROLES: readonly string[] = INTERNAL_ROLES.filter((r) => r.brand === 'kiorly' && r.role !== 'kiorly_ops' && r.role !== 'kiorly_admin').map((r) => r.role);
 /** Roles that keep plain `@Roles` behaviour (a token holding one of them is decided by `@Roles` OR by the allow-list of its scoped roles). */

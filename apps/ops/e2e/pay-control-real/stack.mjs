@@ -1,6 +1,6 @@
 // Kiorly Pay WS6 Payment Control Center on a PRIVATE real stack (4 Dec 2026).
 //
-// REAL: the Kiorex API built from this checkout, listening on its own port with its own Postgres database (migrated), Kiorly Pay orchestration on in
+// REAL: the Kiorly API built from this checkout, listening on its own port with its own Postgres database (migrated), Kiorly Pay orchestration on in
 // SIMULATED mode (synthetic provider only, PSP_MODE sandbox-fake, messaging mock, jobs off). REPLACED: Passport. A tiny local issuer serves an RS256 JWKS
 // (the only thing the API reads to verify a token); the browser gets a signed-in session injected (session.ts). The ops console runs in Vite with /api
 // proxied to the private API. Never the shared databases or ports: PCC_PG is REQUIRED and may not be :5433; ports default to 4961 (API) and 4962 (issuer).
@@ -65,7 +65,7 @@ if (cmd === "issuer") {
     // unpacked into a private overlay next to the compiled API (Node resolves it first), so the shared install is never touched.
     const deps = JSON.parse(readFileSync(path.join(apiDir, "package.json"), "utf8")).dependencies;
     for (const [name, spec] of Object.entries(deps)) {
-      if (!name.startsWith("@kiorex/") || !String(spec).startsWith("file:")) continue;
+      if (!name.startsWith("@kiorly/") || !String(spec).startsWith("file:")) continue;
       const dest = path.join(STATE, "node_modules", name); rmSync(dest, { recursive: true, force: true }); mkdirSync(dest, { recursive: true });
       execFileSync("tar", ["-xzf", path.resolve(apiDir, String(spec).slice(5)), "-C", dest, "--strip-components=1"]);
     }

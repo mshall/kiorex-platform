@@ -1141,7 +1141,7 @@
             }
           }
         },
-        "summary": "Kiorly markets (Clinic Market table) with readiness and the read-only Kiorex state of the same country; canChange tells the console whether the caller may change anything",
+        "summary": "Kiorly markets (Clinic Market table) with readiness and the read-only Kiorly state of the same country; canChange tells the console whether the caller may change anything",
         "tags": [
           "ops"
         ]
@@ -1874,7 +1874,7 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": "Claims of the authenticated Kiorex Passport subject",
+            "description": "Claims of the authenticated Kiorly Passport subject",
             "content": {
               "application/json": {
                 "schema": {
@@ -1983,7 +1983,7 @@
             }
           }
         },
-        "summary": "Effective state of every Kiorex flag (for web/mobile to hide entry points)",
+        "summary": "Effective state of every Kiorly flag (for web/mobile to hide entry points)",
         "tags": [
           "control-plane"
         ]
@@ -6146,7 +6146,7 @@
             }
           }
         },
-        "summary": "The sandbox test scenario matrix (what to run and what Kiorex must show)",
+        "summary": "The sandbox test scenario matrix (what to run and what Kiorly must show)",
         "tags": [
           "ops"
         ]
@@ -9271,7 +9271,7 @@
             }
           }
         },
-        "summary": "KXM-RV-01 review a completed Kiorex visit (flag kiorex.reviews)",
+        "summary": "KXM-RV-01 review a completed Kiorly visit (flag kiorex.reviews)",
         "tags": [
           "trust"
         ]
@@ -9866,7 +9866,7 @@
             "description": "Unsigned, unknown key, wrong secret, stale or replayed signature"
           }
         },
-        "summary": "Privately report harassment or abuse to Kiorex Trust & Safety; never shown on any profile",
+        "summary": "Privately report harassment or abuse to Kiorly Trust & Safety; never shown on any profile",
         "tags": [
           "partner"
         ]
@@ -12942,7 +12942,7 @@
             }
           }
         },
-        "summary": "Kiorex's own marketplace fee statement per partner (pharmacy/lab take); VAT is a config line.",
+        "summary": "Kiorly's own marketplace fee statement per partner (pharmacy/lab take); VAT is a config line.",
         "tags": [
           "ops"
         ]
@@ -17058,7 +17058,7 @@
             }
           }
         },
-        "summary": "Grant (needs flags kiorex.record_vault + clinic.record_share_patient_app) or revoke (always allowed; deletes Kiorex copies and tells Kiorly)",
+        "summary": "Grant (needs flags kiorex.record_vault + clinic.record_share_patient_app) or revoke (always allowed; deletes Kiorly copies and tells Kiorly)",
         "tags": [
           "records"
         ]
@@ -17921,7 +17921,7 @@
             }
           }
         },
-        "summary": "Pharmacies that accept Kiorex orders (from Kiorly Pharmacy)",
+        "summary": "Pharmacies that accept Kiorly orders (from Kiorly Pharmacy)",
         "tags": [
           "pharmacy"
         ]
@@ -18112,7 +18112,7 @@
             }
           }
         },
-        "summary": "Create the order intent from the cart + Kiorex Pay checkout. Rx items need prescriptionRecordId (vault). After payment the order is sent to Kiorly Pharmacy for Rx validation",
+        "summary": "Create the order intent from the cart + Kiorly Pay checkout. Rx items need prescriptionRecordId (vault). After payment the order is sent to Kiorly Pharmacy for Rx validation",
         "tags": [
           "pharmacy"
         ]
@@ -18493,7 +18493,7 @@
             }
           }
         },
-        "summary": "Book tests + collection slot; returns the booking with a Kiorex Pay checkout. After payment the order is sent to Kiorly Lab",
+        "summary": "Book tests + collection slot; returns the booking with a Kiorly Pay checkout. After payment the order is sent to Kiorly Lab",
         "tags": [
           "lab"
         ]
@@ -19465,7 +19465,7 @@
             }
           }
         },
-        "summary": "Super admin: record licence evidence checked by Kiorex (number, issuer, expiry, document reference); audited; a second person must confirm the approval (the author cannot)",
+        "summary": "Super admin: record licence evidence checked by Kiorly (number, issuer, expiry, document reference); audited; a second person must confirm the approval (the author cannot)",
         "tags": [
           "imaging"
         ]
@@ -20351,7 +20351,7 @@
             }
           }
         },
-        "summary": "Submit a completed form (answers go to the organisation; Kiorex keeps their digest only)",
+        "summary": "Submit a completed form (answers go to the organisation; Kiorly keeps their digest only)",
         "tags": [
           "care"
         ]
@@ -20579,7 +20579,7 @@
             }
           }
         },
-        "summary": "Let a family member with a Kiorex account follow my care (view only, up to 365 days)",
+        "summary": "Let a family member with a Kiorly account follow my care (view only, up to 365 days)",
         "tags": [
           "care"
         ]
@@ -21156,7 +21156,7 @@
             }
           }
         },
-        "summary": "Give another Kiorex account read-only access to your wallet for N days (revocable)",
+        "summary": "Give another Kiorly account read-only access to your wallet for N days (revocable)",
         "tags": [
           "diagnostics"
         ]
@@ -22040,7 +22040,7 @@
             }
           }
         },
-        "summary": "Kiorly Clinic (product-key HMAC): clinician room token for a Kiorex booking id",
+        "summary": "Kiorly Clinic (product-key HMAC): clinician room token for a Kiorly booking id",
         "tags": [
           "telemedicine"
         ]
@@ -32704,8 +32704,8 @@
     }
   },
   "info": {
-    "title": "Kiorex API",
-    "description": "Kiorex marketplace API. Identity: Kiorex Passport (OIDC). Errors: { code, message, ...extra }. Flag OFF => 403 FEATURE_DISABLED {key, scope}.",
+    "title": "Kiorly API",
+    "description": "Kiorly marketplace API. Identity: Kiorly Passport (OIDC). Errors: { code, message, ...extra }. Flag OFF => 403 FEATURE_DISABLED {key, scope}.",
     "version": "1.0.0",
     "contact": {}
   },
@@ -33686,7 +33686,7 @@
         "properties": {
           "sub": {
             "type": "string",
-            "description": "Kiorex Passport subject"
+            "description": "Kiorly Passport subject"
           },
           "roles": {
             "description": "kx_roles claim: patient, ops_admin, super_admin",
@@ -33860,7 +33860,7 @@
                 }
               }
             },
-            "description": "Map of Kiorex flag key -> effective state (hide entry points when enabled=false)"
+            "description": "Map of Kiorly flag key -> effective state (hide entry points when enabled=false)"
           },
           "version": {
             "type": "number"
@@ -38495,7 +38495,7 @@
         "properties": {
           "sessionId": {
             "type": "string",
-            "description": "Clinic TelehealthSession id (the Clinic owns the call; Kiorex stores the id only)"
+            "description": "Clinic TelehealthSession id (the Clinic owns the call; Kiorly stores the id only)"
           },
           "state": {
             "type": "string",
@@ -38545,7 +38545,7 @@
         "properties": {
           "id": {
             "type": "string",
-            "description": "Kiorex booking id; also the Kiorly Idempotency-Key / externalReference"
+            "description": "Kiorly booking id; also the Kiorly Idempotency-Key / externalReference"
           },
           "status": {
             "type": "string",
@@ -41448,7 +41448,7 @@
           },
           "vatBps": {
             "type": "number",
-            "description": "VAT is a config line on Kiorex's own statements (FEE_STATEMENT_VAT_BPS, NEEDS_HUMAN). Never reported to any authority."
+            "description": "VAT is a config line on Kiorly's own statements (FEE_STATEMENT_VAT_BPS, NEEDS_HUMAN). Never reported to any authority."
           },
           "lines": {
             "type": "array",
@@ -43808,7 +43808,7 @@
               "KIOREX",
               "CLINIC"
             ],
-            "description": "G-P0-03: KIOREX = the Kiorex autofill; CLINIC = the Clinic offered it (WAITLIST_OFFER) and holds the slot"
+            "description": "G-P0-03: KIOREX = the Kiorly autofill; CLINIC = the Clinic offered it (WAITLIST_OFFER) and holds the slot"
           }
         },
         "required": [

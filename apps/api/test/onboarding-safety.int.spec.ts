@@ -5,8 +5,8 @@ import { resetIntakeLimits } from '../src/partner-onboarding/partner-onboarding.
 /**
  * Onboarding verification 4 Dec 2026, urgent rows (red first, then green):
  *  N-1  document reading is a FIXTURE: behind a launch-locked OFF flag, and refused unless fixture mode is explicitly configured; never stored as partner data.
- *  N-2  a partner cannot forge Kiorex advice: reserved keys in `readiness` are dropped at intake; ops reads document advice from the Kiorex-only record (OB-13).
- *  N-3  guided WhatsApp only with the flag ON, an opt-in recorded by Kiorex, and an APPROVED template; never to a number the partner merely supplies (OB-12).
+ *  N-2  a partner cannot forge Kiorly advice: reserved keys in `readiness` are dropped at intake; ops reads document advice from the Kiorex-only record (OB-13).
+ *  N-3  guided WhatsApp only with the flag ON, an opt-in recorded by Kiorly, and an APPROVED template; never to a number the partner merely supplies (OB-12).
  */
 const PATH = '/api/v1/partners/v1/connection-requests';
 let n = 0;

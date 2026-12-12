@@ -1,4 +1,4 @@
-// Minimal fake Kiorex Passport (OIDC) for the private "care" browser stack. TEST ONLY: one key generated at start, never persisted; signs in whoever the
+// Minimal fake Kiorly Passport (OIDC) for the private "care" browser stack. TEST ONLY: one key generated at start, never persisted; signs in whoever the
 // `login_hint` names (default the seeded test patient) without a code. Discovery, JWKS, /auth (redirect back with a code), /token (PKCE checked), /session/end.
 //   node e2e/care/fake-passport.mjs <port>
 import { createServer } from "node:http";
@@ -11,7 +11,7 @@ const { publicKey, privateKey } = await generateKeyPair("RS256");
 const jwk = { ...(await exportJWK(publicKey)), kid: `care-e2e-${randomBytes(4).toString("hex")}`, alg: "RS256", use: "sig" };
 const codes = new Map();
 let next = "patient"; // GET /switch?user=family makes the next sign-in that person (test only)
-const USERS = { patient: { sub: "sub_apply_mona", name: "Mona Test", phone_number: "+201000000011", roles: ["patient"] }, second: { sub: "sub_apply_hany", name: "Hany Test", phone_number: "+201000000012", roles: ["patient"] }, support: { sub: "sub_apply_support", name: "Kiorex Support Test", phone_number: "+201000000013", roles: ["support"] }, ops: { sub: "sub_apply_ops", name: "Ops Test", phone_number: "+201000000014", roles: ["ops_admin"] } };
+const USERS = { patient: { sub: "sub_apply_mona", name: "Mona Test", phone_number: "+201000000011", roles: ["patient"] }, second: { sub: "sub_apply_hany", name: "Hany Test", phone_number: "+201000000012", roles: ["patient"] }, support: { sub: "sub_apply_support", name: "Kiorly Support Test", phone_number: "+201000000013", roles: ["support"] }, ops: { sub: "sub_apply_ops", name: "Ops Test", phone_number: "+201000000014", roles: ["ops_admin"] } };
 const sign = (claims, aud, ttl = 3600) => new SignJWT(claims).setProtectedHeader({ alg: "RS256", kid: jwk.kid }).setIssuer(issuer).setAudience(aud).setIssuedAt().setExpirationTime(`${ttl}s`).sign(privateKey);
 const json = (res, code, body) => { res.writeHead(code, { "content-type": "application/json", "access-control-allow-origin": "*", "access-control-allow-headers": "*" }); res.end(JSON.stringify(body)); };
 
