@@ -379,3 +379,13 @@ export const PRODUCTS: Exclude<FlagProduct, 'all'>[] = ['kiorly-clinic', 'kiorex
 /** Keys evaluated by Kiorex's own modules (flag-OFF contract tests iterate over these). */
 /** Flags Kiorex itself enforces: its own product plus `dental.marketplace` (a `kiorly-dental` key in the contracts whose category switch lives in Kiorex search). */
 export const KIORLY_OWN_FLAGS = FLAG_CATALOGUE.filter((f) => f.product === 'kiorex' || f.key === 'dental.marketplace' || f.key === 'dental.patient_app').map((f) => f.key);
+
+/**
+ * Kiorly naming migration (name map N10): new flags are created under the Kiorly name; the catalogue entry above keeps the stored decision key, and
+ * the Kiorly name is an additive alias resolved to it before evaluation. Per-organisation decisions stay under the stored key, so nothing is copied.
+ */
+export const FLAG_ALIASES: Readonly<Record<string, string>> = Object.freeze({
+  'kiorly.continuity': 'kiorex.continuity',
+  'kiorly.workflow_automation': 'kiorex.workflow_automation',
+});
+export const canonicalFlagKey = (key: string): string => FLAG_ALIASES[key] ?? key;

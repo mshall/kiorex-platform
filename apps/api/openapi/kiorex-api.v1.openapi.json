@@ -21584,7 +21584,7 @@
             }
           }
         },
-        "summary": "One chronological view of the active person (self, dependant or delegated owner): source, status, version, time, next action (kiorex.continuity)",
+        "summary": "One chronological view of the active person (self, dependant or delegated owner): source, status, version, time, next action (kiorly.continuity)",
         "tags": [
           "continuity"
         ]
@@ -72999,6 +72999,9 @@
           },
           "dependantId": {
             "type": "string"
+          },
+          "replacesBookingId": {
+            "type": "string"
           }
         },
         "required": [
@@ -74569,6 +74572,23 @@
             "type": "number",
             "minimum": 1,
             "maximum": 365
+          },
+          "scopes": {
+            "type": "array",
+            "maxItems": 8,
+            "items": {
+              "type": "string",
+              "enum": [
+                "VISITS",
+                "CARE_PLANS",
+                "RESULTS",
+                "IMAGING",
+                "PRESCRIPTIONS",
+                "DISPENSING",
+                "RECEIPTS",
+                "FOLLOW_UPS"
+              ]
+            }
           }
         },
         "required": [

@@ -590,6 +590,7 @@
     "paySandboxHint": "The sandbox payment page opens here and brings you back to this order when you are done."
   },
   "waitlist": {
+    "earlier": { "button": "Tell me if an earlier time opens", "joined": "We will offer you an earlier time if one opens. Your current booking stays as it is until you accept.", "open": "An earlier time is already open: use Change time instead.", "failed": "Could not set this up. Please try again." },
     "title": "Waitlist",
     "intro": "When a slot opens with a doctor you are waiting for, you get an offer here. Accepting holds the slot for {{duration}} so you can confirm.",
     "joinTitle": "No free slots? Join the waitlist",
