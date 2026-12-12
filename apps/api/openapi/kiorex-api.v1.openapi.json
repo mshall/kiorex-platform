@@ -25386,15 +25386,12 @@
         ],
         "responses": {
           "200": {
-            "schema": {
-              "type": "object",
-              "additionalProperties": true
-            },
             "description": "",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/BookingDto"
+                  "type": "object",
+                  "additionalProperties": true
                 }
               }
             }
@@ -25421,7 +25418,14 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingDto"
+                }
+              }
+            }
           }
         },
         "tags": [
