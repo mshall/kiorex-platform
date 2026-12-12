@@ -4,5 +4,5 @@ import { SitePlansService } from './site-plans.service';
 import { PlanPriceProposalService } from './plan-price-proposals.service';
 import { ProductPlansClient } from './product-plans.client';
 
-@Module({ controllers: [SitePlansPublicController, SitePlansAdminController], providers: [SitePlansService, PlanPriceProposalService, ProductPlansClient] })
+@Module({ controllers: [SitePlansPublicController, SitePlansAdminController], providers: [SitePlansService, PlanPriceProposalService, ProductPlansClient], exports: [SitePlansService] })
 export class SitePlansModule {}

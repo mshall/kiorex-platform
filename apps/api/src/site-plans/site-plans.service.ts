@@ -5,6 +5,7 @@ import { outboundFetch } from '../common/outbound-http';
 import type { AuthUser } from '../common/auth';
 import { KiorlyClient, KiorlyHttpError, KiorlyTransientError } from '../kiorly/kiorly-public';
 import { PrismaService } from '../prisma/prisma.service';
+import { catalogExpiry, catalogRevision } from './commercial-selection';
 import { ProductPlansClient } from './product-plans.client';
 import { contentToPublic, DEFAULT_CONTENT, productPublicPrices, mapClinicPlans, validateContent, type ContentConfig, type PublicModule, type PublicPlan, type PublicPlansResponse } from './site-plans.catalog';
 
@@ -84,7 +85,8 @@ export class SitePlansService {
       { id: 'pharmacy', status: 'OK', plans: contentToPublic('pharmacy', content, productPublicPrices(pharmacy, code)) },
       { id: 'lab', status: 'OK', plans: contentToPublic('lab', content, productPublicPrices(lab, code)) },
     ];
-    return { contract: 'kiorly.public-plans.v1', generatedAt: new Date().toISOString(), market: clinic?.market ?? null, modules };
+    const generatedAt = new Date().toISOString(); const market = clinic?.market ?? null;
+    return { contract: 'kiorly.public-plans.v1', generatedAt, market, modules, catalogRevision: catalogRevision({ market, modules }), expiresAt: catalogExpiry(generatedAt) };
   }
 
   // ───────────── admin ─────────────

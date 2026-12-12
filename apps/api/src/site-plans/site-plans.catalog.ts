@@ -38,6 +38,9 @@ export interface PublicPlansResponse {
   generatedAt: string;
   market: { code: string; currency: string } | null;
   modules: PublicModule[];
+  /** additive: fingerprint of what a commercial selection depends on, and when an answer carrying it stops backing a selection (see commercial-selection.ts) */
+  catalogRevision?: string;
+  expiresAt?: string;
 }
 
 // ───────────── Clinic: entitlement allow-list (key -> label), in display order ─────────────

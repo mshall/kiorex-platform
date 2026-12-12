@@ -1,5 +1,6 @@
 /** Strict validation of a public join request against the effective configuration. Pure functions: no I/O, no logging of values. */
 import { createHash } from 'node:crypto';
+import { parseCommercialShape, type CommercialSelection } from '../site-plans/commercial-selection';
 import { LEAD_INTENTS, LEAD_LOCALES, LEAD_MODES, LICENCE_FIELDS, typeSpec, type LeadConfig, type LeadIntent, type LeadMode, type RequirableField } from './lead-config';
 
 export type FieldCode = 'required' | 'invalid' | 'too_long' | 'too_short' | 'not_allowed' | 'too_many';
@@ -10,11 +11,13 @@ export interface ParsedLead {
   market: string; governorate?: string; city?: string; branches?: number; staffCount?: number; specialties: string[]; services?: string; currentSoftware?: string;
   licences: Partial<Record<(typeof LICENCE_FIELDS)[number], string>>; modules: string[]; goLive?: string; locale: 'ar' | 'en'; contactChannel?: string; contactTime?: string; note?: string;
   extra: Record<string, string | number | boolean>; consentTextVersion: string; sourceEnv?: string; honeypot: boolean;
+  /** shape-checked only; LeadsService re-reads the live catalogue and recalculates before anything is stored */
+  commercial?: CommercialSelection;
 }
 
 export const BODY_FIELDS = [
   'source', 'env', 'intent', 'mode', 'providerType', 'legalName', 'tradeName', 'contactName', 'contactRole', 'phone', 'email', 'market', 'governorate', 'city', 'branches', 'staffCount',
-  'specialties', 'services', 'currentSoftware', 'licences', 'modules', 'goLive', 'locale', 'contactChannel', 'contactTime', 'note', 'answers', 'consent', 'website', 'submittedAt',
+  'specialties', 'services', 'currentSoftware', 'licences', 'modules', 'goLive', 'locale', 'contactChannel', 'contactTime', 'note', 'answers', 'consent', 'website', 'submittedAt', 'commercial',
 ] as const;
 export const LIMITS = { legalName: 120, tradeName: 120, contactName: 100, contactRole: 80, email: 254, city: 80, services: 300, currentSoftware: 80, licence: 40, note: 1000, specialties: 12 } as const;
 
@@ -178,6 +181,9 @@ export function parseSubmission(body: unknown, cfg: LeadConfig): { errors: Field
   if (body.source !== undefined && body.source !== 'kiorly-site') errors.source = 'invalid';
   if (body.submittedAt !== undefined && (typeof body.submittedAt !== 'string' || body.submittedAt.length > 40)) errors.submittedAt = 'invalid';
 
+  let commercial: CommercialSelection | undefined;
+  if (body.commercial !== undefined && body.commercial !== null) { const r = parseCommercialShape(body.commercial); if (r.ok) commercial = r.value; else errors[r.field] = 'invalid'; }
+
   // team-configured mandatory optional fields (only those that apply to the type)
   const present: Record<RequirableField, boolean> = {
     tradeName: !!tradeName, contactRole: !!contactRole, email: !!email, governorate: !!governorate, city: !!city, branches: branches !== undefined, staffCount: staffCount !== undefined,
@@ -196,7 +202,7 @@ export function parseSubmission(body: unknown, cfg: LeadConfig): { errors: Field
       intent, mode, providerType, legalName, ...(tradeName ? { tradeName } : {}), contactName, ...(contactRole ? { contactRole } : {}), phone, ...(email ? { email } : {}), market: market.key,
       ...(governorate ? { governorate } : {}), ...(city ? { city } : {}), ...(branches !== undefined ? { branches } : {}), ...(staffCount !== undefined ? { staffCount } : {}), specialties,
       ...(services ? { services } : {}), ...(currentSoftware ? { currentSoftware } : {}), licences, modules, ...(goLive ? { goLive } : {}), locale, ...(contactChannel ? { contactChannel } : {}),
-      ...(contactTime ? { contactTime } : {}), ...(note ? { note } : {}), extra, consentTextVersion, ...(sourceEnv ? { sourceEnv } : {}), honeypot,
+      ...(contactTime ? { contactTime } : {}), ...(note ? { note } : {}), extra, consentTextVersion, ...(sourceEnv ? { sourceEnv } : {}), honeypot, ...(commercial ? { commercial } : {}),
     },
   };
 }
