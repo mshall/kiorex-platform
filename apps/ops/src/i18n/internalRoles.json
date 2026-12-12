@@ -18,7 +18,8 @@
     "kiorly_finance": "Kiorly finance",
     "kiorly_legal": "Kiorly legal & compliance",
     "kiorly_hr": "Kiorly HR",
-    "kiorly_support": "Kiorly support"
+    "kiorly_support": "Kiorly support",
+    "business_super_admin": "Kiorly for Business super admin"
    },
    "titles": {
     "support": "Support",
@@ -31,7 +32,8 @@
     "kiorly_finance": "Kiorly finance",
     "kiorly_legal": "Kiorly legal & compliance",
     "kiorly_hr": "Kiorly HR",
-    "kiorly_support": "Kiorly support"
+    "kiorly_support": "Kiorly support",
+    "business_super_admin": "Kiorly for Business super admin"
    },
    "hints": {
     "support": "Partner and patient queues and the safe reference lookup. No patient data by default.",
@@ -44,7 +46,8 @@
     "kiorly_finance": "Ledger, payouts, refunds, comms cost and reconciliation.",
     "kiorly_legal": "Consents, DPA status, data-subject requests, audit seal and the regulatory checklist.",
     "kiorly_hr": "Internal staff directory, onboarding and offboarding, access reviews.",
-    "kiorly_support": "Partner and patient queues and the safe reference lookup. No patient data by default."
+    "kiorly_support": "Partner and patient queues and the safe reference lookup. No patient data by default.",
+    "business_super_admin": "Flags of the provider products, Business staff, leads and plans. Cannot open the marketplace console."
    }
   },
   "internal": {
@@ -336,7 +339,8 @@
     "kiorly_finance": "مالية Kiorly",
     "kiorly_legal": "قانونية وامتثال Kiorly",
     "kiorly_hr": "موارد بشرية Kiorly",
-    "kiorly_support": "دعم Kiorly"
+    "kiorly_support": "دعم Kiorly",
+    "business_super_admin": "المشرف العام لـ Kiorly for Business"
    },
    "titles": {
     "support": "الدعم",
@@ -349,7 +353,8 @@
     "kiorly_finance": "مالية Kiorly",
     "kiorly_legal": "قانونية وامتثال Kiorly",
     "kiorly_hr": "موارد بشرية Kiorly",
-    "kiorly_support": "دعم Kiorly"
+    "kiorly_support": "دعم Kiorly",
+    "business_super_admin": "المشرف العام لـ Kiorly for Business"
    },
    "hints": {
     "support": "قوائم الشركاء والمرضى والبحث الآمن بالمرجع. لا بيانات مرضى افتراضيًا.",
@@ -362,7 +367,8 @@
     "kiorly_finance": "السجل والمدفوعات والاستردادات وتكلفة الرسائل والتسوية.",
     "kiorly_legal": "الموافقات وحالة اتفاقيات معالجة البيانات وطلبات أصحاب البيانات وختم السجل وقائمة الامتثال.",
     "kiorly_hr": "دليل الموظفين الداخلي والتعيين وإنهاء الخدمة ومراجعات الصلاحيات.",
-    "kiorly_support": "قوائم الشركاء والمرضى والبحث الآمن بالمرجع. لا بيانات مرضى افتراضيًا."
+    "kiorly_support": "قوائم الشركاء والمرضى والبحث الآمن بالمرجع. لا بيانات مرضى افتراضيًا.",
+    "business_super_admin": "أعلام منتجات مقدّمي الخدمة وموظفو Business والعملاء المحتملون والباقات. لا يفتح لوحة السوق."
    }
   },
   "internal": {

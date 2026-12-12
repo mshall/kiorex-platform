@@ -8,15 +8,17 @@ const SNAP = '/api/v1/control/v1/flags/snapshot';
 
 describe('control plane (KXM-OP-07..11)', () => {
   let c: TestCtx;
-  let a1: { Authorization: string }; let a2: { Authorization: string };
+  let a1: { Authorization: string }; let a2: { Authorization: string }; let b1: { Authorization: string };
   beforeAll(async () => { c = await createCtx({ devMarketGate: false }); });
   afterAll(async () => { await c.close(); });
   beforeEach(async () => {
     await c.reset();
     a1 = await c.as('admin_1', { roles: ['ops_admin', 'super_admin'] });
     a2 = await c.as('admin_2', { roles: ['ops_admin', 'super_admin'] });
+    b1 = await c.as('admin_1', { roles: ['business_super_admin'] }); // Kiorly for Business super admin: its own console owns the provider-product flags
   });
-  const set = (h: any, key: string, body: object) => c.http().put(`/api/v1/admin/flags/${key}/values`).set(h).send({ reason: 'test', ticket: 'T-1', ...body });
+  const BIZ_KEY = /^(clinic|pharmacy|lab|dental|radiology|nurse)\./;
+  const set = (h: any, key: string, body: object) => c.http().put(`/api/v1/admin/flags/${key}/values`).set(BIZ_KEY.test(key) && h === a1 ? b1 : h).send({ reason: 'test', ticket: 'T-1', ...body });
   const snap = (product: string, extra: Record<string, string> = {}) => c.http().get(`${SNAP}?product=${product}`).set({ ...productHeaders(product, SNAP), ...extra });
 
   it('registry is seeded from the full KX-08 §09 catalogue (all products) and matches @kiorly/contracts FLAG_KEYS', async () => {
@@ -163,7 +165,9 @@ describe('control plane (KXM-OP-07..11)', () => {
     expect(f).toMatchObject({ product: 'kiorex', class: 'MODULE', dependsOn: ['kiorex.marketplace'], state: 'OFF' });
     expect(f.source).toMatchObject({ scope: 'GLOBAL', reason: 'test', ticket: 'T-1', setBy: 'admin_1' });
     expect(f.lastChange.actor).toBe('admin_1');
-    expect(list.length).toBe(FLAG_CATALOGUE.length);
+    const bizList = (await c.http().get('/api/v1/admin/flags?market=EG').set(b1).expect(200)).body;
+    expect(list.length + bizList.length).toBe(FLAG_CATALOGUE.length); // two consoles, every flag owned by exactly one
+    expect(list.every((x: any) => x.console === 'marketplace') && bizList.every((x: any) => x.console === 'business')).toBe(true);
     await c.http().get('/api/v1/admin/flags').set(await c.as('p')).expect(403);
   });
 
@@ -173,7 +177,7 @@ describe('control plane (KXM-OP-07..11)', () => {
     await new Promise<void>((r) => srv.listen(0, '127.0.0.1', r));
     const port = (srv.address() as any).port;
     try {
-      await c.http().put('/api/v1/admin/flags/products/kiorly-clinic').set(a1).send({ webhookUrl: `http://127.0.0.1:${port}/api/v1/feature-flags/kiorex/changed` }).expect(200);
+      await c.http().put('/api/v1/admin/flags/products/kiorly-clinic').set(b1).send({ webhookUrl: `http://127.0.0.1:${port}/api/v1/feature-flags/kiorex/changed` }).expect(200);
       await set(a1, 'clinic.payers_tpa', { scope: 'GLOBAL', value: 'OFF' }).expect(200);
       await c.get(OutboxService).processBatch();
       expect(received).toHaveLength(1);
@@ -181,23 +185,23 @@ describe('control plane (KXM-OP-07..11)', () => {
       expect(h['content-type']).toBe('application/json'); // not 'application/json, application/json' (Express then skips raw-body capture)
       expect(verifyWebhook({ secret: 'ff_dev_secret_change_me', body: received[0].body, timestamp: h['x-kiorly-timestamp'], signature: h['x-kiorly-signature'] }).ok).toBe(true);
       expect(JSON.parse(received[0].body)).toMatchObject({ type: 'flag.changed', aggregateType: 'Flag', data: { product: 'kiorly-clinic', keys: ['clinic.payers_tpa'], key: 'clinic.payers_tpa' } });
-      let p = (await c.http().get('/api/v1/admin/flags/propagation').set(a1).expect(200)).body;
+      let p = (await c.http().get('/api/v1/admin/flags/propagation').set(b1).expect(200)).body;
       const clinic = p.products.find((x: any) => x.product === 'kiorly-clinic');
       expect(clinic.status).toBe('NEVER_FETCHED');
       expect(clinic.lastPush.version).toBe(p.currentVersion);
       await snap('kiorly-clinic').expect(200);
-      p = (await c.http().get('/api/v1/admin/flags/propagation').set(a1)).body;
+      p = (await c.http().get('/api/v1/admin/flags/propagation').set(b1)).body;
       const after = p.products.find((x: any) => x.product === 'kiorly-clinic');
       expect(after).toMatchObject({ status: 'IN_SYNC', versionsBehind: 0, snapshotVersion: p.currentVersion });
       expect(after.ageSeconds).toBeLessThan(5);
       await set(a1, 'clinic.payers_tpa', { scope: 'GLOBAL', value: 'ON' });
-      p = (await c.http().get('/api/v1/admin/flags/propagation').set(a1)).body;
+      p = (await c.http().get('/api/v1/admin/flags/propagation').set(b1)).body;
       expect(p.products.find((x: any) => x.product === 'kiorly-clinic').versionsBehind).toBe(1);
     } finally { srv.close(); }
   });
 
   it('failed push is retried by the outbox (kept in lag until delivered)', async () => {
-    await c.http().put('/api/v1/admin/flags/products/kiorly-clinic').set(a1).send({ webhookUrl: 'http://127.0.0.1:9/never' }).expect(200);
+    await c.http().put('/api/v1/admin/flags/products/kiorly-clinic').set(b1).send({ webhookUrl: 'http://127.0.0.1:9/never' }).expect(200);
     await set(a1, 'clinic.payers_tpa', { scope: 'GLOBAL', value: 'OFF' });
     const r = await c.get(OutboxService).processBatch();
     expect(r.failed).toBe(1);

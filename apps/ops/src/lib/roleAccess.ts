@@ -5,16 +5,18 @@
  */
 /** Mirrors apps/api/src/auth/internal-roles.ts (test/internal-roles.int.spec.ts fails on drift). */
 export const CONSOLE_ROLES = ["super_admin", "ops_admin", "finance", "support", "growth_admin", "marketing", "sales", "legal", "hr",
-  "kiorly_admin", "kiorly_ops", "kiorly_marketing", "kiorly_sales", "kiorly_finance", "kiorly_legal", "kiorly_hr", "kiorly_support",
+  "business_super_admin", "kiorly_admin", "kiorly_ops", "kiorly_marketing", "kiorly_sales", "kiorly_finance", "kiorly_legal", "kiorly_hr", "kiorly_support",
   "pricing_publisher",
   "identity_provider_steward", "identity_org_steward", "identity_workforce_steward"] as const;
 export type ConsoleRole = (typeof CONSOLE_ROLES)[number];
-export const KIORLY_ONLY_ROLES: readonly string[] = CONSOLE_ROLES.filter((r) => r.startsWith("kiorly_"));
-export const ROLE_BRAND: Record<string, "kiorex" | "kiorly"> = Object.fromEntries(CONSOLE_ROLES.map((r) => [r, r.startsWith("kiorly_") ? "kiorly" : "kiorex"]));
+/** The Kiorly family: kiorly_* roles and the Business super admin (its own console, never mixed with a marketplace role). */
+const isKiorlyFamily = (r: string): boolean => r.startsWith("kiorly_") || r === "business_super_admin";
+export const KIORLY_ONLY_ROLES: readonly string[] = CONSOLE_ROLES.filter(isKiorlyFamily);
+export const ROLE_BRAND: Record<string, "kiorex" | "kiorly"> = Object.fromEntries(CONSOLE_ROLES.map((r) => [r, isKiorlyFamily(r) ? "kiorly" : "kiorex"]));
 const ALL_DASH = ["operations", "marketing", "sales", "finance", "legal", "hr", "support", "access-review"];
 export const DASHBOARDS_BY_ROLE: Record<string, readonly string[]> = {
   super_admin: ALL_DASH, ops_admin: ["operations"], finance: ["finance"], support: ["support"], growth_admin: ["marketing"], marketing: ["marketing"], sales: ["sales"], legal: ["legal"], hr: ["hr", "access-review"],
-  kiorly_admin: ["operations"], kiorly_ops: ["operations"], kiorly_marketing: ["marketing"], kiorly_sales: ["sales"], kiorly_finance: ["finance"], kiorly_legal: ["legal"], kiorly_hr: ["hr", "access-review"], kiorly_support: ["support"],
+  business_super_admin: ALL_DASH, kiorly_admin: ["operations"], kiorly_ops: ["operations"], kiorly_marketing: ["marketing"], kiorly_sales: ["sales"], kiorly_finance: ["finance"], kiorly_legal: ["legal"], kiorly_hr: ["hr", "access-review"], kiorly_support: ["support"],
   // Pricing publisher lands on marketing (plan editor); publish still API-gated.
   pricing_publisher: ["marketing"],
   // Stewards have no dashboard: home opens the Identity Governance Center.
@@ -35,6 +37,7 @@ export const dashboardRole = (roles: readonly string[], wanted?: string | null):
 };
 
 const OPS: readonly string[] = ["ops_admin", "super_admin"];
+const BIZ = "business_super_admin"; // Kiorly for Business super admin: the Business console only (flags of the provider products, tenants, staff)
 const KIORLY: readonly string[] = ["kiorly_ops", "kiorly_admin"]; // the ADR-062 operations roles; the kiorly_* department roles are listed per path
 const MONEY: readonly string[] = ["super_admin", "finance"];
 const ALL: readonly string[] = CONSOLE_ROLES;
@@ -46,15 +49,15 @@ const RULES: ReadonlyArray<readonly [string, readonly string[]]> = [
   ["/home", ALL],
   ["/identity-governance", ["super_admin", ...STEWARDS]],
   // internal back office (internal-roles.ts): HR directory and access review per brand, masked support lookup, SEO settings (owned by the SEO settings work)
-  ["/staff", ["super_admin", "hr", "kiorly_hr"]], ["/access-review", ["super_admin", "hr", "kiorly_hr"]], ["/support-lookup", ["super_admin", "support", "kiorly_support"]],
+  ["/staff", ["super_admin", "hr", "kiorly_hr", "business_super_admin"]], ["/access-review", ["super_admin", "hr", "kiorly_hr", "business_super_admin"]], ["/support-lookup", ["super_admin", "support", "kiorly_support"]],
   ["/seo", ["super_admin", "ops_admin", "marketing", "kiorly_marketing"]],
   // patient feedback engine (1.64.0): ops moderate; marketing edits the questions (the page shows marketing the Questions tab only)
   ["/reviews", ["super_admin", "ops_admin", "marketing", "growth_admin"]],
   // Kiorly-side work: Kiorex ops and super admin and the two Kiorly roles
-  ["/providers", [...OPS, ...KIORLY]], ["/leads", [...OPS, ...KIORLY, "sales", "kiorly_sales"]], ["/partner-leads", [...OPS, ...KIORLY, "sales", "kiorly_sales"]], ["/onboarding", [...OPS, ...KIORLY]], ["/partner-onboarding", [...OPS, ...KIORLY]],
-  ["/fees", [...OPS, ...KIORLY, "kiorly_finance"]], ["/kiorly-markets", [...OPS, ...KIORLY]],
+  ["/providers", [...OPS, ...KIORLY, BIZ]], ["/leads", [...OPS, ...KIORLY, BIZ, "sales", "kiorly_sales"]], ["/partner-leads", [...OPS, ...KIORLY, BIZ, "sales", "kiorly_sales"]], ["/onboarding", [...OPS, ...KIORLY]], ["/partner-onboarding", [...OPS, ...KIORLY]],
+  ["/fees", [...OPS, ...KIORLY, BIZ, "kiorly_finance"]], ["/kiorly-markets", [...OPS, ...KIORLY, BIZ]],
   // Pricing editor: ops + marketing (API gates propose vs publish; publish needs pricing_publisher or super_admin)
-  ["/kiorly-plans", [...OPS, ...KIORLY, "marketing", "kiorly_marketing", "pricing_publisher"]],
+  ["/kiorly-plans", [...OPS, ...KIORLY, BIZ, "marketing", "kiorly_marketing", "pricing_publisher"]],
   ["/reference-catalogues", [...OPS, ...KIORLY]], ["/lab-facilities", [...OPS, ...KIORLY]],
   ["/commission-policy", [...MONEY, ...KIORLY, "kiorly_finance"]], // the Kiorly roles read the policy and the rates only; maker and checker stay super_admin
   // money
@@ -70,7 +73,7 @@ const RULES: ReadonlyArray<readonly [string, readonly string[]]> = [
   ["/provider-ops", OPS],
   // Kiorex operations (ops_admin and super_admin only; refused for every other role by the API)
   ["/bookings", OPS], ["/outbox", OPS], ["/finance", OPS], ["/moderation", OPS], ["/onboarding-kpis", OPS], ["/provider-success", OPS], ["/identity", OPS], ["/qualification", [...OPS, "support"]], ["/reliability", OPS], ["/resolution", [...OPS, "support", "finance"]], ["/liquidity", OPS], ["/messaging", OPS], ["/integrations", OPS], ["/orders", OPS], ["/policy", OPS],
-  ["/operations", OPS], ["/safety", OPS], ["/held-deposits", OPS], ["/payments-connection", OPS], ["/channels-config", OPS], ["/reconciliation", OPS], ["/home-gate", OPS], ["/flags", OPS],
+  ["/operations", OPS], ["/safety", OPS], ["/held-deposits", OPS], ["/payments-connection", OPS], ["/channels-config", OPS], ["/reconciliation", OPS], ["/home-gate", OPS], ["/flags", [...OPS, BIZ]],
   ["/growth-analytics", OPS], ["/acquisition", OPS], ["/rx-relay", OPS], ["/imaging-links", OPS], ["/lab-result-holds", ["super_admin"]], ["/comms", OPS],
   // growth engine: read for ops, finance and growth_admin; the money views of it for finance and super admin
   ["/growth", ["super_admin", "ops_admin", "finance", "growth_admin"]], ["/growth/finance", MONEY], ["/growth/rewards/finance", MONEY],

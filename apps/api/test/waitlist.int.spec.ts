@@ -2,13 +2,13 @@ import { createCtx, futureSlot, seedProvider, TestCtx } from './harness';
 import { WaitlistService } from '../src/waitlist/waitlist-public';
 
 describe('waitlist autofill (KXM-BK-12)', () => {
-  let c: TestCtx; let a: { Authorization: string }; let b: { Authorization: string }; let admin: { Authorization: string }; let pid: string;
+  let c: TestCtx; let a: { Authorization: string }; let b: { Authorization: string }; let admin: { Authorization: string }; let biz: { Authorization: string }; let pid: string;
   beforeAll(async () => { c = await createCtx(); });
   afterAll(async () => { await c.close(); });
   beforeEach(async () => {
     await c.reset();
     pid = await seedProvider(c);
-    a = await c.as('sub_a'); b = await c.as('sub_b'); admin = await c.as('adm1', { roles: ['super_admin', 'ops_admin'] });
+    a = await c.as('sub_a'); b = await c.as('sub_b'); admin = await c.as('adm1', { roles: ['super_admin', 'ops_admin'] }); biz = await c.as('biz1', { roles: ['business_super_admin'] });
     for (const [h, n] of [[a, 'Amira Samy'], [b, 'Hassan Ali']] as const) await c.http().put('/api/v1/me/profile').set(h).send({ nameEn: n }).expect(200);
     process.env.QUIET_HOURS_START = '0'; process.env.QUIET_HOURS_END = '0';
   });
@@ -133,11 +133,11 @@ describe('waitlist autofill (KXM-BK-12)', () => {
 
   it('Kiorly org flag clinic.waitlist_autofill OFF => entries kept, no automatic offers; back ON => offers resume', async () => {
     await join(a).expect(201);
-    await c.http().put('/api/v1/admin/flags/clinic.waitlist_autofill/values').set(admin).send({ scope: 'ORG', scopeId: 'tn_1', value: 'OFF', reason: 't', ticket: 'T-1' }).expect(200);
+    await c.http().put('/api/v1/admin/flags/clinic.waitlist_autofill/values').set(biz).send({ scope: 'ORG', scopeId: 'tn_1', value: 'OFF', reason: 't', ticket: 'T-1' }).expect(200);
     await open([futureSlot(72)]);
     expect(await offers(a)).toHaveLength(0);
     expect((await c.http().get('/api/v1/waitlist').set(a)).body[0].status).toBe('WAITING');
-    await c.http().put('/api/v1/admin/flags/clinic.waitlist_autofill/values').set(admin).send({ scope: 'ORG', scopeId: 'tn_1', value: 'ON', reason: 't', ticket: 'T-1' }).expect(200);
+    await c.http().put('/api/v1/admin/flags/clinic.waitlist_autofill/values').set(biz).send({ scope: 'ORG', scopeId: 'tn_1', value: 'ON', reason: 't', ticket: 'T-1' }).expect(200);
     await c.http().post('/api/v1/admin/waitlist/scan').set(admin).expect(200);
     expect(await offers(a)).toHaveLength(1);
   });

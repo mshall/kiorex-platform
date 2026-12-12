@@ -12,6 +12,8 @@
  * No dashboard returns patient identifiers; support lookups are masked and audited, and every dashboard view is audited.
  */
 export type Brand = 'kiorex' | 'kiorly';
+/** Console that owns a flag or a tenant: the Kiorex marketplace (admin.<env>.kiorex.com) or Kiorly for Business (admin.<env>.kiorly.com). */
+export type ConsoleOwner = 'marketplace' | 'business';
 export type Department = 'super' | 'operations' | 'marketing' | 'sales' | 'finance' | 'legal' | 'hr' | 'support' | 'growth';
 export const DASHBOARDS = ['operations', 'marketing', 'sales', 'finance', 'legal', 'hr', 'support', 'access-review'] as const;
 export type DashboardKey = (typeof DASHBOARDS)[number];
@@ -70,6 +72,12 @@ const IDENTITY_STEWARD: readonly AllowRoute[] = [
 ];
 
 const ALL_DASHBOARDS = DASHBOARDS;
+const put = (path: string): AllowRoute => ({ m: 'PUT', path });
+/** Flag routes of the Business super admin. The controller narrows every one of them to Business-owned flags (403 FORBIDDEN_CONSOLE_SCOPE otherwise). Gate evidence is a human act with a fresh step-up; each console records it only for the flags it owns (gates D/F/G stay closed until a human records them). */
+const BUSINESS_FLAG_ROUTES: readonly AllowRoute[] = [
+  g('admin/flags'), put('admin/flags/:key/values'), put('admin/flags/:key/gate'), p('admin/flags/:key/gate/revoke'), put('admin/gates/:gateId'), put('admin/flags/products/:product'), g('admin/flags/requests'), p('admin/flags/requests/:id/approve'), p('admin/flags/requests/:id/reject'), p('admin/flags/requests/:id/review'),
+  g('admin/flags/emergency-reviews/overdue'), g('admin/flags/audit'), g('admin/flags/propagation'), g('admin/gates'),
+];
 
 export const INTERNAL_ROLES: readonly InternalRole[] = [
   // ── Kiorex marketplace ──
@@ -87,6 +95,9 @@ export const INTERNAL_ROLES: readonly InternalRole[] = [
   { role: 'identity_provider_steward', brand: 'kiorex', department: 'operations', scoped: true, dashboards: [], allow: [...BASE, ...IDENTITY_STEWARD] },
   { role: 'identity_org_steward', brand: 'kiorex', department: 'operations', scoped: true, dashboards: [], allow: [...BASE, ...IDENTITY_STEWARD] },
   { role: 'identity_workforce_steward', brand: 'kiorex', department: 'operations', scoped: true, dashboards: [], allow: [...BASE, ...IDENTITY_STEWARD] },
+  // ── Kiorly for Business: its OWN super admin (founder request 12 Dec 2026), strictly separate from the marketplace super_admin ──
+  // Deny by default: only the routes below. Flags are limited to Business-owned products in the control-plane controller (flagOwner). Every flag change needs the MFA step-up on the route.
+  { role: 'business_super_admin', brand: 'kiorly', department: 'super', scoped: true, dashboards: ALL_DASHBOARDS, stepUp: true, allow: [...BASE, ...BUSINESS_FLAG_ROUTES, ...STAFF, ...LEADS_READ, ...PLANS_PROPOSE, g('admin/providers'), g('admin/fee-statements'), g('admin/commissions/policy'), g('admin/kiorly-markets'), ...SEAL_VERIFY] },
   // ── Kiorly products (kiorly_ops and kiorly_admin are the ADR-062 roles; their routes stay in kiorly-roles.ts) ──
   { role: 'kiorly_admin', brand: 'kiorly', department: 'operations', scoped: true, dashboards: ['operations'], allow: [...BASE] },
   { role: 'kiorly_ops', brand: 'kiorly', department: 'operations', scoped: true, dashboards: ['operations'], allow: [...BASE] },
@@ -118,17 +129,23 @@ export const scopedAllows = (roles: readonly string[], routeKey: string | undefi
 export const hasKiorlyScopedRole = (roles: readonly string[]): boolean => roles.some((r) => KIORLY_SCOPED_ROLES.includes(r));
 export const hasBroadRole = (roles: readonly string[]): boolean => roles.some((r) => BROAD_ROLES.includes(r));
 
-/** Dashboards a token may open, per brand. super_admin: all of them, both brands. */
+/** Dashboards a token may open, per brand. super_admin: all of the Kiorex marketplace; business_super_admin: all of Kiorly for Business. Never both (separate consoles). */
 export function dashboardsOf(roles: readonly string[]): Array<{ key: DashboardKey; brand: Brand; role: string }> {
   const out: Array<{ key: DashboardKey; brand: Brand; role: string }> = []; const seen = new Set<string>();
   for (const r of roles) {
     const ir = internalRole(r); if (!ir) continue;
-    const brands: Brand[] = r === 'super_admin' ? ['kiorex', 'kiorly'] : [ir.brand];
+    const brands: Brand[] = [ir.brand]; // the marketplace super_admin opens the Kiorex dashboards only; Business has its own super admin
     for (const b of brands) for (const k of ir.dashboards) { const id = `${b}:${k}`; if (!seen.has(id)) { seen.add(id); out.push({ key: k, brand: b, role: r }); } }
   }
   return out;
 }
 export const canOpenDashboard = (roles: readonly string[], key: string, brand: string): boolean => dashboardsOf(roles).some((d) => d.key === key && d.brand === brand);
+/** Flag products owned by Kiorly for Business (the provider products). Everything else (kiorex, kiorex-account, all) is owned by the marketplace console. */
+export const BUSINESS_FLAG_PRODUCTS: readonly string[] = ['kiorly-clinic', 'kiorly-nurse', 'kiorly-pharmacy', 'kiorly-lab', 'kiorly-dental', 'kiorly-radiology'];
+export const flagOwner = (product: string): ConsoleOwner => (BUSINESS_FLAG_PRODUCTS.includes(product) ? 'business' : 'marketplace');
+/** Console of the flag admin a token belongs to (a mixed token never gets this far: FORBIDDEN_MIXED_ROLES). */
+export const flagConsoleOf = (roles: readonly string[]): ConsoleOwner | null =>
+  roles.includes('business_super_admin') ? 'business' : roles.includes('super_admin') || roles.includes('ops_admin') ? 'marketplace' : null;
 /** Departments whose actions need a fresh MFA step-up (acr=urn:kiorex:acr:mfa, auth_time within 5 minutes). */
 export const STEP_UP_ROLES: readonly string[] = INTERNAL_ROLES.filter((r) => r.stepUp).map((r) => r.role);
 
@@ -136,5 +153,14 @@ export const STEP_UP_ROLES: readonly string[] = INTERNAL_ROLES.filter((r) => r.s
 export function roleMatrixTable(): string {
   const head = '| Role | Brand | Department | Deny by default | Step-up | Dashboards | Routes beyond @Roles |\n|---|---|---|---|---|---|---|';
   const rows = INTERNAL_ROLES.map((r) => `| \`${r.role}\` | ${r.brand} | ${r.department} | ${r.scoped ? 'yes' : 'no'} | ${r.stepUp ? 'yes' : 'no'} | ${r.dashboards.join(', ')} | ${r.allow.length} |`);
+  return [head, ...rows].join('\n');
+}
+
+/** Flag product to owning console, as the markdown table of Docs/INTERNAL_ROLES.md (the role-matrix test fails when the doc drifted). */
+export function flagConsoleTable(products: readonly string[]): string {
+  const head = '| Flag product | Owning console | Super admin who may change it | Host |\n|---|---|---|---|';
+  const rows = [...products].sort().map((p) => (flagOwner(p) === 'business'
+    ? `| \`${p}\` | Kiorly for Business | \`business_super_admin\` | admin.<env>.kiorly.com |`
+    : `| \`${p}\` | Kiorex marketplace | \`super_admin\` | admin.<env>.kiorex.com |`));
   return [head, ...rows].join('\n');
 }

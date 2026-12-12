@@ -4,6 +4,7 @@ import { IsBoolean, IsDateString, IsIn, IsOptional, IsString, IsUrl, MaxLength }
 import type { Response } from 'express';
 import { AuthUser, CurrentUser, OpsOnly, Public, StepUp, SuperAdminOnly } from '../common/auth';
 import { badRequest, forbidden } from '../common/errors';
+import { flagConsoleOf, flagOwner } from '../auth/auth-public';
 import { FLAG_CATALOGUE, KIORLY_OWN_FLAGS } from './flag-catalogue';
 import { FlagGuard } from './flag.guard';
 import { FlagsService } from './flags.service';
@@ -52,6 +53,14 @@ class ProductBody {
 export class ControlPlaneController {
   constructor(private readonly flags: FlagsService) {}
 
+  /** Console separation (founder request 12 Dec 2026): the marketplace super admin and the Business super admin each reach only the flags their console owns. */
+  private assertOwns(u: AuthUser, product: string): void {
+    const mine = flagConsoleOf(u.roles);
+    if (!mine || mine !== flagOwner(product)) throw forbidden('FORBIDDEN_CONSOLE_SCOPE', `This flag belongs to the ${flagOwner(product)} console`, { owner: flagOwner(product) });
+  }
+  private async assertOwnsKey(u: AuthUser, key: string): Promise<void> { this.assertOwns(u, await this.flags.productOf(key)); }
+  private async assertOwnsRequest(u: AuthUser, id: string): Promise<void> { this.assertOwns(u, await this.flags.productOfRequest(id)); }
+
   // ── product-facing (HMAC) ──
   @ApiOkResponse({ type: FlagSnapshotDto })
   @Public() @UseGuards(ProductKeyGuard) @Get('control/v1/flags/snapshot')
@@ -89,8 +98,10 @@ export class ControlPlaneController {
   @ApiOkResponse({ type: AdminFlagDto, isArray: true })
   @OpsOnly() @Get('admin/flags')
   @ApiOperation({ summary: 'Every flag of every product with effective value, source, class, deps, last change (OP-07)' })
-  list(@Query('market') market?: string, @Query('product') product?: string) {
-    return this.flags.listAdmin({ market, product });
+  async list(@CurrentUser() u: AuthUser, @Query('market') market?: string, @Query('product') product?: string) {
+    const mine = flagConsoleOf(u.roles);
+    const rows = await this.flags.listAdmin({ market, product });
+    return rows.filter((r) => flagOwner(r.product) === mine).map((r) => ({ ...r, console: flagOwner(r.product) }));
   }
 
   @ApiOkResponse({ type: ReleaseCohortDto, isArray: true })
@@ -105,7 +116,8 @@ export class ControlPlaneController {
 
   @SuperAdminOnly() @StepUp() @Put('admin/flags/:key/values')
   @ApiOperation({ summary: 'Toggle OFF/ON at global/market/org scope; reason+ticket required; optional expiry/schedule; two-person rule for money-path (OP-08/10)' })
-  set(@CurrentUser() u: AuthUser, @Param('key') key: string, @Body() b: SetFlagBody) {
+  async set(@CurrentUser() u: AuthUser, @Param('key') key: string, @Body() b: SetFlagBody) {
+    await this.assertOwnsKey(u, key);
     return this.flags.setValue(u.sub, { key, scope: b.scope, scopeId: b.scopeId, value: b.value, reason: b.reason, ticket: b.ticket, expiresAt: b.expiresAt ? new Date(b.expiresAt) : null, startsAt: b.startsAt ? new Date(b.startsAt) : null, emergency: b.emergency });
   }
 
@@ -113,7 +125,8 @@ export class ControlPlaneController {
 
   @SuperAdminOnly() @StepUp() @Put('admin/flags/:key/gate')
   @ApiOperation({ summary: 'Record launch gate evidence (OP-09). STOP flag: only a human may call this.' })
-  gate(@CurrentUser() u: AuthUser, @Param('key') key: string, @Body() b: GateBody) {
+  async gate(@CurrentUser() u: AuthUser, @Param('key') key: string, @Body() b: GateBody) {
+    await this.assertOwnsKey(u, key);
     return this.flags.recordGate(u.sub, key, { ...b, approvedOn: new Date(b.approvedOn) });
   }
 
@@ -130,13 +143,15 @@ export class ControlPlaneController {
   @SuperAdminOnly() @StepUp() @Put('admin/gates/:gateId')
   @ApiOperation({ summary: 'Record ONE gate for every launch-locked flag that lists it (e.g. GHV1 -> clinic.home_visits + kiorex.home_visits). STOP action: only a human calls this; one audited evidence row per flag.' })
   gateAll(@CurrentUser() u: AuthUser, @Param('gateId') gateId: string, @Body() b: GateAllBody) {
-    return this.flags.recordGateForAll(u.sub, gateId, { ...b, approvedOn: new Date(b.approvedOn) });
+    const mine = flagConsoleOf(u.roles);
+    return this.flags.recordGateForAll(u.sub, gateId, { ...b, approvedOn: new Date(b.approvedOn) }, (product) => flagOwner(product) === mine);
   }
 
   @ApiOkResponse({ type: VersionDto })
 
   @SuperAdminOnly() @StepUp() @Post('admin/flags/:key/gate/revoke') @HttpCode(200)
-  revokeGate(@CurrentUser() u: AuthUser, @Param('key') key: string, @Body() b: ReasonBody) {
+  async revokeGate(@CurrentUser() u: AuthUser, @Param('key') key: string, @Body() b: ReasonBody) {
+    await this.assertOwnsKey(u, key);
     return this.flags.revokeGate(u.sub, key, b.reason, b.gateId);
   }
 
@@ -145,42 +160,50 @@ export class ControlPlaneController {
   @SuperAdminOnly() @StepUp() @Post('admin/flags/definitions')
   @ApiOperation({ summary: 'Register a flag definition (e.g. market.<cc>.live). Safety controls are refused (ADR-025).' })
   define(@CurrentUser() u: AuthUser, @Body() b: DefinitionBody) {
+    this.assertOwns(u, b.product);
     return this.flags.registerDefinition(u.sub, { ...b, dependsOn: b.dependsOn ?? [], whenOff: b.whenOff ?? '', launchLocked: b.class === 'LAUNCH_LOCKED' });
   }
 
   @ApiOkResponse({ type: FlagChangeRequestDto, isArray: true })
 
   @OpsOnly() @Get('admin/flags/requests')
-  requests(@Query('status') status?: string) {
-    return this.flags.listRequests(status);
+  async requests(@CurrentUser() u: AuthUser, @Query('status') status?: string) {
+    const owners = await this.flags.ownerMap(); const mine = flagConsoleOf(u.roles);
+    return (await this.flags.listRequests(status)).filter((r) => flagOwner(owners.get(r.flagKey) ?? 'kiorex') === mine);
   }
   @ApiOkResponse({ type: RequestDecisionDto })
   @SuperAdminOnly() @StepUp() @Post('admin/flags/requests/:id/approve') @HttpCode(200)
-  approve(@CurrentUser() u: AuthUser, @Param('id') id: string) {
+  async approve(@CurrentUser() u: AuthUser, @Param('id') id: string) {
+    await this.assertOwnsRequest(u, id);
     return this.flags.approveRequest(u.sub, id);
   }
   @ApiOkResponse({ type: RequestDecisionDto })
   @SuperAdminOnly() @StepUp() @Post('admin/flags/requests/:id/reject') @HttpCode(200)
-  reject(@CurrentUser() u: AuthUser, @Param('id') id: string) {
+  async reject(@CurrentUser() u: AuthUser, @Param('id') id: string) {
+    await this.assertOwnsRequest(u, id);
     return this.flags.rejectRequest(u.sub, id);
   }
   @ApiOkResponse({ type: RequestDecisionDto })
   @SuperAdminOnly() @StepUp() @Post('admin/flags/requests/:id/review') @HttpCode(200)
-  review(@CurrentUser() u: AuthUser, @Param('id') id: string) {
+  async review(@CurrentUser() u: AuthUser, @Param('id') id: string) {
+    await this.assertOwnsRequest(u, id);
     return this.flags.reviewEmergency(u.sub, id);
   }
   @ApiOkResponse({ type: FlagChangeRequestDto, isArray: true })
   @OpsOnly() @Get('admin/flags/emergency-reviews/overdue')
-  overdue() {
-    return this.flags.overdueEmergencyReviews();
+  async overdue(@CurrentUser() u: AuthUser) {
+    const owners = await this.flags.ownerMap(); const mine = flagConsoleOf(u.roles);
+    return (await this.flags.overdueEmergencyReviews()).filter((r) => flagOwner(owners.get(r.flagKey) ?? 'kiorex') === mine);
   }
 
   @ApiOkResponse({ type: FlagAuditDto, isArray: true })
 
   @OpsOnly() @Get('admin/flags/audit')
   @ApiOperation({ summary: 'Flag audit trail; ?format=csv exports (OP-11)' })
-  async audit(@Query('flagKey') flagKey?: string, @Query('from') from?: string, @Query('to') to?: string, @Query('format') format?: string, @Res({ passthrough: true }) res?: Response) {
-    const rows = await this.flags.auditQuery({ flagKey, from: from ? new Date(from) : undefined, to: to ? new Date(to) : undefined });
+  async audit(@CurrentUser() u: AuthUser, @Query('flagKey') flagKey?: string, @Query('from') from?: string, @Query('to') to?: string, @Query('format') format?: string, @Res({ passthrough: true }) res?: Response) {
+    if (flagKey) await this.assertOwnsKey(u, flagKey);
+    const owners = await this.flags.ownerMap(); const mine = flagConsoleOf(u.roles);
+    const rows = (await this.flags.auditQuery({ flagKey, from: from ? new Date(from) : undefined, to: to ? new Date(to) : undefined })).filter((r) => flagOwner(owners.get(r.flagKey) ?? 'kiorex') === mine);
     if (format === 'csv') {
       res!.setHeader('content-type', 'text/csv; charset=utf-8');
       res!.setHeader('content-disposition', 'attachment; filename="flag-audit.csv"');
@@ -193,14 +216,16 @@ export class ControlPlaneController {
 
   @OpsOnly() @Get('admin/flags/propagation')
   @ApiOperation({ summary: 'Snapshot version and age per product (OP-11)' })
-  propagation() {
-    return this.flags.propagation();
+  async propagation(@CurrentUser() u: AuthUser) {
+    const mine = flagConsoleOf(u.roles); const p = await this.flags.propagation();
+    return { ...p, products: p.products.filter((x) => flagOwner(x.product) === mine) };
   }
 
   @ApiOkResponse({ type: ProductRegistrationDto })
 
   @SuperAdminOnly() @StepUp() @Put('admin/flags/products/:product')
-  async product(@Param('product') product: string, @Body() b: ProductBody) {
+  async product(@CurrentUser() u: AuthUser, @Param('product') product: string, @Body() b: ProductBody) {
+    this.assertOwns(u, product);
     const data: Record<string, unknown> = {};
     if (b.webhookUrl !== undefined) data.webhookUrl = b.webhookUrl;
     if (b.active !== undefined) data.active = b.active;

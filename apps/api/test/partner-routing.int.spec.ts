@@ -11,7 +11,7 @@ const SIGNOFF = { pharmacistSignoff: { userId: 'u1', signedAt: NOW() } };
 
 /** Per-registration routing: two LIVE pharmacies and two LIVE labs (each its own tenant, key and secrets) each receive ONLY their own traffic. */
 describe('partner routing: several live partners of one kind', () => {
-  let c: TestCtx; let phA: FakePartner; let phB: FakePartner; let labA: FakePartner; let labB: FakePartner; let auth: { Authorization: string }; let admin: { Authorization: string };
+  let c: TestCtx; let phA: FakePartner; let phB: FakePartner; let labA: FakePartner; let labB: FakePartner; let auth: { Authorization: string }; let admin: { Authorization: string }; let biz: { Authorization: string };
   let regPhA: string; let regPhB: string; let regLabA: string; let regLabB: string;
 
   beforeAll(async () => {
@@ -27,7 +27,7 @@ describe('partner routing: several live partners of one kind', () => {
     await c.reset(); for (const f of [phA, phB, labA, labB]) f.reset();
     labA.slots = [futureSlot(30)]; labB.slots = [futureSlot(30)];
     c.get(PartnerRouting).forget();
-    auth = await c.as('sub_amira'); admin = await c.as('adm1', { roles: ['super_admin', 'ops_admin'] });
+    auth = await c.as('sub_amira'); admin = await c.as('adm1', { roles: ['super_admin', 'ops_admin'] }); biz = await c.as('biz1', { roles: ['business_super_admin'] });
     await c.http().put('/api/v1/me/profile').set(auth).send({ nameEn: 'Amira Samy' }).expect(200);
     await c.http().put('/api/v1/me/consents/MARKETPLACE_PROCESSING').set(auth).send({ granted: true });
     for (const k of ['kiorex.pharmacy_orders', 'kiorex.lab_bookings']) await c.http().put(`/api/v1/admin/flags/${k}/gate`).set(admin).send({ gateId: 'TEST-FIXTURE-GATE', approver: 'test fixture', approvedOn: '2027-01-01', documentUrl: 'https://dev.invalid/x' });
@@ -102,7 +102,7 @@ describe('partner routing: several live partners of one kind', () => {
     (phB as any).opts.pharmacies = [{ id: 'ph_b1', name: 'B' }]; c.get(PartnerRouting).forget();
     // org-scope flag: partner B's organisation switches the capability off -> its pharmacies vanish from listings, targeted calls answer FEATURE_DISABLED scope ORG
     await c.prisma.partnerConnection.create({ data: { id: 'pc_b', kind: 'PHARMACY', orgRef: 'org_tenant_b', name: 'B', statusTokenHash: 'x', registrationId: regPhB, status: 'LIVE' } });
-    await c.http().put('/api/v1/admin/flags/pharmacy.kiorex_orders/values').set(admin).send({ scope: 'ORG', scopeId: 'org_tenant_b', value: 'OFF', reason: 'test', ticket: 'T-1', emergency: true }).then((r) => { if (r.status !== 200) throw new Error(`flag ${r.status} ${JSON.stringify(r.body)}`); });
+    await c.http().put('/api/v1/admin/flags/pharmacy.kiorex_orders/values').set(biz).send({ scope: 'ORG', scopeId: 'org_tenant_b', value: 'OFF', reason: 'test', ticket: 'T-1', emergency: true }).then((r) => { if (r.status !== 200) throw new Error(`flag ${r.status} ${JSON.stringify(r.body)}`); });
     expect((await c.http().get('/api/v1/pharmacy/pharmacies').set(auth).expect(200)).body.map((p: any) => p.id)).toEqual(['ph_1', 'ph_2']);
     const off = await c.http().put('/api/v1/pharmacy/cart').set(auth).send({ pharmacyId: 'ph_1', partnerId: regPhB, items: [{ sku: 'B-PARA500', qty: 1 }] }).expect(403);
     expect(off.body).toMatchObject({ code: 'FEATURE_DISABLED', key: 'pharmacy.kiorex_orders', scope: 'ORG' });

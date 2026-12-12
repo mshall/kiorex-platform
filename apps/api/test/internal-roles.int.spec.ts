@@ -3,7 +3,8 @@ import { resolve } from 'node:path';
 import { RequestMethod } from '@nestjs/common';
 import { ModulesContainer, Reflector } from '@nestjs/core';
 import { IS_PUBLIC } from '../src/common/auth';
-import { DASHBOARDS, INTERNAL_ROLES, KIORLY_SCOPED_ROLES, KIORLY_DEPARTMENT_ROLES, allowKey, dashboardsOf, roleMatrixTable } from '../src/auth/internal-roles';
+import { FLAG_CATALOGUE } from '../src/control-plane/flag-catalogue';
+import { DASHBOARDS, INTERNAL_ROLES, flagConsoleTable, KIORLY_SCOPED_ROLES, KIORLY_DEPARTMENT_ROLES, allowKey, dashboardsOf, roleMatrixTable } from '../src/auth/internal-roles';
 import { createCtx, TestCtx } from './harness';
 // The console's access table is plain TypeScript outside this package's rootDir: loaded at run time (same as ops-role-matrix.int.spec.ts).
 // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -58,6 +59,13 @@ describe('internal back-office role matrix', () => {
     expect(m?.[1]).toBe(roleMatrixTable());
   });
 
+  it('DRIFT: Docs/INTERNAL_ROLES.md maps every flag product of the catalogue to its owning console', () => {
+    const doc = readFileSync(resolve(__dirname, '../../../Docs/INTERNAL_ROLES.md'), 'utf8');
+    const m = /<!-- flag-console:start -->\n([\s\S]*?)\n<!-- flag-console:end -->/.exec(doc);
+    const products = [...new Set(FLAG_CATALOGUE.map((f) => f.product as string))];
+    expect(m?.[1]).toBe(flagConsoleTable(products)); // a new flag product fails here until it is listed (and owned by exactly one console)
+  });
+
   it('DRIFT: every allow-list entry names a live route and is never public (`pending` only for a route agreed with another team that has not landed yet)', () => {
     const have = new Set(table.filter((r) => !r.pub).map((r) => allowKey(r.method, r.path)));
     const dead = INTERNAL_ROLES.flatMap((r) => r.allow.filter((a) => !a.pending && !have.has(allowKey(a.m, a.path))).map((a) => `${r.role} ${a.m} ${a.path}`));
@@ -66,10 +74,13 @@ describe('internal back-office role matrix', () => {
     expect(pending).toEqual([]); // nothing is pending today
   });
 
-  it('every department and both brands are covered; super_admin opens every dashboard of both brands', () => {
+  it('every department and both brands are covered; each super admin opens every dashboard of its own console only', () => {
     const depts = ['operations', 'marketing', 'sales', 'finance', 'legal', 'hr', 'support'];
     for (const brand of ['kiorex', 'kiorly']) for (const d of depts) expect([brand, d, INTERNAL_ROLES.some((r) => r.brand === brand && r.department === d)]).toEqual([brand, d, true]);
-    expect(dashboardsOf(['super_admin'])).toHaveLength(DASHBOARDS.length * 2);
+    expect(dashboardsOf(['super_admin'])).toHaveLength(DASHBOARDS.length); // the marketplace console only
+    expect(dashboardsOf(['super_admin']).every((d) => d.brand === 'kiorex')).toBe(true);
+    expect(dashboardsOf(['business_super_admin'])).toHaveLength(DASHBOARDS.length); // Kiorly for Business has its own super admin
+    expect(dashboardsOf(['business_super_admin']).every((d) => d.brand === 'kiorly')).toBe(true);
   });
 
   it('GENERATED: every department role is DENY BY DEFAULT on the whole route table (403 FORBIDDEN_ROLE outside its allow-list)', async () => {
@@ -136,7 +147,8 @@ describe('internal back-office role matrix', () => {
     const att = await c.http().post('/api/v1/admin/internal/access-reviews').set(fresh).send({ brand: 'kiorex', decision: 'CONFIRMED' });
     expect(att.status).toBe(201);
     expect(await c.prisma.auditLog.count({ where: { actor: 'hr_1', action: { in: ['internal.staff_onboarded', 'internal.staff_offboarded', 'internal.access_review_attested'] } } })).toBe(3);
-    const sup = await tok(['super_admin']);
+    const sup = await tok(['business_super_admin']); // only the Business super admin manages Kiorly staff (the marketplace super_admin is refused)
+    expect((await c.http().post('/api/v1/admin/internal/staff').set(await tok(['super_admin'])).send({ brand: 'kiorly', displayName: 'No', workEmail: 'no@example.test', roles: ['kiorly_hr'] })).status).toBe(403);
     expect((await c.http().post('/api/v1/admin/internal/staff').set(sup).send({ brand: 'kiorly', displayName: 'Kiorly HR', workEmail: 'khr@example.test', roles: ['kiorly_hr'] })).status).toBe(201);
   });
 
@@ -160,7 +172,7 @@ describe('internal back-office role matrix', () => {
   });
 
   it('Kiorly department roles never mix with Kiorly marketplace roles, and the ADR-062 list stays closed to them', async () => {
-    for (const roles of [['kiorly_marketing', 'marketing'], ['kiorly_finance', 'finance'], ['kiorly_hr', 'super_admin']]) {
+    for (const roles of [['kiorly_marketing', 'marketing'], ['kiorly_finance', 'finance'], ['kiorly_hr', 'super_admin'], ['business_super_admin', 'super_admin'], ['business_super_admin', 'ops_admin'], ['business_super_admin', 'patient']]) {
       const r = await c.http().get('/api/v1/admin/internal/me').set(await tok(roles));
       expect([roles.join(','), r.status, r.body.code]).toEqual([roles.join(','), 403, 'FORBIDDEN_MIXED_ROLES']);
     }

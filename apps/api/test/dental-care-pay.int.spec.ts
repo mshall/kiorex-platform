@@ -9,15 +9,15 @@ import type { AddressInfo } from 'node:net';
  * credential; Dental's patient shapes are passed through). SYNTHETIC: the mock practice, and a stub server for the HTTP adapter's paths.
  */
 describe('dental care: invoices and payments through the patient link (WS5)', () => {
-  let c: TestCtx; let mock: MockDentalCareAdapter; let me: { Authorization: string }; let other: { Authorization: string }; let ops: { Authorization: string };
+  let c: TestCtx; let mock: MockDentalCareAdapter; let me: { Authorization: string }; let other: { Authorization: string }; let ops: { Authorization: string }; let biz: { Authorization: string };
   let linkId = '';
-  const gate = () => c.http().put('/api/v1/admin/flags/dental.patient_app/gate').set(ops).send({ gateId: 'TEST-FIXTURE-GATE', approver: 'test fixture', approvedOn: '2027-01-01', documentUrl: 'https://example.test/fixture' }).expect(200);
+  const gate = () => c.http().put('/api/v1/admin/flags/dental.patient_app/gate').set(biz).send({ gateId: 'TEST-FIXTURE-GATE', approver: 'test fixture', approvedOn: '2027-01-01', documentUrl: 'https://example.test/fixture' }).expect(200);
   const base = () => `/api/v1/me/dental/links/${linkId}`;
   beforeAll(async () => { c = await createCtx(); mock = c.get(MockDentalCareAdapter); });
   afterAll(async () => { await c.close(); });
   beforeEach(async () => {
     await c.reset(); mock.links.clear(); mock.down = false; mock.payOff = false; mock.pays.length = 0; mock.started.clear();
-    me = await c.as('sub_amira'); other = await c.as('sub_other'); ops = await c.as('adm1', { roles: ['super_admin', 'ops_admin'] });
+    me = await c.as('sub_amira'); other = await c.as('sub_other'); ops = await c.as('adm1', { roles: ['super_admin', 'ops_admin'] }); biz = await c.as('biz1', { roles: ['business_super_admin'] });
     await gate();
     linkId = (await c.http().post('/api/v1/me/dental/links').set(me).send({ orgRef: 'clinic-1', code: 'DENTAL-OK' }).expect(201)).body.id;
   });
