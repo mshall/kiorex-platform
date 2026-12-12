@@ -73,6 +73,7 @@ export class SearchResultDto {
   @ApiProperty({ type: [SpecialtyDto] }) specialties!: SpecialtyDto[];
   @ApiProperty({ type: EmergencyDto, required: false, description: 'Present for emergency language: show 123 guidance, never booking' }) emergency?: EmergencyDto;
   @ApiProperty({ type: [String], required: false, description: 'Only present (empty) when no market is live' }) marketsLive?: string[];
+  @ApiProperty({ type: Object, required: false, description: 'The single availability decision (state, bookingOpen, showProviderCount, publicNotice, cta); a PRELAUNCH state comes with no providers and no count' }) availability?: Record<string, unknown>;
 }
 export class ProviderFeeDto {
   typeId!: string;

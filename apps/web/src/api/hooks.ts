@@ -23,7 +23,7 @@ export const useSearchDoctors = (p: SearchParams, enabled = true) =>
   useQuery({
     queryKey: qk.search(p), enabled, placeholderData: keepPreviousData,
     queryFn: async () => {
-      const { availableWithinDays, ...rest } = p;
+      const { availableWithinDays, svc: _svc, ins: _ins, open: _open, ask: _ask, ...rest } = p; // page-only intent flags never reach the API
       const query: Record<string, string> = {};
       for (const [k, v] of Object.entries(rest)) if (v !== undefined && v !== "" && v !== false) query[k] = String(v);
       if (availableWithinDays) query.nextAvailable = NEXT[availableWithinDays] ?? "week";

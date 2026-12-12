@@ -21,7 +21,7 @@
     "required": "Sign in to continue. We will bring you back to where you were.",
     "error": "Something went wrong while signing you in. Please try again.",
     "unavailable": "Sign-in is not available right now. Please try again in a few minutes.",
-    "marketSoon": "Booking in {{country}} opens when the market launches. You can create your account and browse now.",
+    "marketSoon": "Booking has not started in {{country}} yet. You can create your account and browse now.",
     "alreadyIn": "You are already signed in."
   },
   "welcome": {

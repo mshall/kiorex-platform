@@ -1,0 +1,54 @@
+/**
+ * One decision for the patient search page (Depth Master 03/04/05). The headline, the count, the filters, the cards and the action are all derived from the SAME kind,
+ * so the page can never promise bookable doctors while saying the market is closed, nor print a zero-provider count for a market that is simply not open yet.
+ * The server stays authoritative for transactions (booking intent and confirm re-check the market and marketplace flags); this only decides what the page shows.
+ */
+export type SearchViewKind =
+  | "closed_market" // the market is not live: one prelaunch panel, no count, no cards, one local action (launch notification)
+  | "service_redirect" // the request is about a lab, imaging centre or pharmacy: those have their own pages
+  | "pick_district" // an at-home search without a district
+  | "loading" | "offline" | "error"
+  | "unsupported_area" // at-home search where no provider covers the district
+  | "unavailable_specialty" // the chosen specialty is not offered in this market
+  | "no_match" // genuine no match for the filters
+  | "full_schedule" // providers match but none has a bookable slot
+  | "results";
+
+export interface SearchViewInput {
+  /** From GET /markets for the chosen market; undefined while unknown. */
+  marketLive?: boolean;
+  /** The search response said no market is live. */
+  noMarketLive?: boolean;
+  service?: "lab" | "imaging" | "pharmacy";
+  needsDistrict: boolean;
+  loading: boolean;
+  online: boolean;
+  failed: boolean;
+  hasData: boolean;
+  total: number;
+  /** One flag per returned item: does it carry at least one real next slot? */
+  itemHasSlot: boolean[];
+  homeSearchWithDistrict: boolean;
+  /** The specialty filter is set and is not in the market's specialty list. */
+  specialtyUnavailable: boolean;
+}
+
+export interface SearchView { kind: SearchViewKind; showCount: boolean; showFilters: boolean; showCards: boolean; /** May the page speak of booking a doctor? */ bookingPromise: boolean }
+
+const view = (kind: SearchViewKind, o: Partial<Omit<SearchView, "kind">> = {}): SearchView => ({ kind, showCount: false, showFilters: false, showCards: false, bookingPromise: false, ...o });
+
+export function resolveSearchView(i: SearchViewInput): SearchView {
+  if (i.marketLive === false || i.noMarketLive) return view("closed_market");
+  if (i.service) return view("service_redirect");
+  if (i.needsDistrict) return view("pick_district", { showFilters: true, bookingPromise: true });
+  if (!i.online && !i.hasData) return view("offline", { showFilters: true, bookingPromise: true });
+  if (i.failed && !i.hasData) return view("error", { showFilters: true, bookingPromise: true });
+  if (i.loading || !i.hasData) return view("loading", { showFilters: true, bookingPromise: i.marketLive === true });
+  if (i.total === 0) {
+    if (i.homeSearchWithDistrict) return view("unsupported_area", { showFilters: true, showCount: true, bookingPromise: true });
+    if (i.specialtyUnavailable) return view("unavailable_specialty", { showFilters: true, showCount: true, bookingPromise: true });
+    return view("no_match", { showFilters: true, showCount: true, bookingPromise: true });
+  }
+  if (i.itemHasSlot.length > 0 && i.itemHasSlot.every((x) => !x)) return view("full_schedule", { showFilters: true, showCount: true, showCards: true, bookingPromise: false });
+  return view("results", { showFilters: true, showCount: true, showCards: true, bookingPromise: true });
+}

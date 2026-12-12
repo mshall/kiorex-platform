@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { isEmergencyQuery } from "@/lib/emergency";
 import { mapKeywordToSpecialty, track } from "@/lib/analytics";
+import { searchUrlFor } from "@/lib/searchIntent";
 import { useSpecialties } from "@/api/hooks";
 import { pick } from "@/lib/format";
 import { EmergencyBanner } from "./EmergencyBanner";
@@ -22,7 +23,8 @@ export function SearchBar({ initialQ = "", autoFocus }: { initialQ?: string; aut
     if (isEmergencyQuery(q)) { setEmergency(true); nav(`/search?q=${encodeURIComponent(q.trim())}`); return; } // KXMDS06: guidance only, no booking; no analytics event
     setEmergency(false);
     track("search_started", { specialtyCode: mapKeywordToSpecialty(q) });
-    nav(q.trim() ? `/search?q=${encodeURIComponent(q.trim())}` : "/search");
+    // Egyptian-Arabic / English request -> visible, editable chips + structured filters. The sentence itself is not kept: only filters and any unmatched words reach the URL.
+    nav(searchUrlFor(q));
   };
   return (
     <div className="space-y-4">

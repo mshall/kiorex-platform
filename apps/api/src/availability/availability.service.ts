@@ -1,0 +1,153 @@
+import { Injectable } from '@nestjs/common';
+import { Prisma } from '../prisma/generated/client';
+import { ApiError, badRequest, conflict, forbidden, notFound } from '../common/errors';
+import { PgRateLimiter, SlidingWindowLimiter, type RateLimiter } from '../common/rate-limit';
+import { decryptField, encryptField } from '../common/crypto';
+import { addressHash, ipHashOf, randomToken } from '../common/privacy-hash';
+import { PrismaService } from '../prisma/prisma.service';
+import { FlagsService } from '../control-plane/control-plane-public';
+import { MarketService } from '../market/market-public';
+import { decideAvailability, defaultMode, publicDecision, type AvailabilityDecision, type AvailabilityMode } from './availability.decision';
+import { assertCanApprove, buildPause, buildResume, buildRollback, inForce, PolicyError, upcoming, validateDraft, type NewVersion, type PolicyVersion } from './availability.policy';
+import { CONSENT_TEXT_VERSION, cleanInterest, InterestError, type InterestInput } from './launch-interest';
+
+export interface DecideOptions { careTypeEnabled?: boolean; districtCovered?: boolean; userEligible?: boolean; forTransaction?: boolean; at?: Date }
+
+const rethrow = (e: unknown): never => {
+  if (e instanceof PolicyError) throw badRequest(e.code, e.message);
+  if (e instanceof InterestError) throw badRequest(e.code, e.message);
+  throw e;
+};
+const toVersion = (r: { id: string; scopeId: string; version: number; mode: string; paused: boolean; status: string; effectiveFrom: Date | null; note: string; rollbackOf: string | null; emergency: boolean; createdBy: string; approvedBy: string | null; createdAt: Date }): PolicyVersion => ({ ...r, mode: r.mode as AvailabilityMode, status: r.status as PolicyVersion['status'] });
+
+/** Composition root of the availability decision: it gathers the facts and hands them to the pure rules. */
+@Injectable()
+export class AvailabilityService {
+  private readonly limiter: RateLimiter;
+  constructor(private readonly prisma: PrismaService, private readonly flags: FlagsService, private readonly markets: MarketService) {
+    this.limiter = process.env.RATE_LIMIT_STORE === 'memory' ? new SlidingWindowLimiter() : new PgRateLimiter(prisma as never);
+  }
+
+  private async history(market: string): Promise<PolicyVersion[]> {
+    return (await this.prisma.availabilityPolicyVersion.findMany({ where: { scopeId: market }, orderBy: { version: 'asc' } })).map(toVersion);
+  }
+
+  /** The single decision for a market. `at` previews a moment (draft preview and scheduled changes); omitted = now. */
+  async decide(market: string, o: DecideOptions = {}): Promise<AvailabilityDecision> {
+    const cc = market.trim().toUpperCase();
+    if (!/^[A-Z]{2}$/.test(cc)) throw badRequest('INVALID_MARKET', 'market must be a two-letter country code');
+    const at = o.at ?? new Date();
+    const [policy, marketLive, marketplaceEnabled] = await Promise.all([
+      this.history(cc).then((h) => inForce(h, at)),
+      this.markets.isLive(cc).catch(() => undefined),
+      this.flags.isEnabled('kiorex.marketplace', { market: cc }).catch(() => undefined),
+    ]);
+    return decideAvailability({ mode: policy?.mode ?? defaultMode(marketLive), paused: !!policy?.paused, marketLive, marketplaceEnabled, careTypeEnabled: o.careTypeEnabled, districtCovered: o.districtCovered, userEligible: o.userEligible, forTransaction: o.forTransaction });
+  }
+
+  async publicDecision(market: string, o: DecideOptions = {}) {
+    return { market: market.trim().toUpperCase(), ...publicDecision(await this.decide(market, o)) };
+  }
+
+  /** The submission-time gate: the same decision, applied again when a patient tries to hold or confirm. Fails closed with a localisable code. */
+  async assertBookingOpen(market: string, o: Omit<DecideOptions, 'forTransaction'> = {}): Promise<void> {
+    const d = await this.decide(market, { ...o, forTransaction: false });
+    if (!d.bookingOpen) throw forbidden(d.state === 'PAUSED' ? 'BOOKING_PAUSED' : 'BOOKING_NOT_OPEN', 'New bookings are not open for this market right now', { state: d.state, cta: d.cta });
+  }
+
+  // ───────────── operations: readiness, history, draft, approve, rollback, pause ─────────────
+
+  /** Readiness view for operations: why a capability is blocked (internal reason codes), what is in force and what is scheduled. Not a public endpoint. */
+  async readiness(market: string) {
+    const cc = market.trim().toUpperCase();
+    const h = await this.history(cc);
+    const now = new Date();
+    const decision = await this.decide(cc, { at: now });
+    return { market: cc, decision, inForce: inForce(h, now), upcoming: upcoming(h, now), history: [...h].reverse(), asOf: now.toISOString() };
+  }
+
+  async preview(market: string, at: Date) { return this.decide(market, { at }); }
+
+  private async insert(cc: string, v: NewVersion, actor: string): Promise<PolicyVersion> {
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const last = await this.prisma.availabilityPolicyVersion.findFirst({ where: { scopeId: cc }, orderBy: { version: 'desc' }, select: { version: true } });
+      try {
+        const row = await this.prisma.availabilityPolicyVersion.create({ data: { scopeId: cc, version: (last?.version ?? 0) + 1, mode: v.mode, paused: v.paused, status: v.status, effectiveFrom: v.effectiveFrom, note: v.note, rollbackOf: v.rollbackOf, emergency: v.emergency, createdBy: actor, approvedBy: v.approvedBy, approvedAt: v.status === 'APPROVED' ? new Date() : null } });
+        await this.audit(actor, v.emergency ? 'availability.pause' : v.rollbackOf ? 'availability.rollback' : `availability.${v.status.toLowerCase()}`, cc, { version: row.version, mode: v.mode, paused: v.paused, status: v.status, effectiveFrom: v.effectiveFrom, emergency: v.emergency, rollbackOf: v.rollbackOf });
+        return toVersion(row);
+      } catch (e) { if (!(e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002')) throw e; } // two admins raced for the same number: retry with the next one
+    }
+    throw conflict('VERSION_CONFLICT', 'Another change was recorded at the same time; try again');
+  }
+  private async audit(actor: string, action: string, cc: string, metadata: Record<string, unknown>) {
+    await this.prisma.auditLog.create({ data: { actor, action, resource: 'AvailabilityPolicy', resourceId: cc, metadata: JSON.parse(JSON.stringify(metadata)) } });
+  }
+
+  async createDraft(actor: string, market: string, b: { mode: string; effectiveFrom?: string; note: string }) {
+    const cc = market.toUpperCase();
+    try {
+      const effectiveFrom = b.effectiveFrom ? new Date(b.effectiveFrom) : null;
+      validateDraft({ mode: b.mode, effectiveFrom, note: b.note }, new Date());
+      return await this.insert(cc, { mode: b.mode as AvailabilityMode, paused: false, status: 'DRAFT', effectiveFrom, note: b.note.trim(), rollbackOf: null, emergency: false, approvedBy: null }, actor);
+    } catch (e) { return rethrow(e); }
+  }
+  async decideDraft(actor: string, market: string, version: number, approve: boolean, note?: string) {
+    const cc = market.toUpperCase();
+    const row = await this.prisma.availabilityPolicyVersion.findUnique({ where: { scopeId_version: { scopeId: cc, version } } });
+    if (!row) throw notFound('VERSION_NOT_FOUND', 'No such version');
+    try { assertCanApprove(toVersion(row), actor); } catch (e) { return rethrow(e); }
+    const claimed = await this.prisma.availabilityPolicyVersion.updateMany({ where: { id: row.id, status: 'DRAFT' }, data: { status: approve ? 'APPROVED' : 'REJECTED', approvedBy: actor, approvedAt: new Date() } });
+    if (claimed.count !== 1) throw conflict('NOT_A_DRAFT', 'This version was already decided');
+    await this.audit(actor, approve ? 'availability.approve' : 'availability.reject', cc, { version, note });
+    return toVersion((await this.prisma.availabilityPolicyVersion.findUnique({ where: { id: row.id } }))!);
+  }
+  async rollback(actor: string, market: string, toVersion_: number, note: string) {
+    const cc = market.toUpperCase();
+    const h = await this.history(cc);
+    try { return await this.insert(cc, buildRollback(h, inForce(h, new Date()), toVersion_, actor, note), actor); } catch (e) { return rethrow(e); }
+  }
+  async pause(actor: string, market: string, note: string) {
+    const cc = market.toUpperCase();
+    try { return await this.insert(cc, buildPause(inForce(await this.history(cc), new Date()), actor, note, defaultMode(await this.markets.isLive(cc).catch(() => undefined))), actor); } catch (e) { return rethrow(e); } // with no policy yet, the pause keeps the mode the market flag implies, so the later resume restores exactly that
+  }
+  async resume(actor: string, market: string, note: string) {
+    const cc = market.toUpperCase();
+    try { return await this.insert(cc, buildResume(inForce(await this.history(cc), new Date()), note), actor); } catch (e) { return rethrow(e); }
+  }
+
+  // ───────────── launch interest (consented, no medical data) ─────────────
+
+  async registerInterest(input: InterestInput, ip?: string) {
+    const ipKey = ipHashOf(ip); // daily-rotating keyed hash: the address itself is never stored
+    const lim = await this.limiter.hit(`launch-interest:${ipKey}`, 8, 3_600_000);
+    if (!lim.ok) throw new ApiError(429, 'RATE_LIMITED', 'Too many requests, try again later', { retryAfterSec: lim.retryAfterSec });
+    let c;
+    try { c = cleanInterest(input); } catch (e) { return rethrow(e); }
+    const contactHash = addressHash(c.contact);
+    const where = { market_service_kind_contactHash: { market: c.market, service: c.service, kind: c.kind, contactHash } };
+    const existing = await this.prisma.launchInterest.findUnique({ where });
+    if (existing) { // idempotent: the same person signing up again changes nothing (and a withdrawn sign-up becomes active again only through a fresh consent)
+      if (existing.withdrawnAt) await this.prisma.launchInterest.update({ where: { id: existing.id }, data: { withdrawnAt: null, consentedAt: new Date(), consentText: CONSENT_TEXT_VERSION, district: c.district ?? existing.district } });
+      return { status: 'REGISTERED' as const, withdrawToken: existing.withdrawToken };
+    }
+    const withdrawToken = randomToken(24);
+    await this.prisma.launchInterest.create({ data: { market: c.market, service: c.service, district: c.district, kind: c.kind, contactKind: c.contactKind, contactEnc: encryptField(c.contact), contactHash, locale: c.locale, consentText: CONSENT_TEXT_VERSION, withdrawToken } });
+    return { status: 'REGISTERED' as const, withdrawToken };
+  }
+  async withdrawInterest(token: string) {
+    if (typeof token !== 'string' || token.length < 16) throw badRequest('INVALID_TOKEN', 'Invalid withdrawal token');
+    const r = await this.prisma.launchInterest.updateMany({ where: { withdrawToken: token, withdrawnAt: null }, data: { withdrawnAt: new Date() } });
+    return { status: r.count ? ('WITHDRAWN' as const) : ('ALREADY_WITHDRAWN' as const) };
+  }
+  /** Ops: how many people are waiting, per market, service and district. Counts only, never contacts. */
+  async interestCounts(market: string) {
+    const rows = await this.prisma.launchInterest.groupBy({ by: ['service', 'district', 'kind'], where: { market: market.toUpperCase(), withdrawnAt: null }, _count: { _all: true } });
+    return rows.map((r) => ({ service: r.service, district: r.district, kind: r.kind, waiting: r._count._all }));
+  }
+  /** For the single communication layer at launch: decrypts only for an authorised sender job. Not exposed over HTTP. */
+  async contactsFor(market: string, service: string): Promise<{ id: string; contact: string; kind: string; locale: string }[]> {
+    const rows = await this.prisma.launchInterest.findMany({ where: { market: market.toUpperCase(), withdrawnAt: null, OR: [{ service }, { service: 'any' }] } });
+    return rows.map((r) => ({ id: r.id, contact: decryptField(r.contactEnc), kind: r.contactKind, locale: r.locale }));
+  }
+}
+

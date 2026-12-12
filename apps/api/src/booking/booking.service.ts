@@ -5,6 +5,7 @@ import { cfg } from '../common/config';
 import { ApiError, badRequest, conflict, forbidden, notFound, unavailable, unprocessable } from '../common/errors';
 import { newId } from '../common/ids';
 import { CatalogService } from '../catalog/catalog-public';
+import { AvailabilityService } from '../availability/availability-public';
 import { FlagsService } from '../control-plane/control-plane-public';
 import { EngagementService } from '../engagement/engagement-public';
 import { MarketService } from '../market/market-public';
@@ -61,6 +62,8 @@ export class BookingService implements OnModuleInit, OnModuleDestroy {
     @Optional() @Inject(SPONSORED_DISCOUNT_PORT) private readonly sponsored?: SponsoredDiscountPort,
     /** Patient reliability (kiorex.patient_reliability): protection only. It may ADD a deposit to a ROUTINE booking; it never blocks one and never touches urgent or emergency visits. */
     @Optional() private readonly reliability?: ReliabilityService,
+    /** Depth Master 04: the single availability decision, applied again at submission time (a pause or a closed mode stops new holds and confirms; existing bookings are untouched). */
+    @Optional() private readonly availability?: AvailabilityService,
   ) {}
 
   /** Other modules (family share) subscribe to home status changes without this module importing them. */
@@ -198,6 +201,7 @@ export class BookingService implements OnModuleInit, OnModuleDestroy {
     const p = await this.prisma.provider.findUnique({ where: { id: i.providerId } });
     if (!p) throw notFound('PROVIDER_NOT_FOUND', 'Provider not found');
     await this.markets.assertLive(p.market);
+    await this.availability?.assertBookingOpen(p.market);
     // Founder decision A (27 Nov 2026): a booking associates a patient with a provider of the SAME market only (the provider belongs to its country for life).
     const patientMarket = (await this.prisma.patientProfile.findUnique({ where: { sub }, select: { market: true } }))?.market;
     if (patientMarket && patientMarket !== p.market) throw forbidden('CROSS_MARKET_BOOKING', 'This provider belongs to another country market; a booking cannot cross markets', { providerMarket: p.market, patientMarket });
@@ -324,6 +328,7 @@ export class BookingService implements OnModuleInit, OnModuleDestroy {
   private async confirmLocked(sub: string, id: string, c: ConfirmInput, g: BookingGrowthContext = {}) {
     let b = await this.owned(sub, id);
     await this.flags.assertEnabled('kiorex.marketplace', { market: 'EG' });
+    if (b.status === 'HELD') await this.availability?.assertBookingOpen((await this.prisma.provider.findUnique({ where: { id: b.providerId }, select: { market: true } }))?.market ?? 'EG'); // a pause stops a hold from being confirmed; an already confirmed booking just returns
     if (['PENDING_CLINIC', 'CONFIRMED', 'CHECKED_IN', 'COMPLETED'].includes(b.status)) return this.present(b); // double click: same result
     if (b.status !== 'HELD') throw conflict('BOOKING_NOT_CONFIRMABLE', `Booking is ${b.status}`, { status: b.status, failureCode: b.failureCode });
     if (!c.marketplaceConsent) throw badRequest('CONSENT_REQUIRED', 'Marketplace processing consent is required to book');
