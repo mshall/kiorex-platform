@@ -7,6 +7,6 @@ import { ContinuityService } from './continuity.service';
 import { HandoffService } from './handoff.service';
 import { RecallService } from './recall.service';
 
-/** Depth Master section 06 items 4 to 8: one patient timeline, scoped delegation, sharing with access history, referral handoff exceptions and recall (flag kiorex.continuity, launch-locked). */
+/** Depth Master section 06 items 4 to 8: one patient timeline, scoped delegation, sharing with access history, referral handoff exceptions and recall (flag kiorly.continuity, launch-locked). */
 @Module({ imports: [PatientModule, EngagementModule, PassportModule], controllers: [ContinuityPatientController, ContinuityOpsController, ContinuityPartnerController], providers: [ContinuityService, HandoffService, RecallService], exports: [HandoffService, RecallService] })
 export class ContinuityModule {}

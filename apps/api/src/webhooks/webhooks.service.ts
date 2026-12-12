@@ -187,7 +187,7 @@ export class WebhooksService implements OnModuleInit {
         await this.rxRelay.onClinicEvent(env); // eRx relay: the same fact, forwarded to the bound pharmacy (vault effect and relay are independent; either is idempotent on the event id)
         return o === 'APPLIED' ? 'APPLIED' : o === 'UNMAPPED_PATIENT' ? 'UNKNOWN_BOOKING' : 'IGNORED';
       }
-      case 'ResultReviewed': case 'RecallInstructionIssued': { // Depth Master 06.07 / 06.08 (contracts 1.87.0): the Clinic (or Lab) tells the continuity queue; while kiorex.continuity is OFF the event is acknowledged and ignored
+      case 'ResultReviewed': case 'RecallInstructionIssued': { // Depth Master 06.07 / 06.08 (contracts 1.87.0): the Clinic (or Lab) tells the continuity queue; while kiorly.continuity is OFF the event is acknowledged and ignored
         if (ctx.source !== 'kiorly' && ctx.source !== 'lab') return 'IGNORED';
         if (type === 'RecallInstructionIssued' && ctx.source !== 'kiorly') return 'IGNORED'; // only the Clinic gives a recall approval
         try { return await (type === 'ResultReviewed' ? this.handoff?.onResultReviewed(env as any) : this.recall?.onRecallInstruction(env as any)) ?? 'IGNORED'; }

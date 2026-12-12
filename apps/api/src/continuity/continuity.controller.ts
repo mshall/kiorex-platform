@@ -61,7 +61,7 @@ export class ContinuityInstructBody {
 export class ContinuityPatientController {
   constructor(private readonly svc: ContinuityService, private readonly recalls: RecallService) {}
 
-  @Get('timeline') @ApiOkResponse(OBJ) @ApiOperation({ summary: 'One chronological view of the active person (self, dependant or delegated owner): source, status, version, time, next action (kiorex.continuity)' })
+  @Get('timeline') @ApiOkResponse(OBJ) @ApiOperation({ summary: 'One chronological view of the active person (self, dependant or delegated owner): source, status, version, time, next action (kiorly.continuity)' })
   timeline(@CurrentUser() u: AuthUser, @Query() q: ContinuityActingQuery, @Query('categories') categories?: string) { return this.svc.timeline(u.sub, { ...q, categories: categories ? categories.split(',').slice(0, 8) : undefined }); }
 
   @Get('delegations') @ApiOkResponse(OBJ) delegations(@CurrentUser() u: AuthUser) { return this.svc.delegations(u.sub); }
@@ -112,7 +112,7 @@ export class ContinuityOpsController {
 /**
  * Depth Master 06.05 partner read: a provider organisation named as the recipient of a patient's share reads exactly the shared records while the share is active.
  * Same signed-request contract as the Health Passport partner routes (X-Kiorly-Client-Key, -Timestamp, -Nonce, -Signature over method, path and body hash; one-time nonce;
- * rate limited). The organisation is the authenticated one, never a value in the request. Flag kiorex.continuity (launch-locked, OFF): 404 while it is off.
+ * rate limited). The organisation is the authenticated one, never a value in the request. Flag kiorly.continuity (launch-locked, OFF): 404 while it is off.
  */
 @ApiTags('partner')
 @Controller('partner/continuity')
