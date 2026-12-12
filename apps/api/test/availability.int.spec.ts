@@ -1,0 +1,87 @@
+import { createCtx, futureSlot, seedProvider, TestCtx } from './harness';
+
+/**
+ * Depth Master T01 (04, 05): ONE availability decision. Egypt closed, then open: no contradictory state, no false zero count, one local action; a direct booking still respects the server decision;
+ * policy versions (draft, second approver, effective date, rollback, emergency pause) and the consented launch interest.
+ */
+describe('availability decision (T01)', () => {
+  let c: TestCtx; let admin: { Authorization: string }; let admin2: { Authorization: string }; let patient: { Authorization: string }; let pid: string;
+  beforeAll(async () => { c = await createCtx(); });
+  afterAll(async () => { await c.close(); });
+  beforeEach(async () => {
+    await c.reset();
+    pid = await seedProvider(c);
+    admin = await c.as('adm_a', { roles: ['super_admin', 'ops_admin'] }); admin2 = await c.as('adm_b', { roles: ['super_admin', 'ops_admin'] });
+    patient = await c.as('sub_pat');
+    await c.http().put('/api/v1/me/profile').set(patient).send({ nameEn: 'Amira Samy' }).expect(200);
+  });
+  const decision = async () => (await c.http().get('/api/v1/availability/decision?market=EG').expect(200)).body;
+
+  it('default: the market flag decides, exactly as before; the public answer carries no internal reason codes', async () => {
+    expect(await decision()).toMatchObject({ market: 'EG', state: 'LIVE', bookingOpen: true, showProviderCount: true, publicNotice: null, cta: 'NONE' });
+    expect((await decision()).reasons).toBeUndefined();
+  });
+
+  it('T01 closed market: search answers no providers, no count promise, one decision (PRELAUNCH + NOTIFY); a direct booking is refused by the server', async () => {
+    await c.flags.revokeGate('t', 'market.eg.live', 'test');
+    const s = (await c.http().get('/api/v1/search/providers').expect(200)).body;
+    expect(s.items).toEqual([]);
+    expect(s.availability).toMatchObject({ state: 'PRELAUNCH', bookingOpen: false, showProviderCount: false, cta: 'NOTIFY', publicNotice: 'prelaunch' });
+    expect(await decision()).toMatchObject({ state: 'PRELAUNCH', bookingOpen: false });
+    await c.http().post('/api/v1/bookings').set(patient).send({ providerId: pid, typeId: 'typ_1', ...futureSlot(72) }).expect(403);
+  });
+
+  it('policy: a draft needs a different approver, takes effect on its date, and a rollback is a new version; the market flag can never be overridden into open', async () => {
+    const r0 = (await c.http().get('/api/v1/admin/availability/EG').set(admin).expect(200)).body;
+    expect(r0.decision.reasons).toEqual([]);
+    const d1 = (await c.http().post('/api/v1/admin/availability/EG/drafts').set(admin).send({ mode: 'PUBLIC_PRELAUNCH', note: 'keep closed until district enabled' }).expect(201)).body;
+    expect(d1).toMatchObject({ version: 1, status: 'DRAFT' });
+    await c.http().post('/api/v1/admin/availability/EG/versions/1/decision').set(admin).send({ approve: true }).expect(400); // the author cannot approve
+    expect(await decision()).toMatchObject({ state: 'LIVE' }); // a draft has no effect
+    await c.http().post('/api/v1/admin/availability/EG/versions/1/decision').set(admin2).send({ approve: true }).expect(200);
+    expect(await decision()).toMatchObject({ state: 'PRELAUNCH', bookingOpen: false });
+    await c.http().post('/api/v1/bookings').set(patient).send({ providerId: pid, typeId: 'typ_1', ...futureSlot(72) }).expect(403);
+    // scheduled LIVE (future) is not in force yet; rollback to a wider state needs approval
+    const future = new Date(Date.now() + 3_600_000).toISOString();
+    await c.http().post('/api/v1/admin/availability/EG/drafts').set(admin).send({ mode: 'LIVE', note: 'open the district', effectiveFrom: future }).expect(201);
+    await c.http().post('/api/v1/admin/availability/EG/versions/2/decision').set(admin2).send({ approve: true }).expect(200);
+    const r1 = (await c.http().get('/api/v1/admin/availability/EG').set(admin).expect(200)).body;
+    expect(r1.inForce.version).toBe(1);
+    expect(r1.upcoming.version).toBe(2);
+    expect((await c.http().get(`/api/v1/admin/availability/EG/preview?at=${encodeURIComponent(new Date(Date.now() + 2 * 3_600_000).toISOString())}`).set(admin).expect(200)).body.state).toBe('LIVE');
+    const audit = await c.prisma.auditLog.findMany({ where: { resource: 'AvailabilityPolicy' } });
+    expect(audit.length).toBeGreaterThanOrEqual(4);
+  });
+
+  it('emergency pause: one administrator, immediate; new holds are refused, browsing and existing records stay; resume needs a second approver; ops-only readers cannot change anything', async () => {
+    const opsOnly = await c.as('ops_only', { roles: ['ops_admin'] });
+    await c.http().post('/api/v1/admin/availability/EG/pause').set(opsOnly).send({ note: 'incident drill' }).expect(403);
+    await c.http().post('/api/v1/admin/availability/EG/pause').set(admin).send({ note: 'provider incident' }).expect(201);
+    expect(await decision()).toMatchObject({ state: 'PAUSED', bookingOpen: false, existingRecordsAccessible: true, publicNotice: 'paused' });
+    const s = (await c.http().get('/api/v1/search/providers').expect(200)).body;
+    expect(s.items.length).toBeGreaterThan(0); // providers stay browsable
+    expect(s.items.every((i: any) => i.bookable === false)).toBe(true); // but never bookable while paused
+    await c.http().post('/api/v1/bookings').set(patient).send({ providerId: pid, typeId: 'typ_1', ...futureSlot(72) }).expect(403);
+    await c.http().get('/api/v1/bookings').set(patient).expect(200); // existing records stay reachable
+    const res = (await c.http().post('/api/v1/admin/availability/EG/resume').set(admin).send({ note: 'incident closed' }).expect(201)).body;
+    expect(res.status).toBe('DRAFT');
+    await c.http().post(`/api/v1/admin/availability/EG/versions/${res.version}/decision`).set(admin).send({ approve: true }).expect(400);
+    await c.http().post(`/api/v1/admin/availability/EG/versions/${res.version}/decision`).set(admin2).send({ approve: true }).expect(200);
+    expect(await decision()).toMatchObject({ state: 'LIVE', bookingOpen: true });
+  });
+
+  it('launch interest: explicit consent, closed vocabulary, idempotent, encrypted contact, withdrawable, counts only for ops', async () => {
+    const body = { market: 'EG', service: 'lab', contact: '01012345678', consent: true };
+    await c.http().post('/api/v1/launch-interest').send({ ...body, consent: false }).expect(400);
+    await c.http().post('/api/v1/launch-interest').send({ ...body, service: 'knee pain' }).expect(400);
+    const a = (await c.http().post('/api/v1/launch-interest').send(body).expect(201)).body;
+    const b = (await c.http().post('/api/v1/launch-interest').send({ ...body, contact: '+20 101 234 5678' }).expect(201)).body;
+    expect(b.withdrawToken).toBe(a.withdrawToken); // the same person, the same sign-up
+    const row = await c.prisma.launchInterest.findFirstOrThrow({});
+    expect(row.contactEnc).not.toContain('1012345678');
+    expect(await c.prisma.launchInterest.count()).toBe(1);
+    expect((await c.http().get('/api/v1/admin/availability/EG/interest').set(admin).expect(200)).body).toEqual([{ service: 'lab', district: null, kind: 'LAUNCH', waiting: 1 }]);
+    await c.http().post('/api/v1/launch-interest/withdraw').send({ token: a.withdrawToken }).expect(200);
+    expect((await c.http().get('/api/v1/admin/availability/EG/interest').set(admin).expect(200)).body).toEqual([]);
+  });
+});

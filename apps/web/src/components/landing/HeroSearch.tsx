@@ -7,7 +7,7 @@ import { EmergencyBanner } from "@/components/EmergencyBanner";
 import { isEmergencyQuery } from "@/lib/emergency";
 import { mapKeywordToSpecialty, track } from "@/lib/analytics";
 import { AREAS, areaAr } from "@/lib/areas";
-import { toQuery } from "@/lib/searchParams";
+import { searchUrlFor } from "@/lib/searchIntent";
 
 /** Care search in the hero: the same /search?q=&area= contract as the results page. An emergency phrase gets guidance only and no analytics event. */
 export function HeroSearch() {
@@ -22,8 +22,7 @@ export function HeroSearch() {
     const urgent = isEmergencyQuery(q);
     setEmergency(urgent);
     if (!urgent) track("search_started", { specialtyCode: mapKeywordToSpecialty(q) });
-    const query = toQuery({ q: q.trim() || undefined, area: urgent ? undefined : area || undefined, sort: "earliest", page: 1 }).toString();
-    nav(query ? `/search?${query}` : "/search");
+    nav(searchUrlFor(q, { area: urgent ? undefined : area || undefined, sort: "earliest", page: 1 }));
   };
   const field = "relative flex min-h-12 items-center rounded-xl";
   const ring = "rounded-xl outline-hidden focus-visible:ring-[3px] focus-visible:ring-ring"; // on the control itself, at full strength

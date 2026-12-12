@@ -7,7 +7,7 @@ import { mapKeywordToSpecialty, track } from "@/lib/analytics";
 import { useSpecialties } from "@/api/hooks";
 import { pick } from "@/lib/format";
 import { AREAS, areaLabel } from "@/lib/areas";
-import { toQuery } from "@/lib/searchParams";
+import { searchUrlFor } from "@/lib/searchIntent";
 import { cn } from "@/lib/utils";
 import { EmergencyBanner } from "./EmergencyBanner";
 
@@ -30,8 +30,7 @@ export function HeroSearch({ className }: { className?: string }) {
     setEmergency(false);
     const spec = specialty || mapKeywordToSpecialty(q);
     track("search_started", { specialtyCode: spec });
-    const qs = toQuery({ q: q.trim() || undefined, specialty: specialty || undefined, area: area || undefined, availableWithinDays: when === "" ? undefined : when, sort: "earliest" }).toString();
-    nav(qs ? `/search?${qs}` : "/search");
+    nav(searchUrlFor(q, { specialty: specialty || undefined, area: area || undefined, availableWithinDays: when === "" ? undefined : when, sort: "earliest" }));
   };
 
   return (

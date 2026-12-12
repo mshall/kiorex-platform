@@ -37359,6 +37359,416 @@
         ]
       }
     },
+    "/api/v1/availability/decision": {
+      "get": {
+        "operationId": "AvailabilityPublicController_decision",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "The one availability decision for a market (a market): state, bookingOpen, whether a provider count may be shown, the one public notice and the one local action",
+        "tags": [
+          "availability"
+        ]
+      }
+    },
+    "/api/v1/launch-interest": {
+      "post": {
+        "operationId": "AvailabilityPublicController_interest",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InterestBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Public: ask to be told once at launch (or to have a district covered). Explicit consent, a closed vocabulary, no medical data; idempotent; 429 RATE_LIMITED",
+        "tags": [
+          "availability"
+        ]
+      }
+    },
+    "/api/v1/launch-interest/withdraw": {
+      "post": {
+        "operationId": "AvailabilityPublicController_withdraw",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AvailabilityWithdrawBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Public: withdraw a launch-interest consent with the token returned at sign-up",
+        "tags": [
+          "availability"
+        ]
+      }
+    },
+    "/api/v1/admin/availability/{market}": {
+      "get": {
+        "operationId": "AvailabilityAdminController_readiness",
+        "parameters": [
+          {
+            "name": "market",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Readiness view: the decision with its internal reason codes, the version in force, the next scheduled change and the full version history",
+        "tags": [
+          "ops"
+        ]
+      }
+    },
+    "/api/v1/admin/availability/{market}/preview": {
+      "get": {
+        "operationId": "AvailabilityAdminController_preview",
+        "parameters": [
+          {
+            "name": "market",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "at",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Preview the decision at a moment (approved versions only), e.g. to check a scheduled change before it takes effect",
+        "tags": [
+          "ops"
+        ]
+      }
+    },
+    "/api/v1/admin/availability/{market}/interest": {
+      "get": {
+        "operationId": "AvailabilityAdminController_interest",
+        "parameters": [
+          {
+            "name": "market",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "How many people are waiting, per service and district (counts only)",
+        "tags": [
+          "ops"
+        ]
+      }
+    },
+    "/api/v1/admin/availability/{market}/drafts": {
+      "post": {
+        "operationId": "AvailabilityAdminController_draft",
+        "parameters": [
+          {
+            "name": "market",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AvailabilityDraftBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Draft a mode change with an optional effective date. A different super administrator must approve it",
+        "tags": [
+          "ops"
+        ]
+      }
+    },
+    "/api/v1/admin/availability/{market}/versions/{version}/decision": {
+      "post": {
+        "operationId": "AvailabilityAdminController_decide",
+        "parameters": [
+          {
+            "name": "market",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "version",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AvailabilityDecideBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "ops"
+        ]
+      }
+    },
+    "/api/v1/admin/availability/{market}/rollback": {
+      "post": {
+        "operationId": "AvailabilityAdminController_rollback",
+        "parameters": [
+          {
+            "name": "market",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RollbackBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Restore an earlier approved version as a new version. Narrowing applies at once; widening needs a second approver",
+        "tags": [
+          "ops"
+        ]
+      }
+    },
+    "/api/v1/admin/availability/{market}/pause": {
+      "post": {
+        "operationId": "AvailabilityAdminController_pause",
+        "parameters": [
+          {
+            "name": "market",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AvailabilityNoteBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Emergency pause: new orders stop at once; existing records, refunds, support and affected bookings stay reachable",
+        "tags": [
+          "ops"
+        ]
+      }
+    },
+    "/api/v1/admin/availability/{market}/resume": {
+      "post": {
+        "operationId": "AvailabilityAdminController_resume",
+        "parameters": [
+          {
+            "name": "market",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AvailabilityNoteBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Draft the end of a pause; a different super administrator approves it",
+        "tags": [
+          "ops"
+        ]
+      }
+    },
     "/api/v1/channels/whatsapp/booking-intents": {
       "post": {
         "operationId": "ChannelsController_inbound",
@@ -65805,6 +66215,11 @@
               "type": "string"
             }
           },
+          "availability": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "The single availability decision (state, bookingOpen, showProviderCount, publicNotice, cta); a PRELAUNCH state comes with no providers and no count"
+          },
           "total": {
             "type": "number"
           },
@@ -72740,6 +73155,145 @@
         "required": [
           "offersCreated",
           "offersExpired"
+        ]
+      },
+      "InterestBody": {
+        "type": "object",
+        "properties": {
+          "market": {
+            "type": "string",
+            "maxLength": 2
+          },
+          "service": {
+            "type": "string",
+            "enum": [
+              "any",
+              "doctors",
+              "physiotherapy",
+              "home_nursing",
+              "dental",
+              "lab",
+              "imaging",
+              "pharmacy"
+            ]
+          },
+          "district": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "LAUNCH",
+              "COVERAGE"
+            ]
+          },
+          "contact": {
+            "type": "string",
+            "maxLength": 254
+          },
+          "consent": {
+            "type": "boolean"
+          },
+          "locale": {
+            "type": "string",
+            "enum": [
+              "ar",
+              "en"
+            ]
+          }
+        },
+        "required": [
+          "market",
+          "contact",
+          "consent"
+        ]
+      },
+      "AvailabilityWithdrawBody": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "minLength": 16,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "token"
+        ]
+      },
+      "AvailabilityDraftBody": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "INTERNAL_TEST",
+              "INVESTOR_DEMO",
+              "PUBLIC_PRELAUNCH",
+              "LIVE"
+            ]
+          },
+          "effectiveFrom": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "note": {
+            "type": "string",
+            "minLength": 5,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "mode",
+          "note"
+        ]
+      },
+      "AvailabilityDecideBody": {
+        "type": "object",
+        "properties": {
+          "approve": {
+            "type": "boolean"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "approve"
+        ]
+      },
+      "RollbackBody": {
+        "type": "object",
+        "properties": {
+          "toVersion": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 100000
+          },
+          "note": {
+            "type": "string",
+            "minLength": 5,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "toVersion",
+          "note"
+        ]
+      },
+      "AvailabilityNoteBody": {
+        "type": "object",
+        "properties": {
+          "note": {
+            "type": "string",
+            "minLength": 5,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "note"
         ]
       },
       "WhatsappInboundBody": {

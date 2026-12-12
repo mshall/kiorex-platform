@@ -7943,6 +7943,52 @@ model RecallOptOut {
   @@id([sub, kind])
 }
 
+// ───────────────────────── availability policy + launch interest (Depth Master 04, 05) ─────────────────────────
+
+/// Append-only history of the availability mode of a market (INTERNAL_TEST | INVESTOR_DEMO | PUBLIC_PRELAUNCH | LIVE) and its emergency pause. A rollback or a pause is a new row; rows are never edited
+/// except DRAFT -> APPROVED/REJECTED. The market flag (market.<cc>.live) still has to be on for a live mode to open booking: the policy can only keep things closed, never force them open.
+model AvailabilityPolicyVersion {
+  id            String    @id @default(cuid())
+  scopeId       String // market code, e.g. EG
+  version       Int
+  mode          String
+  paused        Boolean   @default(false)
+  status        String    @default("DRAFT") // DRAFT | APPROVED | REJECTED
+  effectiveFrom DateTime?
+  note          String
+  rollbackOf    String?
+  emergency     Boolean   @default(false)
+  createdBy     String
+  approvedBy    String?
+  approvedAt    DateTime?
+  createdAt     DateTime  @default(now())
+
+  @@unique([scopeId, version])
+  @@index([scopeId, status, effectiveFrom])
+}
+
+/// Consented "tell me when you launch" (or "cover my district") interest. No medical data. The contact is encrypted; the keyed hash is the dedupe and suppression key.
+model LaunchInterest {
+  id            String    @id @default(cuid())
+  market        String
+  service       String // doctors | physiotherapy | home_nursing | dental | lab | imaging | pharmacy | any
+  district      String?
+  kind          String    @default("LAUNCH") // LAUNCH | COVERAGE
+  contactKind   String // PHONE | EMAIL
+  contactEnc    String
+  contactHash   String
+  locale        String    @default("ar")
+  consentedAt   DateTime  @default(now())
+  consentText   String // the version key of the wording shown
+  withdrawToken String    @unique
+  withdrawnAt   DateTime?
+  notifiedAt    DateTime?
+  createdAt     DateTime  @default(now())
+
+  @@unique([market, service, kind, contactHash])
+  @@index([market, service, withdrawnAt])
+}
+
 // ───────────────────────── V5.1 workflow automation runtime (additive; flag automation.workflow_runtime OFF) ─────────────────────────
 
 /// One durable workflow execution: the engine's Execution as JSON plus the columns queries need. `version` is the optimistic-concurrency counter: a writer that read an older version is refused.

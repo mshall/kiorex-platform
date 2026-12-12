@@ -120,12 +120,12 @@ describe("records vault (RC-01..03)", () => {
 });
 
 describe("pharmacy", () => {
-  it("launch-locked: 'awaiting approval' in Arabic, no purchase UI", async () => {
+  it("launch-locked: 'coming soon' in Arabic, no purchase UI", async () => {
     server.use(flagsAwaiting(["kiorex.pharmacy_orders"]));
     renderApp(<PharmacyPage />, { lang: "ar" });
     const s = await screen.findByTestId("feature-unavailable");
     expect(s).toHaveAttribute("data-awaiting", "true");
-    expect(s).toHaveTextContent("بانتظار الاعتماد");
+    expect(s).toHaveTextContent("قريبًا");
     expect(screen.queryByTestId("place-order")).not.toBeInTheDocument();
     expect(screen.getByTestId("my-orders-link")).toBeInTheDocument(); // history stays reachable
   });
@@ -215,7 +215,7 @@ describe("lab bookings", () => {
   it("launch-locked state in English", async () => {
     server.use(flagsAwaiting(["kiorex.lab_bookings"]));
     renderApp(<LabPage />, { lang: "en" });
-    expect(await screen.findByTestId("feature-unavailable")).toHaveTextContent("Awaiting approval");
+    expect(await screen.findByTestId("feature-unavailable")).toHaveTextContent("Coming soon");
   });
   it("result delivered into the vault links to the record", async () => {
     server.use(http.get("/api/v1/lab/bookings/lb1", () => HttpResponse.json({ id: "lb1", status: "RESULT_RELEASED", labId: "lab_1", tests: [{ code: "CBC", name: "Complete blood count", priceMinor: 15000 }], collectionType: "HOME", slotStartsAt: "2026-12-01T09:00:00Z", slotEndsAt: "2026-12-01T10:00:00Z", subtotalMinor: 15000, collectionFeeMinor: 5000, totalMinor: 20000, currency: "EGP", resultRecordId: "rec9", rejectionReason: null, payment: null, createdAt: "2026-11-20T10:00:00Z" })));
