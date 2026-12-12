@@ -1326,9 +1326,12 @@ model WaitlistEntry {
   expiresAt     DateTime
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
+  /// Slice C: set when the patient already holds this booking and wants an EARLIER slot. The original stays confirmed until the Clinic accepts the move.
+  replacesBookingId String?
 
   offers WaitlistOffer[]
 
+  @@index([replacesBookingId])
   @@index([providerId, status])
   @@index([sub, status])
 }

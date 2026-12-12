@@ -26,6 +26,7 @@ import { FamilySharePanel, HomeFee, HomeProgress, SafetyCardPanel, VisitAddressV
 import { PageHeader, Stepper } from "@/components/kit";
 import { ConfirmedMoment } from "@/components/ConfirmedMoment";
 import { QueueEstimateCard } from "@/components/QueueEstimateCard";
+import { EarlierSlotWatch } from "@/components/EarlierSlotWatch";
 import { DateBlock } from "@/components/AppointmentTicket";
 import { DoctorAvatar } from "@/components/DoctorAvatar";
 import { TelehealthVisit } from "@/components/TelehealthVisit";
@@ -117,6 +118,7 @@ export default function AppointmentPage() {
           {!isHome && <a href={`tel:${b.clinic.phone.replace(/\s/g, "")}`} className={cn(buttonVariants({ variant: "outline" }))}><Phone aria-hidden="true" />{t("appointment.call")}</a>}
           {active && <Button variant="outline" onClick={() => downloadIcs(`kiorex-${b.id}.ics`, buildIcs({ id: b.id, title: pick(b.doctor, "name", "en"), location: pick(b.clinic, "address", "en"), startsAt: b.startsAt, endsAt: b.endsAt }))}><CalendarPlus aria-hidden="true" />{t("appointment.addToCalendar")}</Button>}
         </div>
+        {b.status === "CONFIRMED" && !isHome && <EarlierSlotWatch startsAt={b.startsAt} bookingId={b.id} providerId={b.doctor.id} typeId={b.visitType.id} />}
       </section>
 
       {b.telehealth && <TelehealthVisit telehealth={b.telehealth} />}

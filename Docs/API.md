@@ -181,7 +181,7 @@
 
 | Method | Path | Summary |
 |---|---|---|
-| GET | `/api/v1/me/continuity/timeline` | One chronological view of the active person (self, dependant or delegated owner): source, status, version, time, next action (kiorex.continuity) |
+| GET | `/api/v1/me/continuity/timeline` | One chronological view of the active person (self, dependant or delegated owner): source, status, version, time, next action (kiorly.continuity) |
 | GET | `/api/v1/me/continuity/delegations` |  |
 | PUT | `/api/v1/me/continuity/delegations/{id}/scopes` | The owner sets which record categories a delegate may read; takes effect on the delegate's next request |
 | DELETE | `/api/v1/me/continuity/delegations/{id}` | Revoke at once (owner or member); the next protected request of the member is refused |

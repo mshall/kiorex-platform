@@ -7,7 +7,7 @@ import { decryptField, encryptField } from '../common/crypto';
 import { badRequest, forbidden, notFound, conflict } from '../common/errors';
 import { OutboxService } from '../outbox/outbox-public';
 import { PrismaService } from '../prisma/prisma.service';
-import { FLAG_CATALOGUE, FlagDef, FlagScope, PRODUCTS } from './flag-catalogue';
+import { FLAG_CATALOGUE, FlagDef, FlagScope, PRODUCTS, canonicalFlagKey } from './flag-catalogue';
 import { EvalContext, EvalResult, evaluateFlag, SnapshotFlag } from './flag-evaluator';
 import { isSafetyControlKey } from './safety-controls';
 
@@ -112,7 +112,8 @@ export class FlagsService implements OnModuleInit, OnModuleDestroy {
     return v.value === 'OFF' && (!v.startsAt || v.startsAt <= now) && (!v.expiresAt || v.expiresAt > now);
   }
 
-  async evaluate(key: string, ctx: EvalContext = {}): Promise<EvalResult> {
+  async evaluate(rawKey: string, ctx: EvalContext = {}): Promise<EvalResult> {
+    const key = canonicalFlagKey(rawKey); // additive Kiorly alias (name map N10)
     const c = await this.load();
     // G-COHORT: when only the organisation is known, its cohort comes from the organisation attribute (no attribute = no cohort = no effect)
     const cohort = ctx.cohort ?? (ctx.orgId ? c.orgCohort.get(ctx.orgId) : undefined);
@@ -130,7 +131,7 @@ export class FlagsService implements OnModuleInit, OnModuleDestroy {
   /** OFF contract: 403 FEATURE_DISABLED {key, scope} (KX-08 §08). Never used for reads of existing data. */
   async assertEnabled(key: string, ctx: EvalContext = {}): Promise<void> {
     const r = await this.evaluate(key, ctx);
-    if (!r.effective) throw forbidden('FEATURE_DISABLED', 'Feature temporarily unavailable', { key, scope: r.scope ?? 'GLOBAL', reason: r.reason, ...(r.blockedBy ? { blockedBy: r.blockedBy } : {}) });
+    if (!r.effective) throw forbidden('FEATURE_DISABLED', 'Feature temporarily unavailable', { key: canonicalFlagKey(key), scope: r.scope ?? 'GLOBAL', reason: r.reason, ...(r.blockedBy ? { blockedBy: r.blockedBy } : {}) });
   }
 
   async currentVersion(): Promise<number> {
