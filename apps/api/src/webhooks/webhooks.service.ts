@@ -16,7 +16,8 @@ import { PharmacyService } from '../pharmacy/pharmacy-public';
 import { PartnerRegistry } from '../partners/partners-public';
 import { WaitlistService } from '../waitlist/waitlist-public';
 import { RecordsService } from '../records/records-public';
-import { RxRelayService } from '../rx-relay/rx-relay-public';
+import { RxClarificationService, RxRelayService } from '../rx-relay/rx-relay-public';
+import { clarificationRelayEnabled } from '../common/erx-flags';
 import { isPatientIdentityEvent, patientIdentityReceiptPayload } from './patient-identity-events';
 import { PrismaService } from '../prisma/prisma.service';
 import { IdentityLinkEventsService } from '../patient/patient-public';
@@ -45,7 +46,7 @@ export class WebhooksService implements OnModuleInit {
   /** G-P1-05: the shared E46 inbox runner over Postgres (InboundEventInbox). Used only while KX_INBOUND_DLQ_ENABLED is on. */
   private runner!: inboxRunner.InboxRunner<undefined>;
   static readonly CONSUMER = 'kiorex.webhooks';
-  constructor(private readonly prisma: PrismaService, private readonly commissionClaims: CommissionClaimsService, private readonly booking: BookingService, private readonly catalog: CatalogService, private readonly engagement: EngagementService, private readonly trust: TrustService, private readonly records: RecordsService, private readonly rxRelay: RxRelayService, private readonly waitlist: WaitlistService, private readonly pharmacy: PharmacyService, private readonly lab: LabService, private readonly imaging: ImagingService, private readonly wallet: WalletService, private readonly partners: PartnerRegistry, private readonly safety: SafetyService, private readonly carePlans: CarePlanService, private readonly nurseLab: NurseLabRelayService, private readonly publicSite: PublicSiteCache, private readonly widgets: WidgetRegistrationService, @Inject(GROWTH_REVENUE) private readonly revenue: GrowthRevenuePort, @Inject(LINK_REGISTRY) private readonly linkRegistry: LinkRegistryPort, private readonly verificationUpdates: VerificationUpdateService, private readonly promotionProjection: PromotionProjectionService, private readonly promotionReviews: PromotionReviewService, private readonly sponsoredDiscounts: SponsoredDiscountService, private readonly corporateLeads: B2bReferralService, private readonly identityLinks: IdentityLinkEventsService, private readonly labIdentity: LabIdentityService, private readonly comms: CommsService, @Optional() @Inject(CROSS_PRODUCT_EVENTS) private readonly crossProduct?: CrossProductEventPort, @Optional() @Inject(SEO_TRIGGER) private readonly seoTrigger?: SeoTriggerPort, @Optional() private readonly verticalEvents?: VerticalEventsService) {}
+  constructor(private readonly prisma: PrismaService, private readonly commissionClaims: CommissionClaimsService, private readonly booking: BookingService, private readonly catalog: CatalogService, private readonly engagement: EngagementService, private readonly trust: TrustService, private readonly records: RecordsService, private readonly rxRelay: RxRelayService, private readonly waitlist: WaitlistService, private readonly pharmacy: PharmacyService, private readonly lab: LabService, private readonly imaging: ImagingService, private readonly wallet: WalletService, private readonly partners: PartnerRegistry, private readonly safety: SafetyService, private readonly carePlans: CarePlanService, private readonly nurseLab: NurseLabRelayService, private readonly publicSite: PublicSiteCache, private readonly widgets: WidgetRegistrationService, @Inject(GROWTH_REVENUE) private readonly revenue: GrowthRevenuePort, @Inject(LINK_REGISTRY) private readonly linkRegistry: LinkRegistryPort, private readonly verificationUpdates: VerificationUpdateService, private readonly promotionProjection: PromotionProjectionService, private readonly promotionReviews: PromotionReviewService, private readonly sponsoredDiscounts: SponsoredDiscountService, private readonly corporateLeads: B2bReferralService, private readonly identityLinks: IdentityLinkEventsService, private readonly labIdentity: LabIdentityService, private readonly comms: CommsService, @Optional() @Inject(CROSS_PRODUCT_EVENTS) private readonly crossProduct?: CrossProductEventPort, @Optional() @Inject(SEO_TRIGGER) private readonly seoTrigger?: SeoTriggerPort, @Optional() private readonly verticalEvents?: VerticalEventsService, @Optional() private readonly rxClarify?: RxClarificationService) {}
 
   onModuleInit() {
     this.runner = new inboxRunner.InboxRunner(new WebhookInboxStore(this.prisma));
@@ -184,6 +185,14 @@ export class WebhooksService implements OnModuleInit {
         const o = await this.records.onRxLifecycle(type, data);
         await this.rxRelay.onClinicEvent(env); // eRx relay: the same fact, forwarded to the bound pharmacy (vault effect and relay are independent; either is idempotent on the event id)
         return o === 'APPLIED' ? 'APPLIED' : o === 'UNMAPPED_PATIENT' ? 'UNKNOWN_BOOKING' : 'IGNORED';
+      }
+      case 'PrescriptionClarificationRequested': // Depth Master 06.06: only a signed PHARMACY may ask; relayed to the issuing Clinic (ERX_CLARIFICATION_RELAY, default OFF)
+        if (ctx.source !== 'pharmacy' || !this.rxClarify) return 'IGNORED';
+        return this.rxClarify.onPharmacyRequest(env as { eventId?: unknown; data?: unknown }, ctx.registrationId);
+      case 'PrescriptionClarificationAnswered': { // Depth Master 06.06: only the signed Clinic may answer; forwarded to the bound pharmacy through the normal relay path
+        if (ctx.source !== 'kiorly' || !clarificationRelayEnabled()) return 'IGNORED';
+        const r = await this.rxRelay.onClinicEvent(env);
+        return r.status === 'ROUTED' ? 'APPLIED' : 'IGNORED';
       }
       case 'LabOrderPlaced': { // KNLAB01: Kiorly Nurse (edition of Kiorly Clinic) hands a collected sample to a lab; Kiorly marketplace relays it (Clinic-edition hand-offs are acknowledged and ignored)
         const o = await this.nurseLab.onOrderPlaced({ ...(data as any), orderId: data.orderId ?? (env as any).aggregateId });

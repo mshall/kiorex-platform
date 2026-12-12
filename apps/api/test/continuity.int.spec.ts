@@ -1,3 +1,4 @@
+import { signKiorlyRequest } from '@kiorex/contracts';
 import { encryptField } from '../src/common/crypto';
 import { HandoffService } from '../src/continuity/handoff.service';
 import { RecallService } from '../src/continuity/recall.service';
@@ -136,6 +137,43 @@ describe('continuity: timeline, delegation, sharing, handoff exceptions, recall'
       await c.http().post(`${api}/shares`).set(mum).send(body([kidRec.id], { dependantId: 'dep_kid' })).expect(201);
       await c.http().post(`${api}/shares`).set(await c.as('sub_other')).send(body([kidRec.id], { dependantId: 'dep_kid' })).expect(404);
       await c.http().post(`${api}/shares`).set(mum).send(body([kidRec.id], { days: 400, dependantId: 'dep_kid' })).expect(400);
+    });
+  });
+
+  describe('partner read: an organisation named as share recipient', () => {
+    const P = '/api/v1/partner/continuity';
+    const CLINIC = { key: 'kx_dev_client', secret: 'kx_dev_webhook_secret' };
+    const sign = (path: string, o: { org?: string; key?: string; secret?: string } = {}) => {
+      const s = signKiorlyRequest({ clientKey: o.key ?? CLINIC.key, clientSecret: o.secret ?? CLINIC.secret, method: 'GET', path, body: '' });
+      return { ...s.headers, ...(o.org ? { 'X-Kiorly-Org-Ref': o.org } : {}) } as Record<string, string>;
+    };
+    const get = (path: string, o: { org?: string; key?: string; secret?: string } = {}) => c.http().get(path).set(sign(path, o));
+
+    it('reads exactly the shared records; other organisations, revoked, expired and unsigned requests are refused; every read is in the access history', async () => {
+      const a = await rec({ sub: 'sub_mum', kind: 'VISIT_SUMMARY', title: 'ORG-SHARED' });
+      await rec({ sub: 'sub_mum', kind: 'VISIT_SUMMARY', title: 'ORG-PRIVATE' });
+      const mum = await c.as('sub_mum');
+      const s = (await c.http().post(`${api}/shares`).set(mum).send({ recipientKind: 'ORGANISATION', recipient: 'org_clinic_9', recordIds: [a.id], days: 7, purpose: 'CONTINUITY_OF_CARE' }).expect(201)).body;
+      expect((await get(`${P}/shares`, { org: 'org_clinic_9' }).expect(200)).body.map((x: any) => x.id)).toEqual([s.id]);
+      expect((await get(`${P}/shares`, { org: 'org_clinic_8' }).expect(200)).body).toEqual([]); // another organisation sees none
+      const v = (await get(`${P}/shares/${s.id}`, { org: 'org_clinic_9' }).expect(200)).body;
+      expect(v.items.map((i: any) => i.title)).toEqual(['ORG-SHARED']);
+      expect(JSON.stringify(v)).not.toContain('ORG-PRIVATE');
+      expect((await get(`${P}/shares/${s.id}`, { org: 'org_clinic_8' }).expect(404)).body.code).toBe('SHARE_NOT_FOUND');
+      await c.http().get(`${P}/shares/${s.id}`).expect(401); // unsigned
+      await get(`${P}/shares/${s.id}`, { org: 'org_clinic_9', secret: 'wrong_secret' }).expect(401);
+      await c.http().delete(`${api}/shares/${s.id}`).set(mum).expect(200);
+      await get(`${P}/shares/${s.id}`, { org: 'org_clinic_9' }).expect(404);
+      const hist = (await c.http().get(`${api}/access-history`).set(mum).expect(200)).body;
+      expect(hist.filter((e: any) => e.actorRole === 'SHARE_RECIPIENT').map((e: any) => e.outcome).sort()).toEqual(['ALLOWED', 'DENIED']);
+      const s2 = (await c.http().post(`${api}/shares`).set(mum).send({ recipientKind: 'ORGANISATION', recipient: 'org_clinic_9', recordIds: [a.id], days: 1, purpose: 'SECOND_OPINION' }).expect(201)).body;
+      await c.prisma.recordShareGrant.update({ where: { id: s2.id }, data: { expiresAt: new Date(Date.now() - 1000) } });
+      await get(`${P}/shares/${s2.id}`, { org: 'org_clinic_9' }).expect(404);
+    });
+
+    it('answers 403 until the flag gate is recorded', async () => {
+      await c.prisma.flagGateEvidence.deleteMany({}); c.flags.invalidate();
+      expect((await get(`${P}/shares`, { org: 'org_clinic_9' }).expect(403)).body.code).toBe('FEATURE_DISABLED');
     });
   });
 
