@@ -7,6 +7,8 @@ export const LEAD_STATUSES = ['NEW', 'CONTACTED', 'QUALIFIED', 'ONBOARDING', 'WO
 export type LeadStatus = (typeof LEAD_STATUSES)[number];
 export const LEAD_MODES = ['STANDALONE', 'CONNECTED'] as const;
 export type LeadMode = (typeof LEAD_MODES)[number];
+export const LEAD_INTENTS = ['JOIN', 'DEMO'] as const;
+export type LeadIntent = (typeof LEAD_INTENTS)[number];
 export const LEAD_LOCALES = ['ar', 'en'] as const;
 
 /** Allowed transitions (reopen paths included). Anything else is a 409 INVALID_TRANSITION. */

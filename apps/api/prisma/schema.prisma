@@ -4283,6 +4283,7 @@ model Lead {
   ref                String                 @unique // KL-XXXXXXXX, shown to the applicant
   status             String                 @default("NEW") // NEW | CONTACTED | QUALIFIED | ONBOARDING | WON | LOST
   mode               String // STANDALONE | CONNECTED
+  intent             String                 @default("JOIN") // JOIN (full request) | DEMO (short demo inquiry: no facility, no licence; cannot enter onboarding until converted by a human)
   providerType       String
   legalName          String
   tradeName          String?
@@ -4335,6 +4336,7 @@ model Lead {
   @@index([providerType])
   @@index([market])
   @@index([mode])
+  @@index([intent])
   @@index([ownerSub])
   @@index([phoneHash])
   @@index([emailHash])

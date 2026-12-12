@@ -128,3 +128,26 @@ describe('acknowledgement', () => {
     expect(JSON.stringify(ackMessage(n))).not.toContain('a@b.co');
   });
 });
+
+describe('short demo inquiry (intent DEMO)', () => {
+  const demo = (over: Record<string, unknown> = {}) => ({ intent: 'DEMO', providerType: 'CLINIC', contactName: 'Dr Sample Person', phone: '01001234567', consent: { accepted: true, textVersion: 'draft-2' }, locale: 'ar', ...over });
+  it('needs only a contact, a phone, a product and consent: no facility name, no mode, none of the configured mandatory fields', () => {
+    const r = parseSubmission(demo(), cfg({ requiredFields: ['modules', 'email', 'goLive'] }));
+    expect(r.errors).toEqual({});
+    expect(r.value).toMatchObject({ intent: 'DEMO', mode: 'STANDALONE', legalName: '', phone: '+201001234567' });
+  });
+  it('a join request still needs the facility name and the configured fields', () => {
+    const r = parseSubmission({ ...demo(), intent: 'JOIN' }, cfg({ requiredFields: ['modules'] }));
+    expect(r.errors).toMatchObject({ legalName: 'required', mode: 'required', modules: 'required' });
+  });
+  it('rejects licences on a demo inquiry (nothing regulated is collected), an unknown intent, and still demands consent and a valid phone', () => {
+    expect(parseSubmission(demo({ licences: { facilityLicence: 'X1' } }), cfg()).errors).toEqual({ licences: 'not_allowed' });
+    expect(parseSubmission(demo({ intent: 'TRIAL' }), cfg()).errors.intent).toBe('invalid');
+    expect(parseSubmission(demo({ consent: undefined }), cfg()).errors.consent).toBe('required');
+    expect(parseSubmission(demo({ phone: '123' }), cfg()).errors.phone).toBe('invalid');
+  });
+  it('the same words as a join request hash differently, so an idempotency key cannot be replayed across intents', () => {
+    const a = parseSubmission(demo(), cfg()).value!; const b = parseSubmission({ ...demo(), intent: 'JOIN', legalName: 'X Clinic', mode: 'STANDALONE', modules: ['CLINIC'] }, cfg()).value!;
+    expect(payloadHashOf(a)).not.toBe(payloadHashOf(b));
+  });
+});
