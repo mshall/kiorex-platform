@@ -17,7 +17,7 @@ import { BOOKING_GROWTH, REWARDS_PORT, VISIT_TIMES_KIND, visitTimesDetail, SPONS
 import { PrismaService } from '../prisma/prisma.service';
 import { AddressService, VisitAddress } from '../address/address-public';
 import { ReliabilityService, type Urgency } from '../reliability/reliability-public';
-import { addressForLog } from '../common/district';
+import { addressForLog, normalizeDistrict } from '../common/district';
 import { isTelehealthEvent, parseTelehealth, presentTelehealth, safeJoinUrl, TELE_EVENT_STATE, TeleBlock, TeleState } from './telehealth';
 import { BookingStatus, fromKiorlyStatus, HomeState, isHomeEvent, isTerminal, nextHomeState, nextStatus } from './booking-state';
 
@@ -203,7 +203,7 @@ export class BookingService implements OnModuleInit, OnModuleDestroy {
     const p = await this.prisma.provider.findUnique({ where: { id: i.providerId } });
     if (!p) throw notFound('PROVIDER_NOT_FOUND', 'Provider not found');
     await this.markets.assertLive(p.market);
-    await this.availability?.assertBookingOpen(p.market, { careType: p.careType }); // category, supply and (below) deposit readiness feed the one decision
+    await this.availability?.assertBookingOpen(p.market, { careType: p.careType, district: normalizeDistrict(p.area) ?? undefined }); // category, supply and (below) deposit readiness feed the one decision
     // Founder decision A (27 Nov 2026): a booking associates a patient with a provider of the SAME market only (the provider belongs to its country for life).
     const patientMarket = (await this.prisma.patientProfile.findUnique({ where: { sub }, select: { market: true } }))?.market;
     if (patientMarket && patientMarket !== p.market) throw forbidden('CROSS_MARKET_BOOKING', 'This provider belongs to another country market; a booking cannot cross markets', { providerMarket: p.market, patientMarket });
