@@ -168,6 +168,25 @@
 | POST | `/api/v1/me/preferences/unsubscribe-marketing` | GRW-P1-I one-step opt-out of every marketing channel |
 | GET | `/api/v1/me/preferences/classes` | GRW-P2-E the four message classes, what is required and what is optional, quiet hours and caps |
 
+## continuity
+
+| Method | Path | Summary |
+|---|---|---|
+| GET | `/api/v1/me/continuity/timeline` | One chronological view of the active person (self, dependant or delegated owner): source, status, version, time, next action (kiorex.continuity) |
+| GET | `/api/v1/me/continuity/delegations` |  |
+| PUT | `/api/v1/me/continuity/delegations/{id}/scopes` | The owner sets which record categories a delegate may read; takes effect on the delegate's next request |
+| DELETE | `/api/v1/me/continuity/delegations/{id}` | Revoke at once (owner or member); the next protected request of the member is refused |
+| POST | `/api/v1/me/continuity/shares` | Share named records with a person or an organisation until an expiry (max 90 days) |
+| GET | `/api/v1/me/continuity/shares` |  |
+| DELETE | `/api/v1/me/continuity/shares/{id}` |  |
+| GET | `/api/v1/me/continuity/shared-with-me` |  |
+| GET | `/api/v1/me/continuity/shared-with-me/{id}` |  |
+| GET | `/api/v1/me/continuity/access-history` | Who looked at this person's records, in which role, allowed or refused |
+| GET | `/api/v1/me/continuity/recall-preferences` |  |
+| PUT | `/api/v1/me/continuity/recall-preferences` | Opt out of (or back into) all reminders or one type; honoured before anything is queued |
+| GET | `/api/v1/me/continuity/recalls` |  |
+| POST | `/api/v1/me/continuity/recalls/{id}/step` | Decline, or mark done elsewhere: ends the reminders for this step |
+
 ## control-plane
 
 | Method | Path | Summary |
@@ -1158,6 +1177,15 @@
 | POST | `/api/v1/admin/resolution/cases/{id}/decision` | Second person approves or rejects (step-up) |
 | GET | `/api/v1/admin/resolution/care-loops` |  |
 | POST | `/api/v1/admin/resolution/care-loops/scan` |  |
+| GET | `/api/v1/admin/continuity/exceptions` | Recoverable exception queue: missing events, unavailable partners, overdue handoffs, unreviewed or amended results. Ids and codes only. |
+| POST | `/api/v1/admin/continuity/scan` |  |
+| POST | `/api/v1/admin/continuity/exceptions/{id}/claim` |  |
+| POST | `/api/v1/admin/continuity/exceptions/{id}/replay` | Safe replay of a failed patient notification (same message, same dedupe key, capped) |
+| POST | `/api/v1/admin/continuity/exceptions/{id}/resolve` |  |
+| POST | `/api/v1/admin/continuity/handoffs/{ref}/events` | Record an event for the responsible team (accepted, doctor reviewed, follow-up done, partner unavailable). Idempotent per stage and version. |
+| GET | `/api/v1/admin/continuity/completion` | Completion per required step, lab and imaging chains |
+| POST | `/api/v1/admin/continuity/recall-instructions` | Register a clinician-approved recall (repeat care, vaccination, follow-up); an approval reference is mandatory |
+| POST | `/api/v1/admin/continuity/recalls/run` |  |
 | GET | `/api/v1/admin/commissions/capabilities` |  |
 | GET | `/api/v1/admin/commissions/summary` |  |
 | GET | `/api/v1/admin/commissions/claims` |  |
