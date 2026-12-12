@@ -21216,6 +21216,330 @@
         ]
       }
     },
+    "/api/v1/admin/automation/status": {
+      "get": {
+        "operationId": "WorkflowAutomationController_status",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Runtime status: flag state, kill switches, registered actions, tax boundary label",
+        "tags": [
+          "workflow automation"
+        ]
+      }
+    },
+    "/api/v1/admin/automation/templates": {
+      "get": {
+        "operationId": "WorkflowAutomationController_templates",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Studio: template catalogue with lifecycle, required reviews and counts",
+        "tags": [
+          "workflow automation"
+        ]
+      }
+    },
+    "/api/v1/admin/automation/templates/{key}/review": {
+      "post": {
+        "operationId": "WorkflowAutomationController_review",
+        "parameters": [
+          {
+            "name": "key",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Studio: record a review (the author cannot review)",
+        "tags": [
+          "workflow automation"
+        ]
+      }
+    },
+    "/api/v1/admin/automation/templates/{key}/move": {
+      "post": {
+        "operationId": "WorkflowAutomationController_move",
+        "parameters": [
+          {
+            "name": "key",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MoveBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Studio: move a template through its lifecycle (guarded transitions, dry run for TESTED)",
+        "tags": [
+          "workflow automation"
+        ]
+      }
+    },
+    "/api/v1/admin/automation/platform-center": {
+      "get": {
+        "operationId": "WorkflowAutomationController_platform",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Platform Automation Center: aggregate counts and rates per workflow version, no execution data",
+        "tags": [
+          "workflow automation"
+        ]
+      }
+    },
+    "/api/v1/admin/automation/org-center": {
+      "get": {
+        "operationId": "WorkflowAutomationController_org",
+        "parameters": [
+          {
+            "name": "tenant",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Organization Automation Center for one tenant",
+        "tags": [
+          "workflow automation"
+        ]
+      }
+    },
+    "/api/v1/admin/automation/executions": {
+      "get": {
+        "operationId": "WorkflowAutomationController_executions",
+        "parameters": [
+          {
+            "name": "tenant",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": true
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "Executions of one tenant",
+        "tags": [
+          "workflow automation"
+        ]
+      },
+      "post": {
+        "operationId": "WorkflowAutomationController_start",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Start a workflow (flag-gated; dry run available)",
+        "tags": [
+          "workflow automation"
+        ]
+      }
+    },
+    "/api/v1/admin/automation/executions/{id}/approve": {
+      "post": {
+        "operationId": "WorkflowAutomationController_approve",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "tenant",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Approve the exact parameters of a waiting execution (not the starter)",
+        "tags": [
+          "workflow automation"
+        ]
+      }
+    },
+    "/api/v1/admin/automation/switches": {
+      "post": {
+        "operationId": "WorkflowAutomationController_switches",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SwitchBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "summary": "Kill switch: pause or resume globally, per tenant or per workflow",
+        "tags": [
+          "workflow automation"
+        ]
+      }
+    },
     "/api/v1/me/continuity/timeline": {
       "get": {
         "operationId": "ContinuityPatientController_timeline",
@@ -64430,6 +64754,92 @@
         "required": [
           "version",
           "decision"
+        ]
+      },
+      "ReviewBody": {
+        "type": "object",
+        "properties": {
+          "role": {
+            "type": "string",
+            "maxLength": 32
+          }
+        },
+        "required": [
+          "role"
+        ]
+      },
+      "MoveBody": {
+        "type": "object",
+        "properties": {
+          "to": {
+            "type": "string",
+            "enum": [
+              "VALIDATED",
+              "TESTED",
+              "PENDING_APPROVAL",
+              "PUBLISHED",
+              "ACTIVE",
+              "PAUSED",
+              "RETIRED",
+              "DRAFT"
+            ]
+          }
+        },
+        "required": [
+          "to"
+        ]
+      },
+      "StartBody": {
+        "type": "object",
+        "properties": {
+          "tenant": {
+            "type": "string"
+          },
+          "workflowId": {
+            "type": "string",
+            "pattern": "^[a-z0-9_.-]{3,64}$"
+          },
+          "eventId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9:_-]{3,80}$"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "dryRun": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "tenant",
+          "workflowId",
+          "eventId",
+          "title"
+        ]
+      },
+      "SwitchBody": {
+        "type": "object",
+        "properties": {
+          "scope": {
+            "type": "string",
+            "enum": [
+              "global",
+              "tenant",
+              "workflow"
+            ]
+          },
+          "ref": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9:_.-]{1,64}$"
+          },
+          "paused": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "scope",
+          "paused"
         ]
       },
       "ContinuityScopesBody": {

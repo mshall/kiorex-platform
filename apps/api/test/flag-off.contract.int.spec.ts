@@ -47,6 +47,7 @@ describe('flag-OFF contract per Kiorly flag', () => {
     'kiorex.whatsapp_booking': () => c.http().post('/api/v1/channels/whatsapp/booking-intents'),
     'kiorex.sponsored_listings': () => c.http().get('/api/v1/search/sponsored'),
     'kiorex.pharmacy_orders': () => c.http().post('/api/v1/pharmacy/orders').set(auth),
+    'kiorex.workflow_automation': () => c.http().post('/api/v1/admin/automation/executions').set(admin).send({ tenant: 'flagoff', workflowId: 'ops.stale_followup', eventId: `flagoff-${Math.random().toString(36).slice(2, 10)}`, title: 'flag-off probe', dryRun: true }),
     'kiorex.lab_bookings': () => c.http().post('/api/v1/lab/bookings').set(auth),
     'kiorex.identity_relationships': () => c.http().get('/api/v1/identity/relationships').set(auth),
     'kiorex.telemedicine': () => c.http().post('/api/v1/telemedicine/sessions').set(auth),
