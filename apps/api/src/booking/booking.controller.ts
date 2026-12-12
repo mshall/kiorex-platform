@@ -54,7 +54,7 @@ export function growthContextOf(req: GrowthReq, platformHeader?: string) {
 @ApiTags('booking')
 @Controller()
 export class BookingController {
-  @Public() @Get('booking-policy') @ApiOperation({ summary: 'Slice C: how long a slot hold lasts (the Clinic\'s own clock as last observed; default when none yet). Public, no patient data.' })
+  @ApiOkResponse({ schema: { type: 'object', additionalProperties: true } }) @Public() @Get('booking-policy') @ApiOperation({ summary: 'Slice C: how long a slot hold lasts (the Clinic\'s own clock as last observed; default when none yet). Public, no patient data.' })
   bookingPolicy() { return this.svc.bookingPolicy(); }
 
   constructor(private readonly svc: BookingService) {}

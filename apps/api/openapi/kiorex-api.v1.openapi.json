@@ -25101,7 +25101,15 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
           }
         },
         "summary": "Slice C: how long a slot hold lasts (the Clinic's own clock as last observed; default when none yet). Public, no patient data.",
