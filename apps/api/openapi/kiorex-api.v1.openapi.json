@@ -74546,6 +74546,23 @@
             "type": "number",
             "minimum": 1,
             "maximum": 365
+          },
+          "scopes": {
+            "type": "array",
+            "maxItems": 8,
+            "items": {
+              "type": "string",
+              "enum": [
+                "VISITS",
+                "CARE_PLANS",
+                "RESULTS",
+                "IMAGING",
+                "PRESCRIPTIONS",
+                "DISPENSING",
+                "RECEIPTS",
+                "FOLLOW_UPS"
+              ]
+            }
           }
         },
         "required": [
