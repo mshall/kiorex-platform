@@ -7,6 +7,10 @@
  */
 import { createHash } from 'node:crypto';
 import type { PublicModule, PublicPlan, PublicPlansResponse, PublicPrice } from './site-plans.catalog';
+import { toMinor } from './money';
+import { bestOffer, type OfferContext, type PublicOffer } from './offers';
+
+export { toMinor };
 
 export const COMMERCIAL_INTENTS = ['trial', 'demo', 'quote', 'subscription'] as const;
 export type CommercialIntent = (typeof COMMERCIAL_INTENTS)[number];
@@ -21,6 +25,8 @@ export const CATALOG_TTL_MS = 15 * 60_000;
 export interface CommercialSelection {
   country: string; currency: string; product: CommercialProduct; plan: string | null; cadence: CommercialCadence | null;
   intent: CommercialIntent; catalogRevision: string; expiresAt: string;
+  /** where the visitor came from (a slug from the address); only an offer limited to channels looks at it */
+  channel?: string | null;
 }
 export type RejectionCode =
   | 'COMMERCIAL_INVALID' | 'SELECTION_EXPIRED' | 'CATALOG_STALE' | 'COUNTRY_MISMATCH' | 'CURRENCY_MISMATCH' | 'PRODUCT_PAUSED' | 'QUOTE_ONLY_PRODUCT'
@@ -29,19 +35,22 @@ export type RejectionCode =
 export interface SubscriptionPreview {
   mode: 'PREVIEW'; charged: false; product: CommercialProduct; plan: string; cadence: CommercialCadence; currency: string; unit: PublicPrice['unit'];
   amountMinor: number; effectiveMonthlyMinor: number; savingMinor: number | null; savingPercent: string | null;
+  /** the one live offer that covers this selection (new subscriptions only; offers never stack), or null */
+  offer: { id: string; amountAfterMinor: number; savingMinor: number } | null;
 }
 export type Resolution =
   | { ok: true; selection: CommercialSelection; preview: SubscriptionPreview | null; currentRevision: string }
   | { ok: false; code: RejectionCode; field?: string; currentRevision?: string; message: string };
 
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
-const KEYS = ['country', 'currency', 'product', 'plan', 'cadence', 'intent', 'catalogRevision', 'expiresAt'] as const;
+const KEYS = ['country', 'currency', 'product', 'plan', 'cadence', 'intent', 'catalogRevision', 'expiresAt', 'channel'] as const;
 const SLUG = /^[a-z0-9_-]{1,40}$/;
 
 /** Stable fingerprint of what a selection depends on: market, the products' state and every plan with its prices. A change to any of them is a new revision. */
-export function catalogRevision(c: Pick<PublicPlansResponse, 'market' | 'modules'>): string {
+export function catalogRevision(c: Pick<PublicPlansResponse, 'market' | 'modules'> & { offers?: PublicOffer[] }): string {
   const canon = {
     market: c.market ? { code: c.market.code, currency: c.market.currency } : null,
+    offers: [...(c.offers ?? [])].sort((a, b) => a.id.localeCompare(b.id)).map((o) => [o.id, o.kind, o.value, o.currency, o.scope, o.effectiveFrom, o.effectiveTo]),
     modules: [...c.modules].sort((a, b) => a.id.localeCompare(b.id)).map((m) => ({
       id: m.id, status: m.status,
       plans: [...m.plans].sort((a, b) => a.id.localeCompare(b.id)).map((p) => ({
@@ -54,18 +63,12 @@ export function catalogRevision(c: Pick<PublicPlansResponse, 'market' | 'modules
 }
 export const catalogExpiry = (generatedAt: string | Date): string => new Date(new Date(generatedAt).getTime() + CATALOG_TTL_MS).toISOString();
 
-const exponent = (currency: string): number => { try { return new Intl.NumberFormat('en', { style: 'currency', currency }).resolvedOptions().maximumFractionDigits ?? 2; } catch { return 2; } };
-/** "6990.50" -> 699050: integer minor units of the currency, never floating point money. */
-export function toMinor(amount: string, currency: string): number {
-  const e = exponent(currency); const [whole = '0', frac = ''] = amount.split('.');
-  return Number(whole) * 10 ** e + Number(frac.padEnd(e, '0').slice(0, e) || '0');
-}
-
 /** Shape only: strict keys and types. Whether the values fit the live catalogue is `resolveCommercial`'s job. */
 export function parseCommercialShape(raw: unknown): { ok: true; value: CommercialSelection } | { ok: false; field: string } {
   if (!isObj(raw)) return { ok: false, field: 'commercial' };
   for (const k of Object.keys(raw)) if (!(KEYS as readonly string[]).includes(k)) return { ok: false, field: `commercial.${k}` };
-  const { country, currency, product, plan, cadence, intent, catalogRevision: rev, expiresAt } = raw;
+  const { country, currency, product, plan, cadence, intent, catalogRevision: rev, expiresAt, channel } = raw;
+  if (channel !== undefined && channel !== null && !(typeof channel === 'string' && SLUG.test(channel))) return { ok: false, field: 'commercial.channel' };
   if (typeof country !== 'string' || !/^[A-Z]{2}$/.test(country)) return { ok: false, field: 'commercial.country' };
   if (typeof currency !== 'string' || !/^[A-Z]{3}$/.test(currency)) return { ok: false, field: 'commercial.currency' };
   if (!(COMMERCIAL_PRODUCTS as readonly unknown[]).includes(product)) return { ok: false, field: 'commercial.product' };
@@ -74,7 +77,7 @@ export function parseCommercialShape(raw: unknown): { ok: true; value: Commercia
   if (!(COMMERCIAL_INTENTS as readonly unknown[]).includes(intent)) return { ok: false, field: 'commercial.intent' };
   if (typeof rev !== 'string' || !/^[a-f0-9]{16}$/.test(rev)) return { ok: false, field: 'commercial.catalogRevision' };
   if (typeof expiresAt !== 'string' || expiresAt.length > 40 || Number.isNaN(Date.parse(expiresAt))) return { ok: false, field: 'commercial.expiresAt' };
-  return { ok: true, value: { country, currency, product: product as CommercialProduct, plan: plan as string | null, cadence: cadence as CommercialCadence | null, intent: intent as CommercialIntent, catalogRevision: rev, expiresAt } };
+  return { ok: true, value: { country, currency, product: product as CommercialProduct, plan: plan as string | null, cadence: cadence as CommercialCadence | null, intent: intent as CommercialIntent, catalogRevision: rev, expiresAt, ...(typeof channel === 'string' ? { channel } : {}) } };
 }
 
 const reject = (code: RejectionCode, message: string, extra: { field?: string; currentRevision?: string } = {}): Resolution => ({ ok: false, code, message, ...extra });
@@ -108,7 +111,7 @@ export function resolveCommercial(raw: unknown, catalog: PublicPlansResponse, no
     const price = plan.prices.find((x) => x.interval === interval(s.cadence!));
     if (!price) return reject('CADENCE_UNSUPPORTED', 'That plan is not offered with this billing period', { field: 'commercial.cadence', currentRevision: current });
     if (price.currency !== s.currency) return reject('CURRENCY_MISMATCH', 'The price is in another currency', { field: 'commercial.currency', currentRevision: current });
-    return { ok: true, selection: s, preview: previewOf(s, plan, price), currentRevision: current };
+    return { ok: true, selection: s, preview: previewOf(s, plan, price, catalog.offers ?? []), currentRevision: current };
   }
 
   // quote, demo, trial: a quote never carries a plan; a demo or trial may name a plan only when it is a real, published one
@@ -126,7 +129,7 @@ export function resolveCommercial(raw: unknown, catalog: PublicPlansResponse, no
   return { ok: true, selection: s, preview: null, currentRevision: current };
 }
 
-function previewOf(s: CommercialSelection, plan: PublicPlan, price: PublicPrice): SubscriptionPreview {
+function previewOf(s: CommercialSelection, plan: PublicPlan, price: PublicPrice, offers: PublicOffer[]): SubscriptionPreview {
   const amountMinor = toMinor(price.amount, price.currency);
   const monthly = plan.prices.find((x) => x.interval === 'MONTHLY' && x.unit === price.unit && x.currency === price.currency);
   const effectiveMonthlyMinor = price.interval === 'ANNUAL' ? Math.round(amountMinor / 12) : amountMinor;
@@ -135,7 +138,9 @@ function previewOf(s: CommercialSelection, plan: PublicPlan, price: PublicPrice)
     const year = toMinor(monthly.amount, monthly.currency) * 12;
     if (year > 0 && amountMinor < year) { savingMinor = year - amountMinor; savingPercent = (Math.round((savingMinor * 1000) / year) / 10).toFixed(1); }
   }
-  return { mode: 'PREVIEW', charged: false, product: s.product, plan: plan.id, cadence: s.cadence!, currency: price.currency, unit: price.unit, amountMinor, effectiveMonthlyMinor, savingMinor, savingPercent };
+  const ctx: OfferContext = { country: s.country, currency: price.currency, sector: s.product, channel: s.channel ?? null, plan: plan.id, period: s.cadence! };
+  const hit = bestOffer(offers, ctx, amountMinor);
+  return { mode: 'PREVIEW', charged: false, product: s.product, plan: plan.id, cadence: s.cadence!, currency: price.currency, unit: price.unit, amountMinor, effectiveMonthlyMinor, savingMinor, savingPercent, offer: hit ? { id: hit.offer.id, amountAfterMinor: hit.amountAfterMinor, savingMinor: hit.savingMinor } : null };
 }
 
 /** The lead-module key each sector is registered under. */

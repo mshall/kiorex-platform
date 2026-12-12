@@ -29,7 +29,7 @@ describe('commercial selection: server-side recalculation (T17)', () => {
   it('accepts a published subscription and computes the preview in integer minor units, never from the client', () => {
     const c = catalog(); const r = resolveCommercial(sel(c), c, NOW);
     expect(r.ok).toBe(true);
-    if (r.ok) expect(r.preview).toEqual({ mode: 'PREVIEW', charged: false, product: 'clinic', plan: 'lite', cadence: 'annual', currency: 'EGP', unit: 'PER_TENANT', amountMinor: 699000, effectiveMonthlyMinor: 58250, savingMinor: 139800, savingPercent: '16.7' });
+    if (r.ok) expect(r.preview).toEqual({ mode: 'PREVIEW', charged: false, product: 'clinic', plan: 'lite', cadence: 'annual', currency: 'EGP', unit: 'PER_TENANT', amountMinor: 699000, effectiveMonthlyMinor: 58250, savingMinor: 139800, savingPercent: '16.7', offer: null });
     const m = resolveCommercial(sel(c, { cadence: 'monthly' }), c, NOW);
     expect(m.ok && m.preview).toMatchObject({ amountMinor: 69900, effectiveMonthlyMinor: 69900, savingMinor: null });
   });

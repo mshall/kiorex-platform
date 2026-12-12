@@ -6,6 +6,7 @@ import type { AuthUser } from '../common/auth';
 import { KiorlyClient, KiorlyHttpError, KiorlyTransientError } from '../kiorly/kiorly-public';
 import { PrismaService } from '../prisma/prisma.service';
 import { catalogExpiry, catalogRevision } from './commercial-selection';
+import { OffersService } from './offers.service';
 import { ProductPlansClient } from './product-plans.client';
 import { contentToPublic, DEFAULT_CONTENT, productPublicPrices, mapClinicPlans, validateContent, type ContentConfig, type PublicModule, type PublicPlan, type PublicPlansResponse } from './site-plans.catalog';
 
@@ -33,7 +34,7 @@ export class SitePlansService {
   private readonly log = new Logger('site-plans');
   private clinicCache = new Map<string, { at: number; value: ReturnType<typeof mapClinicPlans> }>();
   private contentCache?: { at: number; config: ContentConfig };
-  constructor(private readonly prisma: PrismaService, private readonly kiorly: KiorlyClient, private readonly products: ProductPlansClient) {}
+  constructor(private readonly prisma: PrismaService, private readonly kiorly: KiorlyClient, private readonly products: ProductPlansClient, private readonly offers: OffersService) {}
 
   invalidate() { this.clinicCache.clear(); this.contentCache = undefined; this.products.invalidate(); }
 
@@ -86,7 +87,8 @@ export class SitePlansService {
       { id: 'lab', status: 'OK', plans: contentToPublic('lab', content, productPublicPrices(lab, code)) },
     ];
     const generatedAt = new Date().toISOString(); const market = clinic?.market ?? null;
-    return { contract: 'kiorly.public-plans.v1', generatedAt, market, modules, catalogRevision: catalogRevision({ market, modules }), expiresAt: catalogExpiry(generatedAt) };
+    const offers = (await this.offers.live()).filter((o) => !market || o.scope.countries.length === 0 || o.scope.countries.includes(market.code));
+    return { contract: 'kiorly.public-plans.v1', generatedAt, market, modules, offers, catalogRevision: catalogRevision({ market, modules, offers }), expiresAt: catalogExpiry(generatedAt) };
   }
 
   // ───────────── admin ─────────────
