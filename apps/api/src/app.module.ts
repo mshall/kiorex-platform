@@ -2,7 +2,7 @@ import { Module } from '@nestjs/common';
 import { AddressModule } from './address/address-public';
 import { HomeCareModule } from './homecare/homecare-public';
 import { AiGatewayModule, AssistantModule } from './ai-gateway/ai-gateway-public';
-import { DemoModule } from './demo/demo.module';
+import { DemoModule } from './demo/demo-public';
 import { AuthModule } from './auth/auth-public';
 import { BookingModule } from './booking/booking-public';
 import { CatalogModule } from './catalog/catalog-public';
