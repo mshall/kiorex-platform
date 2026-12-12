@@ -72976,6 +72976,9 @@
           },
           "dependantId": {
             "type": "string"
+          },
+          "replacesBookingId": {
+            "type": "string"
           }
         },
         "required": [
